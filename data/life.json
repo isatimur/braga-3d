@@ -74,8 +74,8 @@
    "lat": 41.551378,
    "lon": -8.417833,
    "kind": "jet",
-   "h": 3,
-   "r": 3,
+   "h": 1.8,
+   "r": 1.1,
    "osm": "n11280978633",
    "source": "osm amenity=fountain"
   },
@@ -123,7 +123,7 @@
    "lon": -8.375738,
    "kind": "jet",
    "h": 2.2,
-   "r": 1.5,
+   "r": 1.1,
    "osm": "n5489902834",
    "source": "osm amenity=fountain"
   },

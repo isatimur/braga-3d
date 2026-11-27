@@ -663,12 +663,32 @@ function bomJesus(k, { footprint: fp, dims }) {
   // coarse DEM: only its fountain is drawn, the chapels stand round it)
   if (ev) {
     const [cx, cz] = centroid(clean(ev.pts));
-    const y = ground(cx, cz);
-    k.cyl(3.4, 3.6, 0.8 + 1.5, 14, G, cx, y - 1.5, cz);
-    k.cyl(3.1, 3.1, 0.15, 14, 'water', cx, y + 0.6, cz);
+    // the basin stands level on the slope: its rim clears the drawn ground
+    // all round (the centre's level sank its uphill half under it), and it
+    // is a ring round the water (a solid drum hid the water)
+    const ring = (r) => Array.from({ length: 28 }, (_, i) => [cx + Math.cos((i / 28) * TAU) * r, cz + Math.sin((i / 28) * TAU) * r]);
+    const rim = ring(3.6).map(([x, z]) => fp.drawn(x, z));
+    const y = Math.max(...rim) - 0.35;
+    const yBot = Math.min(...rim) - 1.5;
+    k.prism(ring(3.6), yBot, y + 0.8 - yBot, G, { holes: [ring(3.1)] });
+    k.prism(ring(3.1), yBot, y + 0.6 - yBot, 'water', { emit: 0.12, mat: MAT.water });
     k.column(3, 0.3, G, cx, y + 0.2, cz, { seg: 8 });
     k.statue(1.8, 'graniteLight', cx, y + 3.2, cz, { seg: 6 });
     k.marker('fountain', cx, y + 0.7, cz, { kind: 'basin', name: 'Terreiro dos Evangelistas', r: 3.1 });
+  }
+  // Fonte do Lago (OSM node 5489902834, north of the lake): only a point
+  // and a name in OSM, so a plain round granite basin with one jet
+  // (estimate), level, its rim clear of the DEM
+  const fl = fp.part(/Fonte do Lago/);
+  if (fl) {
+    const [lx, lz] = fl.pts[0];
+    const gs = Array.from({ length: 8 }, (_, i) => fp.drawn(lx + Math.cos((i / 8) * TAU) * 1.7, lz + Math.sin((i / 8) * TAU) * 1.7));
+    const yr = Math.max(...gs) + 0.5; // rim top
+    const ring = (r) => Array.from({ length: 20 }, (_, i) => [lx + Math.cos((i / 20) * TAU) * r, lz + Math.sin((i / 20) * TAU) * r]);
+    k.prism(ring(1.7), Math.min(...gs) - 0.8, yr - Math.min(...gs) + 0.8, G, { holes: [ring(1.4)] });
+    k.prism(ring(1.4), Math.min(...gs) - 0.8, yr - 0.15 - Math.min(...gs) + 0.8, 'water', { emit: 0.12, mat: MAT.water });
+    k.cyl(0.12, 0.16, 0.3, 8, G, lx, yr - 0.2, lz);
+    k.marker('fountain', lx, yr - 0.15, lz, { kind: 'jet', name: 'Fonte do Lago', r: 1.4, nozzle: 0.15 });
   }
   // ponds of the park (the large lake behind the basilica spans 23 m of
   // DEM slope and cannot lie level on it: left to the terrain layer)

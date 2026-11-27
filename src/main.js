@@ -208,7 +208,7 @@ async function start() {
   const fits = [];
   let tYield = performance.now();
   for (const l of landmarks) {
-    fits.push(fitLandmark(l, { project, rawAt: terrain.rawAt, footprints }));
+    fits.push(fitLandmark(l, { project, rawAt: terrain.rawAt, heightAt: terrain.heightAt, footprints }));
     if (performance.now() - tYield > 60) {
       await nextFrame();
       tYield = performance.now();

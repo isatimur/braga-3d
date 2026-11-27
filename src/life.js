@@ -1025,9 +1025,9 @@ function buildFountains({ project, heightAt, items, mobile }) {
     const top = Number.isFinite(hit) ? hit : g + 0.15;
     emitters.push({ ...f, site, x: qx, z: qz, y: top + (spout ? 0.9 * S : 0.05), spout, h: f.h ?? 1.6, r: f.r ?? 1.1, src: 'surface' });
   }
-  // particles per emitter (Braga's fountains: Praça 4.5 m, Avenida 3 m, the
-  // Santa Bárbara ones 1.5 m, so the thresholds follow the Guimarães wave 7
-  // counts with the Avenida in the top tier)
+  // particles per emitter (Braga's fountains: Praça 4.5 m, Evangelistas
+  // 2.4 m, the Avenida's small pool 1.8 m, the Santa Bárbara ones 1.5 m; the
+  // thresholds follow the Guimarães wave 7 counts)
   const counts = emitters.map((e) => (e.spout ? 40 : e.id === 'praca-republica' ? 520 : e.h >= 2.4 ? 360 : e.h >= 1.7 ? 260 : 140));
   const scale = mobile ? 0.5 : 1;
   const total = counts.reduce((s, n) => s + Math.round(n * scale), 0);

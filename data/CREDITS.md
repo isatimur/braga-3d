@@ -247,6 +247,8 @@ The map and walk mode always show one small line in the bottom-right corner: "©
 |---|---|
 | fonte-pelicano | Basin outline and position: OSM way 471758019 (© OpenStreetMap contributors, ODbL 1.0), a quatrefoil fitted to its 53 points (mean 0.04 m off). Form: https://pt.wikipedia.org/wiki/Fonte_do_Pelicano (facts only). Heights: estimates from Wikimedia Commons photos "Braga Fonte do Pelicano.jpg" (Júlio Reis, CC BY-SA 3.0), "Braga-Fonte do Pelicano-06-2011-gje.jpg" (Gerd Eichmann, CC BY-SA 4.0) and "Câmara Municipal de Braga e Fonte do Pelicano.JPG" (Béria Lima de Rodríguez, CC BY-SA 3.0). We show none of these photos. |
 
+Fountains drawn inside landmark models: the Fonte dos Castelos (`santabarbara.js`) stands on OSM node 1724210420; its form follows https://pt.wikipedia.org/wiki/Chafariz_dos_Castelos (facts only), its sizes are estimates. The Avenida Central pool (`avenida.js`) is OSM way 472584071 (© OpenStreetMap contributors, ODbL 1.0); its rim is an estimate. The Fonte do Lago basin (`bomjesus.js`, OSM node 5489902834) is a plain estimate.
+
 `cities/braga.json` `not_water` lists OSM areas that our data still holds as water but are not water on the ground. `w132951676` (east of the Praça da República fountain) was tagged `leisure=garden` + `water=reflecting_pool` when we fetched `data/nature.json`; OSM dropped the water tag by 2026-11-27, and the drone photos "Aerial photographs of Praça da República (3).jpg" (Joseolgon, CC BY-SA 4.0, Wikimedia Commons) show a lawn with a palm tree there.
 
 ## Microsoft building footprints
