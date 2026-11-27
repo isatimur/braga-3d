@@ -793,21 +793,22 @@ function build(ctx, group, doc, pois, stats) {
       if (changed) pat.needsUpdate = true;
     });
   }
-  // The foot ways (roads.js street-foot) are lines on this paving, not
-  // surfaces of their own: no ribbon where the calçada below is drawn (a
-  // square, its carpet on a landmark's open floor) or where the walk
-  // district's plate paves the ground. A footway over a lawn, a park or a
-  // landmark's own garden keeps its ribbon.
+  // The foot ways (roads.js street-foot) are lines on the paving, not
+  // surfaces of their own: no ribbon where the ground is paved for walking.
+  // That is a landmark's open floor (its paving, with the calçada carpet on
+  // it where a square lies there), a square or pedestrian area off the
+  // landmarks (its draped calçada covers the whole outline), and the walk
+  // district's plate. A footway over a landmark's raised lawn bed (not
+  // floor) or over plain ground keeps its ribbon. The nature mask cannot
+  // tell: OSM maps the squares inside the parks.
   let footCut = 0;
   const clipFoot = ctx.roadGroup?.userData?.clipFoot;
   if (clipFoot) {
     const areaIdx = polyIndex(areas.map((a) => a.poly));
-    const open = ctx.openAt || (() => false);
     footCut = clipFoot((x, z) => {
       if (!lite && net.drapeY(x, z) === net.drapeY(x, z)) return true;
-      if (!areaIdx.inside(x, z) || open(x, z)) return false;
       const f = marks.at(x, z);
-      return f === undefined || Number.isFinite(f);
+      return f === undefined ? areaIdx.inside(x, z) : Number.isFinite(f);
     });
   }
   // calçada meshes: draped on the terrain, or laid on a landmark's paving
