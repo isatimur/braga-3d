@@ -120,7 +120,9 @@ const BRAGA_CFG = {
   'avenida-central': {
     main: 'w134654858', name: /Avenida Central/, site: { buffer: 8 },
     cats: ['water', 'monument', 'building'],
-    include: ['w108153350'], streets: /^Avenida (Central|da Liberdade)$/,
+    // w472584071: the round pool of the fountain (n11280978633) in the
+    // Largo da Senhora-a-Branca, past the garden's east end
+    include: ['w108153350', 'w472584071'], streets: /^Avenida (Central|da Liberdade)$/,
   },
   // --- added 2026-09-29 ---
   populo: {

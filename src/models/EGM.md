@@ -107,7 +107,9 @@ into `k`. Each builder function also carries `builder.metric = true` and
 
 - `leonardo.js` also has a named export: `buildLeonardo(k, { footprint, dims })`.
 - `footprint` fields the builders read: `outline`, `box` (`w`, `d`, `z1`),
-  `ground(x, z)`, `rawGround`, `parts`, `part(matcher)`, `partsOf(matcher)`.
+  `ground(x, z)`, `rawGround`, `drawn(x, z)` (the drawn ground mesh, for
+  small objects such as fountain basins), `parts`, `part(matcher)`,
+  `partsOf(matcher)`.
 - `dims` fields the builders read: `height_m.*` and `elements.*`.
 
 ### Other cities (`index.guimaraes.js`)

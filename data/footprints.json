@@ -10897,6 +10897,47 @@
         "name": "Jardim da Avenida Central"
       },
       {
+        "tag": "water",
+        "osm": "w472584071",
+        "pts": [
+          [
+            41.551382,
+            -8.417809
+          ],
+          [
+            41.551391,
+            -8.417825
+          ],
+          [
+            41.55139,
+            -8.417838
+          ],
+          [
+            41.551382,
+            -8.417846
+          ],
+          [
+            41.551372,
+            -8.417846
+          ],
+          [
+            41.551363,
+            -8.417834
+          ],
+          [
+            41.551363,
+            -8.417816
+          ],
+          [
+            41.551372,
+            -8.417809
+          ]
+        ],
+        "closed": true,
+        "height_m": 1,
+        "height_source": "estimate"
+      },
+      {
         "tag": "monument",
         "osm": "n7274740772",
         "pts": [
@@ -11559,6 +11600,7 @@
     "height_note": "Tallest element on the avenue is the 1868 iron bandstand (Coreto da Avenida); garden itself is flat.",
     "osm_ids": [
       "w134654858",
+      "w472584071",
       "n7274740772",
       "n11950628175",
       "n11952349206",

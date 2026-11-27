@@ -7,8 +7,9 @@
 // pyramids 4 m (the three sacred mounts), four monuments 4 m on their OSM
 // points. The planting is restrained, as on the real avenue: lawns edged
 // with granite kerbs, box and shrub clumps, a few low beds in muted colours
-// (deep red begonia, white, soft lilac), globe lamps on square posts. One
-// small basin with jets east of the bandstand is an estimate (not in OSM).
+// (deep red begonia, white, soft lilac), globe lamps on square posts. The
+// fountain is the round pool of OSM w472584071 (3.3 m across) in the Largo
+// da Senhora-a-Branca east of the garden; its rim and jet are estimates.
 import * as THREE from 'three';
 import { MAT } from './kit.js';
 import { bbox, inside, offset, centroid } from './geom.js';
@@ -138,25 +139,33 @@ function avenida(k, { footprint, dims }) {
     k.box(0.08, hBand - 7.9, 0.08, 'iron', cx, 7.9, cz);
   }
 
-  // --- small basin with jets east of the bandstand (estimate)
-  const fz = 30;
-  const fsp = spans(O, fz, b.x0, b.x1).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
-  if (fsp) {
-    const fx = (fsp[0] + fsp[1]) / 2;
-    k.cyl(4, 4.2, 0.7, 20, 'granite', fx, 0.4, fz, { smooth: true });
-    k.cyl(3.6, 3.6, 0.1, 20, 'water', fx, 0.95, fz, { smooth: true, emit: 0.3 });
-    k.marker('fountain', fx, 1.05, fz, { kind: 'jet', r: 3.6, jet: 3.2 });
-    k.cone(0.22, 3.2, 5, SPRAY, fx, 1, fz, { emit: 0.5 });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU;
-      k.cone(0.12, 1.4, 4, SPRAY, fx + Math.cos(a) * 2.2, 1, fz + Math.sin(a) * 2.2, { emit: 0.45 });
-    }
+  // --- the round pool of the fountain (OSM w472584071, node 11280978633)
+  //     in the Largo da Senhora-a-Branca, 38 m past the garden's east end:
+  //     on the DEM there (the base is the Coreto's level), a granite rim
+  //     0.45 m high, one jet (the spray is life.js, from the nozzle)
+  const P = footprint.part('water');
+  if (P) {
+    const [fx, fz] = centroid(P.pts);
+    const r = bbox(P.pts).w / 2;
+    const ring = (rr) => Array.from({ length: 24 }, (_, i) => [fx + Math.cos((i / 24) * TAU) * rr, fz + Math.sin((i / 24) * TAU) * rr]);
+    // level on the highest ground under the rim; +0.3 m: the pad's blend,
+    // read on the ground mesh's vertices, lies up to ~0.35 m over drawn()
+    const gs = ring(r + 0.4).map(([x, z]) => footprint.drawn(x, z));
+    const g = Math.min(...gs);
+    const RT = Math.max(...gs) + 0.3 + 0.45; // rim top
+    k.prism(ring(r + 0.35), g - 0.6, RT + 0.6 - g, 'granite', { holes: [ring(r)] });
+    k.prism(ring(r), g - 0.6, RT - 0.13 - (g - 0.6), 'water', { emit: 0.3 });
+    k.cyl(0.1, 0.14, 0.22, 8, 'bronze', fx, RT - 0.15, fz);
+    k.marker('fountain', fx, RT - 0.05, fz, { kind: 'jet', r: +r.toFixed(2), nozzle: 0.02 });
   }
   void THREE;
+  void SPRAY;
 }
 avenida.metric = true;
 // base at the bandstand: the west end meets the Praça's paving at the same
 // level (the lowest point, at the far east end, would sink it ~1 m)
-avenida.rule = { base: { part: 'garden', stat: 'mean' }, note: 'linear garden, no front: +z along the 87 deg axis; lawns on the OSM outline; base at the Coreto so the west end meets the Praça' };
+// pad: the garden only (margin 3.3 m: the old box of kerb and lamps), so
+// the pool 38 m east does not stretch the levelled ground over the Largo
+avenida.rule = { base: { part: 'garden', stat: 'mean' }, pad: { parts: ['garden'], margin: 3.3 }, note: 'linear garden, no front: +z along the 87 deg axis; lawns on the OSM outline; base at the Coreto so the west end meets the Praça' };
 
 export default { 'avenida-central': avenida };

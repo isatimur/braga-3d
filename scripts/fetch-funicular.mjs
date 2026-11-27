@@ -82,12 +82,14 @@ function tracksFromFootprints() {
 // footprint point itself.
 const FOUNTAINS = [
   { id: 'praca-republica', site: 'praca-republica', name: 'Chafariz da Praça da República', pick: (p) => /Chafariz/.test(p.name || ''), kind: 'jet', h: 4.5, r: 5.5 },
-  // the garden fountain of the Avenida (OSM node 11280978633)
-  { id: 'avenida-central', site: 'avenida-central', name: 'Avenida Central', at: [41.551378, -8.417833], kind: 'jet', h: 3, r: 3 },
+  // the fountain of the Avenida (OSM node 11280978633): a pool 3.3 m
+  // across (w472584071) in the Largo da Senhora-a-Branca; the spray stays
+  // inside it
+  { id: 'avenida-central', site: 'avenida-central', name: 'Avenida Central', at: [41.551378, -8.417833], kind: 'jet', h: 1.8, r: 1.1 },
   { id: 'largo-santa-barbara', site: 'santa-barbara', name: 'Rua Francisco Sanches', at: [41.551303, -8.425328], kind: 'jet', h: 1.5, r: 1.5 },
   { id: 'santa-barbara', site: 'santa-barbara', name: 'Fonte de Santa Bárbara', pick: (p) => /Santa Bárbara/.test(p.name || ''), kind: 'jet', h: 1.6, r: 1.2 },
   { id: 'santa-barbara-castelos', site: 'santa-barbara', name: 'Fonte dos Castelos', pick: (p) => /Castelos/.test(p.name || ''), kind: 'jet', h: 1.2, r: 1 },
-  { id: 'bom-jesus-lago', site: 'bom-jesus', name: 'Fonte do Lago', pick: (p) => /Lago/.test(p.name || ''), kind: 'jet', h: 2.2, r: 1.5 },
+  { id: 'bom-jesus-lago', site: 'bom-jesus', name: 'Fonte do Lago', pick: (p) => /Lago/.test(p.name || ''), kind: 'jet', h: 2.2, r: 1.1 },
   { id: 'bom-jesus-evangelistas', site: 'bom-jesus', name: 'Terreiro dos Evangelistas', at: [41.556432, -8.376067], kind: 'jet', h: 2.4, r: 2.2 },
   // the cloister fountain the model draws (water point 2, n11236952966);
   // point 1 lies under the model's roofed mass, where the spray rose from

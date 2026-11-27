@@ -154,7 +154,8 @@ function samplePoly(pts, fn) {
 }
 
 // ------------------------------------------------------------ the fit
-// ctx: { project, rawAt(x,z) (terrain without pads), footprints }
+// ctx: { project, rawAt(x,z) (terrain without pads), heightAt(x,z) (the
+// drawn ground, optional), footprints }
 export function fitLandmark(l, ctx) {
   const fp = ctx.footprints?.[l.id];
   const dims = dimsFor(l.id);
@@ -205,9 +206,10 @@ export function fitLandmark(l, ctx) {
   }
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
   const rawGround = (x, z) => rawM(x, z) - baseM;
-  const ground = partPad
+  // this landmark's part pad blended over a ground function
+  const padded = (fn) => partPad
     ? (x, z) => {
-        const h = rawGround(x, z);
+        const h = fn(x, z);
         const ou = Math.abs(z - partPad.cz) - partPad.hu;
         const ov = Math.abs(x - partPad.cx) - partPad.hv;
         const d = Math.hypot(Math.max(0, ou), Math.max(0, ov));
@@ -215,7 +217,8 @@ export function fitLandmark(l, ctx) {
         const w = 1 - smooth(d / partPad.fallM);
         return h + (partPad.level(x, z) - h) * w;
       }
-    : rawGround;
+    : fn;
+  const ground = padded(rawGround);
   const footprint = {
     id: l.id,
     outline: frame.outline,
@@ -224,6 +227,17 @@ export function fitLandmark(l, ctx) {
     frontDeg: frame.front,
     ground, // visible terrain (with this landmark's pad), metres rel. base
     rawGround, // DEM without the pad
+    // the drawn ground mesh (ctx.heightAt) with this landmark's part pad,
+    // metres rel. base: it lies up to ~2 m off the raw DEM on a slope or a
+    // smoothed cell, so a small object (a fountain basin) stands on it. A
+    // site without rule.pad gets its box pad after the build: drawn() does
+    // not see that pad (in its box and falloff it is off by the pad's lift).
+    drawn: ctx.heightAt
+      ? padded((x, z) => {
+          const [wx, wz] = frame.toWorldM(x, z);
+          return ctx.heightAt(wx * S, wz * S) / S - baseM;
+        })
+      : ground,
     part: (re) => frame.parts.find((p) => matches(p, re)) || null,
     partsOf: (re) => frame.parts.filter((p) => matches(p, re)),
   };
