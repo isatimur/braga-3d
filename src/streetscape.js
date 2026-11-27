@@ -775,6 +775,23 @@ function build(ctx, group, doc, pois, stats) {
       if (changed) pat.needsUpdate = true;
     });
   }
+  // The foot ways (roads.js street-foot) are lines on this paving, not
+  // surfaces of their own: no ribbon where the calçada below is drawn (a
+  // square, its carpet on a landmark's open floor) or where the walk
+  // district's plate paves the ground. A footway over a lawn, a park or a
+  // landmark's own garden keeps its ribbon.
+  let footCut = 0;
+  const clipFoot = ctx.roadGroup?.userData?.clipFoot;
+  if (clipFoot) {
+    const areaIdx = polyIndex(areas.map((a) => a.poly));
+    const open = ctx.openAt || (() => false);
+    footCut = clipFoot((x, z) => {
+      if (!lite && net.drapeY(x, z) === net.drapeY(x, z)) return true;
+      if (!areaIdx.inside(x, z) || open(x, z)) return false;
+      const f = marks.at(x, z);
+      return f === undefined || Number.isFinite(f);
+    });
+  }
   // calçada meshes: draped on the terrain, or laid on a landmark's paving
   const CT = { pos: [], pat: [], idx: [] };
   let carpets = 0;
@@ -1675,6 +1692,7 @@ function build(ctx, group, doc, pois, stats) {
     laneMs,
     areas: areas.length,
     carpets,
+    footCut,
     floorLandmarks: marks.floors.map((f) => `${f.id} ${f.valid}/${f.points}`),
     solidLandmarks: marks.solids,
     calcadaTriangles: CT.idx.length / 3,
