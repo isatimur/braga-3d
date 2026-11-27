@@ -886,6 +886,30 @@
         "2026-11-27: npm test 148/148; npm run verify OK; check-walk full all passed on the first run; budget desktop calls p95 273 (limit 329), 2.89 M (3.36 M); phone 160 (191), 1.39 M (1.59 M), no limit raised"
       ],
       "notes": "footprint.drawn(x, z) (fit.js, ctx.heightAt from main.js): the drawn ground mesh plus the landmark's part pad, metres rel. base; footprint.ground is the raw DEM and lies 1-2 m off on slopes and smoothed cells. drawn() does not know a box pad (santa-barbara has one, made after the build): the Castelos lies in its falloff and stands 0.22 m high on the calçada for that reason. Castelos, Lago and the Avenida rim are estimates (OSM has points or a circle only)."
+    },
+    {
+      "id": "braga-045",
+      "priority": 45,
+      "area": "data",
+      "title": "OSM fidelity Phase 0, measure: way ids in roads.json, check-osm coverage table, walk budget in CI",
+      "user_visible_behavior": "None on the map (same draw calls and triangles). roads.json v3: every feature carries its OSM way id (osm, 'w<id>') and run index (seg); the file records when it was built and the OSM state of the reply (built, osm_base). npm run check:osm prints, per highway class in the walk districts, drawn length / OSM length, the share by way id, and the p95 and max distance from drawn points to OSM. CI runs check-walk --budget only on a served build and fails on a budget miss.",
+      "status": "passing",
+      "verification": [
+        "node scripts/fetch-roads.mjs --fetch --once (one Overpass request), then node scripts/fetch-roads.mjs twice on that cache: same ids",
+        "npm run check:osm (-- --fetch --source osmapi when Overpass is down)",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build> --budget only",
+        ".github/workflows/verify.yml job walk-budget (commands run locally; GitHub run not seen)"
+      ],
+      "evidence": [
+        "2026-11-27: roads.json v3, osm_base 2026-11-27T20:41:27Z, 14034 of 14034 features with osm and seg, 14034 unique (osm, seg); two runs on the same cache: ids sha1 48aa3ee0 both, whole file equal apart from built",
+        "2026-11-27: against main's roads.json 14033 features equal apart from osm/seg; 1 changed by a fresh OSM edit (Rua do Montinho, west bbox edge, one more point)",
+        "2026-11-27: baseline (walk district porta-nova-souto, OSM API pull 2026-11-27T20:45:24Z, 169 ways): all 4517 m OSM, 4502 m drawn, 99.7 %, by id 100 %, p95 0.45 m, max 1.01 m; footway 99.4 %, p95 0.57; pedestrian 99.9 %, p95 0.38; residential 100.0 %, p95 0.19; steps 99.1 %; service 99.7 %",
+        "2026-11-27: render at the /play start, main roads.json vs branch, same build: desktop 341 meshes / 4097845 scene triangles both, frame p95 271 calls / 2876030 triangles both; phone 350 / 3732725 both, p95 160 / 1387328 both",
+        "2026-11-27: npm test 154/154; npm run verify OK (osm coverage step PASS); CI steps run locally (npm install --no-save playwright-core@1.65.1, vite preview on 5491, check-walk --budget only): all passed, desktop 273 calls / 2.89 M, phone 160 / 1.39 M; with limits 246 / 150 calls: 'FAIL budget desktop: calls p95 273 > limit 246', 'FAIL budget phone: calls p95 160 > limit 150', 2 FAILED; roads.json gzip 514 -> 579 KB"
+      ],
+      "notes": "Overpass answered the roads query once; for check-osm three mirrors gave 504/502/504 (one request each), so the baseline pull came from the OSM API map call (--source osmapi). docs/ is gitignored, so docs/osm-baseline-2026-11-27.md stays local; the table is copied here and in claude-progress.md. The CI job runs on macos-15 (ANGLE Metal): SwiftShader drew the /play start at about 0.4 frames/s locally and the probe never settled. A GitHub run of the job is not seen yet."
     }
   ]
 }

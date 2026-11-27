@@ -17,3 +17,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+
+  # The walk budget (perf/budgets.json): draw calls and triangles at the
+  # /play start, desktop and phone, in headless Chromium on ANGLE Metal, as
+  # the limits were recorded. macOS, not Linux: SwiftShader draws this scene
+  # at about 0.4 frames/s (measured 2026-11-27), so the probe cannot settle.
+  # A miss, a fault or a skip (exit 77) fails the job.
+  walk-budget:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_CORE_VERSION: 1.65.1
+      PORT: 5491
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      # playwright-core only for this job; package.json stays as it is
+      - run: npm install --no-save --no-audit --no-fund playwright-core@${PLAYWRIGHT_CORE_VERSION}
+      - run: npx playwright-core install chromium
+      - name: serve the build
+        run: |
+          nohup npx vite preview --port "$PORT" --strictPort > preview.log 2>&1 &
+          curl -sf -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 "http://localhost:$PORT/"
+      - name: walk budget
+        env:
+          PLAYWRIGHT_CORE: ${{ github.workspace }}/node_modules/playwright-core/index.mjs
+        run: node scripts/check-walk.mjs --base "http://localhost:$PORT/" --budget only
+      - if: failure()
+        run: cat preview.log || true

@@ -564,3 +564,25 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Bom Jesus (`bomjesus.js`): the Evangelistas basin is a level ring over the highest ground under its rim (a solid drum hid its water and its uphill half was under the slope); the Fonte do Lago gets a plain round basin (OSM has a point and a name only), life.json r 1.5 -> 1.1.
 - Not done: the Largo de Santa Bárbara fountain (w167195708, 14 x 15 m natural=water on Rua Francisco Sanches) stays as water.js draws it, flush with the paving; no source on its form.
 - Proof: before/after walk and map shots and after close-ups in /tmp/avc/shots, viewed; npm test 148/148; npm run verify OK; check-walk full all passed (first run); budget desktop 273 calls / 2.89 M, phone 160 / 1.39 M, no limit raised; triangles total 514106 -> 517346.
+
+### 2026-11-27 — OSM fidelity Phase 0: measure (branch feat/osm-measure, feature braga-045)
+
+- Plan: `concepts_brief-osm-fidelity.md` "Phased plan", row 0. The map does not change.
+- `scripts/geo-lib.mjs`: `overpass()` takes `tries` (1 = one request), `full: true` returns `{ elements, osm_base }` (`osm3s.timestamp_osm_base`), and a mirror that answers 429 is not asked again. `OVERPASS_URL` picks the first mirror. `readReply()` reads old (array) and new raw caches.
+- `scripts/fetch-roads.mjs`: roads.json v3 adds `built`, `osm_base`, and on every feature `osm` ('w<id>') and `seg` (run index inside the way). `--once` with `--fetch`: one request. Readers unchanged.
+- `scripts/check-osm.mjs` + `npm run check:osm` (math in `scripts/osm-measure.mjs`, tests in `scripts/osm-measure.test.mjs`): an independent pull of every `highway=*` way in the walk districts, cached in `data/.cache/osm-check-raw.json.gz`; per class drawn/OSM length, share by way id, p95 and max distance from drawn points to OSM. `--source osmapi` uses the OSM API map call. verify runs it when the cache exists (CI skips it).
+- CI: job `walk-budget` in `.github/workflows/verify.yml` on `macos-15`: build, `vite preview`, `check-walk --budget only` with playwright-core 1.65.1 installed `--no-save`. Not Linux: SwiftShader drew the /play start at 0.4 frames/s locally, and the probe never settled.
+- Baseline (porta-nova-souto, OSM API 2026-11-27T20:45Z; roads.json osm_base 2026-11-27T20:41Z):
+
+  | class | OSM m | drawn m | drawn/OSM | by id | p95 m | max m |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | footway | 2016 | 2004 | 99.4 % | 100.0 % | 0.57 | 1.01 |
+  | pedestrian | 1765 | 1763 | 99.9 % | 100.0 % | 0.38 | 0.98 |
+  | residential | 682 | 683 | 100.0 % | 100.0 % | 0.19 | 0.38 |
+  | steps | 31 | 31 | 99.1 % | 100.0 % | 0.05 | 0.06 |
+  | service | 22 | 22 | 99.7 % | 100.0 % | 0.04 | 0.04 |
+  | all | 4517 | 4502 | 99.7 % | 100.0 % | 0.45 | 1.01 |
+
+- Proof: 14034 of 14034 features carry `osm` and `seg`, all unique; two runs on the same cache give the same ids (sha1 48aa3ee0) and the same file apart from `built`. Against main, 14033 features are equal apart from the new fields; 1 changed by a fresh OSM edit (Rua do Montinho, west edge). Render at the /play start, main roads.json vs this one: desktop 341 meshes / 4097845 triangles both, frame p95 271 calls / 2876030 triangles both; phone 350 / 3732725 both, p95 160 / 1387328 both. npm test 154/154; npm run verify OK; `check-walk --budget only` all passed (desktop 273 calls / 2.89 M, phone 160 / 1.39 M); with limits 246 and 150 calls it FAILs both. roads.json gzip 514 -> 579 KB.
+- Overpass: the roads query answered at once; for check-osm three mirrors gave 504, 502, 504 (one request each), so the baseline pull is from the OSM API. `docs/` is gitignored, so `docs/osm-baseline-2026-11-27.md` is local; the table above is the tracked copy.
+- Not seen: a GitHub run of the new job. If the macOS runner has no usable Metal, it fails with "scene did not settle", not a false pass.

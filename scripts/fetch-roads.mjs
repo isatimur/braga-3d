@@ -2,12 +2,21 @@
 // Node 22, no dependencies.
 //   node scripts/fetch-roads.mjs            (use the cached raw reply if there is one)
 //   node scripts/fetch-roads.mjs --fetch    (always ask Overpass again)
+//   --once        with --fetch: one request to one mirror, no retry loop
 //   --city <id>   the city (default braga; see cities/<id>.json)
 //   --dry-run     print the city, bbox and paths, then exit
 //
-// data/roads.json (Braga; another city: its data dir), v2:
-//   { v: 2, origin, bbox, nodes: n, features: [{ kind, pts, t?, j? }] }
+// data/roads.json (Braga; another city: its data dir), v3:
+//   { v: 3, built, osm_base, origin, bbox, nodes: n, features: [{ kind, pts, osm, seg, t?, j? }] }
+//   built     when this file was written (ISO 8601, UTC)
+//   osm_base  the OSM state of the raw reply (osm3s.timestamp_osm_base);
+//             null when the cache is an old reply without it
+//   (v3 only adds built, osm_base, osm and seg to v2; readers ignore them)
 //   kind  primary | secondary | minor | foot | rail | water (the draw buckets)
+//   osm   the OSM way id, 'w<id>'
+//   seg   the run index inside that way: a way that leaves and re-enters the
+//         bbox gives runs 0, 1, ...; (osm, seg) names one feature and stays
+//         the same while the way is the same
 //   pts   [[lat, lon], ...] simplified to 5 m (roundabouts and links 1.5 m);
 //         within FOOT_R of the origin to 1 m, with 6 decimals
 //   kind foot: every footway, path, cycleway, steps and service way within
@@ -29,7 +38,7 @@
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
-import { CITY, BBOX, ORIGIN, overpass, simplify, r5, r6, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { CITY, BBOX, ORIGIN, overpass, readReply, simplify, r5, r6, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 
 const OUT = dataPath('roads.json');
 const RAW = cachePath('roads-raw.json.gz');
@@ -150,15 +159,17 @@ function tagsOf(t) {
   return o;
 }
 
+// the raw reply: { elements, osm_base } (an old cache has no osm_base)
 async function load() {
   if (!process.argv.includes('--fetch') && existsSync(RAW)) {
     console.log(`using cached ${RAW}`);
-    return JSON.parse(gunzipSync(readFileSync(RAW)).toString('utf8'));
+    return readReply(JSON.parse(gunzipSync(readFileSync(RAW)).toString('utf8')));
   }
-  const els = await overpass(QUERY, { label: 'roads', rounds: 4 });
+  const once = process.argv.includes('--once');
+  const reply = await overpass(QUERY, { label: 'roads', rounds: once ? 1 : 4, tries: once ? 1 : Infinity, full: true });
   mkdirSync(dirname(RAW), { recursive: true });
-  writeFileSync(RAW, gzipSync(JSON.stringify(els)));
-  return els;
+  writeFileSync(RAW, gzipSync(JSON.stringify(reply)));
+  return reply;
 }
 
 // Overpass returns whole ways, which can run km past the bbox. Split each way into
@@ -181,7 +192,7 @@ function clipRuns(pts) {
   return runs.filter((r) => r.length >= 2);
 }
 
-const elements = await load();
+const { elements, osm_base } = await load();
 const ways = elements.filter((e) => e.type === 'way' && e.geometry?.length >= 2 && e.nodes?.length === e.geometry.length && kindOf(e.tags || {}) && (kindOf(e.tags) !== 'foot' || footKept(e.tags)));
 
 // how many street ways use each OSM node: 2+ is a junction. `use` counts the
@@ -219,7 +230,9 @@ for (const w of ways) {
   const fine = tags.junction === 'roundabout' || tags.junction === 'circular' || /_link$/.test(tags.highway || '') || t.br || t.tu;
   const tol = fine ? 1.5 : 5;
   const isStreet = !!tags.highway;
-  for (const run of clipRuns(pts)) {
+  const runs = clipRuns(pts);
+  for (let seg = 0; seg < runs.length; seg++) {
+    const run = runs[seg];
     // simplify piecewise between the points that must stay: the run's ends
     // and every junction node, so shared nodes survive in both ways
     const keep = [0];
@@ -270,7 +283,7 @@ for (const w of ways) {
     }
     if (P.length < 2) continue;
     // a closed way (roundabout) ends where it starts: same node id both ends
-    const f = { kind, pts: P };
+    const f = { kind, pts: P, osm: `w${w.id}`, seg };
     if (Object.keys(t).length) f.t = t;
     if (J.length) f.j = J;
     features.push(f);
@@ -296,7 +309,8 @@ if (loose) throw new Error('junction ids lost');
 const BR_RAW = cachePath('bridges-raw.json.gz');
 let named = [];
 try {
-  if (!process.argv.includes('--fetch') && existsSync(BR_RAW)) named = JSON.parse(gunzipSync(readFileSync(BR_RAW)).toString('utf8'));
+  // --once spends its one request on the roads; the bridge list stays cached
+  if ((!process.argv.includes('--fetch') || process.argv.includes('--once')) && existsSync(BR_RAW)) named = JSON.parse(gunzipSync(readFileSync(BR_RAW)).toString('utf8'));
   else {
     named = await overpass(`[out:json][timeout:90];(way["man_made"="bridge"](${b});relation["man_made"="bridge"](${b}););out tags center;`, { label: 'bridges', rounds: 2, allowEmpty: true });
     writeFileSync(BR_RAW, gzipSync(JSON.stringify(named)));
@@ -307,7 +321,8 @@ try {
 if (process.argv.includes('--list')) for (const e of named) if (e.tags?.name) console.log('  NAMED', e.tags.name, e.center?.lat, e.center?.lon, e.tags['bridge:structure'] || '', e.tags.material || '');
 
 mkdirSync(dirname(OUT), { recursive: true });
-const json = JSON.stringify({ v: 2, source: '© OpenStreetMap contributors, ODbL 1.0', origin: ORIGIN, bbox: BBOX, nodes: dense.size, features });
+const built = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+const json = JSON.stringify({ v: 3, source: '© OpenStreetMap contributors, ODbL 1.0', built, osm_base, origin: ORIGIN, bbox: BBOX, nodes: dense.size, features });
 writeFileSync(OUT, json);
 console.log(`Wrote ${OUT}: ${features.length} features, ${dense.size} junction nodes, ${(json.length / 1024 / 1024).toFixed(2)} MB`, counts);
 const label = (f) => `${f.kind}/${f.t.hw || f.t.rw || f.t.ww} ${f.t.name || f.t.bn || f.t.tn || ''} ${f.t.ref || ''} br=${f.t.br || ''} tu=${f.t.tu || ''} ly=${f.t.ly ?? ''}`.replace(/\s+/g, ' ');
