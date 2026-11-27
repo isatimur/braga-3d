@@ -864,6 +864,28 @@
         "2026-11-27: npm test 148/148; npm run verify OK; check-walk full: run 1 failed only 'phone: a vehicle pushes the walker out' (0.93 m, random traffic), run 2 only the scooter taxi driver 'mission people stand on the paving' (sunk 0.23 m), run 3 all passed; budget desktop 273 calls / 2.89 M (limit 329 / 3.36 M), phone 160 / 1.39 M (191 / 1.59 M), no limit raised"
       ],
       "notes": "New engine piece: cities/<id>.json monuments + src/monuments.js + models.js buildMonument (small models that are not landmarks, no card). Fonte do Pelicano has no particle spray (life.json fountains belong to landmarks); its jets are static streams. STREET 0.43 m is measured at this site (the calçada carpet over the terrain): re-probe if the street layer's lift changes."
+    },
+    {
+      "id": "braga-046",
+      "priority": 46,
+      "area": "map",
+      "title": "Fountains meet their sprays: the Avenida pool at its OSM place, the Fonte dos Castelos, the Fonte do Lago, the Evangelistas basin above ground",
+      "user_visible_behavior": "The Avenida Central fountain is a round granite pool 3.3 m across with one jet in the Largo da Senhora-a-Branca, where OSM puts it (way 472584071, node 11280978633), and its spray falls into it; the old estimated basin 212 m west in the garden is gone. The walker cannot enter the pool. The Fonte dos Castelos stands in the Largo do Paço: twelve-sided steps, a lobed tank, putti holding a hexagonal bowl with six castles throwing water, a stepped crenellated tower, the crowned city, an armillary sphere and a cross. The Fonte do Lago at Bom Jesus has a small round basin under its spray. The Terreiro dos Evangelistas basin stands level above the slope and shows its water.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>",
+        "probes in /tmp/avc: shots.mjs and close2.mjs (before/after per fountain), pad.mjs (avenida pad and ground heights, main vs branch), free.mjs (the pool blocks the walker)"
+      ],
+      "evidence": [
+        "2026-11-27: Overpass (one request): n11280978633 amenity=fountain and w472584071 natural=water (a circle 3.3 m across) lie in the Largo da Senhora-a-Branca (w107695275), 38 m east of the Jardim da Avenida Central outline; the model's basin at local z 30 was an estimate 212 m west (marker x -8.0 vs emitter x 45.1 world units)",
+        "2026-11-27: emitters over the drawn ground, before -> after: avenida-central 0.80 m (surface, on the lawn) -> 0.45 m (marker, pool water + nozzle), santa-barbara-castelos 0.80 m (paving) -> 3.29 m (the bowl), bom-jesus-lago 0.80 m (lawn) -> 0.68 m (basin water + nozzle), bom-jesus-evangelistas 0.07 -> 0.96 m (basin now level above the slope); the others unchanged",
+        "2026-11-27: avenida pad (rule.pad parts garden, margin 3.3) vs main's box pad: hu 51.92/51.82, hv 9.54/9.80, fall 12.98/12.96 world units, same level; ground at the pool 5.51 m vs 5.49 m on main. walk.free at the pool: false at 0 and 1 m, true at 3 and 4 m",
+        "2026-11-27: triangles bom-jesus 34008 -> 34656, santa-barbara 18382 -> 20892, avenida-central 23062 -> 23144; total 514106 -> 517346 (budget 600000)",
+        "2026-11-27: npm test 148/148; npm run verify OK; check-walk full all passed on the first run; budget desktop calls p95 273 (limit 329), 2.89 M (3.36 M); phone 160 (191), 1.39 M (1.59 M), no limit raised"
+      ],
+      "notes": "footprint.drawn(x, z) (fit.js, ctx.heightAt from main.js): the drawn ground mesh plus the landmark's part pad, metres rel. base; footprint.ground is the raw DEM and lies 1-2 m off on slopes and smoothed cells. drawn() does not know a box pad (santa-barbara has one, made after the build): the Castelos lies in its falloff and stands 0.22 m high on the calçada for that reason. Castelos, Lago and the Avenida rim are estimates (OSM has points or a circle only)."
     }
   ]
 }
