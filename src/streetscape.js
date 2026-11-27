@@ -384,11 +384,7 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
       }
       for (let q = 0; q < fill.length; q += 2) Y[fill[q]] = fill[q + 1];
     }
-<<<<<<< HEAD
-    floors.push({ id: it.data.id, poly, x0, x1, z0, z1, nx, nz, STEP, Y, inside, valid, points: xs.length, pools: wet });
-=======
-    floors.push({ id: it.data.id, poly, x0, x1, z0, z1, nx, nz, STEP, Y, inside, lawn, valid, points: xs.length });
->>>>>>> fix/osm-roads-audit
+    floors.push({ id: it.data.id, poly, x0, x1, z0, z1, nx, nz, STEP, Y, inside, lawn, valid, points: xs.length, pools: wet });
   }
   const solidIdx = polyIndex(solids);
   return {
