@@ -40,11 +40,22 @@ export const MIRRORS = [
 export const wait = ms => new Promise(res => setTimeout(res, ms));
 
 // POST a query; cycle through mirrors for `rounds` rounds with growing back-off.
-// `allowEmpty` lets a query legitimately return zero elements.
-export async function overpass(query, { rounds = 4, allowEmpty = false, label = '' } = {}) {
+// `allowEmpty` lets a query legitimately return zero elements. `tries` caps
+// the number of requests (1 = one polite request, no loop). A mirror that
+// answers 429 (too many requests) is not asked again in this call.
+// Returns the elements. With `full: true` returns { elements, osm_base }:
+// osm_base is the reply's osm3s.timestamp_osm_base, the OSM state it shows.
+export async function overpass(query, { rounds = 4, allowEmpty = false, label = '', tries = Infinity, full = false } = {}) {
   let lastErr;
+  let n = 0;
+  const busy = new Set();
+  // OVERPASS_URL: ask this mirror first (for a one-request run)
+  const mirrors = process.env.OVERPASS_URL ? [process.env.OVERPASS_URL, ...MIRRORS.filter((u) => u !== process.env.OVERPASS_URL)] : MIRRORS;
   for (let round = 0; round < rounds; round++) {
-    for (const url of MIRRORS) {
+    for (const url of mirrors) {
+      if (busy.has(url)) continue;
+      if (n >= tries) throw new Error(`Overpass: stopped after ${n} request(s): ${lastErr?.message}`);
+      n++;
       try {
         console.log(`Overpass${label ? ' ' + label : ''}: ${url} (round ${round + 1})`);
         const r = await fetch(url, {
@@ -53,22 +64,31 @@ export async function overpass(query, { rounds = 4, allowEmpty = false, label = 
           body: 'data=' + encodeURIComponent(query),
           signal: AbortSignal.timeout(240000),
         });
+        if (r.status === 429) {
+          busy.add(url);
+          throw new Error(`HTTP 429 (retry-after ${r.headers.get('retry-after') ?? '?'}); not asking this mirror again`);
+        }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const text = await r.text();
         const j = JSON.parse(text);
         if (j.remark && /error|timed out|runtime/i.test(j.remark)) throw new Error(`remark: ${j.remark}`);
         if (!Array.isArray(j.elements)) throw new Error('no elements array');
         if (!allowEmpty && j.elements.length === 0) throw new Error('empty response');
-        return j.elements;
+        return full ? { elements: j.elements, osm_base: j.osm3s?.timestamp_osm_base ?? null } : j.elements;
       } catch (e) {
         lastErr = e;
         console.warn(`  failed: ${e.message}`);
-        await wait(4000 * (round + 1));
+        if (n < tries && busy.size < MIRRORS.length) await wait(4000 * (round + 1));
       }
     }
+    if (busy.size >= MIRRORS.length) break;
   }
   throw new Error(`All Overpass mirrors failed: ${lastErr?.message}`);
 }
+
+// A raw reply cache: the old form is the elements array, the new form
+// { osm_base, elements }. Both read as { elements, osm_base }.
+export const readReply = (raw) => (Array.isArray(raw) ? { elements: raw, osm_base: null } : { elements: raw.elements, osm_base: raw.osm_base ?? null });
 
 // Local equirectangular projection in metres around ORIGIN. x = east, y = north.
 export const M_LAT = 111320;
