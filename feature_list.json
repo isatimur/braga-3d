@@ -934,6 +934,23 @@
         "before/after map and walk screenshots in /tmp/land/shots (walls at three places, Sameiro, Monte do Picoto, Bom Jesus, a new building by the Congregados)"
       ],
       "notes": "docs/ is gitignored: docs/land-baseline-2026-11-28.md and docs/land-after-2026-11-28.md are local; the key numbers are here and in claude-progress.md. The core building cache came from the check-land pull (one request for the wide bbox), not from nine new fetch-buildings requests. The ring tiles (data/tiles) still hold the September OSM: 122 newer outskirts buildings are missing. Building heights were not changed: OSM has a newer height tag for 2 drawn buildings only."
+    },
+    {
+      "id": "braga-048",
+      "priority": 48,
+      "area": "map",
+      "title": "Schools: school buildings, yards, pitches, covered yards and fences from OSM; Colégio Leonardo da Vinci corrected from the school's photos",
+      "user_visible_behavior": "The 105 OSM school sites of the core (amenity school, kindergarten, college, university) read as schools. Their 215 buildings take a school height by type when OSM has none (4 m kindergarten, 6.5 m primary, 7.5 m basic, 10.5 m secondary, 9 m sports hall; was 7 or 12 m) and a school facade: cream, white, pale yellow or salmon render, wide three-light classroom windows from the ground floor, a painted plinth, a tiled hip roof on a small parish school, flat roofs on the blocks. The yards are paved (less the gardens and woods), the 32 pitches and 10 playgrounds are drawn in their surface colour with lines and goals, hoops or a net, a running track with lanes, the 40 covered yards stand as roofs on posts (they were solid 3.5 m boxes), and the 18 OSM fences stand as posts and rails. Escola Secundária Sá de Miranda stands 13 m with punched windows and a granite base (Commons photo). Colégio Leonardo da Vinci: the street front is the school's own narrow tall block in cream tiles with the CLV banner, the balcony, the letters and the glazed top storey; the yard is synthetic turf with the blue court and a covered half with the red slide; the polo house is pale mauve, not blue.",
+      "status": "passing",
+      "verification": [
+        "node scripts/fetch-schools.mjs (one Overpass request, cached in data/.cache/schools-raw.json.gz)",
+        "node scripts/fetch-buildings.mjs; node scripts/pack-buildings.mjs",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
+      ],
+      "evidence": [],
+      "notes": "OSM maps Colégio Leonardo da Vinci as a node only; its blocks stay the Microsoft footprints. The school's own photos are reference only (not free). The school text says the polo has 'dois pisos'; its photo shows a third row of windows, so the model keeps three. Churches, museums and theatres were surveyed for the next pass, not changed."
     }
   ]
 }

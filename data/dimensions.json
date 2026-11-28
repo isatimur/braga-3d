@@ -2239,6 +2239,7 @@
     "height_m": {
       "total": 14.5,
       "sede": 10.5,
+      "street_front": 14.5,
       "polo_eaves": 12,
       "polo_ridge": 14.5,
       "annex": 4
@@ -2249,7 +2250,8 @@
       "polo_site_m2": 5000,
       "auditorium_seats": 250,
       "campus_length_m": 80.7,
-      "campus_width_m": 36.3
+      "campus_width_m": 36.3,
+      "street_front_width_m": 8.5
     },
     "facade_faces": "N",
     "facade_azimuth_deg": 347,
@@ -2283,6 +2285,15 @@
         "source": "estimate",
         "fact": "sede and annex heights",
         "reasoning": "No published figure. Microsoft ML heights: 10.5 m for the sede, 4 m for the annex. Aerial imagery shows a tiled house on the street front and lower wings with white roofs behind it, which fits about three storeys at the front."
+      },
+      {
+        "paths": [
+          "height_m.street_front",
+          "elements.street_front_width_m"
+        ],
+        "source": "estimate",
+        "fact": "the school's street front",
+        "reasoning": "The school's photo 'Fachada da Sede do colégio, com as letras Leonardo da Vinci e a faixa CLV' (colegioldvinci.com/index.php/sobre-nos, checked 2026-11-28) shows a narrow front between neighbours: ground floor, a first floor with a balcony, the banner storey, a window band, the letters and a glazed top storey. Scaled by its 2.6 m door: about 8.5 m wide and 14.5 m high. A tall block's shadow falls north-west on the aerial imagery from the west end of the street edge."
       },
       {
         "paths": [

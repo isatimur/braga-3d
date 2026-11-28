@@ -10,7 +10,7 @@
 // the facade shader live in src/facades.js.
 import * as THREE from 'three';
 import { S } from './geo.js';
-import { setFacadeConfig, facadeStyle, wallBase, roofBase, roofPlan, extrudeRoofed, STYLE, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
+import { setFacadeConfig, facadeStyle, wallBase, roofBase, roofPlan, extrudeRoofed, STYLE, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
 const MAX_TRIS = 1_500_000;
@@ -71,7 +71,8 @@ export function buildingColors(seed, k, areaM2, x = 0, z = 0, hM = 7, a = null) 
   const tint = 0.9 + h2 * 0.2;
   const church = k === 'church';
   const style = church ? STYLE.LEGACY : facadeStyle(x, z, k, areaM2, hM, a, h1);
-  const shed = k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || areaM2 > 1600;
+  // a school block larger than a parish school has a flat roof (facades.js roofPlan)
+  const shed = k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || (style === STYLE.SCHOOL && areaM2 > SCHOOL_HIP_M2) || areaM2 > 1600;
   const wb = church ? CHURCH_WALL : wallBase(style, h4, a);
   const wk = tint * WALL_DIM;
   const rb = roofBase(shed, h2, a);

@@ -42,8 +42,9 @@ export function setFacadeConfig({ centre = undefined, lite = undefined, off = un
 export const getFacadeConfig = () => ({ centre: CFG.has ? { x: CFG.cx, z: CFG.cz } : null, lite: CFG.lite, off: CFG.off });
 
 export const HIST_M = 900;
+export const SCHOOL_HIP_M2 = 700; // a school this small (and regular, low) gets a tiled hip roof
 export const RING_M = 2200;
-export const STYLE = { LEGACY: 0, HIST: 1, AZUL: 2, RING: 3, MODERN: 4, HOUSE: 5, IND: 6 };
+export const STYLE = { LEGACY: 0, HIST: 1, AZUL: 2, RING: 3, MODERN: 4, HOUSE: 5, IND: 6, SCHOOL: 7 };
 
 // metres from the historic centre (Infinity without one)
 export function centreDist(x, z) {
@@ -69,6 +70,9 @@ const PAL = {
   [STYLE.HOUSE]: L([0xefe9de, 0xece4d2, 0xe6d6b4, 0xe2c99e, 0xdfc4b8, 0xd5d5cc]),
   [STYLE.IND]: L([0xaaa9a4, 0xa0a6aa, 0xb7b0a0, 0x929a9e]),
   [STYLE.LEGACY]: L([0xcfc2aa, 0xd8d0c0, 0xb9ad99, 0xc9ae86, 0xcdb7a6, 0xa89f92]),
+  // the schools (buildings on an OSM school site, scripts/fetch-schools.mjs):
+  // white and cream render, pale yellow, salmon, light concrete
+  [STYLE.SCHOOL]: L([0xeeeae0, 0xe9dfc6, 0xe8d49c, 0xe3c1a6, 0xd6d3cb, 0xe6e2d6]),
 };
 const MATERIAL = { stone: 0xb0a898, brick: 0xa45c42, concrete: 0xbcb9b1, glass: 0x71889a, wood: 0x8c6c4c, metal: 0x9ca2a6 };
 // terracotta, new and weathered
@@ -83,6 +87,7 @@ export function facadeStyle(x, z, k, areaM2, hM, a, h1) {
   const d = centreDist(x, z);
   const m = a?.m;
   if (k === 'industrial' || m === 'metal') return STYLE.IND;
+  if (k === 'school' && m !== 'glass') return STYLE.SCHOOL;
   if (k === 'commercial' && areaM2 > 1500 && hM <= 14) return STYLE.IND;
   if (m === 'glass') return STYLE.MODERN;
   if (d <= HIST_M) {
@@ -229,6 +234,8 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
     else if (hist) shape = areaM2 <= 1600 && (regular || (fill >= 0.5 && n <= 24)) ? 'auto' : 'flat';
     else if (style === STYLE.RING) shape = areaM2 <= 700 && regular && hM <= 20 ? 'auto' : 'flat';
     else if (style === STYLE.MODERN) shape = areaM2 <= 300 && hM <= 14 && regular ? 'auto' : 'flat';
+    // the small parish schools under a tiled hip roof; the blocks flat
+    else if (style === STYLE.SCHOOL) shape = areaM2 <= SCHOOL_HIP_M2 && regular && hM <= 9 ? 'auto' : 'flat';
     else shape = areaM2 <= 300 && hM <= 14 && regular ? 'auto' : 'flat';
   }
   if (shape === 'flat') {
@@ -718,6 +725,8 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
   else if (bSt == 4.0) { cw = 1.6; fh = 3.0; g0 = 3.6; wr = vec4(0.0, 0.32, 1.0, 0.9); litK = 0.26; }
   else if (bSt == 5.0) { cw = 3.8 + 1.0 * bSd; fh = 2.9; g0 = 0.3; wr = vec4(0.35, 0.3, 0.65, 0.78); litK = 0.28; }
   else if (bSt == 6.0) { cw = 6.0; fh = 1.0; g0 = max(bH - 2.0, 0.4); wr = vec4(0.1, 0.0, 0.9, 0.75); litK = 0.1; }
+  // school: wide classroom windows from the ground floor up, a sill 0.9 m high
+  else if (bSt == 7.0) { cw = 3.4 + 0.6 * bSd; fh = 3.3; g0 = 0.9; wr = vec4(0.06, 0.0, 0.94, 0.56); litK = 0.22; }
   vec2 cell = vec2(bX / cw, (bY - g0) / fh);
   vec2 id = floor(cell);
   vec2 f = fract(cell);
@@ -776,7 +785,9 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
   }
 
   // ---- ground floor and plinth
-  if (bY < g0 && bSt != 5.0 && bSt != 6.0) {
+  // school: a painted plinth under the sills (grey or the wall a shade darker)
+  if (bSt == 7.0 && bY < g0) col *= bSd < 0.5 ? 0.62 : 0.8;
+  if (bY < g0 && bSt != 5.0 && bSt != 6.0 && bSt != 7.0) {
     if (bHist) col = B_GRANITE * (0.92 + 0.16 * bSd) * bAo;
     else if (bSt == 3.0 && bY < 0.9) col = B_GRANITE * bAo;
     else if (bSt == 4.0) col *= 0.82;
@@ -943,13 +954,16 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
       // painted surround; a roller-shutter box over the window
       float fr = bRect(f, vec4(wr.x - 0.04, wr.y - 0.03, wr.z + 0.04, wr.w + 0.03)) * inside - win;
       col = mix(col, bSt == 4.0 ? col * 0.8 : B_FRAME, fr * bNearK);
-      if (bSt != 4.0) {
+      if (bSt != 4.0 && bSt != 7.0) {
         float box = bRect(f, vec4(wr.x, wr.w - 0.12, wr.z, wr.w)) * inside;
         col = mix(col, vec3(0.22, 0.22, 0.21), box * bNearK);
         gk *= 1.0 - box * bNear;
       } else {
-        // mullions
-        float mu = 1.0 - smoothstep(0.0, 0.04 + fwidth(cell.x), min(f.x, 1.0 - f.x));
+        // mullions (a school window: three lights and a transom)
+        float mu = bSt == 7.0
+          ? max(1.0 - smoothstep(0.0, 0.025 + fwidth(cell.x), abs(fract((f.x - wr.x) / (wr.z - wr.x) * 3.0 + 0.5) - 0.5) / 3.0),
+                1.0 - smoothstep(0.0, 0.03 + fwidth(cell.y), abs(f.y - wr.w * 0.72)))
+          : 1.0 - smoothstep(0.0, 0.04 + fwidth(cell.x), min(f.x, 1.0 - f.x));
         gk *= 1.0 - mu * bNear;
       }
     }
@@ -1011,7 +1025,7 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
   #endif
 
   // the far grid: darken by the window share, fading in as the grid fades out
-  col *= 1.0 - 0.3 * bFar * (1.0 - aa) * step(bSt, 5.5);
+  col *= 1.0 - 0.3 * bFar * (1.0 - aa) * (step(bSt, 5.5) + step(6.5, bSt));
   diffuseColor.rgb = col;
 
   // the lights only after dusk (a uniform branch: by day no hashes run)
