@@ -195,6 +195,10 @@ Landmark coordinates come from Wikidata, Wikipedia and OSM Nominatim.
 
 `data/terrain.json`: elevation from EU-DEM v1.1 (25 m), © European Union, Copernicus Land Monitoring Service, produced with funding by the European Union (https://land.copernicus.eu/). We read it through the OpenTopoData API (https://www.opentopodata.org) with `scripts/fetch-terrain.mjs`. The script falls back to SRTM 30 m (NASA/USGS, public domain) or Open-Elevation only when EU-DEM fails; the file's `source` field names the dataset it used.
 
+Since 2026-11-28 the terrain heights more than 1 km from the centre also use the Copernicus DEM GLO-30 (30 m): © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Free licence: https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model. We read the tile from the AWS open data bucket `copernicus-dem-30m` with `scripts/fetch-terrain-glo30.mjs`; within 1 km of the centre the heights stay EU-DEM (`glo30` in `data/terrain.json`).
+
+`data/walls.json`: the free-standing walls (barrier=wall, city_wall, retaining_wall), © OpenStreetMap contributors, ODbL 1.0, fetched through the Overpass API with `scripts/fetch-walls.mjs`. Where OSM has no height, the height is the kind's default (1.6 m for a wall).
+
 ## Landmark dimensions
 
 `data/dimensions.json` holds real-world sizes for all the landmarks, so the models can be built at 1:1 metres. Each number names its source in `sources[]`. A published number carries the URL and the quoted value. Few heights are published, so many numbers are estimates: we measured them from the OSM outlines above, the EU-DEM terrain, and the Wikimedia Commons photos listed in this file, and each estimate states its reasoning. `node scripts/check-dimensions.mjs` validates the file.

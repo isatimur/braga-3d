@@ -178,7 +178,9 @@ async function copyText(text) {
 // ------------------------------------------------------------ postcard
 function creditLine(terrainSource = '') {
   const s = String(terrainSource);
-  const terrain = /eudem/i.test(s)
+  const terrain = /glo30/i.test(s)
+    ? 'EU-DEM v1.1, Copernicus DEM GLO-30 © Copernicus'
+    : /eudem/i.test(s)
     ? 'EU-DEM v1.1 © Copernicus'
     : /srtm/i.test(s)
       ? 'SRTM (NASA/USGS)'
