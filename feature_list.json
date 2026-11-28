@@ -910,6 +910,30 @@
         "2026-11-27: npm test 154/154; npm run verify OK (osm coverage step PASS); CI steps run locally (npm install --no-save playwright-core@1.65.1, vite preview on 5491, check-walk --budget only): all passed, desktop 273 calls / 2.89 M, phone 160 / 1.39 M; with limits 246 / 150 calls: 'FAIL budget desktop: calls p95 273 > limit 246', 'FAIL budget phone: calls p95 160 > limit 150', 2 FAILED; roads.json gzip 514 -> 579 KB"
       ],
       "notes": "Overpass answered the roads query once; for check-osm three mirrors gave 504/502/504 (one request each), so the baseline pull came from the OSM API map call (--source osmapi). docs/ is gitignored, so docs/osm-baseline-2026-11-27.md stays local; the table is copied here and in claude-progress.md. The CI job runs on macos-15 (ANGLE Metal): SwiftShader drew the /play start at about 0.4 frames/s locally and the probe never settled. A GitHub run of the job is not seen yet."
+    },
+    {
+      "id": "braga-047",
+      "priority": 47,
+      "area": "data",
+      "title": "Land and buildings: measure the whole map against OSM and spot heights; draw the OSM walls, refresh the core buildings, sharpen the hills with Copernicus GLO-30",
+      "user_visible_behavior": "The core (11 x 6 km) shows its 5719 free-standing OSM walls (173 km of garden, quinta, city and retaining walls) in granite or lime render, on the ground, with gaps at gates and where a path or road crosses; the walker and the crowd do not pass through them. 573 more OSM buildings in the core (OSM of 2026-11-28). Beyond 1 km of the centre the ground follows the Copernicus DEM GLO-30: the hills stand higher (Sameiro +9 m, Monte do Picoto +8 m); within 1 km nothing moved. The credit line reads © Copernicus DEM.",
+      "status": "passing",
+      "verification": [
+        "node scripts/check-land.mjs --fetch (one Overpass request) --dem --app <served build> --write docs/land-after-2026-11-28.md",
+        "node scripts/fetch-walls.mjs --fetch (one Overpass request)",
+        "node scripts/fetch-buildings.mjs; node scripts/pack-buildings.mjs; node scripts/fetch-ms-buildings.mjs --build (core file only)",
+        "node scripts/fetch-terrain-glo30.mjs",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
+      ],
+      "evidence": [
+        "2026-11-28 baseline (check-land, Overpass osm_base 2026-11-28T21:00Z, wide bbox): OSM 27257 buildings / 770 ha; drawn 26409 OSM + 82765 MS + 488 landmark parts; 99.4 % of the OSM area drawn, 444 OSM buildings (4.5 ha) not drawn, 886 OSM buildings newer than the September caches; heights: 20 % of the drawn OSM buildings from a height/levels tag, 80 % default, 2 with a newer tag; structures: 6308 OSM walls (242 km) and no wall layer; terrain EU-DEM on a 103 x 122 m lattice, 80 OSM spot heights: map - OSM mean -13.4 m, mean abs 14.0 m, 61 over 5 m; app heightAt mean -12.6 m, mean abs 13.2 m; full-resolution EU-DEM mean abs 11.4 m, GLO-30 at the points 4.4 m",
+        "after: 129 OSM buildings (2.6 ha) not drawn, all in the outskirts tiles; 99.7 % of the OSM area drawn; walls.json 5719 runs, 173 km, gzip 71 KB; map - OSM mean -8.3 m, mean abs 9.1 m, 46 over 5 m; app heightAt mean -7.4 m, mean abs 8.2 m, 45 over 5 m",
+        "npm test 154/154; npm run verify OK (1 check skipped: no OSM roads cache); check-walk full all passed; budget desktop 277 calls / 2.91 M (was 273 / 2.89 M), phone 161 / 1.41 M (was 160 / 1.39 M), no limit raised",
+        "before/after map and walk screenshots in /tmp/land/shots (walls at three places, Sameiro, Monte do Picoto, Bom Jesus, a new building by the Congregados)"
+      ],
+      "notes": "docs/ is gitignored: docs/land-baseline-2026-11-28.md and docs/land-after-2026-11-28.md are local; the key numbers are here and in claude-progress.md. The core building cache came from the check-land pull (one request for the wide bbox), not from nine new fetch-buildings requests. The ring tiles (data/tiles) still hold the September OSM: 122 newer outskirts buildings are missing. Building heights were not changed: OSM has a newer height tag for 2 drawn buildings only."
     }
   ]
 }

@@ -13,6 +13,7 @@ import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js'
 import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildMonuments } from './monuments.js';
+import { buildWalls } from './walls.js';
 import { buildBuildings, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
 import { WALK_LOD, WALK_FAR_U, WALK_GROUND, walkTiersU, walkCasts } from './walk-lod.js';
 import { buildNature } from './nature.js';
@@ -250,6 +251,7 @@ async function start() {
       shadowCam = sun.shadow.camera;
     }
     roadLayer.updateCells(camera, shadowCam);
+    walls.updateCells(camera, shadowCam);
   }
   mark('roads');
 
@@ -276,7 +278,13 @@ async function start() {
   const monuments = buildMonuments({ list: CITY.monuments || [], project, heightAt, material: marks.material });
   scene.add(monuments.group);
   debug.monuments = monuments.items;
-  const solidPolys = monuments.polys.length ? [...city.footprints, ...monuments.polys] : city.footprints;
+  // the free-standing walls (data/walls.json): granite in the stone
+  // material; the walker and the crowd keep out of them, as out of a house
+  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material });
+  scene.add(walls.group);
+  debug.walls = walls;
+  const extraPolys = [...monuments.polys, ...walls.polys];
+  const solidPolys = extraPolys.length ? [...city.footprints, ...extraPolys] : city.footprints;
   debug.landmarks = marks.items.map((it) => ({
     id: it.data.id,
     type: it.type,
@@ -1985,6 +1993,7 @@ async function start() {
     roadLayer.setNight(night);
     roadLayer.setWaterLine(camDist > 320);
     roadLayer.setViewDistance(camDist);
+    walls.setViewDistance(walk?.active ? 0 : camDist);
     lightInfo.color.copy(atmosphere.sun.color).multiplyScalar(atmosphere.sun.intensity);
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));
