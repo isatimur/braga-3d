@@ -1,6 +1,6 @@
 # Spec: Social v1, walk together (`worker/`, `src/social.js`, `src/social-avatars.js`, `src/social-voice.js`)
 
-Roadmap item 8. Owner request, 2026-11-28: "add realtime users so you can talk if you are close to each other, and also talk by audio over WebRTC". Rev. 2, 2026-11-28, after EGM review round 1 (`docs/egm-review/social-v1-round1.md`; answers in `docs/egm-review/social-v1-round1-resolution.md`). This spec also answers findings B2, B3, B4, B5, B6, B9, M1, M2, M3 and N4 of `docs/egm-review/next-program-round1.md`; section 13 lists each one.
+Roadmap item 8. Owner request, 2026-11-28: "add realtime users so you can talk if you are close to each other, and also talk by audio over WebRTC". Rev. 3, 2026-11-28, after EGM review rounds 1 and 2 (`docs/egm-review/social-v1-round1.md`, `social-v1-round2.md`; answers in `social-v1-round1-resolution.md`, `social-v1-round2-resolution.md`). This spec also answers findings B2, B3, B4, B5, B6, B9, M1, M2, M3 and N4 of `docs/egm-review/next-program-round1.md`; section 13 lists each one.
 
 ## Problem
 
@@ -10,7 +10,7 @@ A visitor in walk mode is alone. Other visitors walk the same streets at the sam
 2. Text chat with the people near you.
 3. Voice with the people near you: louder when closer, cut off beyond a radius.
 
-The next-program review (round 1) accepted social only with free text and voice in invite-link rooms (`next-program-round1-resolution.md:21`), because there are no visitor numbers. The owner now asks for open proximity talk. This spec keeps that accepted rule for G0 and G1 and changes it at G2, behind measured criteria (section 5).
+The next-program review (round 1) accepted social only with free text and voice in invite-link rooms (`next-program-round1-resolution.md:21`), because there are no visitor numbers. The same resolution narrows B2 to "Public rooms wait for analytics numbers" (`next-program-round1-resolution.md:20`). The owner now asks for open proximity talk. This spec keeps both accepted rules for G0 and G1: G1, the first public step, waits for a visitor figure. It changes the B3 rule at G2, behind measured criteria (section 5).
 
 ## Decision summary
 
@@ -19,12 +19,12 @@ The next-program review (round 1) accepted social only with free text and voice 
 | Transport | One Cloudflare Worker `p3d-social` with one Durable Object per room, WebSocket Hibernation API. The owner's existing Cloudflare account (the one that runs life-mcp). No new account. No DNS in v1 (the `workers.dev` address). | 2 |
 | Voice | WebRTC P2P mesh, audio only, at most 6 peers. TURN relay only (`iceTransportPolicy: 'relay'`), so peers never see each other's IP address. TURN from Cloudflare Realtime, minted by the DO when a pair forms. Spatial audio with a `PannerNode` per peer. Mic toggle, off by default. Voice ends when the socket ends. | 3 |
 | Rooms | One open room per city, cap 160, a 60 m grid inside it as an index. Invite rooms of up to 8, with a server-signed code that ends after 24 h and an owner who can remove people and close the room. | 4 |
-| Rollout | `?social=1` gate first (G0). G1: public presence and preset phrases in the open room; free text and voice in invite rooms only. G2: free text and voice in the open room, after measured criteria. | 5 |
-| Switches | `SOCIAL_ON` and `OPEN_TALK` live in `worker/wrangler.jsonc`, committed, default `"0"`. A switch flip is "edit, deploy, commit". | 2f |
+| Rollout | `?social=1` gate first (G0). G1, after a visitor figure: public presence and preset phrases in the open room; free text and voice in invite rooms only. G2: free text and voice in the open room, after measured criteria. | 5 |
+| Switches | `SOCIAL_ON` and `OPEN_TALK` live in `worker/wrangler.jsonc`, committed, default `"0"`. A switch flip is "edit, commit on `main`, deploy from a clean `main`"; a dashboard edit is the emergency path. | 2f |
 | Safety | No accounts. Random names. Preset phrases for everyone; free text only where section 5 allows it, with a filter that blocks words, links, e-mails and phone numbers. Mute, block, report. Server-side proximity and speed checks. No storage of chat or audio. 16+ declaration for free text and voice. | 6 |
-| Reuse | The Worker imports the pure helpers of `api/` (`_coder-core.js` link rules and rate limiter, `_telegram.js`, `_report-core.js` `safeText`) and the client reuses the `people.js` figure and the `crowd-models.js` loader. | 11 |
+| Reuse | The Worker imports the pure helpers of `api/` (`_coder-core.js` link rules, `_telegram.js`, `_report-core.js` `safeText`) and the client reuses the `people.js` figure and the `crowd-models.js` loader. Rate limits use O(1) fixed-window counters in `room-core.js`, not `createRateLimiter` (6e). | 11 |
 
-## Goal
+## Goals
 
 1. In walk mode with `?social=1`, a visitor sees other walkers within 120 m, each with a name tag, in under 3 s after they come near.
 2. A visitor reads text from walkers within 30 m and nobody else. The server decides who is near.
@@ -45,20 +45,22 @@ The next-program review (round 1) accepted social only with free text and voice 
 
 ## Facts (with evidence)
 
-- Walk mode is created lazily in `src/main.js:1310` (`createWalk({...})`); `walk` is `null` until the first walk; `debug.walk = walk` at `src/main.js:1347`. Public members of the walk: `active` (`src/walk.js:849`), `position` → `{ x, z, yaw }` (869), `free(x, z)` (873), `standAt(x, z)` → `{ y, roofed }` (880), `mount`, `dismount`, `riding` → `{ speedKmh, heading }` or `null` (901), `teleport(x, z)` (905). `teleport` carries the comment "tests: put the walker at a point" (904), returns `false` when the point is blocked, and does not reset `vel` or dismount the scooter. `collider.freeNear(x, z, r, maxR, step)` finds a free point (used at `src/walk.js:713, 728`) but the walk does not expose it.
+- Walk mode is created lazily in `src/main.js:1310` (`createWalk({...})`); `walk` is `null` until the first walk; `debug.walk = walk` at `src/main.js:1347`. Public members of the walk: `active` (`src/walk.js:849`), `position` → `{ x, z, yaw }` (869), `free(x, z)` (873), `standAt(x, z)` → `{ y, roofed }` (880), `mount`, `dismount`, `riding` → `{ speedKmh, heading }` or `null` (901), `teleport(x, z)` (905). `teleport` carries the comment "tests: put the walker at a point" (904), returns `false` when the point is blocked, and does not reset `vel` or dismount the scooter. `collider.freeNear(x, z, r, maxR, step)` finds a free point (used at `src/walk.js:342, 586, 713, 728`; 586 is the lane snap in `start()`, so a walk start can move the walker) but the walk does not expose it. The walk HUD root `.walk-hud` is created in `createWalk` (`src/walk.js:458-468`), so it exists only after the first walk.
 - World units: `METRES_PER_UNIT = 4` (`src/geo.js:11`). Walk speed 1.4 m/s, run 4.2 m/s, scooter up to 11 m/s with Shift (`src/walk.js:30-49`).
 - The frame loop calls `walk?.update(dt)` then `missions?.update(dt)` (`src/main.js:1944-1945`). `LITE = perf.lite` (`src/main.js:69`).
 - Install pattern: `const report = installReport({...})` at `src/main.js:767`, returns `null` when its URL gate is off; `debug.report = report`.
 - Key routing (`src/main.js:1533-1546`): the dispatcher returns on `e.defaultPrevented` (1534), on `dialog[open]` (1535), on focus in an input, textarea, select (not Escape) or contenteditable (1537), and on open header panels except for Escape (1539). `game.onKey` goes first (1541); in walk mode every other key goes to `walk.onKey` (1542). Walk keys: WASD, arrows, Shift, V, Escape (`src/walk.js:558-575`). Street missions use E, F, Escape (`src/street-missions.js:374-380`). The coder uses T (`src/balcony-coder.js:763`). M and Enter are free.
-- Walk HUD (`src/style.css:2221-2308`, `src/report.css:79`): `.walk-hud` is `position: fixed; z-index: 30` (2221). `.walk-exit` top-left 14 px; `.walk-view` top-right 14 px; `.walk-report` top-right 68 px; `.walk-place` bottom-centre 64 px (200 px on touch); `.walk-hint` bottom-centre 18 px; `.walk-stick` bottom-left 64 px on touch. Missions (`src/street-missions.css`, root `.sm-root` z-index 40 at line 2): `.sm-bar` top-centre 74 px, `.sm-prompt` bottom-centre 132 px (170 px under 600 px wide), `.sm-dialog` bottom-centre 110 px (150 px), and the transient `.sm-banner` at `top: 34%`, full width, 30-64 px title (line 34-35). Coder (`src/balcony-coder.css`): `.bc-prompt` bottom-centre 186 px (214 px), `.bc-panel` bottom-right, z-index 60; under 600 px wide `.bc-panel` is full width and up to 62 dvh tall (line 60). So the right edge at mid-height is free of persistent HUD items, but the mission banner crosses it for a few seconds and the open coder panel covers it on phones.
+- Walk HUD (`src/style.css:2221-2308`, `src/report.css:79`): `.walk-hud` is `position: fixed; z-index: 30` (2221). `.walk-exit` top-left 14 px; `.walk-view` top-right 14 px; `.walk-report` top-right 68 px; `.walk-place` bottom-centre 64 px (200 px on touch); `.walk-hint` bottom-centre 18 px; `.walk-stick` bottom-left 64 px on touch. Missions (`src/street-missions.css`, root `.sm-root` z-index 40 at line 2): `.sm-bar` top-centre 74 px, `.sm-prompt` bottom-centre 132 px (170 px under 600 px wide), `.sm-dialog` bottom-centre 110 px (150 px), and the transient `.sm-banner` at `top: 34%`, full width, 30-64 px title (line 34-35). Coder (`src/balcony-coder.css`): `.bc-prompt` bottom-centre 186 px (214 px), `.bc-panel` bottom-right, z-index 60; `.bc-panel` is `right: 16px; bottom: 16px`, up to `min(520px, 100dvh - 96px)` tall (lines 12-13), so on desktop it reaches mid-height too (top at y 364 at 1440×900); under 600 px wide it is full width and up to 62 dvh tall (line 60). `.sm-root` and its children have `pointer-events: none`; `.sm-prompt` and `.sm-dialog` set `auto`, `.sm-banner` does not (`src/street-missions.css:2, 5, 10, 34`). Map items that stay in walk mode: `body.is-walk` hides `.scalebar` but not the compass in `.instruments` (`src/style.css:2210-2219`; `.compass` is 44 px with `pointer-events: auto`, line 952-962); at 900 px wide or less `.instruments` moves to `right: 12px; bottom: calc(36vh + 12px)` (line 1018), so at 390×844 the compass covers y 484-528 at the right edge and at 844×390 y 194-238. `.guide-fab` stays too: `left: 332px; bottom: 76px` on desktop, `left: 12px; bottom: calc(36vh + 12px)` at 900 px or less (`src/guide.js:30, 74`). The ODbL credit `.attribution` sits at the bottom-right corner, z-index 3, "in every mode" (`src/style.css:831-848`). So the right edge at mid-height is free of persistent HUD items on desktop only; on phones the compass sits there, the mission banner crosses it for a few seconds, and the open coder panel covers it on every device.
 - `src/game-hud.js` is the azulejo game HUD (`.game`, z-index 4), not the walk HUD. It does not show in walk mode.
-- Character models (`assets/characters/3d/crowd/passante-1..8.glb`): one skinned mesh, one material, about 6,200 triangles each (counted from the GLB accessors, 2026-11-28; phase 5 re-counts with `npm run check:models`). `src/crowd-models.js` exports `PASSERS` (15) and `createCrowdModels(group)` (29), with `COPIES = 4` (26) and `root.userData.crowdBody = true` (54) hard-coded; it loads every GLB with its own `GLTFLoader`.
+- Character models (`assets/characters/3d/crowd/passante-1..8.glb`): one skinned mesh, one material, about 6,200 triangles each (counted from the GLB accessors, 2026-11-28). `npm run check:models` (`scripts/count-tris.mjs`) counts the landmark models of `landmarks.json` only and never reads `assets/characters/`, so phase 5 adds its own counter (`scripts/count-crowd-tris.mjs`). `src/character-model.js:15-34` already has a module `GLTFLoader` and a `clipCache`; its `fitToHeight` changes the scale and sets `castShadow` on the scene it gets (41-60). `src/crowd-models.js` exports `PASSERS` (15) and `createCrowdModels(group)` (29), with `COPIES = 4` (26) and `root.userData.crowdBody = true` (54) hard-coded; it loads every GLB with its own `GLTFLoader`.
 - `src/people.js` exports only `pedestrianDemand` (42), `DEMAND_MAX` (48) and `createPeople` (381). `buildGeometry` (59), `peopleMaterial` (210), `makePool` (357), `PIVOTS` and `SHIRTS` are private. Each `createPeople` owns `uniforms.uPTime` (382) and its `update` advances it. `people.stats.trianglesEach` is at 945. `createPeople` runs inside `src/streetscape.js:1723` with `shadows: !lite`; pools start with `castShadow = false` (365), and each frame sets `pool.mesh.castShadow = shadows && camDist < 160` (901). So on desktop the crowd pools cast shadows near the camera.
 - Rigged crowd models exist only when `!lite` (`src/people.js:394`). The Medium class is `lite: true` (`src/perf-classes.js:74`). The `?quality=low` id is class S (`src/perf-classes.js:98-103`, id map at 159), `lite: true`, shadow casters landmarks only.
 - Walk budget (`perf/budgets.json`): desktop 329 calls, 3.36 M triangles; phone 191 calls, 1.59 M triangles. `walk.probe` = `{ path: 'play', hash: '#walk&time=day&weather=clear&live=0', start: { x: -194.735, z: 1.659, yaw: 1.5708 } }`. Last measured (`claude-progress.md:566`): desktop 273 calls and 2.89 M, phone 160 and 1.39 M. Headroom: desktop 56 calls and 470 k triangles; phone 31 calls and 200 k triangles.
 - `scripts/check-walk.mjs` accepts only `--base` (default `http://localhost:5471/`), `--out`, `--budget`, `--budget-file`, `--record` (lines 33-45). It starts no server: it needs a served build (`npm run build`, `npx vite preview`) and exits 77 when `PLAYWRIGHT_CORE` is unset (47-51). Its launch flags are macOS ANGLE/Metal (71). It builds the probe URL as `${BASE}${probe.path}?intro=0&lang=en&quality=${quality}${probe.hash}` (388). `scripts/frame-budget.mjs` exports `waitWalk`, `readPose`, `settle`, `sampleFrames`; `scripts/check-report.mjs` checks a walk HUD dialog with the same `--base` and `PLAYWRIGHT_CORE` rules.
-- `api/_coder-core.js` (pure, no imports): private `CONTROL`, `FORMAT = /\p{Cf}/gu`, `LINK` (any scheme, `www.`, `t.me`, about 40 TLDs) and `MENTION` (lines 11-18); exported `cleanText` (25) and `createRateLimiter({ limit, windowMs, maxKeys, now })` (37). `api/_telegram.js` exports `telegram(token, method, body)` with a 5 s timeout and an error that carries no token. `api/_report-core.js` (pure) has a private `HASH` (U+FF03, line 26), `safeText` (82) and a `CONTROL_RE` with bidi isolates (22); the coder bridge routes owner replies by a `#<sid>` tag (`api/_coder-core.js:70-86`). `api/report.js` limits 3 reports per IP per 10 minutes and 30 in total per hour (32-33) and reads the version from `VERCEL_GIT_COMMIT_SHA` (79).
-- `t(source)` returns the Russian key itself in ru (`src/i18n.js:16`). These keys exist and are reused: 'Нет доступа к микрофону', 'Ссылка скопирована:' (with the colon, the link follows), 'Скопируйте ссылку:', 'Продолжить', 'Отправить', 'Закрыть', 'Отмена', 'Здесь нет улицы рядом. Выберите другое место.'.
+- `api/_coder-core.js` (pure, no imports): private `CONTROL` (a `/g` regex), `FORMAT = /\p{Cf}/gu`, `LINK` (any scheme, `www.`, `t.me`, about 40 TLDs) and `MENTION` (lines 11-18); exported `cleanText` (25) and `createRateLimiter({ limit, windowMs, maxKeys, now })` (37). `createRateLimiter` keeps one timestamp per hit and filters the whole list on each call (37-51), so a call costs O(limit). `api/_telegram.js` exports `telegram(token, method, body)` with a 5 s timeout and an error that carries no token. `api/_report-core.js` (pure) has a private `HASH` (U+FF03, line 26), `safeText` (82) and a `CONTROL_RE` with bidi isolates (22); the coder bridge routes owner replies by a `#<sid>` tag (`api/_coder-core.js:70-86`). `api/report.js` limits 3 reports per IP per 10 minutes and 30 in total per hour (32-33) and reads the version from `VERCEL_GIT_COMMIT_SHA` (79).
+- `t(source)` returns the Russian key itself in ru (`src/i18n.js:16`). These keys exist and are reused: 'Нет доступа к микрофону', 'Ссылка скопирована:' (with the colon, the link follows), 'Скопируйте ссылку:', 'Отправить', 'Закрыть', 'Отмена', 'Здесь нет улицы рядом. Выберите другое место.'. 'Продолжить' exists but reads "Resume" in English (`src/locales/ui.js:84`, the film player), so social adds a new key for "Continue".
+- `scripts/frame-budget.mjs` `waitWalk` fixes the page clock with `page.clock.setFixedTime(new Date(probe.date))` (158-161), so `Date.now()` in the page stays at the probe date during a check.
+- `vercel.json:15-28` redirects `www.braga-3d.com` and `braga-3d.vercel.app` to `https://braga-3d.com` for every path, so pages are served from `https://braga-3d.com` only; `vercel.json:29-31` rewrites `/play` to `/` on every host, and `vite preview` serves `/play` by its SPA fallback.
 - `src/analytics.js` and `cities/braga.json` `"analytics": "vercel"` exist; only the Vercel dashboard toggle is missing. `src/game-audio.js:15` has the `AudioContext || webkitAudioContext` create-and-resume pattern. `cities/README.md` documents the city config shape. Node 22 or later (`package.json:7`) has a global `WebSocket` client. `.gitignore:1` `node_modules/` already covers `worker/node_modules/`.
 - `docs/` is in `.gitignore`; specs are added with `git add -f`.
 - The owner has a Cloudflare account with Workers on its `workers.dev` subdomain (life-mcp, live 2026-11-16).
@@ -74,27 +76,29 @@ The next-program review (round 1) accepted social only with free text and voice 
 | `worker/src/names.js` | Create | 1 | `pickName`, 6f |
 | `worker/src/phrases.js` | Create | 1 | preset phrase and reaction ids, 7c |
 | `worker/src/cities.js` | Create | 1 | allowed cities with `mpu` and a sanity box, 11b |
+| `worker/src/forward.js` | Create | 1 | `forwardRequest`: the request the Worker sends to the DO, built from a new `Headers` (2b, 11b) |
 | `api/_coder-core.js` | Modify | 1 | add `export` to `CONTROL`, `FORMAT`, `LINK`, `MENTION`; no behaviour change |
 | `api/_report-core.js` | Modify | 1 | add `export` to `safeText`; no behaviour change |
-| `scripts/social-dev-server.mjs` | Create | 1 | local server: Node `http` + `ws` around `room-core.js` and `keys.js`, port 8787, `--bots N`, `--cap N`, `--open-talk`; prints `ready` when it listens (12a) |
+| `scripts/social-dev-server.mjs` | Create | 1 | local server: Node `http` + `ws` around `room-core.js`, `keys.js` and `forward.js`, `--port N` (default 8787), `--bots N`, `--cap N` (default 160), `--open-talk`; prints `ready` when it listens, exits 1 when the port is busy (12a) |
 | `scripts/social-core.test.mjs`, `scripts/text-filter.test.mjs`, `scripts/social-keys.test.mjs` | Create | 1 | unit tests, run by `npm test` (12b) |
 | `package.json` | Modify | 1, 2 | phase 1: devDependency `ws`, script `social:dev`; phase 2: script `check:social` |
 | `src/people.js` | Modify | 2 | new export `createFigurePool` (11c) |
-| `src/social.js` | Create | 2 | `installSocial`, connection, lifecycle, presence store, column; chat and People panels in phase 3 (11d) |
-| `src/social-avatars.js` | Create | 2 | figure pool use, interpolation, name tags, bubbles; rigged tier in phase 5 |
+| `src/social.js` | Create | 2, 3, 4 | `installSocial`, connection, lifecycle, presence store, column, the minimal People panel (phase 2); chat panel and People panel actions (phase 3); mic button (phase 4) (11d) |
+| `src/social-avatars.js` | Create | 2, 3, 5 | figure pool use, interpolation, name tags (phase 2); bubbles (phase 3); rigged tier (phase 5) |
 | `src/social.css` | Create | 2 | layout with the HUD tokens of `src/style.css` |
 | `src/main.js` | Modify | 2 | (1) `const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE })` right after `debug.report = report` (line 768), then `debug.social = social`; (2) `social?.update(dt)` after `missions?.update(dt)` (line 1945) |
 | `src/locales/ui.js` | Modify | 2, 3, 4 | the strings of 7c, each phase adds its own |
 | `scripts/check-social.mjs` | Create | 2, 3, 4 | the Playwright check of 12c; each phase adds its steps |
 | `scripts/check-walk.mjs` | Modify | 2 | flags `--query` and `--social-bots` (12d) |
-| `src/EGM.md` | Modify | 2 | side-effect registry: the WebSocket, `sessionStorage` key `braga-social-v1`, `getUserMedia` (phase 4), `window.__braga.social`, URL flags `social=1`, `room=`, `socialUrl=` |
+| `src/EGM.md` | Modify | 2, 4 | side-effect registry: the WebSocket, `sessionStorage` key `braga-social-v1`, `localStorage` key `braga-social-own`, `window.__braga.social`, URL flags `social=1`, `room=`, `socialUrl=`, `stats=0` (phase 2); `getUserMedia` (phase 4) |
 | `cities/README.md` | Modify | 2 | document `social.url` |
 | `src/walk.js` | Modify | 3 | `freeNear(x, z, maxM)`; `teleport` also zeroes `vel`; its comment names "Go there" as a caller (11c) |
 | `src/social-voice.js` | Create | 4 | lazy chunk: consent sheet, `getUserMedia`, peer connections, Web Audio graph, teardown |
 | `src/crowd-models.js` | Modify | 5 | `createCrowdModels(group, opts)` options and a shared GLTF cache (11c) |
-| `worker/package.json` | Create | 6 | own package, `wrangler` as its only devDependency; scripts `dev` (`wrangler dev`), `deploy` (`wrangler deploy --var VERSION:$(git rev-parse --short HEAD)`). Vercel installs the root only |
-| `worker/wrangler.jsonc` | Create | 6 | name `p3d-social`, `main: src/index.js`, `workers_dev: true`, DO binding `ROOM` → class `Room`, migration `{ tag: 'v1', new_sqlite_classes: ['Room'] }` (the Free plan allows SQLite-backed DOs only), `vars` `{ SOCIAL_ON: "0", OPEN_TALK: "0", OPEN_CAP: "160", ALLOWED_ORIGINS: "https://braga-3d.com,https://www.braga-3d.com,https://braga-3d.vercel.app" }`, `observability: { enabled: false }` |
-| `worker/src/index.js` | Create | 6 | `fetch`: routes of 2b, `/health`, `/stats` |
+| `scripts/count-crowd-tris.mjs` | Create | 5 | reads the JSON chunk of each `assets/characters/3d/crowd/passante-*.glb`, sums indices count ÷ 3 per primitive (POSITION count ÷ 3 when not indexed), prints each, exits 1 when one is over 7,000 (the 6,200 of Facts plus margin, which the phase 5 row of section 10 assumes); no dependency |
+| `worker/package.json` | Create | 6 | `"private": true`, `"type": "module"` (it becomes the nearest package file of `worker/src/*.js`), `wrangler` as its only devDependency; scripts `dev` (`wrangler dev`) and `deploy` (2f: refuses a dirty tree or a branch other than `main`, then `wrangler deploy --var VERSION:$(git rev-parse --short HEAD)`). Vercel installs the root only |
+| `worker/wrangler.jsonc` | Create | 6 | name `p3d-social`, `main: src/index.js`, `workers_dev: true`, DO binding `ROOM` → class `Room`, migration `{ tag: 'v1', new_sqlite_classes: ['Room'] }` (the Free plan allows SQLite-backed DOs only), `vars` `{ SOCIAL_ON: "0", OPEN_TALK: "0", OPEN_CAP: "160", ALLOWED_ORIGINS: "https://braga-3d.com" }`, `observability: { enabled: false }`; no `keep_vars` |
+| `worker/src/index.js` | Create | 6 | `fetch`: routes of 2b, `/health`, `/stats` with `STATS_TOKEN` |
 | `worker/src/room.js` | Create | 6 | the DO class `Room`: hibernation glue and the effects of 11a (WebSockets, SQLite, TURN, Telegram, alarm) |
 | `.gitignore` | Modify | 6 | `worker/.wrangler/`, `worker/.dev.vars` |
 | `cities/braga.json` | Modify | 6 | `"social": { "url": "wss://p3d-social.<subdomain>.workers.dev" }`, pasted after the first deploy |
@@ -140,33 +144,43 @@ Sources accessed 2026-11-28. The date in brackets is the page's own last-updated
 #### 2b. Worker routes
 
 - `GET /ws/<city>` → DO `idFromName('<city>')` (the open room). `GET /ws/<city>/<code>`, with an optional `?own=<key>` → DO `idFromName('<city>~<code>')` (an invite room). `<city>` must be in `worker/src/cities.js`; `<code>` must match `^[a-hj-km-np-z2-9]{20}$` (4d).
-- Check order in `index.js` (first match wins): method and `Upgrade: websocket` (426) → `SOCIAL_ON !== '1'` (503) → `Origin` not in `ALLOWED_ORIGINS` (403) → city unknown or code malformed (404) → invite only: `checkInvite` fails or the code has ended (the Worker accepts a `WebSocketPair` and closes it at once with 4011, so the client can read the reason) → invite only: `own` equal to `ownerKey(code)` sets the header `x-social-owner: 1` → `net = netHash(...)` from `CF-Connecting-IP` (2c) goes in the header `x-social-net`, and `CF-Connecting-IP` is removed from the forwarded request → forward to the DO.
-- `ALLOWED_ORIGINS` is a comma-separated list of exact origins (scheme, host and port, compared as strings; no wildcards). Production: `https://braga-3d.com,https://www.braga-3d.com,https://braga-3d.vercel.app`. Local `wrangler dev` reads `worker/.dev.vars` (gitignored): `http://localhost:5471,http://localhost:5173`. The Origin check stops other web pages, not raw clients; the DO's rules (6c, 6e) are the real defence.
-- In the DO, `core.admit` decides before `acceptWebSocket` (6e has the numbers): network ban (4004) → open room only: open connections from the same network hash (4029) → connects a minute from the same network hash (4029) → messages an hour from the same network hash (4029) → room at its cap (4003). The cap is `OPEN_CAP` (160) for the open room and the constant `INVITE_CAP` (8) in `room-core.js` for an invite room. A refused connection is accepted and closed at once with its code.
-- `/health` answers `ok`. `/stats` with `Authorization: Bearer <SOCIAL_SECRET>` (constant-time compare) forwards to the open-room DO of `?city=` (default `braga`) and answers its `stats` rows (6h) as JSON; else 401.
+- Check order in `index.js` (first match wins): method and `Upgrade: websocket` (426) → `SOCIAL_ON !== '1'` (503) → `Origin` not in `ALLOWED_ORIGINS` (403) → city unknown or code malformed (404) → invite only: `checkInvite` fails or the code has ended (the Worker accepts a `WebSocketPair` and closes it at once with 4011, so the client can read the reason) → invite only: `owner = own === ownerKey(code)` → `net = netHash(...)` from `CF-Connecting-IP` (2c) → forward to the DO with `forwardRequest` (below).
+- **Forwarded identity (the client cannot set it).** `forwardRequest(incoming, { net, owner, room })` in `worker/src/forward.js` builds a new `Request` to the DO with a new `Headers` object. It copies only `Upgrade` from the incoming request. Every other incoming header is dropped: `Cookie`, `CF-Connecting-IP` and any client-sent `x-social-*`. Then it always sets `x-social-net` (the hash), `x-social-owner` (`'1'` or `'0'`) and `x-social-room` (JSON `{ city, kind, code, exp }`, `code` and `exp` `null` in the open room). The DO trusts these headers because only the Worker can reach it. Unit test: an incoming request with `x-social-owner: 1`, `x-social-net: abc` and no `own` gives `x-social-owner: 0` and the computed hash; step h's raw client sends the same headers and gets `welcome.owner: false`.
+- `ALLOWED_ORIGINS` is a comma-separated list of exact origins (scheme, host and port, compared as strings; no wildcards). Production: `https://braga-3d.com` only; `www.braga-3d.com` and `braga-3d.vercel.app` redirect there and never serve a page (Facts). Local `wrangler dev` reads `worker/.dev.vars` (gitignored): `http://localhost:5471,http://localhost:5173`. The Origin check stops other web pages, not raw clients; the DO's rules (6c, 6e) are the real defence.
+- **Room meta.** On its first fetch the DO writes `meta(city, kind, code, exp, closed)` from `x-social-room` into SQLite (one row, `closed = 0`), unless the row exists. The constructor reads `meta` synchronously before it builds the core and calls `restore`; a DO with no `meta` row builds the core on its first fetch. So the room knows its city, kind, `exp` and `closed` after any rebuild, and needs no request to learn them.
+- In the DO, `core.admit` decides before `acceptWebSocket` (6e has the numbers): invite only: room closed (4011) → network ban (4004) → idle sweep (6e) → open room only: open connections from the same network hash (4029) → connects a minute from the same network hash (4029) → the network hash is over its hourly message cap in this window (4029) → room at its cap (4003). The cap is `OPEN_CAP` (160) for the open room and the constant `INVITE_CAP` (8) in `room-core.js` for an invite room. A refused connection is accepted and closed at once with its code.
+- `/health` answers `ok`. `/stats` with `Authorization: Bearer <STATS_TOKEN>` (its own secret, constant-time compare) forwards to the open-room DO of `?city=` (default `braga`) and answers its `stats` rows (6h) as JSON; else 401.
 
 #### 2c. Network hash
 
-No code stores an IP address. `index.js` reads `CF-Connecting-IP`, keeps the /24 (IPv4) or /48 (IPv6) prefix, and computes `net = HMAC-SHA-256(daySalt, prefix)`, cut to 16 hex characters. `daySalt = HMAC-SHA-256(SOCIAL_SECRET, 'YYYY-MM-DD' in UTC)`. So a hash links connections within one UTC day only. It is pseudonymous, not one-way: whoever holds `SOCIAL_SECRET` can rebuild it for every prefix. Uses: connection limits, report counting, bans (30 min), and the network part of a block (6d).
+No code stores an IP address. `index.js` reads `CF-Connecting-IP`, keeps the /24 (IPv4) or /48 (IPv6) prefix, and computes `net = HMAC-SHA-256(daySalt, prefix)`, cut to 16 hex characters. `daySalt = HMAC-SHA-256(SOCIAL_SECRET, 'YYYY-MM-DD' in UTC)`. So a hash links connections within one UTC day only. It is pseudonymous, not one-way: whoever holds `SOCIAL_SECRET` can rebuild it for every prefix. So `SOCIAL_SECRET` is used only inside the Worker (hashes, invite codes, owner keys) and is never typed into a command; `/stats` uses the separate `STATS_TOKEN`, so a leaked operations token cannot forge invites or link hashes. Uses: connection limits, report counting, bans (30 min), and the network part of a block (6d).
 
 #### 2d. Hibernation and timers
 
 - The DO uses `ctx.acceptWebSocket(ws, [key])` with a random 8-character `key` as the socket tag. It is not billed while nobody sends.
-- There is no periodic timer. The DO sets a timeout only in two cases, and both follow an incoming message: the 250 ms pose flush (9a), and a short wait of at most 5 s when a `count` is still owed to a client (4c). So a room where nobody moves can hibernate.
-- Each connection's attachment holds `{ key, id, name, net, owner, x, z, yaw, ride, voice, ack16, view, blocks[], blockedNets[{ net, until }], lines[{ at, s }], reports[{ net, at }], jumpAt, joinedAt }`, under 4 kB (`lines` at most 5 × 140 code points). The DO writes it on join, on voice, block, text and report changes, and at most every 2 s for the pose.
+- There is no periodic timer. The core keeps a list of due times and asks for one timeout (`fx.timer`) for the soonest. Every due time follows an incoming message or an `open`, and none is more than 10 s away:
+  - the 250 ms pose flush (9a);
+  - an owed `count`, at most 5 s (4c);
+  - the end of a settling period, 5 s, so voice pairs form and `said` flows for a walker that stands still (6c);
+  - a held ignored pose, at most 10 s, so a walker that stands still after an ignored jump re-syncs (6c);
+  - the late-`hello` check, 5 s after `open` (6e).
+  `flush()` runs every task that is due and asks for the next timeout. So a room where nobody sends hibernates at most 10 s after the last message. Long waits (the TURN re-mint at 25 minutes, idle sockets at 15 minutes) use no timer: the client asks for a re-mint (3b), and the idle sweep runs on `admit` and on flush (6e).
+- Each connection's attachment holds `{ key, id, name, net, owner, stats, x, z, yaw, ride, voice, ack16, view, blocks[], blockedNets[{ net, until }], lines[{ at, s }], reports[{ net, at }], jumpAt, settleUntil, held, lastPoseAt, lastMsgAt, joinedAt }`, under 4 kB (`lines` at most 5 × 140 code points). The DO writes it on join, on voice, block, text and report changes, and at most every 2 s for the pose.
 - After hibernation, the constructor calls `core.restore` with `ctx.getWebSockets()` and their attachments. The grid, the report counts and the last text lines come back. Rate-limit windows live in memory and reset; that is acceptable, because a hibernated room had no traffic.
-- Invite DOs: SQLite holds `bans` and the `closed` flag until the code ends; on the first write the DO sets `ctx.storage.setAlarm(exp)`, and the alarm calls `ctx.storage.deleteAll()`. An alarm does not keep the DO awake.
+- SQLite in every room DO: `meta` (2b), `resume` and `bans` (6h); the open room also has `stats`. One alarm per DO deletes rows that ended: after each `resumePut` or `banPut` the DO sets `ctx.storage.setAlarm(t)` when no alarm is set, with `t` = the earliest `until`, or brings a set alarm forward when `t` is sooner. An invite DO sets the alarm to `exp` when it writes `meta`, and `t` never passes `exp`. The alarm runs `DELETE FROM resume WHERE until <= now` and the same for `bans`, then sets the alarm again for the next earliest `until` when rows remain. In an invite room, an alarm at or after `exp` calls `ctx.storage.deleteAll()`. So a resume row lives at most its 10 minutes plus the alarm delay of a few seconds. An alarm does not keep the DO awake.
 
 #### 2e. Free-plan limits
 
 - Requests: on the Free plan a day over 100,000 requests makes further upgrades and messages fail until 00:00 UTC. The client then shows "Walking together is not available now." and walks alone. The site and the walk do not change. This is the main reason to prefer Cloudflare over Vercel Hobby, where the same overrun pauses the whole site.
 - Duration: one DO awake all day uses 0.125 GB × 86,400 s = 10,800 GB-s of the 13,000 GB-s a day. So on the Free plan the open room can be awake all day plus about 4.9 h of awake invite-room time a day.
+- SQLite: the Free plan allows 5 million rows read and 100,000 rows written a day and 5 GB stored in total; each `setAlarm()` and each deleted row counts as a row written ([DO pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) [2026-11-13]). Writes per session: one `resume` row, one `stats` upsert, its later delete and at most one `setAlarm`, about 4 rows; 100,000 rows a day is about 25,000 sessions, well above the request limit's 9.6 movers.
 - The limit-hit signal: requests over the limit never reach our code, so `/stats` cannot show them. The owner reads the Cloudflare dashboard (Workers & Pages → `p3d-social` → Metrics: requests and errors a day) weekly, and moves to Workers Paid ($5 a month) when the limit is hit on more than two days in a week (owner decision 4).
 
 #### 2f. Switches and deploys
 
-- `SOCIAL_ON` and `OPEN_TALK` are `vars` in `worker/wrangler.jsonc`, committed with the safe default `"0"`. The file is the only source of truth; no switch is ever set with `--var`.
-- To flip a switch: edit the value in `worker/wrangler.jsonc`, run `npm --prefix worker run deploy`, commit the file on `main` in the same session. The next deploy keeps the value, because it reads the same file.
+- `SOCIAL_ON` and `OPEN_TALK` are `vars` in `worker/wrangler.jsonc`, committed with the safe default `"0"`. The file is the source of truth for production; no switch is ever set with `--var`. Local `wrangler dev` reads `worker/.dev.vars` (gitignored) on top of it, so a local test can flip `SOCIAL_ON` there without touching the file.
+- To flip a switch (normal path): on a clean checkout of `main`, edit the value in `worker/wrangler.jsonc`, commit on `main`, then run `npm --prefix worker run deploy`. The `deploy` script runs `git status --porcelain` and `git branch --show-current` first and refuses (exit 1) when the tree has any change or untracked file, or the branch is not `main`. So a deploy ships only committed code from `main`, and `VERSION` names the commit that holds the switch value. About 1 minute per flip; every flip drops every socket.
+- Emergency path (no clean tree, no `wrangler login`, or away from the machine): Cloudflare dashboard → Workers & Pages → `p3d-social` → Settings → Variables and Secrets → set `SOCIAL_ON` to `0` → Deploy. This makes a new version of the last deployed code with the new value, and drops every socket. Then, the same day, commit the same value in `worker/wrangler.jsonc` on `main`. The next `wrangler deploy` overwrites dashboard values with the file (the config has no `keep_vars`), so the file must match before that deploy. A second fallback is `npx wrangler rollback` to the last good version.
 - `VERSION` is the only `--var`: the `deploy` script sets it to `git rev-parse --short HEAD` (the report text shows it). `wrangler dev` has no `VERSION`, so reports say `dev`.
 - Every deploy restarts the DOs and drops every socket. Clients reconnect with backoff (11d) and read the new `welcome.caps`; with `SOCIAL_ON` at `"0"` they get 503 and walk alone. Live voice ends with the socket (3g). So no close code for "social off" is needed.
 
@@ -184,7 +198,7 @@ No code stores an IP address. `index.js` reads `CF-Connecting-IP`, keeps the /24
 
 - Cloudflare Realtime TURN: $0.05 per GB from Cloudflare to the client, first 1,000 GB a month free (shared with the SFU), STUN at `stun.cloudflare.com:3478` free ([TURN](https://developers.cloudflare.com/realtime/turn/) [2026-09-25], [TURN FAQ](https://developers.cloudflare.com/realtime/turn/faq/) [2026-07-14]).
 - Credentials: the DO calls `POST https://rtc.live.cloudflare.com/v1/turn/keys/<TURN_KEY_ID>/credentials/generate-ice-servers` with `Authorization: Bearer <TURN_KEY_API_TOKEN>` and `{ "ttl": 1800 }`, and sends the `iceServers` to the client in an `ice` message ([generate credentials](https://developers.cloudflare.com/realtime/turn/generate-credentials/) [date not recorded]). The client drops the `:53` URLs (browsers block port 53).
-- When: the DO mints a set for a connection only when that connection's first pair forms, not on `voice on`. It mints again when a new pair forms and the set is older than 25 minutes, or every 25 minutes while a pair is live. At most 4 mints per network hash per hour; over that, the new pair does not form and the client gets `notice: 'voice-off'`.
+- When: the DO mints a set for a connection only when that connection's first pair forms, not on `voice on`. It mints again when a new pair forms and the set is older than 25 minutes. For a pair that stays live, the client asks: 25 minutes after its last `ice`, while it has at least one live pair, it sends `{ t: 'ice' }` once; the DO mints and answers with `ice` only when that connection has a live pair, else it ignores the request. The trigger is the client's own timer, so it works when nobody moves. Limits (6e): 4 mints per connection per hour (a call that lasts an hour needs 3: at 0, 25 and 50 minutes) and 64 per network hash per hour (32 open connections × 2). Over a limit, the new pair does not form, or the re-mint does not happen, and the client gets `notice: 'voice-off'`; a live call then ends when its credentials run out.
 - On a new set, the client calls `pc.setConfiguration({ iceServers, iceTransportPolicy: 'relay' })` on every live peer connection and then `pc.restartIce()`, so the next allocation uses the fresh credentials.
 - The TURN key never leaves the Worker. Without TURN secrets, the DO answers a pair attempt with `notice: 'voice-off'` and the client shows "Voice could not connect."
 
@@ -204,7 +218,7 @@ Each client closes its `RTCPeerConnection` on `unpair` and also on its own check
 
 1. The visitor taps the mic button (or presses M). First time in the session: the voice consent sheet (7b). Confirm → `navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })` in the same handler. No mic request ever happens without that gesture.
 2. `AudioContext` created or resumed in the same gesture (iOS and Chrome need it), with the create-and-resume pattern of `src/game-audio.js:15`.
-3. Send `{ t: 'voice', on: true, ack16: true }`.
+3. Send `{ t: 'voice', on: true, ack16: true }`. The DO stores `voice: true` at once, also while the walker settles; pairing skips settling walkers (3c) and runs again when settling ends (2d), so no resend is needed. No notice goes out for `voice on`.
 4. On `pair { with, polite }`: wait for an `ice` set if none is held, then `new RTCPeerConnection({ iceServers, iceTransportPolicy: 'relay' })`, `addTrack` of the local track, Opus `maxBitrate` 32,000 through `RTCRtpSender.setParameters`. The impolite side sends the offer. Offers, answers and candidates go as `sig` through the DO.
 5. On `track`: the remote stream goes to a muted `<audio>` element (Chromium does not feed a remote WebRTC stream to Web Audio otherwise) and to `ctx.createMediaStreamSource(stream)` → `GainNode` (mute, block) → `PannerNode` → `ctx.destination`.
 
@@ -218,7 +232,7 @@ Each client closes its `RTCPeerConnection` on `unpair` and also on its own check
 
 #### 3f. Push-to-talk or open mic
 
-Open mic while the toggle is on. Reasons: on a phone both thumbs are busy (stick and look), so hold-to-talk does not work; a toggle is one control on every device. Safeguards: the mic is off by default and off again at each walk start and page load; the button shows a red ring and "Microphone on" while it is on; the mic turns off on every event of 3g and after 10 minutes with no pair. Desktop key: M toggles (free in walk mode, see Facts). The consent sheet advises headphones (echo).
+Open mic while the toggle is on. Reasons: on a phone both thumbs are busy (stick and look), so hold-to-talk does not work; a toggle is one control on every device. Safeguards: the mic is off by default and off again at each walk start and page load; the button shows a red ring and "Microphone on" while it is on; the mic turns off on every event of 3g and after 10 minutes with no pair. When 3g turns the mic off and the visitor did not, the client shows "Voice stopped. Tap the microphone to turn it back on." once; it does not turn the mic back on by itself, because a new socket is a new consent point. Desktop key: M toggles (free in walk mode, see Facts). The consent sheet advises headphones (echo).
 
 #### 3g. Teardown
 
@@ -230,7 +244,7 @@ Open mic while the toggle is on. Reasons: on a phone both thumbs are busy (stick
 | walk end (lingering, 11d) | close all | stop |
 | socket `close` or `error`, a reconnect start, a `welcome` with another `v` | close all, at once, before any retry | stop |
 
-So the kill switch (a deploy, 2f), a server crash or a lost network ends every live call within 2 s, and no audio flows without the moderation path. Check step l proves it.
+So the kill switch (a deploy, 2f) or a server crash ends every live call within 2 s, and no audio flows without the moderation path. Check step l proves it. A lost network can leave a half-open socket that fires no `close` for a long time; the WebRTC connection then also fails on its own (ICE `disconnected`, then `failed`), and the client treats a peer `connectionState` of `failed`, or `disconnected` for over 5 s, as `unpair`. So the 2 s claim covers server-side ends; a lost network ends the call within about 10 s.
 
 ### 4. Rooms and scale
 
@@ -244,17 +258,18 @@ The DO keeps a `Map` from cell key to connections, cells 60 m square. A neighbou
 
 #### 4c. View set and count
 
-- Each client has a view set: the nearest `view` walkers within 120 m, where `view` comes from `hello` (24 on desktop, 16 when `lite`) and the DO clamps it to 1-24. The DO recomputes the set at each flush.
-- `join { id, name, voice }` goes out when a walker enters my view set. `leave { id }` goes out when it leaves: beyond 130 m (10 m hysteresis), out of the nearest `view`, disconnected, or blocked in either direction.
+- Each client has a view set: the nearest `view` walkers within 120 m, where `view` comes from `hello` and the DO clamps it to 1-24. The client sends `view = min(24 on desktop or 16 when lite, the far-figure instance cap of section 10)`, so the DO never sends more walkers than the client can draw. The DO recomputes the set at each flush.
+- `join { id, name, voice }` goes out when a walker enters my view set. `leave { id }` goes out when it leaves: beyond 130 m (10 m hysteresis), out of the nearest `view` by more than 10 m (a member stays until it is 10 m farther than the `view`-th nearest non-member, so a walker at the edge does not churn), disconnected, or blocked in either direction.
+- `mic { id, on }` goes out to every client whose view set holds `id` when that walker turns voice on or off (or the DO turns it off), so the mic glyph on tags (7a) stays true.
 - `ps` carries only walkers in my view set that moved since my last `ps`. `full: true` means the list is my whole view set and the client drops every figure not in it; the DO sets it on the first `ps` after `welcome` and on the first `ps` after my own accepted jump (6c).
-- `count { n, near }`: `n` is the walker total in the room; `near` is the direction (8 compass points) and distance (rounded to 100 m) of the nearest walker beyond my view set, or `null`. `welcome` carries the first `count`. After that, a client is owed a new `count` when `n` or `near` changes; the DO sends it with a flush, at most once per 5 s per client, and when a count is owed with no flush coming it sets one timeout (2d). Two visitors in an empty city can find each other.
+- `count { n, near }`: `n` is the walker total in the room; `near` is computed by a scan of every connection in the room (n ≤ 160), at most once per 5 s per client; `near` is the direction (8 compass points) and distance (rounded to 100 m) of the nearest walker beyond my view set, or `null`. `welcome` carries the first `count`. After that, a client is owed a new `count` when `n` or `near` changes; the DO sends it with a flush, at most once per 5 s per client, and when a count is owed with no flush coming it sets one timeout (2d). Two visitors in an empty city can find each other.
 
 #### 4d. Invite rooms
 
 - DO `braga~<code>`, cap 8. Free text and voice are on in every invite room at every step (5).
-- The open-room DO mints a code on `{ t: 'invite' }` (3 per connection per hour) with `mintInvite(SOCIAL_SECRET, now)`: `code` = 8 random characters + the end time in hours since the epoch (4 characters) + 8 characters of `HMAC(SOCIAL_SECRET, random|end)`, all from `abcdefghjkmnpqrstuvwxyz23456789`. The code ends 24 h after minting. `own = ownerKey(code)` goes only to the minting client, which keeps it in `sessionStorage`.
+- The open-room DO mints a code on `{ t: 'invite' }` (3 per connection per hour) with `mintInvite(SOCIAL_SECRET, now)`: `code` = 8 random characters + the end time in hours since the epoch (4 characters) + 8 characters of `HMAC(SOCIAL_SECRET, random|end)`, all from the 31-letter alphabet `abcdefghjkmnpqrstuvwxyz23456789`. Encoding: `end = ceil(now / 3,600,000) + 24` (whole hours, rounded up, so a code lives 24 to 25 h; `exp = end × 3,600,000`), written in base 31 with 4 digits, most significant first (31^4 hours is about 105 years); a random character is `alphabet[byte % 31]` of one random byte; an HMAC character is `alphabet[byte % 31]` of the first 8 HMAC bytes; `random|end` is the 8 random characters, a `|` and the 4 end characters, as UTF-8. `own = ownerKey(code)` goes only to the minting client, which keeps it in `localStorage` (`braga-social-own`, `{ [code]: { key, exp } }`, entries deleted after `exp`), so the owner can still kick and close after closing the tab.
 - The Worker checks the code (2b): a forged or ended code gets 4011. The owner connects with `?own=<key>` and gets `welcome.owner: true`.
-- The owner can remove a walker (`kick { id }`: close 4004, its network hash banned from this room until the code ends) and close the room (`close`: every socket gets 4011 and the room refuses all later connects until the code ends).
+- The owner can remove a walker (`kick { id }`: close 4004, its network hash banned from this room until the code ends) and close the room (`close`: `fx.closeRoom()` sets `meta.closed = 1`, every socket gets 4011, and `admit` refuses all later connects with 4011 until the code ends, also after a rebuild, because the constructor reads `meta`, 2b).
 - Flows (link, join, leave, "Go there"): 7b.
 
 #### 4e. Sharding
@@ -263,7 +278,7 @@ Past 160 in one city is out of v1. If `/stats` shows a peak over 120, the v2 ste
 
 ### 5. Rollout and the B2 and B3 tension
 
-The owner asks for open proximity talk. The next-program review asked for a visitor figure before public social, and its accepted resolution of B3 allows free text and voice only in invite rooms. The build and the public launch are separate steps:
+The owner asks for open proximity talk. The next-program review asked for a visitor figure before public social; its accepted resolution narrows B2 to "Public rooms wait for analytics numbers" and allows free text and voice only in invite rooms (B3). The build and the public launch are separate steps:
 
 | Step | Who sees it | Open room | Invite rooms | Switches |
 |---|---|---|---|---|
@@ -273,10 +288,10 @@ The owner asks for open proximity talk. The next-program review asked for a visi
 
 The client learns what it may offer from `welcome.caps` (`text`, `voice`): in the open room both equal `OPEN_TALK === '1'`; in an invite room both are true. The switches live on the server only.
 
-- G0 and G1 follow the accepted B3 resolution. G2 changes it: it opens free text and voice to strangers in the open room. That is the owner's request of 2026-11-28, not compliance with the review, and it waits for the G2 criteria below. Owner trials of free text and voice in G0 run in invite rooms.
+- G0 and G1 follow both accepted resolutions. G1 is the first public step (the open room shows to every walker), so it waits for analytics numbers, as the B2 narrowing asks. G2 changes the B3 resolution: it opens free text and voice to strangers in the open room. That is the owner's request of 2026-11-28, not compliance with the review, and it waits for the G2 criteria below. Owner trials of free text and voice in G0 run in invite rooms.
 - **Before any non-local deploy (G0 included)**: the owner names the controller for the privacy line (owner decision 1), because G0 already processes network hashes and relays voice.
-- **G1 needs**: the owner is the moderator by default and gets reports in the Telegram chat; all phases' checks pass; one week of G0 trials with no open safety fault.
-- **G2 needs**: (a) a visitor figure: Vercel Web Analytics on (the dashboard toggle; the code exists), and the open room's `/stats` shows a daily peak of 5 or more concurrent walkers on at least 7 of 14 days (below that, open voice would rarely find anyone and the risk buys nothing); (b) a named moderator who reads reports within 24 h; (c) G1 ran 14 days; (d) the kill switch was tested once on production.
+- **G1 needs**: (a) a visitor figure: Vercel Web Analytics on (owner decision 3) for at least 14 days, and the daily visitors to `/play` (the walk entry) written in `claude-progress.md`; any number meets the gate, because the gate is that a number exists (B2), not a threshold; (b) the owner is the moderator by default and gets reports in the Telegram chat; (c) all phases' checks pass; (d) one week of G0 trials with no open safety fault.
+- **G2 needs**: (a) the open room's `/stats` shows a daily peak of 5 or more active walkers on at least 7 of 14 G1 days (below that, open voice would rarely find anyone and the risk buys nothing). `peak` counts only walkers with an accepted pose in the last 2 minutes, so idle and background tabs do not count (6h). G0 days do not count. The owner's own sessions open with `&stats=0`; the client sends `hello.stats: false` and the DO leaves them out of `peak` and `sessions`. This trusts honest clients only, which is all the owner's own sessions need; a modified client can still inflate the figure, so the owner reads it next to the Web Analytics visitors. `check:social` never runs against production (12c). (b) A named moderator who reads reports within 24 h; (c) G1 ran 14 days; (d) the kill switch was tested once on production, the emergency path included (2f).
 - Invite rooms are the answer to "there are no visitors": people the visitor invites are there by definition. They are the fallback at every step.
 
 ### 6. Safety
@@ -293,7 +308,9 @@ The client learns what it may offer from `welcome.caps` (`text`, `voice`): in th
 | A leaked invite link | Anyone with the link joins a room with free text and voice. The code ends after 24 h, the room holds 8, the owner removes people or closes the room, and the filter and report still apply. |
 | IP address leak to strangers | TURN relay only; no host or server-reflexive candidates leave the browser. |
 | Spam, floods and quota exhaustion | Per-connection and per-network limits (6e); close 4008 or 4029. On the Free plan a flood from many networks can still use up the day's requests: social fails closed until 00:00 UTC (2e, Risks). |
-| TURN credential harvesting | Credentials only for a live pair, TTL 30 min, 4 mints per network hash per hour (3b); the owner sets a Cloudflare usage notification (Owner actions). |
+| TURN credential harvesting | Credentials only for a live pair, TTL 30 min, 4 mints per connection and 64 per network hash per hour (3b); the owner sets a Cloudflare usage notification (Owner actions). |
+| Forged identity headers | The Worker builds the DO request from a new `Headers` object and always sets `x-social-net`, `x-social-owner` and `x-social-room` itself (2b). |
+| Idle sockets that fill the cap | The client closes after 5 minutes hidden; the DO closes a connection with no message for 15 minutes (6e). |
 | Ban evasion | See 6d: what remains possible. |
 
 #### 6b. Text
@@ -308,7 +325,7 @@ The client learns what it may offer from `welcome.caps` (`text`, `voice`): in th
   - `link`: `LINK` or `MENTION` of `api/_coder-core.js` matches `light(s)` (any scheme, `www.`, `t.me`, about 40 TLDs, `@name`).
   - `contact`: an e-mail pattern, or 7+ digits with only spaces, dots, dashes and parentheses between them, in `light(s)` or in `digits(s)`.
   - `word`: an entry of any of the three lists matches a whole word (tokens split on `[^\p{L}\p{N}]+`) of `normalise(s)`, or, for entries marked `strict`, a substring of `normalise(s)` with spaces, dots, hyphens and underscores removed.
-- A refused message goes nowhere. Only the sender gets `notice: 'filtered'` and the line "Not sent: these words, links and numbers are not allowed here." The sender's own bubble does not show it. No shadow filter: the visitor learns the rule.
+- A refused message goes nowhere. For `link`, `contact` and `word`, only the sender gets `notice: 'filtered'` and the line "Not sent: these words, links and numbers are not allowed here." The sender's own bubble does not show it. No shadow filter: the visitor learns the rule. The client prevents `empty` and `long`: the send button is disabled for an empty field, and the field's `input` handler cuts the text at 140 code points of the delivered form. A modified client that sends them anyway gets the message dropped and a violation (6e), with no notice.
 - Blocklist source: LDNOOBW lists for en, pt, ru (CC BY 4.0), plus a short own list of slurs and sexual terms, reviewed by the owner and the pt-PT reviewer. The file states its source and date. Every message is checked against all three lists, whatever its language.
 - False-positive cases that must pass (unit test list): en "Scunthorpe", "assistant", "classic", "therapist", "cocktail"; pt "computador", "disputa", "Onde é a Sé?", "Rua do Souto 12"; ru "употреблять", "страхуйте", "оскорблять". Leet cases that must fail: a phone number written with `o` for 0 and `l` for 1; `j0ao@gmail.c0m`; a spaced `strict` word.
 
@@ -316,10 +333,10 @@ The client learns what it may offer from `welcome.caps` (`text`, `voice`): in th
 
 - A pose is valid when `x`, `z`, `yaw` are finite numbers and `x`, `z` are inside the city's sanity box (`cities.js`). Otherwise it is dropped and counted as a violation.
 - Speed, over a window: the reference is the oldest accepted pose of the last 2 s (or the last accepted pose when none is older). With `t` the server receive time, the budget is `15 m/s × max(t − t_ref, 0.25 s) + 3 m`. A pose within the budget is a step and is accepted. 15 m/s is the scooter boost (11 m/s) plus slack; the window and the 0.25 s floor absorb poses that arrive bunched.
-- Over the budget is a jump (a new walk start, "Go there", a teleport). A jump is accepted when no jump was accepted in the last 10 s. After an accepted jump the walker settles for 5 s: it is drawn and shown to others, but gets no `said`, sends no `said` (its `say` gets `notice: 'settling'`), and has no voice pairs.
-- A jump within 10 s of the last accepted jump is ignored: the DO keeps the old position. An ignored pose within the budget of the previous ignored pose continues the same attempt; any other ignored pose starts a new attempt. When 10 s have passed since the last accepted jump, the next pose of an attempt is accepted as a jump (the walker re-syncs). 5 attempts within 60 s close the connection with 4008.
+- Over the budget is a jump (a new walk start, "Go there", a teleport). A jump is accepted when no jump was accepted in the last 10 s. After an accepted jump the walker settles for 5 s: it is drawn and shown to others, but gets no `said`, sends no `said` (its `say` gets `notice: 'settling'`), and has no voice pairs. A `voice on` while settling is stored (3d). When settling ends, a due task (2d) runs pairing and the view sets for that walker, so a walker that stands still gets its pairs without sending anything.
+- A jump within 10 s of the last accepted jump is ignored: the DO keeps the old position and holds the ignored pose (`held` in the attachment, the newest one only). An ignored pose within the budget of the previous ignored pose continues the same attempt; any other ignored pose starts a new attempt. When 10 s have passed since the last accepted jump, the held pose is accepted as a jump (the walker re-syncs), by the next pose or by a due task at that moment (2d), whichever comes first. So a walker that jumps and then stands still re-syncs at 10 s. This also covers a walk start on a lingering socket, where `start()` can snap the walker to a lane (Facts) and the client does not know it jumped. 5 attempts within 60 s close the connection with 4008.
 - So an honest double jump (walk start, then "Go there" 3 s later) is one attempt: others see the walker at the old place for up to 10 s, then at the new one. A scanner that jumps to a new place every 200 ms makes 5 attempts in 1 s and is closed.
-- The first pose after `hello` is never a jump, but it starts a settling period too.
+- The first pose after `hello` is never a jump, but it starts a settling period, and it counts as an accepted jump for the 10 s window. So a jump in the first 10 s after `hello` is ignored and starts an attempt.
 
 #### 6d. Mute, block, report
 
@@ -336,30 +353,34 @@ The client learns what it may offer from `welcome.caps` (`text`, `voice`): in th
   ```
 
   No IP address, no network hash, no position beyond the cell. Each connection holds its own last 5 text lines in its attachment for 5 minutes only for this; phrases are logged as their English text.
-- Telegram limits: at most 20 report messages per DO per hour (`createRateLimiter`). Over the cap, or when Telegram fails, no message goes out and `stats.report_fail` counts it. The report still counts for the automatic ban, and the reporter sees the same thanks line in every case.
+- Telegram limits: at most 20 report messages per DO per hour (a fixed-window counter, 6e). Over the cap, or when Telegram fails, no message goes out and `stats.report_fail` counts it. The report still counts for the automatic ban, and the reporter sees the same thanks line in every case.
 - **Automatic ban**: reports against one connection from 3 different network hashes within 10 minutes (kept in the target's attachment) close that connection (4004) and ban its network hash from this room for 30 minutes (SQLite `bans(net, until)`, rows deleted when read after `until`). The reporter limit is 3 reports a connection per 10 minutes.
-- **Kill switches**: `SOCIAL_ON: "0"` stops all connects and drops every socket; `OPEN_TALK: "0"` turns off open-room text and voice. Both by "edit, deploy, commit" (2f).
+- **Kill switches**: `SOCIAL_ON: "0"` stops all connects and drops every socket; `OPEN_TALK: "0"` turns off open-room text and voice. Both by "edit, commit on `main`, deploy from a clean `main`", or the dashboard emergency path (2f).
 
-What remains possible (review M3): a visitor who changes network (mobile data, VPN) gets a new hash and a new id, so a block or ban does not follow them. The network hash changes at 00:00 UTC, so a block's network part or a ban can end early at the day rollover. A visitor can say something abusive in voice before the listener mutes. A group with 3 networks can get an innocent walker banned for 30 minutes. Mobile carrier NAT puts unrelated people on one /24, so a ban or a block's network part can hit them. A self-declared 16+ is not checked. A phone number or e-mail spelled out in words ("nove um dois…", "joao at gmail"), and Cyrillic letters that look Latin, pass the filter. A leaked invite link opens one room to strangers for at most 24 h. We accept these for v1 because there are no private channels, every walker is visible where it talks, open voice waits for G2, and the owner reads every report.
+What remains possible (review M3): a visitor who changes network (mobile data, VPN) gets a new hash and a new id, so a block or ban does not follow them. The network hash changes at 00:00 UTC, so a block's network part or a ban can end early at the day rollover. A visitor can say something abusive in voice before the listener mutes. A group with 3 networks can get an innocent walker banned for 30 minutes. Mobile carrier NAT puts unrelated people on one /24, so a ban or a block's network part can hit them. A self-declared 16+ is not checked. A phone number or e-mail spelled out in words ("nove um dois…", "joao at gmail"), and Cyrillic letters that look Latin, pass the filter. A leaked invite link opens one room to strangers for at most 25 h; the owner can close it from any tab of the same browser until then (the owner key is in `localStorage`), but not from another browser or device. We accept these for v1 because there are no private channels, every walker is visible where it talks, open voice waits for G2, and the owner reads every report.
 
 #### 6e. Rate limits (per connection unless noted)
 
 | Message | Limit | Over the limit |
 |---|---|---|
-| `hello` | first message, within 5 s of open (checked on every `admit` and flush) | close 4001 |
+| `hello` | first message, within 5 s of open (a due task 5 s after `open`, 2d) | close 4001 |
 | `p` | 5 a second (the client sends at most 4) | dropped; 3 seconds over in 10 s → close 4008 |
 | `say` | 1 per 2 s, 8 a minute | `notice: 'slow'` |
 | `sig` | 60 per 10 s per pair, 8 kB each | dropped, violation |
 | `block` | 20 per session | ignored |
 | `report` | 3 per 10 min | ignored, `notice: 'slow'` |
 | `invite` | 3 per hour | ignored, `notice: 'slow'` |
-| TURN mints | 4 per network hash per hour (3b) | no new pair, `notice: 'voice-off'` |
+| `ice` (re-mint request) | 1 per 20 minutes; only with a live pair | ignored |
+| TURN mints | 4 per connection per hour, 64 per network hash per hour (3b) | no new pair or no re-mint, `notice: 'voice-off'` |
 | report messages to Telegram | 20 per DO per hour | counted, not sent (6d) |
-| connects, per network hash | 10 a minute; open room only: 6 open at once | close 4029 |
-| all messages, per network hash | 40,000 an hour | close 4029 |
+| connects, per network hash | 40 a minute; open room only: 32 open at once | refused with 4029 at `admit` |
+| all messages, per network hash | 300,000 an hour | the connection whose message crosses the cap is closed with 4029, and so is each later sender from that hash in the same window; silent sockets stay; `admit` refuses the hash until the window ends |
+| no message at all | 15 minutes | close 4012 (idle), swept on `admit` and on each flush |
 | any message | 8 kB; unknown `t` | dropped, violation; 10 violations → close 4008 |
 
-All windows use `createRateLimiter` of `api/_coder-core.js` with the core's `now`.
+- **Mechanism.** Every limit is a fixed-window counter in `room-core.js`: per key, `{ start, n }`; a hit with `now − start ≥ windowMs` resets to `{ now, 1 }`, else `n += 1`; over `limit` it refuses. Each check is O(1) in time and memory, whatever the limit, so the 300,000 hourly cap costs the same as the 1-second one. A fixed window lets up to 2 × `limit` through across a window edge; these limits are brakes, so that is accepted. `createRateLimiter` of `api/_coder-core.js` is not used in the Worker: it keeps one timestamp per hit (Facts), O(limit) per call. The `p` rule uses two counters: one for `p` in the current 1 s window (limit 5), and one for "seconds over the limit" in a 10 s window, raised once in each 1 s window in which the first counter refused; at 3 the connection closes with 4008. Phase 1's `--bots 200` run measures the CPU with these counters.
+- **Shared networks.** A family, a café or a school class is one network hash. The per-connection limits are the main brake; the per-network numbers are sized so one class fits. A Portuguese school class has at most 28 pupils (2º and 3º ciclo; a class with pupils with special needs is smaller), so 32 open connections at once is a class plus its teachers, and it is 20 % of the 160 cap, so at least 5 networks are needed to fill the room. 40 connects a minute lets that class join at once and reconnect once after a deploy. 300,000 messages an hour is 32 walkers × 2.4 poses a second (moving 60 % of the time, 9d) × 3,600 s = 276,480, plus 8 % for `say`, `sig` and the rest: honest use from one network stays under it, so it acts as a flood trigger. Unit test: 3 honest walkers that move for an hour on one hash stay open; 32 do as well; the 33rd connect gets 4029.
+- **Idle sockets.** The client sends `bye` and closes after the tab is hidden for 5 minutes (11d). While the walk is active and the tab is visible, the client sends one unchanged `p` every 60 s even when the walker stands still (9a), so a present walker, for example two people in a voice call, is never idle and counts as active for `peak`. The DO closes a connection with no message of any kind for 15 minutes with 4012: a frozen, throttled or broken tab. That costs 160 messages a minute at the cap, 8 billed requests.
 
 #### 6f. Names
 
@@ -367,21 +388,21 @@ All windows use `createRateLimiter` of `api/_coder-core.js` with the core's `now
 
 #### 6g. Minors and the 16+ declaration
 
-Free text and voice ask once per session for "I am 16 or older" (a checkbox in the consent sheets, 7b). The client keeps it in `sessionStorage` (`braga-social-v1.ack16`); the server keeps `ack16: true` on the connection when a `voice` or the first text `say` carries it, and refuses text and voice without it. Nothing checks the age. Phrases and reactions need no declaration. The owner checks this rule with counsel before G1 if a city body adopts the map.
+Free text and voice ask once per session for "I am 16 or older" (a checkbox in the consent sheets, 7b). The client keeps it in `sessionStorage` (`braga-social-v1.ack16`) and sends it in every `hello` (`ack16: true`), so each new connection of the session (reconnect, deploy, invite switch, resume) carries it. The server keeps `ack16: true` on the connection when the `hello`, a `voice` or a text `say` carries it. A text `say` or a `voice on` without it is refused with `notice: 'ack16'`: the text goes nowhere, `voice` stays false, and the client clears its stored flag and opens the consent sheet again (no new string). Nothing checks the age. Phrases and reactions need no declaration. The owner checks this rule with counsel before G1 if a city body adopts the map.
 
 #### 6h. Privacy
 
 - What exists, and for how long:
   - In the DO memory and the connection's attachment (Cloudflare storage tied to the open socket), for the connection's life: id, random name, network hash, position, voice flag, blocks, the last 5 text lines (each kept 5 minutes) and the report counts against it.
-  - SQLite `resume(k, id, name, until)`: a random resume key, the id and the random name, 10 minutes, so a reload keeps them.
-  - SQLite `bans(net, until)`: a network hash and an end time, at most 30 minutes in the open room, at most until the code ends in an invite room.
-  - SQLite `stats` in the open-room DO only: `stats(day TEXT PRIMARY KEY, peak INT, sessions INT, full INT, reports INT, report_fail INT, bans INT, invites INT)`, numbers only. Written with `INSERT … ON CONFLICT(day) DO UPDATE` on each welcome (`sessions`, `peak`), 4003 (`full`), report, failed report, ban and invite. The first write of a day deletes rows older than 90 days. Invite DOs write no `stats`; `invites` counts them.
-  - Invite DOs: `bans` and the `closed` flag, deleted by an alarm when the code ends (2d).
+  - SQLite `resume(k, id, name, until)`: a random resume key, the id and the random name, 10 minutes, so a reload keeps them. The DO alarm deletes ended rows within seconds of `until` (2d).
+  - SQLite `bans(net, until)`: a network hash and an end time, at most 30 minutes in the open room, at most until the code ends in an invite room. The same alarm deletes ended rows.
+  - SQLite `stats` in the open-room DO only: `stats(day TEXT PRIMARY KEY, peak INT, sessions INT, full INT, reports INT, report_fail INT, bans INT, invites INT)`, numbers only. Written with `INSERT … ON CONFLICT(day) DO UPDATE`: `stat('peak', n)` keeps the larger of the stored value and `n`; every other `stat(field, n)` adds `n`. `sessions` +1 on each welcome; `peak` with `n` = connections that had an accepted pose in the last 2 minutes and did not send `stats: false`, counted on each flush and welcome; the core keeps today's peak in memory and calls `stat('peak', n)` only when `n` is above it, so a busy room writes a few rows a day, not one per flush (after hibernation the memory starts at 0, and the larger-value rule keeps the row right); `full` on 4003; `reports`, `report_fail`, `bans`, `invites` on their events. The first write of a day deletes rows older than 90 days. Invite DOs write no `stats`; `invites` counts them.
+  - SQLite `meta(city, kind, code, exp, closed)` in every room DO: no personal data. In an invite room it lives until the code ends (`deleteAll` at `exp`, 2d); in the open room it stays.
   - Telegram: report messages, until the owner deletes them (same rule as public reports).
   - Nothing else: no chat log, no audio anywhere (audio is DTLS-SRTP encrypted end to end through TURN), no IP address in our code (`index.js` removes `CF-Connecting-IP` before the DO).
 - Logs: Workers observability off in `wrangler.jsonc`. `console.log` lines carry counts and close codes only. Cloudflare's edge sees IP addresses as the processor for transport.
 - Processors: Cloudflare (Worker, DO, TURN), Telegram (reports). Vercel serves the page only.
-- No cookie. `sessionStorage` key `braga-social-v1`: `{ resume, ack16, muted[], blocked[], own: { [code]: key } }`, gone when the tab closes.
+- No cookie. `sessionStorage` key `braga-social-v1`: `{ resume, ack16, muted[], blocked[] }`, gone when the tab closes. `localStorage` key `braga-social-own`: `{ [code]: { key, exp } }`, only in the browser that made an invite, each entry deleted at the first page load after its `exp` (4d).
 - The privacy line shows in the People panel and in the consent sheets (7c).
 
 ### 7. UI
@@ -390,34 +411,36 @@ Free text and voice ask once per session for "I am 16 or older" (a checkbox in t
 
 | Element | Desktop | Phone (`pointer: coarse` or width ≤ 600 px) |
 |---|---|---|
-| Social column: People (with count badge), Chat, Mic | right edge, `right: 16px`, vertical centre, 44 px round buttons, 8 px gap (about 150 px tall) | `right: 12px`, vertical centre; clear of `.walk-report` (top 68–112 px), `.sm-bar` (centred, top 74 px), the bottom-centre prompts and the stick (bottom-left) |
-| Chat panel (log, phrase chips, text field) | right, `right: 72px`, vertical centre, width 320 px, max-height 44 vh | bottom sheet, full width, above the keyboard (`visualViewport`); while it is open `body.is-social-chat` hides `.walk-stick`, `.walk-hint`, `.sm-prompt` |
-| People panel (list, Mute, Block, Report, Go there, Invite, Leave, owner controls, privacy line) | same place as the chat panel; one panel open at a time | same bottom sheet |
+| Social column: People (with count badge), Chat, Mic | right edge, `right: 16px`, vertical centre, 44 px round buttons, 8 px gap (about 150 px tall); the desktop compass is bottom-left, clear | `right: 12px`, vertical centre; clear of `.walk-report` (top 68–112 px), `.sm-bar` (centred, top 74 px), the bottom-centre prompts and the stick (bottom-left). At 900 px wide or less, `body.is-walk.is-social .instruments { display: none }`: the compass moves to this right edge there (Facts) and overlaps the column at 390×844 and 844×390. In walk mode the compass shows the bearing to the orbit target, not the walker's heading (see Noticed, not touched), so the walker loses nothing it can use |
+| Chat panel (log, phrase chips, text field) | right, `right: 72px`, `top: 168px` (under `.walk-report`, which ends at 112 px, and `.sm-bar`, which ends at about 155 px), width 320 px, `max-height: max(220px, min(44vh, calc(100vh - 468px)))`, so its bottom stays at least 300 px above the screen bottom, over `.sm-dialog` (top at 284 px from the bottom at 1024×768), `.bc-prompt` and `.walk-place`; at 1024×768 it spans y 168-468. Below 688 px of height the 220 px floor wins and the panel can cover an open `.sm-dialog`; accepted, step j sizes are 768 px tall or more | bottom sheet, full width, its bottom edge 18 px above the screen bottom (or above the keyboard, `visualViewport`), so the ODbL `.attribution` line stays visible under it; while it is open `body.is-social-chat` hides `.walk-stick`, `.walk-hint`, `.walk-place`, `.sm-prompt`, `.sm-dialog`, `.bc-prompt` and `.guide-fab` |
+| People panel (list, Mute, Block, Report, Go there, Invite, Leave, owner controls, count line, "Try again", privacy line) | same place as the chat panel; one panel open at a time | same bottom sheet |
 | Name tags | DOM labels over the 8 nearest walkers within 40 m, projected each frame, opacity by distance, a mic glyph when in voice, a ring when speaking | same, 12 px font |
 | Bubbles | over the speaker's tag, 6 s, 2 lines, at most 8 on screen | same |
-| Count and hint line | under the People button: "Walking now: 3 · the nearest is 300 m away, north-east" | inside the People panel only |
+| Count and hint line | under the People button: "Walking now: 3 · the nearest is 300 m away, north-east" | inside the People panel only (phase 2 ships the People panel with the list of names, the count line, "Try again" and the privacy line; phase 3 adds the row actions, 7b) |
 | Consent and report sheets | native `<dialog>` with `showModal()` (the key dispatcher already skips `dialog[open]`) | same |
 
-- z-order: the social root is `position: fixed; z-index: 30`, the walk HUD's layer, added after `.walk-hud` in the DOM. Tags and bubbles 29 (under every HUD button). `.sm-root` (40) and `.bc-panel` (60) stack above the social root by design: the mission banner crosses the column for a few seconds, and the open coder panel covers it (on phones as a full-width sheet). Dialogs are native.
+- z-order: the social root is `position: fixed; z-index: 30`, the walk HUD's layer, added after `.walk-hud` in the DOM. `.walk-hud` exists only after the first walk (Facts), so `installSocial` creates the social root on the first walk start, not at page load, and appends it to `body` then. `body.is-social` is set while the root exists. Tags and bubbles 29 (under every HUD button). `.sm-root` (40) and `.bc-panel` (60) stack above the social root by design: the mission banner crosses the column for a few seconds, and the open coder panel covers it (on phones as a full-width sheet). Dialogs are native.
 - Keys in walk mode. `installSocial` adds one `keydown` listener on `window` when `main.js` calls it at line 768, before the dispatcher listener at line 1533 exists; listeners run in the order they were added, so social sees each key first. The listener returns at once when `e.defaultPrevented`, a `dialog[open]` exists, focus is in an input, textarea, select or contenteditable, or `getWalk()?.active` is false. Then:
   - Enter: when focus is on a `button` or `a`, do nothing (the native click runs). Else open the chat panel, focus the field, `preventDefault()`.
-  - M: toggle the mic (3d), `preventDefault()`.
-  - Escape: when a social panel is open, close it and `preventDefault()`, so the walk does not end. With no panel open, do nothing: the walk ends as today.
+  - M: only when `!e.repeat` and no Ctrl, Meta or Alt is held (as the walk and mission handlers do, `src/walk.js:564-565`, `src/street-missions.js:372`): toggle the mic (3d), `preventDefault()`.
+  - Escape: when a social panel is open, close it and `preventDefault()`, so the walk does not end. With no panel open, do nothing: the walk ends as today. The mission listener (`src/street-missions.js:371-384`, added on walk start) does not read `defaultPrevented`, so an Escape that closes a social panel during a mission talk also ends that talk (`hush()`). Accepted: both are "close" actions, and the visitor can talk again with E.
   - Escape in the text field closes the panel through the field's own handler (the dispatcher skips inputs, `src/main.js:1537`).
   - `preventDefault()` makes the dispatcher return at `src/main.js:1534`, so `walk.onKey` never sees a key that social handled. All three keys are handled this way.
 - Tapping a name tag opens that walker's row in the People panel.
-- The column shows only when `walk.active` and the connection is open or connecting (11d).
+- The column shows only when `walk.active` and the state is `open` (after `welcome`, 11d). While connecting, nothing shows, so a server that is down never flashes the column. After a 4003, or when a retry series stops (11d), the column shows the People button alone; its panel holds the line of that close and "Try again". The lines of 11d also show once as a short toast over the column's place.
 - `check-social` asserts the placement (12c, step j).
 
 #### 7b. Flows
 
 - **Voice consent** (first mic tap in the session): `<dialog>` with the title "Voice nearby", the voice text, the privacy line, the "I am 16 or older" checkbox, "Turn on the microphone" (disabled until the box is checked) and "Cancel". Confirm runs 3d step 1.
-- **Text consent** (first focus of the text field where `caps.text`): the same dialog with the title "Write to people nearby", the privacy line, the checkbox, "Continue" and "Cancel". Without consent the field stays closed and the phrase chips still work. The `ack16` goes with the first text `say`.
-- **Invite a friend** (People panel, open room only): the client sends `invite`. On `invite { code, own, exp }` it stores `own`, copies `https://braga-3d.com/play?social=1&room=<code>&lang=<lang>#walk` with the clipboard API and shows "Link copied:" and the link (without the clipboard: "Copy this link:" and the link). It then calls `history.replaceState` to add `room=<code>` to the current URL, sends `bye`, and connects to the invite room with `?own=`. The walker stays where it stands; the first pose in the new room is not a jump.
+- **Text consent** (first focus of the text field where `caps.text`): the same dialog with the title "Write to people nearby", the privacy line, the checkbox, "Continue" (a new key, Facts) and "Cancel". Without consent the field stays closed and the phrase chips still work. The `ack16` goes with the first text `say` and in every later `hello` (6g).
+- **Invite a friend** (People panel, open room only): the client sends `invite`. On `invite { code, own, exp }` it stores `own` (4d) and builds the link from the page origin: `location.origin + '/play?social=1&room=<code>&lang=<lang>#walk'` (in production that is `https://braga-3d.com/play?…`; on `localhost:5471` it stays local). It keeps the link in `state.inviteUrl` (11e), copies it with the clipboard API and shows "Link copied:" and the link (without the clipboard: "Copy this link:" and the link). Then it switches room (11d `switching`): `history.replaceState` adds `room=<code>` to the current URL, it sends `bye`, closes, and connects to the invite room with `?own=`. The walker stays where it stands; the first pose in the new room is not a jump.
 - **Joining**: a page with `room=` connects to that invite room on walk start. On 4011 it shows "This invite has ended.", removes `room` with `history.replaceState`, and connects to the open room once.
-- **Leave the room** (People panel, invite room): `replaceState` removes `room`, `bye`, connect to the open room.
+- **Removed** (4004 in an invite room): it shows "You were removed from the room.", removes `room` with `history.replaceState`, and connects to the open room once. A 4004 in the open room (a ban) ends social for this page session.
+- **Leave the room** (People panel, invite room): `replaceState` removes `room`, then the `switching` path to the open room.
+- **"Go there" timer**: the client starts its own 10 s timer at its walk start, at each room switch and at each "Go there" (the server does not send the settling state); the button is disabled while it runs.
 - **Owner controls** (invite room, `welcome.owner`): each row has "Remove from the room" (`kick`); the panel header has "Close the room" (`close`).
-- **Go there** (People panel, invite rooms only): disabled while I settle and for 10 s after my own last jump (so an honest client never makes a jump attempt). On tap: if `walk.riding`, `walk.dismount()`; then `p = walk.freeNear(x, z, 4)` around a point 2 m behind the target (opposite its yaw); if `p` is `null`, show "No street near this point. Choose another place." (exists); else `walk.teleport(p.x, p.z)`. The DO treats the move as a jump (6c).
+- **Go there** (People panel, invite rooms only): disabled while the "Go there" timer runs (so an honest client rarely makes a jump attempt; when it does, the DO re-syncs it at 10 s, 6c). On tap: if `walk.riding`, `walk.dismount()`; then `p = walk.freeNear(x, z, 4)` around a point 2 m behind the target (opposite its yaw); if `p` is `null`, show "No street near this point. Choose another place." (exists); else `walk.teleport(p.x, p.z)`. The DO treats the move as a jump (6c).
 
 #### 7c. Strings (Russian key → pt-PT, en)
 
@@ -435,8 +458,9 @@ All pt strings are pt-PT and join item 4's `check:pt` pass and the pt-PT reviewe
 | Написать… | Escrever… | Write… |
 | Отправить (exists, reused) | Enviar | Send |
 | Писать людям рядом | Escrever a quem está por perto | Write to people nearby |
-| Продолжить (exists, reused) | Continuar | Continue |
+| Далее | Continuar | Continue |
 | Отмена (exists, reused) | Cancelar | Cancel |
+| Закрыть (exists, reused) | Fechar | Close |
 | Голос | Voz | Voice |
 | Голос рядом | Voz por perto | Voice nearby |
 | Вас слышат люди, чьи герои стоят рядом с вашим (до 25 м). Чем ближе, тем громче. Мы не записываем и не храним голос. Он идёт через зашифрованный ретранслятор Cloudflare. Лучше в наушниках. | Ouvem-no as pessoas cujas personagens estão perto da sua (até 25 m). Quanto mais perto, mais alto. Não gravamos nem guardamos a voz. A voz passa por um retransmissor cifrado da Cloudflare. É melhor usar auscultadores. | People whose walkers stand near yours (up to 25 m) hear you. The closer they are, the louder. We do not record or keep your voice. It goes through an encrypted Cloudflare relay. Headphones work best. |
@@ -446,6 +470,7 @@ All pt strings are pt-PT and join item 4's `check:pt` pass and the pt-PT reviewe
 | Микрофон включён | Microfone ligado | Microphone on |
 | Нет доступа к микрофону (exists, reused) | Sem acesso ao microfone | No access to the microphone |
 | Голос не подключился | Não foi possível ligar a voz | Voice could not connect |
+| Голос выключен. Нажмите на микрофон, чтобы включить снова. | A voz foi desligada. Toque no microfone para a ligar de novo. | Voice stopped. Tap the microphone to turn it back on. |
 | Без звука | Silenciar | Mute |
 | Вернуть звук | Voltar a ouvir | Unmute |
 | Заблокировать | Bloquear | Block |
@@ -468,6 +493,7 @@ All pt strings are pt-PT and join item 4's `check:pt` pass and the pt-PT reviewe
 | Ссылка скопирована: (exists, reused) | Ligação copiada: | Link copied: |
 | Скопируйте ссылку: (exists, reused) | Copie a ligação: | Copy this link: |
 | Приглашение больше не действует. | Este convite já não é válido. | This invite has ended. |
+| Вас убрали из комнаты. | Foi retirado da sala. | You were removed from the room. |
 | Выйти из комнаты | Sair da sala | Leave the room |
 | Убрать из комнаты | Retirar da sala | Remove from the room |
 | Закрыть комнату | Fechar a sala | Close the room |
@@ -505,10 +531,11 @@ Client → server:
 
 | `t` | Fields | Example |
 |---|---|---|
-| `hello` | `v`, `city`, `room` (code or `null`), `lang`, `resume` (or `null`), `view` (24 or 16), `blocks` (ids) | `{"v":1,"t":"hello","city":"braga","room":null,"lang":"pt","resume":null,"view":24,"blocks":[]}` |
+| `hello` | `v`, `city`, `room` (code or `null`), `lang`, `resume` (or `null`), `view` (4c), `blocks` (ids), `ack16` (6g), `stats` (`false` with `&stats=0`, else omitted, section 5) | `{"v":1,"t":"hello","city":"braga","room":null,"lang":"pt","resume":null,"view":24,"blocks":[],"ack16":false}` |
 | `p` | `x`, `z`, `yaw`, `ride` (0 or 1) | `{"t":"p","x":-194.74,"z":1.66,"yaw":1.57,"ride":0}` |
-| `say` | one of `phrase`, `react`, `text`; `ack16` with the first text | `{"t":"say","phrase":"hello"}` · `{"t":"say","text":"Onde é a Sé?","ack16":true}` |
+| `say` | one of `phrase`, `react`, `text`; `ack16` with the first text of the session | `{"t":"say","phrase":"hello"}` · `{"t":"say","text":"Onde é a Sé?","ack16":true}` |
 | `voice` | `on`, `ack16` | `{"t":"voice","on":true,"ack16":true}` |
+| `ice` | — (a re-mint request, 3b) | `{"t":"ice"}` |
 | `sig` | `to`, one of `sdp`, `cand` | `{"t":"sig","to":"4f9k2m","sdp":{"type":"offer","sdp":"v=0…"}}` |
 | `block` | `id` | `{"t":"block","id":"4f9k2m"}` |
 | `report` | `id`, `reason` | `{"t":"report","id":"4f9k2m","reason":"abuse"}` |
@@ -524,18 +551,20 @@ Server → client:
 | `welcome` | `v`, `id`, `name`, `resume`, `caps` `{text, voice}`, `r` `{view, chat, voice, cut}` in metres, `mpu`, `owner`, `exp` (invite rooms, ms), `count` | `{"t":"welcome","v":1,"id":"7h2q9x","name":"Coruja Azul 27","resume":"…","caps":{"text":false,"voice":false},"r":{"view":120,"chat":30,"voice":25,"cut":30},"mpu":4,"owner":false,"exp":null,"count":{"n":3,"near":null}}` |
 | `join` | `id`, `name`, `voice` | `{"t":"join","id":"4f9k2m","name":"Raposa Verde 41","voice":false}` |
 | `leave` | `id` | `{"t":"leave","id":"4f9k2m"}` |
-| `ps` | `full` (4c), `at` (server ms), `list` of `[id, x, z, yaw, ride]` | `{"t":"ps","at":1764352800123,"list":[["4f9k2m",-190.12,3.4,1.2,0]]}` |
+| `mic` | `id`, `on` (4c) | `{"t":"mic","id":"4f9k2m","on":true}` |
+| `ps` | `at` (server ms), `list` of `[id, x, z, yaw, ride]`, `full` (optional, `true` only, 4c) | `{"t":"ps","at":1764352800123,"list":[["4f9k2m",-190.12,3.4,1.2,0]]}` · `{"t":"ps","full":true,"at":1764352800373,"list":[]}` |
 | `said` | `from`, one of `phrase`, `react`, `text` | `{"t":"said","from":"4f9k2m","phrase":"hello"}` |
 | `ice` | `servers` | `{"t":"ice","servers":[{"urls":["turn:turn.cloudflare.com:3478?transport=udp"],"username":"…","credential":"…"}]}` |
-| `pair` / `unpair` | `with`, `polite` | `{"t":"pair","with":"4f9k2m","polite":true}` |
+| `pair` | `with`, `polite` | `{"t":"pair","with":"4f9k2m","polite":true}` |
+| `unpair` | `with` | `{"t":"unpair","with":"4f9k2m"}` |
 | `sig` | `from`, one of `sdp`, `cand` | as above |
 | `count` | `n`, `near` `{dir, m}` or `null` | `{"t":"count","n":3,"near":{"dir":"ne","m":300}}` |
 | `invite` | `code`, `own`, `exp` | `{"t":"invite","code":"…","own":"…","exp":1764439200000}` |
-| `notice` | `code`: `filtered` (6b), `slow` (6e), `settling` (a `say` or `voice on` while settling, 6c), `voice-off` (no TURN, or the mint limit, 3b) | `{"t":"notice","code":"filtered"}` |
+| `notice` | `code`: `filtered` (6b), `slow` (6e), `settling` (a `say` while settling, 6c), `voice-off` (no TURN, or a mint limit, 3b), `ack16` (a text `say` or `voice on` without the declaration, 6g) | `{"t":"notice","code":"filtered"}` |
 
-The client shows `filtered`, `slow`, `settling` and `voice-off` with the lines of 7c ("Not sent: …", "Too fast. …", "You just arrived. …", "Voice could not connect").
+The client shows `filtered`, `slow`, `settling` and `voice-off` with the lines of 7c ("Not sent: …", "Too fast. …", "You just arrived. …", "Voice could not connect"). On `ack16` it opens the consent sheet of that action again.
 
-Close codes: 4001 bad or late `hello`; 4003 room full; 4004 banned or removed from an invite room; 4008 abuse of limits; 4011 invite code forged, ended or closed; 4029 too many connections or messages from one network.
+Close codes: 4001 bad or late `hello`; 4003 room full; 4004 banned, or removed from an invite room; 4008 abuse of limits; 4011 invite code forged, ended or closed; 4012 idle for 15 minutes; 4029 too many connections or messages from one network.
 
 Ids, names and resume keys: an id is 6 characters from `abcdefghjkmnpqrstuvwxyz23456789` (31^6, about 887 million). The resume key is 16 random bytes in base64url, stored with the id and name in SQLite `resume` for 10 minutes (6h), so a reload keeps both. Resume keys belong to one DO, so a key from another room is unknown there and gets a new id. A resume key whose id is live (a duplicated tab copies `sessionStorage`) also gets a new id.
 
@@ -543,7 +572,7 @@ Ids, names and resume keys: an id is 6 characters from `abcdefghjkmnpqrstuvwxyz2
 
 #### 9a. Rates
 
-- The client sends `p` at 4 Hz while the walker moves or turns (position change over 5 cm or yaw over 0.05 rad), one final `p` when it stops, then nothing. No heartbeat message: the WebSocket protocol ping keeps the line, and pings are not billed.
+- The client sends `p` at 4 Hz while the walker moves or turns (position change over 5 cm or yaw over 0.05 rad), one final `p` when it stops, then one unchanged `p` every 60 s while the walk is active and the tab is visible (6e, idle sockets). The WebSocket protocol ping keeps the line, and pings are not billed.
 - The DO flushes `ps` on a received `p` when 250 ms have passed since the last flush; it builds one `ps` per client from the grid. After the last `p` of a burst it asks for one 250 ms timeout (`fx.timer`) so the final pose goes out. One outgoing message per client per flush, not one per pair: outgoing messages grow with n, not n² (review M2). Owed `count` messages ride on flushes (4c).
 
 #### 9b. Interpolation (client)
@@ -577,11 +606,11 @@ Model: n = average concurrent walkers over the month; each moves 60 % of the tim
 | USD a month | Free plan at its edge (100 k requests a day); else $5 | $5 + $2.2 = $7.2 | $5 + $6.9 = $11.9 |
 | Vercel WebSockets, same load | Hobby: one always-open 2 GB instance is 1,440 GB-h vs 360 included → site paused. Pro: about $15 per instance + Redis | Pro: $15+ per instance + Redis | Pro: several instances + Redis |
 
-The Free plan covers about 9.6 average concurrent movers (2a, note 1). Peaks above that are fine as long as the daily total stays under the limit. Each invite DO that is awake adds its own duration (2e).
+The Free plan covers about 9.6 average concurrent movers (2a, note 1). Peaks above that are fine as long as the daily total stays under the limit. Each invite DO that is awake adds its own duration (2e). Each WebSocket upgrade is a request, refused ones too: at a kill-switch flip, each open tab tries 6 times (11d), so 100 open tabs cost about 600 requests, and each "Try again" 6 more; small next to 100,000 a day. The 60 s keepalive `p` (9a) adds 1,440 messages a day for a walker present all day, 72 requests.
 
 #### 9e. Server load per 100 walkers
 
-240 incoming and 400 outgoing messages a second, 24 % of the DO soft limit. Each flush reads at most 25 cells and writes one JSON of at most 24 entries (about 50 µs), so about 20 ms of CPU a second, 2 % of one core. Memory about 2 kB per connection, 200 kB in total. Phase 1 measures this with `social-dev-server --bots 100` and records the numbers in the commit message; the DO number is a Node proxy.
+240 incoming and 400 outgoing messages a second, 24 % of the DO soft limit. Each flush reads at most 25 cells per client and writes one JSON of at most 24 entries (about 50 µs), so about 20 ms of CPU a second, 2 % of one core. `count.near` needs a scan of the whole room (100 distances) at most once per 5 s per client: 100 × 100 ÷ 5 = 2,000 distances a second, under 1 ms. Each rate-limit check is O(1) (6e). Memory about 2 kB per connection, 200 kB in total. Phase 1 measures this with `social-dev-server --bots 100` and `--bots 200` (cap 160, the extra 40 get 4003) and records the numbers in the commit message; the DO number is a Node proxy.
 
 ### 10. Avatars and the walk budget
 
@@ -595,7 +624,7 @@ The Free plan covers about 9.6 average concurrent movers (2a, note 1). Peaks abo
 | desktop ultra | 5 | 6 rigged × (1 main + 1 shadow) + 1 instanced = 13 | 6 × 12.4 k + 18 × t_adult | 286 of 329; 2.97 M + 18 × t_adult of 3.36 M |
 | phone low | 2 | 1 instanced (no shadow casters but landmarks) | 16 × t_adult_lite | 161 of 191; 1.39 M + 16 × t_adult_lite of 1.59 M |
 
-`t_adult` and `t_adult_lite` are the pool's `trianglesEach` (the same count as `people.stats.trianglesEach`, `src/people.js:945`). Phase 2 reads it and sets the instance cap so the added triangles stay under 150 k on desktop and 120 k on phone; if a cap falls under 12, the far figure uses the `lite` build on desktop too. The gate is measured, not this table: `check-walk --budget only --query social=1 --social-bots 24` (12d) passes both profiles.
+`t_adult` and `t_adult_lite` are the pool's `trianglesEach` (the same count as `people.stats.trianglesEach`, `src/people.js:945`). Phase 2 reads it and sets the instance cap so the added triangles stay under 150 k on desktop and 120 k on phone; if a cap falls under 12, the far figure uses the `lite` build on desktop too. The client sends this cap in `hello.view` when it is below 24 or 16 (4c). The gate is measured, not this table: `check-walk --budget only --query social=1 --social-bots 24` (12d) passes both profiles.
 
 ### 11. Interfaces
 
@@ -614,16 +643,17 @@ export function createRoom({
   cap,     // OPEN_CAP (160) or INVITE_CAP
   caps,    // { text, voice } for this room (section 5)
   exp,     // invite rooms: the code's end time in ms; else null
+  closed,  // invite rooms: meta.closed (2b) read by the constructor; else false
   now,     // () => ms: Date.now in the DO, a fake clock in tests
   random,  // (n) => Uint8Array of n random bytes: crypto.getRandomValues, or a seeded one in tests
   fx,      // the effects below
 }) → {
-  admit({ net, owner }),  // → { ok: true } | { ok: false, code: 4003 | 4004 | 4011 | 4029 }; also sweeps late hellos
+  admit({ net, owner }),  // → { ok: true } | { ok: false, code: 4003 | 4004 | 4011 | 4029 }; order in 2b; also sweeps idle connections (4012)
   open(key, { net, owner }), // after acceptWebSocket
   message(key, frame),    // one text frame, a string
   closed(key),            // webSocketClose or webSocketError
   restore(list),          // [{ key, att }] after hibernation
-  flush(),                // the timeout asked for with fx.timer fired
+  flush(),                // the timeout asked for with fx.timer fired: runs every due task of 2d, then asks for the next
   stats(),                // { n, cells, pairs, voice } for tests and logs
 }
 
@@ -632,13 +662,13 @@ fx = {
   send(key, msg),         // msg is an object; the glue stringifies it
   close(key, code),
   save(key, att),         // serializeAttachment(att)
-  timer(ms),              // call flush() once after ms; a call while one is pending keeps the earlier one
+  timer(ms),              // call flush() once after ms; a call while one is pending keeps whichever fires sooner
   banGet(net),            // → until (ms) | 0          (SQLite bans; DO SQLite is synchronous)
-  banPut(net, until),
-  resumeGet(k),           // → { id, name, until } | null   (SQLite resume)
-  resumePut(k, rec),
-  stat(field, n),         // open room: the stats row of today; invite rooms: no-op
-  closeRoom(),            // invite rooms: store closed until exp, set the alarm
+  banPut(net, until),     // also sets or brings forward the cleanup alarm (2d)
+  resumeGet(k),           // → { id, name, until } | null   (SQLite resume; a row past until reads as null)
+  resumePut(k, rec),      // also sets or brings forward the cleanup alarm (2d)
+  stat(field, n),         // open room: the stats row of today; 'peak' keeps the larger value, the rest add n; invite rooms: no-op
+  closeRoom(),            // invite rooms: meta.closed = 1 (2b); the core also refuses later admits with 4011
   mintIce(),              // → Promise<iceServers[] | null>   (null: no TURN secrets or a failed call)
   mintInvite(),           // → Promise<{ code, own, exp }>     (keys.js)
   telegram(text),         // → Promise<boolean>               (false: failed; no retry)
@@ -646,7 +676,7 @@ fx = {
 }
 ```
 
-When a Promise effect resolves, the core checks that the connection and the pair still exist before it sends anything. The dev server implements the effects with `Map`s, `setTimeout`, `console.log` for Telegram and `{ servers: [] }` for TURN.
+When a Promise effect resolves, the core checks that the connection and the pair still exist before it sends anything. The DO glue implements `timer` with one `setTimeout` (all due times are at most 10 s away, 2d) and the cleanup alarm with `ctx.storage.setAlarm`; its `alarm()` handler runs the deletes of 2d and calls no core method. The dev server implements the effects with `Map`s, `setTimeout`, `console.log` for Telegram and `{ servers: [] }` for TURN.
 
 #### 11b. The other pure Worker modules
 
@@ -657,7 +687,11 @@ export async function mintInvite(secret, nowMs)         // → { code, own, exp 
 export async function checkInvite(secret, code, nowMs)  // → { ok: true, exp } | { ok: false }
 export async function ownerKey(secret, code)            // → 16 base64url characters
 
-// worker/src/text-filter.js (imports CONTROL, FORMAT, LINK, MENTION from ../../api/_coder-core.js)
+// worker/src/forward.js (pure; Request and Headers exist in Workers and Node 22)
+export function forwardRequest(incoming, { net, owner, room }) // → a new Request to the DO (2b)
+
+// worker/src/text-filter.js (imports CONTROL, FORMAT, LINK, MENTION from ../../api/_coder-core.js;
+// CONTROL and FORMAT are global regexes, so it uses them with String.replace only, never .test)
 export function light(s)       // 6b
 export function digits(s)      // 6b
 export function normalise(s)   // 6b
@@ -676,10 +710,10 @@ export const PHRASES   // { hello: { chip: 'Привет!', said: 'Привет!
 export const REACTIONS // { wave: '👋', ok: '👍', heart: '❤️', laugh: '😄' }
 
 // worker/src/cities.js
-export const CITIES = { braga: { id: 'braga', mpu: 4, box: { x0: -2700, x1: 2700, zN: -2300, zS: 2300 } } };
+export const CITIES = { braga: { id: 'braga', mpu: 4, box: { x0: -2750, x1: 2550, zN: -2250, zS: 2300 } } };
 ```
 
-The Braga `box` is a sanity box in world units, not the walkable area: `wide_bbox` of `cities/braga.json` (41.47–41.63 N, 8.55–8.30 W, about 20.8 × 17.7 km) at 4 m per unit is about ±2,606 × ±2,212 units around the map origin, rounded out. A unit test checks that `walk.probe.start` of `perf/budgets.json` is inside it.
+The Braga `box` is a sanity box in world units, not the walkable area: `wide_bbox` of `cities/braga.json:9` (41.47–41.63 N, 8.55–8.30 W) projected from the map origin (41.5503 N, 8.42 W, `cities/braga.json:7`, `src/geo.js:23-25`) at 4 m per unit. The origin is not the bbox centre: west -8.55 gives about x -2,708, east -8.30 about x +2,499, north 41.63 about z -2,212, south 41.47 about z +2,229. The box rounds each side out. A unit test checks that `walk.probe.start` of `perf/budgets.json` is inside it.
 
 #### 11c. Client modules that change
 
@@ -697,8 +731,12 @@ export function createFigurePool({ cap, lite, shirt = 0xd9a520 }) → {
 // src/crowd-models.js: options, defaults keep today's crowd unchanged
 export function createCrowdModels(group, { copies = COPIES, crowdBody = true, models = null, tint = null } = {})
 // A module-level Map caches the GLTFLoader promise per file, so the crowd and social
-// parse each GLB once. A caller that gets a cached GLTF clones every copy (cloneSkinned),
-// because the first caller already owns the base scene.
+// parse each GLB once; the cache also covers heroi-idle.glb (crowd-models.js:25, 40).
+// A caller that gets a cached GLTF clones every copy (cloneSkinned), because the first
+// caller already owns the base scene. fitToHeight (character-model.js:41-60) changes the
+// scale and castShadow of the scene it gets, so every caller fits its own clone, never the
+// cached base, and social sets castShadow on its clones after the fit. character-model.js
+// keeps its own loader and clipCache (Facts); merging the two caches is out of scope.
 
 // src/walk.js
 freeNear(x, z, maxM = 4)      // → { x, z } | null: collider.freeNear(x, z, BODY, maxM × M, 0.25 × M)
@@ -715,32 +753,43 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 }
 ```
 
-- Gate: it returns `null` unless `?social=1` is in the URL and a server URL resolves. On `localhost` or `127.0.0.1` the URL is `ws://localhost:8787`, unless `?socialUrl=prod` is given and `city.social?.url` is set. Elsewhere it is `city.social?.url`, or `null`.
+- Gate: it returns `null` unless `?social=1` is in the URL and a server URL resolves. On a `localhost` or `127.0.0.1` page the URL is `ws://localhost:8787` by default; `?socialUrl=` overrides it with `prod` (then `city.social?.url`, when set) or with `ws://localhost:<port>` or `ws://127.0.0.1:<port>` (any other value is ignored, and the override is ignored on every other host). Elsewhere it is `city.social?.url`, or `null`.
 - `update(dt)` reads `w = getWalk()`. It detects the walk start and end by comparing `!!w?.active` with the previous frame (walk.js has no event). While open, it sends `p` (9a), interpolates peers (9b), updates the avatars, tags and bubbles, and moves the panners (3e).
 - Retries use the backoff 1, 2, 4, 8, 16, 30 s and stop after 6 tries (about 1 minute); then the People panel shows "Try again", which starts a new series.
+- A browser WebSocket cannot read the HTTP status of a refused upgrade (503, 426, 403, 404): it gets `error`, then close 1006 before `open`. So every refusal before `open` is one row. A connection that opens but gets no `welcome` within 5 s counts as the same failure.
+- Client time: the client uses `performance.now()` and server times (`ps.at`, `welcome.exp`, `invite.exp`) only, never its own `Date.now()` for social logic, so a fixed page clock in checks (`waitWalk`, Facts) does not matter. The `localStorage` owner-key cleanup compares `exp` with `Date.now()`, which only delays a cleanup when the clock is wrong.
 
 | State | Trigger | Action | Retry |
 |---|---|---|---|
 | idle | page load | nothing | — |
-| connecting | walk start, a retry, "Try again" | open the WebSocket, send `hello` | — |
+| connecting | walk start, a retry, "Try again", the tab visible again after `hidden` | open the WebSocket, send `hello` | — |
 | open | `welcome` with `v: 1` | show the column, send the first `p` | — |
-| lingering | walk end | hide the column, teardown (3g); after 30 s send `bye` and close | a walk start within 30 s goes back to open on the same socket |
-| closed | no `welcome`, an error before open, HTTP 503 or 426 | teardown; "Walking together is not available now." | backoff |
-| closed | close 1001, 1006, 1011 (network, deploy) | teardown | backoff |
+| lingering | walk end | hide the column, teardown (3g); others keep my last pose; after 30 s send `bye` and close | a walk start within 30 s goes back to open on the same socket |
+| hidden | tab hidden for 30 s (3g teardown at once); after 5 minutes hidden, send `bye` and close | the socket stays open for the first 5 minutes | when the tab is visible again and the walk is active: back to open, or `connecting` with the resume key when the socket was closed; no backoff |
+| switching | invite made, invite link joined from the page, "Leave the room", 4004 or 4011 in an invite room | send `bye` when the socket is open, close it with 1000, teardown (3g); then connect to the target room at once | none: a close after my own `bye` never starts a backoff |
+| closed | an error or close before `open`, or no `welcome` within 5 s (server down, switched off, Origin refused, unknown city, malformed code) | teardown; "Walking together is not available now." | backoff |
+| closed | close 1000, 1001, 1005, 1006, 1011, 1012 not started by me (network, deploy, restart) | teardown | backoff |
 | closed | 4001 | teardown | one retry after 2 s, then stop |
 | closed | 4003 | teardown; "There are too many people here now. You walk alone." | none; "Try again" |
-| closed | 4004, 4008 | teardown; "Walking together is not available now." | none in this page session |
-| closed | 4011 | teardown; "This invite has ended."; remove `room` | connect to the open room once |
+| closed | 4004 in the open room, 4008 | teardown; "Walking together is not available now." | none in this page session |
+| switching | 4004 in an invite room | teardown; "You were removed from the room."; remove `room` | connect to the open room once |
+| switching | 4011 | teardown; "This invite has ended."; remove `room` | connect to the open room once |
+| closed | 4012 (idle) | teardown | reconnect with the resume key at the next walk start or visible tab |
 | closed | 4029 | teardown; "Walking together is not available now." | one retry after 60 s, then stop |
 | closed | `welcome` with another `v` | teardown; "Walking together is not available now." | none |
+| closed | any other code | teardown | backoff |
+
+Lingering is not hidden: for up to 30 s others still see the walker stand where it left the walk, and it still receives `said`. Accepted for v1: the walker is visibly there, the window is short, and its client shows nothing while the walk is off.
 
 #### 11e. Debug state (`__braga.social.state`)
 
 ```js
 {
-  conn: 'idle' | 'connecting' | 'open' | 'lingering' | 'closed',
+  conn: 'idle' | 'connecting' | 'open' | 'lingering' | 'hidden' | 'switching' | 'closed',
   code: null | number,             // the last close code
   url, room: null | string, id, name, owner: false, caps: { text, voice },
+  view: number,                    // the hello.view sent (4c)
+  inviteUrl: null | string,        // the last invite link made (7b)
   n: 0, near: null | { dir, m },   // the last count
   mic: 'off' | 'on' | 'denied',
   track: null | 'live' | 'ended',  // the local mic track
@@ -759,54 +808,60 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 
 #### 12a. Dev server
 
-`npm run social:dev` starts `scripts/social-dev-server.mjs` on `ws://localhost:8787`: Node `http` + `ws` (the only user of the `ws` devDependency), the routes of 2b with `keys.js` and a fixed secret, the same `room-core.js` with in-memory effects. No Origin check. `welcome.caps` all true in invite rooms, and in the open room with `--open-talk`. `ice` is `{ servers: [] }` with policy `all` (both pages are on one machine). Reports print to stdout instead of Telegram. `--bots N` adds N walkers that walk loops of radius 10–60 m around `walk.probe.start` (`perf/budgets.json`); `--cap N` sets the open-room cap. It prints `ready` on stdout when it listens.
+`npm run social:dev` starts `scripts/social-dev-server.mjs` on `ws://localhost:8787`; `--port N` picks another port, and the server exits 1 with "port N is busy" when it cannot listen. Node `http` + `ws` (the only user of the `ws` devDependency), the routes of 2b with `keys.js`, `forward.js` and a fixed secret, the same `room-core.js` with in-memory effects. No Origin check. `welcome.caps` all true in invite rooms, and in the open room with `--open-talk`. `ice` is `{ servers: [] }` with policy `all` (both pages are on one machine). Reports print to stdout instead of Telegram. `--bots N` adds N walkers that walk loops of radius 10–60 m around `walk.probe.start` (`perf/budgets.json`); `--cap N` sets the open-room cap (default 160, as `OPEN_CAP`). It prints `ready` on stdout when it listens.
 
 #### 12b. Unit tests (`npm test`)
 
 `scripts/social-core.test.mjs`, `scripts/text-filter.test.mjs`, `scripts/social-keys.test.mjs`, all with fake connections, a fake clock and seeded random bytes:
 
-- join, welcome, cap and close 4003; a resume key keeps id and name; a resume key from another room gets a new id; a resume key whose id is live gets a new id; names in use are skipped; a late `hello` closes 4001;
-- grid: two walkers 10 m apart across a cell edge see each other; 130 m apart they do not; the nearest-24 cap and the `view: 16` cap; `join` on entering and `leave` on leaving the view set, with the 10 m hysteresis; `full` after welcome and after an own jump; `count` and `near` octant and rounding; `count` at most once per 5 s per client;
+- join, welcome, cap and close 4003; a resume key keeps id and name; a resume key from another room gets a new id; a resume key whose id is live gets a new id; a resume row past its `until` reads as null; names in use are skipped; a silent connection closes 4001 at 5 s with no other traffic in the room (the due task, 2d);
+- grid: two walkers 10 m apart across a cell edge see each other; 130 m apart they do not; the nearest-24 cap and the `view: 16` cap, and a `view: 9` from `hello` sends at most 9; `join` on entering and `leave` on leaving the view set, with the 10 m hysteresis on distance and on the nearest-`view` edge (a 25th walker 1 m farther than the 24th does not churn); `mic` to view-set members on voice on and off; `full` after welcome and after an own jump; `count` and `near` octant and rounding; `count` at most once per 5 s per client;
 - chat near (29 m) delivered, far (31 m) not; blocked in either direction not delivered; the network part of a block ends after 30 minutes and does not apply to a valid resume key; settling sender and settling receiver not delivered;
-- speed: 11 m/s for 10 s is a walk; two poses at 11 m/s that arrive 100 ms apart are steps; walk start then "Go there" 3 s later is one attempt, re-syncs at 10 s and does not close; a scanner that jumps 200 m every 200 ms gets no `said` and no `pair` and closes with 4008 on its fifth attempt;
-- voice: pair at 25 m, keep at 29 m, unpair at 31 m; 7 talkers in 10 m give each at most 6 pairs; `polite` is the smaller id by string compare; `ice` before the first `pair`, none on `voice on`; the fifth mint in an hour from one network gives `voice-off`; `sig` to a non-pair is dropped; `ack16` missing refuses voice and text;
+- speed: 11 m/s for 10 s is a walk; two poses at 11 m/s that arrive 100 ms apart are steps; walk start then "Go there" 3 s later is one attempt, re-syncs at 10 s and does not close; a jump in the first 10 s after `hello` is ignored; jump, then stand still: re-synced within 11 s with no further pose (the held pose and its due task); a scanner that jumps 200 m every 200 ms gets no `said` and no `pair` and closes with 4008 on its fifth attempt;
+- voice: pair at 25 m, keep at 29 m, unpair at 31 m; 7 talkers in 10 m give each at most 6 pairs; `polite` is the smaller id by string compare; `ice` before the first `pair`, none on `voice on`; `voice on` while settling, both walkers stand still: the pair forms when settling ends, with no new message; a client `ice` request with a live pair gets a fresh set, without one it is ignored; the fifth mint in an hour from one connection gives `voice-off`, and the 65th from one network; `sig` to a non-pair is dropped; a text `say` or `voice on` without `ack16` gets `notice: 'ack16'` and no delivery or pair; `hello.ack16: true` on a new connection allows both;
 - report: 3 networks in 10 minutes close and ban for 30 minutes; 2 do not; the Telegram text has `＃` for `#`, no IP address, at most 5 lines, none older than 5 minutes; the 21st message in an hour is not sent but counts; a failed `telegram()` still counts;
-- invite: `mintInvite` and `checkInvite` round-trip; a changed character fails; an ended code fails; `ownerKey` matches only its code; `kick` closes 4004 and bans; `close` closes everyone with 4011 and refuses later connects;
-- rate limits of 6e, each over-the-limit result, the per-network hourly cap included;
-- hibernation: rebuild the room from attachments, then the same neighbours, the same last lines and the same report counts;
+- invite: `mintInvite` and `checkInvite` round-trip; the `exp` hour rounds up and its 4 base-31 digits read back; a changed character fails; an ended code fails; `ownerKey` matches only its code; `kick` closes 4004 and bans; `close` closes everyone with 4011 and refuses later connects; close, rebuild the core with `closed: true` from `meta`, connect: 4011;
+- forward: `forwardRequest` drops client-sent `x-social-owner`, `x-social-net`, `x-social-room`, `Cookie` and `CF-Connecting-IP`, keeps `Upgrade`, and always sets the three headers;
+- rate limits of 6e, each over-the-limit result; the counters are O(1) (a test of 300,000 hits on one key runs in under 100 ms); 3 honest walkers moving for an hour on one hash stay open, and 32 do; the 33rd open connection from one hash gets 4029; the hourly message cap closes only the sender over it;
+- idle: a connection with no message for 15 minutes closes 4012 at the next `admit` or flush; one with a `p` every 60 s stays; `peak` counts only walkers with an accepted pose in the last 2 minutes and leaves out `stats: false`;
+- storage: the core calls `stat('peak', n)` only when `n` grows; the dev server's in-memory `stat` keeps the larger `peak` and adds the rest (the DO alarm of 2d is glue, checked in the phase 6 local smoke);
+- forward and keys tests live in `scripts/social-keys.test.mjs`;
+- hibernation: rebuild the room from `meta` and attachments, then the same neighbours, the same last lines and the same report counts;
 - filter: each `word`, `link`, `contact` case in pt, en, ru, with leetspeak, diacritics, spaced letters for `strict` words, and the false-positive and leet lists of 6b; every blocklist entry is normalised; the Braga box holds `walk.probe.start`.
 
 #### 12c. `npm run check:social` (Playwright)
 
 - Like `check-walk.mjs` and `check-report.mjs`: it needs a served build at `--base` (default `http://localhost:5471/`; `npm run build`, then `npx vite preview --port 5471`) and `PLAYWRIGHT_CORE`; without them it exits 77 (skip). It uses the macOS ANGLE/Metal flags of `check-walk.mjs:71` plus `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream --autoplay-policy=no-user-gesture-required`, and the `waitWalk`, `readPose` and `settle` helpers of `scripts/frame-budget.mjs`.
-- It starts `social-dev-server.mjs --open-talk` itself (a second one with `--cap 2` for step i), waits for `ready`, and stops them at exit.
-- Two browser contexts A and B (separate `sessionStorage`), both on `/play?social=1&lang=en#walk` unless a step names another language, placed with `__braga.walk.teleport`. The raw client of step h uses Node's global `WebSocket`.
-  - a. presence (en): B 10 m from A; within 3 s each has the other in `state.peers` and a `.social-tag`; B closes; within 2 s A has no peer B;
+- Flags: `--base`, `--server internal|external` (default `internal`), `--social-url <ws url>` (default `ws://localhost:8787`), `--steps <list>` (for example `a-c` or `a,b,k`; default all). With `internal` it starts `social-dev-server.mjs --open-talk --port 8787` itself (and a second one, `--cap 2 --port 8788`, for step i), waits for `ready`, fails at once when a port is busy (the dev server exits 1), and stops them at exit. With `external` it starts no server and uses `--social-url`, as phase 6 does against `wrangler dev`; step i then needs `--steps` without it. Every page URL carries `&socialUrl=<the server url>` (11d). It never runs against production.
+- Two browser contexts A and B (separate `sessionStorage`), both on `/play?social=1&lang=en&socialUrl=…#walk` unless a step names another language. The raw client of step h uses Node's global `WebSocket`. The page clock is fixed by `waitWalk` (Facts); social logic does not read `Date.now()` (11d).
+- **Moves in the check obey the jump rules of 6c.** Both walk starts are first poses, so the check waits 5.5 s after each context's `welcome` before its first timed assertion (settling). After that, the check never teleports a context in one jump: a helper `glide(page, x, z)` moves it with `__braga.walk.teleport` in steps of 4 m every 300 ms along a 60 m path from `walk.probe.start` whose points the check tests with `__braga.walk.free(x, z)` at start (it tries the 8 compass directions and fails with a clear message when none is free for 60 m) (budget 15 × 0.3 + 3 = 7.5 m per step, 6c), so every pose is a step and no settling or ignored jump happens. The 2-3 s deadlines of the steps start when `glide` ends. Only step h jumps, on purpose.
+  - a. presence (en): B glides 10 m from A; within 3 s each has the other in `state.peers` and a `.social-tag`; B closes; within 2 s A has no peer B;
   - b. chat near (en, then A in pt): B 10 m away sends phrase `hello`; A shows a bubble "Hello!" within 2 s; with A in `lang=pt`, "Olá!";
-  - c. chat far (en): B 60 m away sends; A gets no `said` frame within 3 s (A's WebSocket frames, `page.on('websocket')`);
-  - d. voice near (en): both turn voice on (the tap, then the sheet); within 8 s A has `peers[B].voice.state === 'connected'`, RMS for B over 0.02, and the panner within 0.5 m of B's interpolated position in metres;
-  - e. voice far (en): B teleports 60 m away; within 3 s A has `peers[B].voice === null`;
+  - c. chat far (en): B glides to 60 m away and sends; A gets no `said` frame within 3 s (A's WebSocket frames, `page.on('websocket')`);
+  - d. voice near (en): B glides back to 10 m; both turn voice on (the tap, then the sheet); within 8 s A has `peers[B].voice.state === 'connected'`, RMS for B over 0.02, the panner within 0.5 m of B's interpolated position in metres, and B's tag shows the mic glyph (`mic`);
+  - e. voice far (en): B glides 60 m away; within 3 s after the glide A has `peers[B].voice === null`;
   - f. mute (en): A mutes B; A's gain for B is 0 and B's bubble does not show at A; B still sees A;
   - g. block (en): A blocks B; within 2 s neither has the other in peers, no bubbles either way, no pair;
-  - h. scanner (en): a raw client sends `hello` and then poses 200 m apart every 200 ms; it receives no `said` while A sends a phrase each second, and it is closed with 4008 within 2 s;
-  - i. full (en): against the `--cap 2` server, a third context sees "There are too many people here now. You walk alone." and the walk still moves;
-  - j. layout (en, pt, ru): at 1440×900, 1024×768, 390×844 and 844×390, with the chat panel closed and then open: no `.social-*` box intersects `.walk-exit`, `.walk-view`, `.walk-report`, `.walk-place`, `.walk-hint`, `.walk-stick`, `.sm-bar`, `.sm-prompt`, `.sm-dialog`, `.bc-prompt` (the phone sheet hides the bottom items by design; the check asserts they are hidden). With `.sm-banner` shown (a forced mission result) and with `.bc-panel` open, `document.elementFromPoint` at the centre of each overlap returns the banner or the panel, not a social element. Screenshots go to `output/check-social/`;
-  - k. server down (en): no dev server; the walk starts and moves; the line "Walking together is not available now." shows; no page error;
+  - h. scanner (en): a raw client sends `hello` with the headers `x-social-owner: 1` and `x-social-net: abc` and then poses 200 m apart every 200 ms; its `welcome.owner` is `false`; it receives no `said` while A sends a phrase each second, and it is closed with 4008 within 2 s;
+  - i. full (en): against the `--cap 2` server on port 8788 (`socialUrl=ws://localhost:8788`), a third context sees "There are too many people here now. You walk alone." and the walk still moves;
+  - j. layout (en, pt, ru): at 1440×900, 1024×768, 390×844 and 844×390, with the chat panel closed and then open, with a mission dialog open (`.sm-dialog`) and the coder prompt shown: no `.social-*` box intersects `.walk-exit`, `.walk-view`, `.walk-report`, `.walk-place`, `.walk-hint`, `.walk-stick`, `.sm-bar`, `.sm-prompt`, `.sm-dialog`, `.bc-prompt`, `.guide-fab`, `.instruments` or `.attribution`. Where 7a hides an item by design (the phone sheet's hide list; `.instruments` at 900 px wide or less), the check asserts it is hidden (`display: none` or zero size) instead. The `.attribution` text stays visible with the sheet open. Stacking: with `.bc-panel` open, `document.elementFromPoint` at the centre of each overlap returns the panel. `.sm-banner` has `pointer-events: none` (Facts), so `elementFromPoint` skips it; for the banner, the check sets `pointer-events: auto` on `.sm-banner` only (not on `.sm-root`, which covers the whole screen), then makes the same `elementFromPoint` test, and says so in its output. Screenshots go to `output/check-social/`;
+  - k. server down (en): `socialUrl=ws://localhost:8799`, where nothing listens; the walk starts and moves; the line "Walking together is not available now." shows; no page error;
   - l. voice teardown (en): A and B in a call; the check stops the dev server; within 2 s both have no peer with `voice`, `mic === 'off'` and `track === 'ended'`;
-  - m. invite (en): A taps "Invite a friend"; B opens the copied URL; both are in the invite room and see each other; A removes B, and B gets 4004; A closes the room; a third context on the URL sees "This invite has ended." and lands in the open room.
+  - m. invite (en): A taps "Invite a friend"; the check reads the link from A's `state.inviteUrl` (no clipboard permission needed) and checks that it starts with the page origin (`http://localhost:5471/play?`); B opens it with `&socialUrl=…` added; both are in the invite room and see each other; A's `conn` passed through `switching` with no backoff; A removes B: B gets 4004, shows "You were removed from the room.", its URL has no `room`, and it is `open` in the open room; A closes the room; a third context on the link sees "This invite has ended." and lands in the open room.
 
 #### 12d. `scripts/check-walk.mjs` flags (phase 2)
 
 - `--query <k=v&…>`: appended to the probe URL after `quality=…` with `&`, before the hash: `${BASE}${probe.path}?intro=0&lang=en&quality=${quality}&${query}${probe.hash}`.
-- `--social-bots N`: needs `social=1` in `--query`. Starts `node scripts/social-dev-server.mjs --bots N`, waits for `ready`, and, before it samples frames, waits up to 20 s until `__braga.social.state.peers` holds `min(N, view cap)` peers (else a fault). It stops the server at exit, on failure too.
+- `--social-bots N`: needs `social=1` in `--query`. Starts `node scripts/social-dev-server.mjs --bots N --port 8790` (not 8787, so a running `social:dev` does not interfere), adds `&socialUrl=ws://localhost:8790` to the query, and fails at once when the port is busy. It waits for `ready`, and, before it samples frames, waits up to 20 s until `__braga.social.state.peers` holds `min(N, state.view)` peers for that profile (`state.view` is the `hello.view` the page sent, 4c), else a fault. It stops the server at exit, on failure too.
+- `--record` with `--query` or `--social-bots` is refused (exit 2), so a social run never rewrites the solo baseline in `perf/budgets.json`.
 - Without the two flags, `check-walk` behaves as today.
 
 ### 13. Review findings answered (next-program round 1)
 
-- **B2 (no visitor figure)**: the build does not need one; the public launch does. G0 is behind `?social=1`; G1 makes presence and phrases public plus invite rooms, which need no traffic; open-room voice and free text (G2) wait for a measured figure: Web Analytics on and a daily peak of 5+ concurrent walkers on 7 of 14 days in `/stats` (section 5). The open room's `stats` table (6h) is the visitor figure for walk mode.
+- **B2 (no visitor figure; accepted narrowing: "Public rooms wait for analytics numbers")**: the build does not need one; every public step does. G0 is behind `?social=1`. G1, the first public step, waits for Web Analytics numbers: 14 days on and the daily `/play` visitors written down (section 5). Open-room voice and free text (G2) wait for a measured figure: a daily peak of 5+ active walkers on 7 of 14 G1 days in `/stats`. The open room's `stats` table (6h) is the visitor figure for walk mode.
 - **B3 (free text and voice only in invite rooms, accepted in round 1)**: G0 and G1 follow it. G2 changes it at the owner's request of 2026-11-28, after the G2 criteria (section 5). This is a change of the accepted decision, stated as one.
 - **B4, B5 (accepted in round 1)**: filter, rate limits, mute, block and report ship in phase 3 with chat, and no non-local deploy happens before phases 1–4 pass (B4). The DO decides proximity, checks speed and jumps, sends text only to neighbours, pairs voice and relays signals only for pairs, and the scanner tests (unit and step h) prove it (B5).
-- **B6 (decisions left open)**: Worker layout and wrangler config (Files, 2b, 2f), DO class `Room` and its core contract (11a), names (6f), message table with examples (8), pose units (8), room keys (4), id, name and resume key (8), block keys and persistence (6d), voice call order and teardown (3d, 3g), report channel and retention (6d, 6h), filter file and match rule (6b, 11b), where the 16+ declaration lives (6g), which maps get the client (Braga only; Non-goals).
+- **B6 (decisions left open)**: Worker layout and wrangler config (Files, 2b, 2f), DO class `Room` and its core contract (11a), names (6f), message table with examples (8), pose units (8), room keys (2b, 4d), id, name and resume key (8), block keys and persistence (6d), voice call order and teardown (3d, 3g), report channel and retention (6d, 6h), filter file and match rule (6b, 11b), where the 16+ declaration lives (6g), which maps get the client (Braga only; Non-goals).
 - **B9 (no alternatives)**: Alternatives considered, with 2a (five options), 3a (three options) and 3f.
 - **M1 (sharding before visitors)**: one DO per city with cap 160 and a stated behaviour at the cap; the 60 m grid is an index inside that DO with neighbour-cell queries, so there are no socket moves and no cell-edge gaps (4b). Sharding waits for a measured peak over 120.
 - **M2 (cost without source or model)**: dated sources (2a, 3b) and the table at 10, 50 and 150 (9d), with batched fan-out so outgoing messages grow with n (9a). The load test runs at and above the cap (phase 1: 100 and 200 bots against cap 160).
@@ -819,23 +874,23 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 - Client-side proximity (every client gets every walker and filters locally): rejected, because a client would receive far walkers' text and signals (B5).
 - Accounts instead of random names: rejected for v1 (Non-goals): they need storage, sign-in and more personal data, and the site has none today.
 - A hosted moderation API instead of the word filter: rejected for v1, because it sends visitor text to one more processor. Presets, the filter and reports cover v1; G2 review revisits this if reports show misses.
-- Kill switches in DO storage behind an admin route, against "edit, deploy, commit": the file wins for v1 (no admin route to secure; the deploy drops sockets, which ends voice at once). Cost: about 30 s per flip, and every flip disconnects every walker.
+- Kill switches in DO storage behind an admin route, against "edit, commit, deploy from a clean `main`": the file wins for v1 (no admin route to secure; the deploy drops sockets, which ends voice at once). Cost: about 1 minute per flip, and every flip disconnects every walker. The dashboard variable edit (2f) is the emergency path when the normal one cannot run.
 
 ## Merge order
 
-Social touches `main.js` (two lines), `people.js` (one new export), `walk.js` (phase 3), `crowd-models.js` (phase 5), `check-walk.mjs` (two flags), `api/_coder-core.js` and `api/_report-core.js` (exports only), `ui.js`, `package.json`, `.gitignore`, `cities/braga.json`, `cities/README.md`, `src/EGM.md`; the rest is new files. Proposed slot: after item 7, before items 5 and 6: 2 → 2a → 3 → 11 → 4 → 7 → 8 → 5 → 6. Item 6 (HUD v2) then includes the `.social-*` boxes in its overlap test. Phase 1 has no visible client change and can merge at any time.
+Social touches `main.js` (two lines), `people.js` (one new export), `walk.js` (phase 3), `crowd-models.js` (phase 5), `check-walk.mjs` (two flags), `api/_coder-core.js` and `api/_report-core.js` (exports only), `ui.js`, `package.json`, `.gitignore`, `cities/braga.json`, `cities/README.md`, `src/EGM.md`; the rest is new files. Proposed slot: after item 7, before items 5 and 6, in roadmap item numbers: items 2 → 2a → 3 → 11 → 4 → 7 → 8 → 5 → 6. Item 6 (HUD v2) then includes the `.social-*` boxes in its overlap test. Phase 1 has no visible client change and can merge at any time.
 
 ## Phases
 
 Each phase takes the next free feature id in `feature_list.json` at its start (AGENTS.md) and adds a `claude-progress.md` entry; both files are in every phase's path list.
 
 0. This spec accepted after its EGM review (no feature id).
-1. **Server core.** Paths: `worker/src/room-core.js`, `keys.js`, `text-filter.js`, `blocklist.js`, `names.js`, `phrases.js`, `cities.js`; `api/_coder-core.js`, `api/_report-core.js` (exports); `scripts/social-dev-server.mjs`; `scripts/social-core.test.mjs`, `scripts/text-filter.test.mjs`, `scripts/social-keys.test.mjs`; `package.json` (`ws`, `social:dev`). Load run: `--bots 100` and `--bots 200` with cap 160 (the extra 40 get 4003), CPU and memory in the commit message. `npm test` passes, the existing `coder-api` and `report-core` tests included.
-2. **Presence.** Paths: `src/social.js` (gate, connection, lifecycle of 11d, presence store, column, count line), `src/social-avatars.js` (far figures, tags), `src/social.css`, `src/people.js` (`createFigurePool`), `src/main.js`, `src/locales/ui.js` (presence strings), `scripts/check-social.mjs` (steps a, i, j with panels closed, k), `scripts/check-walk.mjs` (12d), `package.json` (`check:social`), `src/EGM.md`, `cities/README.md`. `check-walk --budget only --query social=1 --social-bots 24` passes on desktop and phone.
-3. **Chat, moderation and invite rooms (one phase, B4).** Paths: `src/social.js` (chat panel, phrases, reactions, free text where `caps.text`, text consent, People panel, Mute, Block, Report, invite flows of 7b, owner controls, "Go there"), `src/social-avatars.js` (bubbles), `src/walk.js` (11c), `src/locales/ui.js`, `scripts/check-social.mjs` (steps b, c, f chat part, g, h, j with panels open, m).
+1. **Server core.** Paths: `worker/src/room-core.js`, `keys.js`, `forward.js`, `text-filter.js`, `blocklist.js`, `names.js`, `phrases.js`, `cities.js`; `api/_coder-core.js`, `api/_report-core.js` (exports); `scripts/social-dev-server.mjs`; `scripts/social-core.test.mjs`, `scripts/text-filter.test.mjs`, `scripts/social-keys.test.mjs`; `package.json` (`ws`, `social:dev`). Load run: `--bots 100` and `--bots 200` with cap 160 (the extra 40 get 4003), CPU and memory in the commit message. `npm test` passes, the existing `coder-api` and `report-core` tests included.
+2. **Presence.** Paths: `src/social.js` (gate, connection, lifecycle of 11d, presence store, column, and a minimal People panel: the list of names, the count line, "Try again" and the privacy line; on phones the count line lives there), `src/social-avatars.js` (far figures, tags), `src/social.css`, `src/people.js` (`createFigurePool`), `src/main.js`, `src/locales/ui.js` (presence strings), `scripts/check-social.mjs` (steps a, i, j with panels closed, k), `scripts/check-walk.mjs` (12d), `package.json` (`check:social`), `src/EGM.md`, `cities/README.md`. `check-walk --budget only --query social=1 --social-bots 24` passes on desktop and phone.
+3. **Chat, moderation and invite rooms (one phase, B4).** Paths: `src/social.js` (chat panel, phrases, reactions, free text where `caps.text`, text consent, People panel row actions: Mute, Block, Report, invite flows of 7b, owner controls, "Go there"), `src/social-avatars.js` (bubbles), `src/walk.js` (11c), `src/locales/ui.js`, `scripts/check-social.mjs` (steps b, c, f chat part, g, h, j with panels open, m).
 4. **Voice.** Paths: `src/social-voice.js` (lazy), `src/social.js` (mic button, M key, voice consent), `src/locales/ui.js`, `src/EGM.md` (`getUserMedia`), `scripts/check-social.mjs` (steps d, e, f voice part, g voice part, l). One phone measurement: CPU and battery drain for 10 minutes with 6 peers on the iPhone of the phase 6 live test; numbers in `claude-progress.md`.
-5. **Near avatars (desktop).** Paths: `src/crowd-models.js` (11c), `src/social-avatars.js` (rigged tier). `npm run check:models`, and `check-walk --budget only --query social=1 --social-bots 24` on desktop. This phase does not block phase 6.
-6. **Deploy.** Paths: `worker/src/index.js`, `worker/src/room.js`, `worker/wrangler.jsonc`, `worker/package.json`, `.gitignore`, `cities/braga.json`. Local smoke with `cd worker && npx wrangler dev` (local mode, no login; `.dev.vars` with `SOCIAL_ON=1`, the local origins and a test secret) and `check:social` steps a–c against it; flip `SOCIAL_ON` to `"0"` in `.dev.vars`, restart, and see step k behaviour. Then the owner actions (below), `npm --prefix worker run deploy`, the `social.url` commit, and a live test on braga-3d.com with `?social=1`: a phone on mobile data and a desktop on Wi-Fi see each other, chat in an invite room, and talk through TURN (`chrome://webrtc-internals` shows a `relay` candidate pair). Then G0 trials.
+5. **Near avatars (desktop).** Paths: `src/crowd-models.js` (11c), `src/social-avatars.js` (rigged tier), `scripts/count-crowd-tris.mjs`. `node scripts/count-crowd-tris.mjs` (the crowd GLB counter; `check:models` counts landmarks only), and `check-walk --budget only --query social=1 --social-bots 24` on desktop. This phase does not block phase 6.
+6. **Deploy.** Paths: `worker/src/index.js`, `worker/src/room.js`, `worker/wrangler.jsonc`, `worker/package.json`, `.gitignore`, `cities/braga.json`. Local smoke with `cd worker && npx wrangler dev` (local mode, no login, port 8787; `.dev.vars` with `SOCIAL_ON=1`, the local origins, a test `SOCIAL_SECRET` and a test `STATS_TOKEN`) and `npm run check:social -- --server external --social-url ws://localhost:8787 --steps a-c` against it; then `curl` `/stats` with the test token; after the smoke session, wait 10 minutes and a few seconds and see in the `wrangler dev` log line of the alarm that the `resume` row is gone (2d); flip `SOCIAL_ON` to `"0"` in `.dev.vars`, restart, and see step k behaviour with `--steps k`. Then the owner actions (below), the `deploy` script from a clean `main` (2f), the `social.url` commit, and a live test on braga-3d.com with `?social=1`: a phone on mobile data and a desktop on Wi-Fi see each other, chat in an invite room, and talk through TURN (`chrome://webrtc-internals` shows a `relay` candidate pair). Then G0 trials.
 
 ## Gates
 
@@ -847,16 +902,16 @@ Each phase takes the next free feature id in `feature_list.json` at its start (A
 ## Owner actions
 
 1. `cd worker && npx wrangler login` with the existing Cloudflare account (the one that runs life-mcp). No new account.
-2. Secrets: `npx wrangler secret put SOCIAL_SECRET` (a value from `openssl rand -base64 32`), `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (the coder bot's values, already in Vercel env).
+2. Secrets: `npx wrangler secret put SOCIAL_SECRET` (a value from `openssl rand -base64 32`, pasted at the prompt, never used anywhere else), `STATS_TOKEN` (another `openssl rand -base64 32`; the only secret typed into `curl` for `/stats`), `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` (the coder bot's values, already in Vercel env).
 3. Cloudflare dashboard → Realtime → TURN: create a TURN key; `npx wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN`. Cloudflare dashboard → Notifications: a usage notification for Realtime (TURN) egress at 500 GB a month.
-4. Say "G0": the agent sets `SOCIAL_ON: "1"` in `worker/wrangler.jsonc`, runs `npm --prefix worker run deploy`, and commits. The owner sends the printed `wss://p3d-social.<subdomain>.workers.dev` address on the first deploy; the agent puts it in `cities/braga.json` and commits.
+4. Say "G0": the agent sets `SOCIAL_ON: "1"` in `worker/wrangler.jsonc`, commits on `main`, and runs `npm --prefix worker run deploy` from the clean `main` (2f). The owner sends the printed `wss://p3d-social.<subdomain>.workers.dev` address on the first deploy; the agent puts it in `cities/braga.json` and commits.
 5. No DNS change and no Vercel env change in v1.
 
 ## Owner decisions
 
 1. The controller name and contact for the privacy line (shared with public reports). Needed before the first non-local deploy (Gates).
 2. Who reads reports within 24 h (default: the owner, in the Telegram chat).
-3. Turn on Vercel Web Analytics in the Vercel dashboard (the code exists; needed for G2).
+3. Turn on Vercel Web Analytics in the Vercel dashboard (the code exists; needed 14 days before G1, section 5).
 4. Move to Workers Paid ($5 a month) when the Free limit is hit on more than two days in a week (2e).
 5. When to start G0 (`SOCIAL_ON: "1"`), G1 (remove the `?social=1` check) and G2 (`OPEN_TALK: "1"`).
 
@@ -868,7 +923,9 @@ Each phase takes the next free feature id in `feature_list.json` at its start (A
 | Abuse in voice | medium | high | opt-in, 16+ declaration, open-room voice only at G2, mute and block at once, report, 30-minute ban, kill switch that ends live calls (3g) |
 | Free-plan daily request limit, by use or by a flood from many networks | medium | low | fails closed to solo walk until 00:00 UTC; per-network limits (6e); the dashboard signal and decision 4 (2e) |
 | Free-plan daily duration limit with many awake invite rooms | low | low | same failure mode; 2e gives the margin (about 4.9 h of invite-room time a day) |
-| TURN credential harvesting as a general relay | low | medium | credentials only for live pairs, TTL 30 min, 4 mints per network hash per hour, the usage notification |
+| TURN credential harvesting as a general relay | low | medium | credentials only for live pairs, TTL 30 min, 4 mints per connection and 64 per network hash per hour, the usage notification |
+| Forged `x-social-*` headers give owner powers or another network hash | low | high | `forwardRequest` builds the DO request from a new `Headers` object and always sets the three headers (2b); unit test and step h |
+| A school or family network hits the per-network caps | medium | low | caps sized for one class (32 open, 300,000 messages an hour, 6e); per-connection limits are the main brake |
 | TURN not on the Free plan or not set | low | medium | voice says "Voice could not connect"; text and presence still work; phase 6 tests it live |
 | Echo without headphones (Web Audio output and the browser's echo canceller) | medium | medium | consent sheet advises headphones; the live test checks two laptops on speakers; if echo shows, route the panned output through a `MediaStreamDestination` into the `<audio>` element |
 | iOS switches the audio route when the mic opens | medium | low | live test on an iPhone in phase 6; note in `claude-progress.md` |
@@ -883,7 +940,7 @@ Each phase takes the next free feature id in `feature_list.json` at its start (A
 | Personal data | low | high | no IP address stored or forwarded to the DO, a day-salted network hash, no chat or audio storage, report text plain and limited, observability off |
 | A modified client listens from afar | low | high | server proximity, speed and jump rules, relay of signals only for pairs, the honest side closes; step h and the scanner unit test |
 
-Rollback: set `SOCIAL_ON: "0"` in `worker/wrangler.jsonc`, `npm --prefix worker run deploy`, commit (every socket drops, live voice ends within 2 s, clients get 503 and walk alone). Or remove `social.url` from `cities/braga.json`, or revert the client branch. The Worker has no data to migrate.
+Rollback: set `SOCIAL_ON: "0"` in `worker/wrangler.jsonc`, commit on `main`, deploy from the clean `main`; or, in an emergency, the dashboard variable edit, then the same commit (2f). Every socket drops, live voice ends within 2 s, clients get 503 and walk alone. Or remove `social.url` from `cities/braga.json`, or revert the client branch. The Worker has no data to migrate.
 
 ## Testable success measures
 
@@ -896,4 +953,5 @@ Rollback: set `SOCIAL_ON: "0"` in `worker/wrangler.jsonc`, `npm --prefix worker 
 
 - On a phone, `.sm-bar` (centred, top 74 px, up to the full width) may overlap `.walk-report` (top-right 68 px). Not measured. Item 6 (HUD v2) owns it.
 - The roadmap row for item 8 still says "new `p3d-live` repo" and "preset-phrase chat" only; this spec changes both (Files changed, section 5). The roadmap index needs a one-line update when the spec is accepted.
+- In walk mode the compass keeps turning by the bearing from the camera to the orbit target (`instruments.update(camera, rig.controls.target, …)`, `src/main.js:2035`; `src/ui.js:924-933`), not by the walker's heading, and a click calls `rig.flyTo` (`src/main.js:2133-2139`). Social hides it on phones in walk mode only (7a); the desktop case is not touched.
 - `emit()` in `src/events.js:27` could carry social events (joins, phrases, voice minutes) to Web Analytics for the G2 figure. Not in v1: `/stats` is enough.
