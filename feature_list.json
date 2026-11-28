@@ -949,8 +949,12 @@
         "npm run verify",
         "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
       ],
-      "evidence": [],
-      "notes": "OSM maps Colégio Leonardo da Vinci as a node only; its blocks stay the Microsoft footprints. The school's own photos are reference only (not free). The school text says the polo has 'dois pisos'; its photo shows a third row of windows, so the model keeps three. Churches, museums and theatres were surveyed for the next pass, not changed."
+      "evidence": [
+        "Overpass osm_base 2026-11-28T22:54Z: 105 school sites in the core, 245 buildings in them (67 with a height tag), 32 pitches, 10 playgrounds, 1 track line, 18 fences, 40 building=roof; buildings.json 17612 -> 17572 (the covered yards), 215 of kind school",
+        "npm test 158/158 (new scripts/schools.test.mjs, 4 tests); npm run verify OK (1 check skipped: no OSM roads cache); models total 517776 triangles (Leonardo 8978 -> 9026); check-walk full all passed; budget desktop 278 calls / 2.95 M (was 277 / 2.91 M), phone 162 / 1.44 M (was 161 / 1.41 M), no limit raised",
+        "before/after map shots of 52 schools, walk shots of 11 views, Leonardo close-ups and contact sheets in /tmp/schools (sheet-map-before-*.jpg, sheet-map-after-*.jpg, sheet-walk-ba-*.jpg, sheet-ldv-ba.jpg)"
+      ],
+      "notes": "In the historic centre (900 m) a school keeps the centre's facade: those are old houses turned schools. OSM maps Colégio Leonardo da Vinci as a node only; its blocks stay the Microsoft footprints. The school's own photos are reference only (not free). The school text says the polo has 'dois pisos'; its photo shows a third row of windows, so the model keeps three. Churches, museums and theatres were surveyed for the next pass, not changed."
     }
   ]
 }

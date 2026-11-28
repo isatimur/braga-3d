@@ -87,7 +87,9 @@ export function facadeStyle(x, z, k, areaM2, hM, a, h1) {
   const d = centreDist(x, z);
   const m = a?.m;
   if (k === 'industrial' || m === 'metal') return STYLE.IND;
-  if (k === 'school' && m !== 'glass') return STYLE.SCHOOL;
+  // a school outside the historic centre (in it, an old house turned school
+  // keeps the centre's facade)
+  if (k === 'school' && m !== 'glass' && d > HIST_M) return STYLE.SCHOOL;
   if (k === 'commercial' && areaM2 > 1500 && hM <= 14) return STYLE.IND;
   if (m === 'glass') return STYLE.MODERN;
   if (d <= HIST_M) {
@@ -786,7 +788,7 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
 
   // ---- ground floor and plinth
   // school: a painted plinth under the sills (grey or the wall a shade darker)
-  if (bSt == 7.0 && bY < g0) col *= bSd < 0.5 ? 0.62 : 0.8;
+  if (bSt == 7.0 && bY < g0) col *= bSd < 0.5 ? 0.72 : 0.84;
   if (bY < g0 && bSt != 5.0 && bSt != 6.0 && bSt != 7.0) {
     if (bHist) col = B_GRANITE * (0.92 + 0.16 * bSd) * bAo;
     else if (bSt == 3.0 && bY < 0.9) col = B_GRANITE * bAo;
