@@ -8,14 +8,16 @@ export const LANGS = ['ru', 'pt', 'en'];
 
 // control characters (C0, DEL, C1) and the invisible format ones (bidi
 // overrides, zero-width): a newline or tab becomes a space, the rest goes
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
-const FORMAT = /\p{Cf}/gu;
+// (exported for the social text filter, worker/src/text-filter.js; both are
+// global regexes, so callers use them with String.replace only)
+export const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+export const FORMAT = /\p{Cf}/gu;
 
 // A link in any common spelling: a scheme, www., t.me, or a word.tld with a
 // common top-level domain. Spam in a chat that reaches a phone is mostly links.
-const LINK = /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\bt\.me\b|\b[a-z0-9-]{2,}\.(?:com|net|org|info|biz|io|me|co|ly|gg|ru|pt|br|uk|us|eu|xyz|top|site|online|club|shop|store|app|dev|link|click|live|pro|cc|tk|to|su|ua|by|kz|in)\b)/i;
+export const LINK = /(?:[a-z][a-z0-9+.-]*:\/\/|\bwww\.|\bt\.me\b|\b[a-z0-9-]{2,}\.(?:com|net|org|info|biz|io|me|co|ly|gg|ru|pt|br|uk|us|eu|xyz|top|site|online|club|shop|store|app|dev|link|click|live|pro|cc|tk|to|su|ua|by|kz|in)\b)/i;
 // @name (a Telegram mention) or an e-mail address
-const MENTION = /@[a-z0-9_]{2,}/i;
+export const MENTION = /@[a-z0-9_]{2,}/i;
 
 export function validSid(sid) {
   return typeof sid === 'string' && SID_RE.test(sid);

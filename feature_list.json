@@ -934,6 +934,26 @@
         "before/after map and walk screenshots in /tmp/land/shots (walls at three places, Sameiro, Monte do Picoto, Bom Jesus, a new building by the Congregados)"
       ],
       "notes": "docs/ is gitignored: docs/land-baseline-2026-11-28.md and docs/land-after-2026-11-28.md are local; the key numbers are here and in claude-progress.md. The core building cache came from the check-land pull (one request for the wide bbox), not from nine new fetch-buildings requests. The ring tiles (data/tiles) still hold the September OSM: 122 newer outskirts buildings are missing. Building heights were not changed: OSM has a newer height tag for 2 drawn buildings only."
+    },
+    {
+      "id": "braga-049",
+      "priority": 49,
+      "area": "social",
+      "title": "Social v1 phase 1: server core (pure room core, keys, forward, text filter, dev server with bots)",
+      "user_visible_behavior": "None in the page yet (phase 1 of docs/specs/social-v1.md Rev. 5.1). `npm run social:dev` starts a local social server on ws://localhost:8787: walkers near each other see each other, chat within 30 m, pair for voice within 25 m, invite rooms of 8 with 24 h codes, and the safety rules of section 6 (jump checks, rate limits, block, report, ban, filter). `--bots N` adds walkers around the walk start.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/social-dev-server.mjs --port 8798 --bots 100",
+        "node scripts/social-dev-server.mjs --port 8798 --bots 200 --cap 160"
+      ],
+      "evidence": [
+        "2026-11-28: npm test 228/228 (was 154: +61 social-core, +7 text-filter, +6 social-keys); coder-api and report-core 22/22 unchanged; npm run verify OK (1 check skipped, data not produced yet)",
+        "2026-11-28 load (M1 Max, Node 22.22.0, in-process bots at 4 Hz, steady 10 s windows): 100 bots: cpu 1.9-2.5 % of one core (5.7 % in the first window with start-up), rss 85-100 MB, heap 10-19 MB, in 395/s, out 630-650/s, 318 KB/s; 200 bots with cap 160: 160 in, 40 refused with 4003, cpu 6.3-6.9 % (9.5 % first window), rss 96-102 MB, heap 14-27 MB, in 585-613/s, out 1160-1200/s, 500 KB/s",
+        "2026-11-28 dev server smoke (real ws clients): forged x-social-net and x-social-room give welcome.exp null; join, said, ice {servers: [], policy: all} and pair between two clients; invite code 21 characters, exp 24 h; invite room caps text and voice true; a changed code character 4011; the 4th walker at --cap 3 gets 4003; /stats 200 with Bearer dev, 401 without, 404 for porto; /health ok; GET /ws/braga 426; a second server on the same port prints 'port 8799 is busy' and exits 1"
+      ],
+      "notes": "Took braga-049, not 048: another agent on branch feat/schools may take braga-048. Deviations from the spec: invite codes count the end minute from 2026-01-01, not 1970 (31^5 minutes from 1970 ended in 2024, so the spec's 5 digits cannot hold a current time); the phone rule maps o, i, l to digits only where no letter touches them and needs 3 real digits in the run ('oi oi oi oi' and '123456 is six' read as phone numbers otherwise); createRoom takes an optional `version` for the report text; a 4004 or 4008 close writes no resume row. Round 5 Nits applied: e-mails resolve as `link` (codebase_details-5-2), the last pose of a burst is saved within 2 s (design_critic-5-3), test cases are filed by module (structural-5-5). No client UI, Worker glue or wrangler config: later phases."
     }
   ]
 }
