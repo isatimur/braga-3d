@@ -10,7 +10,7 @@
 // the facade shader live in src/facades.js.
 import * as THREE from 'three';
 import { S } from './geo.js';
-import { setFacadeConfig, facadeStyle, wallBase, roofBase, roofPlan, extrudeRoofed, STYLE, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
+import { setFacadeConfig, facadeStyle, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
 const MAX_TRIS = 1_500_000;
@@ -69,18 +69,20 @@ export function buildingColors(seed, k, areaM2, x = 0, z = 0, hM = 7, a = null) 
   const h2 = hash(seed + 7919);
   const h4 = hash(seed + 31337);
   const tint = 0.9 + h2 * 0.2;
-  const church = k === 'church';
-  const style = church ? STYLE.LEGACY : facadeStyle(x, z, k, areaM2, hM, a, h1);
+  const church = k === 'church' || k === 'tower';
+  const style = facadeStyle(x, z, k, areaM2, hM, a, h1);
+  // the church facade (STYLE.CHURCH); ?facades=0 keeps the old plain stone
+  const cs = church && style === STYLE.CHURCH;
   // a school block larger than a parish school has a flat roof (facades.js roofPlan)
-  const shed = k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || (style === STYLE.SCHOOL && areaM2 > SCHOOL_HIP_M2) || areaM2 > 1600;
-  const wb = church ? CHURCH_WALL : wallBase(style, h4, a);
+  const shed = !cs && (k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || (style === STYLE.SCHOOL && areaM2 > SCHOOL_HIP_M2) || (style === STYLE.CIVIC ? areaM2 > 3000 : areaM2 > 1600));
+  const wb = church && !cs ? CHURCH_WALL : wallBase(style, h4, a);
   const wk = tint * WALL_DIM;
   const rb = roofBase(shed, h2, a);
   const rk = 0.92 + h1 * 0.16;
   return {
     wc: [wb[0] * wk, wb[1] * wk, wb[2] * wk],
     rc: [rb[0] * rk, rb[1] * rk, rb[2] * rk],
-    win: church ? -1 : style * 2 + Math.min(h1, 0.999),
+    win: cs ? CHURCH_W + (k === 'tower' ? 1 : 0) + Math.min(h1, 0.999) : church ? -1 : style * 2 + Math.min(h1, 0.999),
     style,
     h1,
     h2,
@@ -129,11 +131,20 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
   const { wc, rc, win: seed, style, h2 } = buildingColors(seedIndex, k, areaM2, cx, cz, hM, attrs);
 
   if (!roofOnly) {
+    if (k === 'roof' && !attrs?.far) {
+      canopy(T, pts, top, gmin, wc, rc, heightAt);
+      return top;
+    }
     const plan = attrs?.far ? FLAT : roofPlan(pts, areaM2, k, hM, style, top, attrs, h2, hash(seedIndex + 104729));
     lastPlan.plan = plan; // tests (count the roof kinds)
     lastPlan.style = style;
     const sf = attrs?.sf;
-    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size ? (i) => sf.has(i) : null });
+    // a church's walls carry their own coordinates (facades.js); the far
+    // boxes no cross or bell-cote; tw 2: a monument model draws the front
+    // and the tower (src/models/saovicente.js)
+    const modelled = attrs?.tw === 2;
+    const church = style === STYLE.CHURCH ? { tower: k === 'tower', tw: !!attrs?.tw, front: k === 'church' && !attrs?.far && !modelled ? frontEdge(pts, attrs) : -1, extras: !attrs?.far && !modelled } : null;
+    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size ? (i) => sf.has(i) : null, church });
     return top;
   }
 
@@ -163,6 +174,125 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
     else T.idx.push(v0 + a, v0 + c, v0 + b);
   }
   return top;
+}
+
+// The entrance front of a church: the edge index (in pts order) from the
+// data (attrs.fi, scripts/fetch-buildings.mjs b.f), else the longest of the
+// short ends of its minimum rectangle; -1 when there is none.
+export function frontEdge(pts, attrs) {
+  if (attrs?.fi != null && attrs.fi >= 0 && attrs.fi < pts.length) return attrs.fi;
+  const R = minRect(pts);
+  if (!R) return -1;
+  let best = -1;
+  let bestL = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const L = Math.hypot(b.x - a.x, b.z - a.z);
+    if (L < 1e-6 || Math.abs(((b.x - a.x) * R.ux + (b.z - a.z) * R.uz) / L) > 0.45) continue;
+    if (L > bestL) {
+      bestL = L;
+      best = i;
+    }
+  }
+  return best;
+}
+
+// building=roof outside a school (petrol stations, markets, car ports): a
+// thin roof on steel posts, not a solid box. pts counter-clockwise (world),
+// top: the roof's top (world y).
+const CANOPY_T = 0.4; // m
+const POST = [0.3, 0.31, 0.32];
+const canopyContour = [];
+function canopy(T, pts, top, gmin, wc, rc, heightAt) {
+  const n = pts.length;
+  const y0 = Math.max(gmin + 2.4 * S, top - CANOPY_T * S);
+  // the fascia: a band round the edge
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    if (len < 1e-6) continue;
+    const nx = (b.z - a.z) / len;
+    const nz = -(b.x - a.x) / len;
+    const v = T.pos.length / 3;
+    T.pos.push(a.x, y0, a.z, b.x, y0, b.z, b.x, top, b.z, a.x, top, a.z);
+    for (let q = 0; q < 4; q++) {
+      T.nor.push(nx, 0, nz);
+      T.col.push(wc[0], wc[1], wc[2]);
+      T.wall.push(0, -1, 0, -1);
+    }
+    T.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+  }
+  // the top and the soffit
+  canopyContour.length = 0;
+  for (const p of pts) canopyContour.push(new THREE.Vector2(p.x, p.z));
+  const faces = THREE.ShapeUtils.triangulateShape(canopyContour, []);
+  for (const [y, ny, c] of [
+    [top, 1, rc],
+    [y0, -1, [wc[0] * 0.55, wc[1] * 0.55, wc[2] * 0.55]],
+  ]) {
+    const v0 = T.pos.length / 3;
+    for (const p of pts) {
+      T.pos.push(p.x, y, p.z);
+      T.nor.push(0, ny, 0);
+      T.col.push(c[0], c[1], c[2]);
+      T.wall.push(0, -1, 0, -1);
+    }
+    for (const [a, b, cc] of faces) {
+      const A = pts[a];
+      const B = pts[b];
+      const C = pts[cc];
+      const up = ((B.z - A.z) * (C.x - A.x) - (B.x - A.x) * (C.z - A.z)) * ny;
+      if (up >= 0) T.idx.push(v0 + a, v0 + b, v0 + cc);
+      else T.idx.push(v0 + a, v0 + cc, v0 + b);
+    }
+  }
+  // posts: at the corners (every few vertices on a long outline), set in
+  const step = Math.max(1, Math.ceil(n / 8));
+  let cx = 0;
+  let cz = 0;
+  for (const p of pts) {
+    cx += p.x;
+    cz += p.z;
+  }
+  cx /= n;
+  cz /= n;
+  const hw = 0.11 * S;
+  const pc = [POST[0] * WALL_DIM, POST[1] * WALL_DIM, POST[2] * WALL_DIM];
+  for (let i = 0; i < n; i += step) {
+    const p = pts[i];
+    const d = Math.hypot(cx - p.x, cz - p.z) || 1;
+    const k = Math.min(0.6 * S, d * 0.3) / d;
+    const x = p.x + (cx - p.x) * k;
+    const z = p.z + (cz - p.z) * k;
+    const g = heightAt(x, z) - 0.2 * S;
+    const c4 = [
+      [x - hw, z - hw],
+      [x + hw, z - hw],
+      [x + hw, z + hw],
+      [x - hw, z + hw],
+    ];
+    const ns = [
+      [0, -1],
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+    ];
+    for (let s = 0; s < 4; s++) {
+      const A = c4[s];
+      const B = c4[(s + 1) % 4];
+      const v = T.pos.length / 3;
+      T.pos.push(A[0], g, A[1], B[0], g, B[1], B[0], y0, B[1], A[0], y0, A[1]);
+      for (let q = 0; q < 4; q++) {
+        T.nor.push(ns[s][0], 0, ns[s][1]);
+        T.col.push(pc[0], pc[1], pc[2]);
+        T.wall.push(0, -1, 0, -1);
+      }
+      // (A, B, B top) faces (-dz, dx), inward here: the other order
+      T.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    }
+  }
 }
 
 // Fade-in for the streamed tiles (src/tiles.js): each vertex carries the
@@ -234,8 +364,19 @@ export function createBuildingMaterial({ fade = false } = {}) {
 // null. b.s lists shop-front edges by index into b.p (edge i: p[i] ->
 // p[i + 1]); pts carry their b.p index (i) and may have been reversed.
 export function attrsOf(b, pts, reversed) {
-  if (!b.r && !b.rc && !b.wc && !b.m && !b.ro && !b.s) return null;
+  if (!b.r && !b.rc && !b.wc && !b.m && !b.ro && !b.s && b.f == null && !b.tw) return null;
   const a = { r: b.r, rc: b.rc, wc: b.wc, m: b.m, ro: b.ro };
+  // a church: its front edge (b.f, an index into b.p) in pts order; a tower beside it
+  if (b.tw) a.tw = b.tw;
+  if (b.f != null) {
+    const n = pts.length;
+    for (let k = 0; k < n; k++) {
+      if ((reversed ? pts[(k + 1) % n].i : pts[k].i) === b.f) {
+        a.fi = k;
+        break;
+      }
+    }
+  }
   if (Array.isArray(b.s) && b.s.length) {
     const want = new Set(b.s);
     const sf = new Set();
@@ -426,5 +567,6 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     }
   };
   // projected footprints, for the nature layer's masks
-  return { group, stats, material, footprints: keep.map((it) => it.pts) };
+  // (a canopy on posts is no obstacle: the walker and the crowd pass under it)
+  return { group, stats, material, footprints: keep.filter((it) => it.k !== 'roof').map((it) => it.pts) };
 }

@@ -99,15 +99,53 @@ function ringsOf(el) {
 
 const HOUSE = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'farm', 'yes', 'cabin', 'static_caravan']);
 const SMALL = new Set(['garage', 'garages', 'shed', 'hut', 'carport', 'roof', 'kiosk', 'toilets', 'greenhouse']);
+// civic: museums, theatres, libraries, town halls, convents (src/facades.js
+// STYLE.CIVIC: stone base, tall ground floor, large windows); tower: bell
+// and clock towers (belfry, pyramid roof, cross); roof: a canopy on posts
+// (petrol stations, markets); church: STYLE.CHURCH (gable, door, rose window,
+// arched windows, bell-cote or tower)
 const KIND = {
   residential: ['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'apartments', 'dormitory', 'farm', 'cabin', 'static_caravan'],
   commercial: ['commercial', 'retail', 'office', 'supermarket', 'hotel', 'kiosk', 'mall'],
   industrial: ['industrial', 'warehouse', 'factory', 'manufacture', 'hangar', 'storage_tank', 'service', 'barn', 'farm_auxiliary'],
-  church: ['church', 'chapel', 'cathedral', 'basilica', 'religious', 'monastery', 'convent', 'mosque', 'temple', 'shrine', 'synagogue'],
-  public: ['public', 'civic', 'government', 'school', 'university', 'college', 'hospital', 'kindergarten', 'townhall', 'train_station', 'transportation', 'stadium', 'sports_hall', 'sports_centre', 'museum', 'fire_station', 'library'],
+  church: ['church', 'chapel', 'cathedral', 'basilica', 'religious', 'mosque', 'temple', 'shrine', 'synagogue'],
+  civic: ['museum', 'townhall', 'library', 'theatre', 'monastery', 'convent', 'palace'],
+  tower: ['bell_tower', 'campanile'],
+  roof: ['roof'],
+  public: ['public', 'civic', 'government', 'school', 'university', 'college', 'hospital', 'kindergarten', 'train_station', 'transportation', 'stadium', 'sports_hall', 'sports_centre', 'fire_station'],
 };
 const kindMap = new Map();
 for (const [k, list] of Object.entries(KIND)) for (const v of list) kindMap.set(v, k);
+const CIVIC_TOURISM = new Set(['museum', 'gallery']);
+const CIVIC_AMENITY = new Set(['theatre', 'arts_centre', 'cinema', 'library', 'townhall']);
+// the kind from the building value, then from what the building is used for
+function kindOf(tags, bval) {
+  const tt = tags['tower:type'];
+  if ((tags.man_made === 'tower' && (tt === 'bell_tower' || tt === 'clock')) || tags.man_made === 'campanile') return 'tower';
+  const k = kindMap.get(bval);
+  // a mosque or a temple: no cross, no bell-cote; a civic front
+  if ((k === 'church' || tags.amenity === 'place_of_worship') && tags.religion && tags.religion !== 'christian') return 'civic';
+  if (k === 'church' || k === 'tower') return k;
+  if (tags.amenity === 'place_of_worship' && (!k || k === 'public')) return 'church';
+  if (CIVIC_TOURISM.has(tags.tourism) || CIVIC_AMENITY.has(tags.amenity)) return 'civic';
+  return k || 'other';
+}
+// a church or chapel without a height tag: by its floor area (a wayside
+// chapel of 20 m2 is not 12 m high; a parish church about 12-14 m)
+const churchHeight = (m2) => (m2 < 60 ? 5.5 : m2 < 150 ? 7 : m2 < 350 ? 9.5 : m2 < 900 ? 12 : 14);
+const CHURCH_MAX_M2 = 2500; // a bigger "church" outline is a convent block: civic
+const CIVIC_H = 10; // m, a civic building without a height tag (src/facades.js: 4.8 m ground floor)
+
+// ---- 2c. Churches, museums, towers, wayside props (scripts/fetch-churches.mjs)
+const CHURCHES = dataPath('churches.json');
+let churchDoc = { towers: [], civic: [], wayside: [] };
+if (existsSync(CHURCHES)) churchDoc = JSON.parse(readFileSync(CHURCHES, 'utf8'));
+else console.warn(`${dataRel('churches.json')} missing: no tower parts, civic points or wayside props (run fetch-churches.mjs first)`);
+// churches whose front and tower a monument model draws (cities/<id>.json
+// monuments[].front_of): b.tw = 2, no generic front, bell-cote or cross
+const frontModelled = new Set((CITY.monuments || []).map((m) => m.front_of).filter(Boolean));
+const waysideWays = new Set(churchDoc.wayside.filter((w) => w.way).map((w) => w.id));
+const civicPts = churchDoc.civic.map((c) => ({ ...c, xy: toXY(c.ll) }));
 
 // ---- 2b. School sites (scripts/fetch-schools.mjs): a building inside one is
 // kind 'school' and, without a height tag, takes the school default height
@@ -130,28 +168,50 @@ const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
 
 const R_CENTRE = CENTRAL_R_M;
 const all = [];
-let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolRoofs = 0;
+let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
+// tower parts outside the building query (fetch-churches.mjs), as buildings
+for (const t of churchDoc.towers) {
+  if (!byKey.has(t.id)) byKey.set(t.id, { type: 'way', id: t.id.slice(1), tags: { 'building:part': 'tower', man_made: 'tower', 'tower:type': 'bell_tower', height: String(t.h) }, geometry: [...t.r, t.r[0]].map(([lat, lon]) => ({ lat, lon })) });
+}
 for (const [key, el] of byKey) {
   if (excludeIds.has(key)) { excludedById++; continue; }
+  if (waysideWays.has(key)) { waysideSkipped++; continue; } // src/wayside.js draws it
   const tags = el.tags || {};
   const bval = tags.building || 'yes';
   const th = tagHeight(tags);
-  const h0 = th ? th.h : SMALL.has(bval) ? 3.5 : HOUSE.has(bval) ? 7 : 12;
-  const k0 = kindMap.get(bval) || (tags.amenity === 'place_of_worship' ? 'church' : 'other');
+  const k0 = kindOf(tags, bval);
+  const h0 = th ? th.h : k0 === 'tower' ? 18 : SMALL.has(bval) ? 3.5 : HOUSE.has(bval) ? 7 : 12;
   for (const ring of ringsOf(el)) {
     const c = centroid(ring);
     const cxy = toXY(c);
     if (excludeOutlines.some(p => pointInPoly(cxy, p))) { excludedByOutline++; continue; }
     let h = h0;
     let k = k0;
-    const site = k0 === 'church' ? null : siteOf(cxy);
+    const m2 = Math.abs(ringArea(ring));
+    if (k0 === 'church') {
+      if (m2 > CHURCH_MAX_M2) k = 'civic';
+      else if (!th) h = churchHeight(m2);
+    }
+    const site = k0 === 'church' || k0 === 'tower' ? null : siteOf(cxy);
     if (site) {
       if (bval === 'roof') { schoolRoofs++; continue; }
-      const sh = th ? null : schoolHeight(tags, site.ed, Math.abs(ringArea(ring)));
+      const sh = th ? null : schoolHeight(tags, site.ed, m2);
       if (sh) h = sh;
       if (k0 !== 'residential' && k0 !== 'industrial') k = 'school';
       schoolBuildings++;
     }
+    // a museum, theatre or library point inside: the building is civic
+    // (not a tall block of flats with a gallery on its ground floor)
+    // (nor a small house: an arts space in a 60 m2 house keeps the house front)
+    if (!site && (k === 'other' || k === 'public' || k === 'residential' || k === 'commercial') && m2 >= 150 && m2 < 8000 && !(h >= 15 && k !== 'other' && k !== 'public') && civicPts.length) {
+      const xyRing = ring.map(toXY);
+      if (civicPts.some((q) => pointInPoly(q.xy, xyRing))) {
+        k = 'civic';
+        civicByPoint++;
+      }
+    }
+    // a civic building without a height tag: two tall storeys, not a house's 7 m
+    if (k === 'civic' && !th && !site && h < CIVIC_H) h = CIVIC_H;
     const ov = SCHOOL_OVERRIDES[key];
     if (ov) {
       if (!th && ov.h) h = ov.h;
@@ -165,7 +225,9 @@ for (const [key, el] of byKey) {
     // roof:shape, roof:colour, building:colour, building:material,
     // roof:orientation, normalised (src/facades.js osmExtras)
     const ex = osmExtras(ov?.wc && !tags['building:colour'] ? { ...tags, 'building:colour': ov.wc } : tags);
-    all.push({ b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site });
+    const rec = { b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site };
+    if (k === 'church' && frontModelled.has(key)) rec.b.tw = 2;
+    all.push(rec);
   }
 }
 
@@ -204,7 +266,7 @@ if (existsSync(ROADS)) {
   }
   const near = (x, y) => grid.get(Math.floor(x / CELL) * 100003 + Math.floor(y / CELL)) || [];
   for (const { b, school } of all) {
-    if (b.k === 'industrial' || b.k === 'church' || school) continue; // a school has no shop front
+    if (b.k === 'industrial' || b.k === 'church' || b.k === 'tower' || b.k === 'roof' || b.k === 'civic' || school) continue; // a school has no shop front
     const xy = b.p.map(toXY);
     const n = xy.length;
     let a2 = 0;
@@ -242,6 +304,107 @@ if (existsSync(ROADS)) {
   console.warn(`${dataRel('roads.json')} missing: no shop fronts (run fetch-roads.mjs first)`);
 }
 
+// ---- 3c. Church fronts and towers. b.f: the edge (index into b.p) of the
+// church's entrance front: of the short ends (across the long axis of its
+// minimum rectangle), the one nearest a street, path or square in front of
+// it. b.tw: 1 when a bell tower stands against the church (no bell-cote);
+// 2 when a monument model draws its front and tower (no front, no extras).
+let fronts = 0, withTower = 0;
+{
+  const segs = [];
+  const CELL = 40;
+  const grid = new Map();
+  if (existsSync(ROADS)) {
+    for (const f of JSON.parse(readFileSync(ROADS, 'utf8')).features || []) {
+      const xy = (f.pts || []).map(toXY);
+      for (let i = 0; i + 1 < xy.length; i++) {
+        const s = { a: xy[i], c: xy[i + 1] };
+        const x0 = Math.floor((Math.min(s.a[0], s.c[0]) - 40) / CELL), x1 = Math.floor((Math.max(s.a[0], s.c[0]) + 40) / CELL);
+        const y0 = Math.floor((Math.min(s.a[1], s.c[1]) - 40) / CELL), y1 = Math.floor((Math.max(s.a[1], s.c[1]) + 40) / CELL);
+        if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) continue;
+        for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+          const key = gx * 100003 + gy;
+          if (!grid.has(key)) grid.set(key, []);
+          grid.get(key).push(s);
+        }
+        segs.push(s);
+      }
+    }
+  }
+  const segDist = (p, s) => {
+    const ex = s.c[0] - s.a[0], ey = s.c[1] - s.a[1];
+    const L2 = ex * ex + ey * ey || 1e-9;
+    const t = Math.max(0, Math.min(1, ((p[0] - s.a[0]) * ex + (p[1] - s.a[1]) * ey) / L2));
+    return [s.a[0] + ex * t - p[0], s.a[1] + ey * t - p[1]];
+  };
+  const towerXY = all.filter((x) => x.b.k === 'tower').map((x) => {
+    const xy = x.b.p.map(toXY);
+    return [xy.reduce((s, p) => s + p[0], 0) / xy.length, xy.reduce((s, p) => s + p[1], 0) / xy.length];
+  });
+  for (const { b } of all) {
+    if (b.k !== 'church' || b.tw === 2) continue;
+    const xy = b.p.map(toXY);
+    const n = xy.length;
+    let a2 = 0;
+    for (let i = 0; i < n; i++) a2 += xy[i][0] * xy[(i + 1) % n][1] - xy[(i + 1) % n][0] * xy[i][1];
+    const sgn = a2 >= 0 ? 1 : -1;
+    // the long axis: the edge direction of the minimum-area rectangle
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const p = xy[i], q = xy[(i + 1) % n];
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (L < 1e-6) continue;
+      const ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L;
+      let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+      for (const r of xy) {
+        const u = r[0] * ux + r[1] * uy, v = -r[0] * uy + r[1] * ux;
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+      }
+      const area = (u1 - u0) * (v1 - v0);
+      if (!best || area < best.area) best = { area, ux: u1 - u0 >= v1 - v0 ? ux : -uy, uy: u1 - u0 >= v1 - v0 ? uy : ux };
+    }
+    if (!best) continue;
+    let pick = -1, pickD = Infinity, pickL = 0;
+    for (let i = 0; i < n; i++) {
+      const p = xy[i], q = xy[(i + 1) % n];
+      const dx = q[0] - p[0], dy = q[1] - p[1];
+      const L = Math.hypot(dx, dy);
+      if (L < 2 || Math.abs((dx * best.ux + dy * best.uy) / L) > 0.45) continue;
+      const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2;
+      const ox = (sgn * dy) / L, oy = (-sgn * dx) / L;
+      let d = Infinity;
+      for (const s of grid.get(Math.floor(mx / CELL) * 100003 + Math.floor(my / CELL)) || []) {
+        const [cx, cy] = segDist([mx, my], s);
+        if (cx * ox + cy * oy <= 0) continue; // behind the wall
+        d = Math.min(d, Math.hypot(cx, cy));
+      }
+      // nothing in front within reach: the longer short end
+      if (d < pickD - 0.5 || (d === Infinity && pickD === Infinity && L > pickL)) {
+        pick = i;
+        pickD = d;
+        pickL = L;
+      }
+    }
+    if (pick >= 0) {
+      b.f = pick;
+      fronts++;
+    }
+    // a tower whose centre is inside the church or within 6 m of its walls
+    const near = towerXY.some((t) => {
+      if (pointInPoly(t, xy)) return true;
+      for (let i = 0; i < n; i++) {
+        const [cx, cy] = segDist(t, { a: xy[i], c: xy[(i + 1) % n] });
+        if (Math.hypot(cx, cy) < 6) return true;
+      }
+      return false;
+    });
+    if (near) {
+      b.tw = 1;
+      withTower++;
+    }
+  }
+}
+
 // ---- 4. Size budget: drop < 25 m² outside the central 2 km only if needed ----
 // hist: the historic centre the facade zones count from (src/facades.js)
 const build = list => JSON.stringify({ origin: ORIGIN, bbox: BBOX, hist: HIST, buildings: list.map(x => x.b) });
@@ -258,6 +421,7 @@ for (const x of kept) kinds[x.b.k] = (kinds[x.b.k] || 0) + 1;
 console.log(`Wrote ${OUT}: ${kept.length} buildings, ${(json.length / 1024 / 1024).toFixed(2)} MB`);
 console.log(`excluded landmark ids ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
 console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js`);
+console.log(`churches: ${fronts} fronts, ${withTower} with a tower; ${civicByPoint} civic by a museum/theatre point; ${waysideSkipped} wayside outlines left to src/wayside.js`);
 console.log('kinds', kinds);
 const tagged = { r: 0, rc: 0, wc: 0, m: 0, ro: 0 };
 for (const x of kept) for (const key of Object.keys(tagged)) if (x.b[key]) tagged[key]++;

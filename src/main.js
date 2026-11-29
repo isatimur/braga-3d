@@ -15,6 +15,7 @@ import { buildLandmarks } from './landmarks.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
 import { buildSchools } from './schools.js';
+import { buildWayside } from './wayside.js';
 import { buildBuildings, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
 import { WALK_LOD, WALK_FAR_U, WALK_GROUND, walkTiersU, walkCasts } from './walk-lod.js';
 import { buildNature } from './nature.js';
@@ -297,6 +298,10 @@ async function start() {
   });
   scene.add(schools.group);
   debug.schools = schools;
+  // the wayside crosses and shrines (data/churches.json), same material
+  const wayside = buildWayside(loaded.churches, { project, heightAt, material: marks.material });
+  scene.add(wayside.group);
+  debug.wayside = wayside;
   const extraPolys = [...monuments.polys, ...walls.polys];
   const solidPolys = extraPolys.length ? [...city.footprints, ...extraPolys] : city.footprints;
   debug.landmarks = marks.items.map((it) => ({
@@ -2009,6 +2014,7 @@ async function start() {
     roadLayer.setViewDistance(camDist);
     walls.setViewDistance(walk?.active ? 0 : camDist);
     schools.setViewDistance(walk?.active ? 0 : camDist);
+    wayside.setViewDistance(walk?.active ? 0 : camDist);
     lightInfo.color.copy(atmosphere.sun.color).multiplyScalar(atmosphere.sun.intensity);
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));

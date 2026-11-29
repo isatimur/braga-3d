@@ -221,7 +221,7 @@ export async function loadData(onStep = () => {}) {
   const D = CITY.data_dir;
   const braga = CITY.id === 'braga';
 
-  const [lmRes, rdRes, rtRes, trRes, fpRes, bdRes, locRes, ntRes, dims, life, axes, walls, schools] = await Promise.allSettled([
+  const [lmRes, rdRes, rtRes, trRes, fpRes, bdRes, locRes, ntRes, dims, life, axes, walls, schools, churches] = await Promise.allSettled([
     fetchJSON(CITY.landmarks_file).then(cleanLandmarks),
     fetchJSON(dataPath('roads.json')).then(cleanRoads),
     fetchJSON(dataPath('routes.json')),
@@ -237,6 +237,8 @@ export async function loadData(onStep = () => {}) {
     fetchTable('walls.json', 'walls', status),
     // the school grounds (scripts/fetch-schools.mjs, src/schools.js)
     fetchTable('schools.json', 'schools', status),
+    // the wayside crosses and shrines (scripts/fetch-churches.mjs, src/wayside.js)
+    fetchTable('churches.json', 'churches', status),
   ]);
   onStep();
   setDims(dims.value || {});
@@ -312,6 +314,6 @@ export async function loadData(onStep = () => {}) {
   landmarks = landmarks.map((l) => localizeLandmark(l, tr?.landmarks?.[l.id]));
   routes = routes.map((r) => localizeRoute(r, tr?.routes?.[r.id]));
 
-  return { landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, ...geo };
+  return { landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, ...geo };
 }
 

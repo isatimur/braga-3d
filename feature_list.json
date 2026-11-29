@@ -955,6 +955,23 @@
         "before/after map shots of 52 schools, walk shots of 11 views, Leonardo close-ups and contact sheets in /tmp/schools (sheet-map-before-*.jpg, sheet-map-after-*.jpg, sheet-walk-ba-*.jpg, sheet-ldv-ba.jpg)"
       ],
       "notes": "In the historic centre (900 m) a school keeps the centre's facade: those are old houses turned schools. OSM maps Colégio Leonardo da Vinci as a node only; its blocks stay the Microsoft footprints. The school's own photos are reference only (not free). The school text says the polo has 'dois pisos'; its photo shows a third row of windows, so the model keeps three. Churches, museums and theatres were surveyed for the next pass, not changed."
+    },
+    {
+      "id": "braga-051",
+      "priority": 51,
+      "area": "map",
+      "title": "Churches, museums, theatres and wayside crosses: church facades with door, rose window, arched windows, gable roof, bell-cote and cross; bell towers; civic facades; canopies on posts; São Vicente's front and tower",
+      "user_visible_behavior": "The 80 OSM churches and chapels outside the landmark list read as churches: whitewash or granite walls with granite corner pilasters, plinth and cornice; tall round-arched windows high on the sides and the apse end; on the entrance front (the short end nearest a street) an arched door in a granite frame and a rose window with tracery over it (two more arched windows on a wide front); a tiled gable along the nave (a hip on a square chapel); a granite bell-cote with one or two bells and a cross on the front gable, or a cross alone where an OSM bell tower stands against the church. Chapels are 5.5-9.5 m high by floor area, not 12 m. Ten OSM bell and clock towers have a belfry opening on each face, a pyramid spire and a cross. 29 museums, theatres, libraries, town halls, convents and big church complexes take a civic facade: a 4.8 m granite ground floor with tall windows and a portal, tall two-light windows in stone surrounds, a cornice, a tiled hip roof (10 m when OSM has no height). A mosque has no cross. 292 building=roof outside schools (petrol stations, markets, car ports) are a thin roof on posts, not solid 3.5 m boxes, and the walker passes under them. 30 wayside crosses (cruzeiros) and shrines (alminhas) stand as granite props. Igreja de São Vicente has its 1717 Baroque front (pilasters, carved frames, the frontispiece with St Vincent in the niche, statues, pinnacles, the papal cross) and its domed bell tower behind the chancel.",
+      "status": "passing",
+      "verification": [
+        "node scripts/fetch-churches.mjs (one Overpass request, cached in data/.cache/churches-raw.json.gz)",
+        "node scripts/fetch-buildings.mjs; node scripts/pack-buildings.mjs",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
+      ],
+      "evidence": [],
+      "notes": ""
     }
   ]
 }

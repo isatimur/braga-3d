@@ -37,6 +37,20 @@
         { "fact": "five bowls, sculpture group, quatrefoil tank on a circular base of two steps; Marceliano de Araújo; moved here in 1967", "url": "https://pt.wikipedia.org/wiki/Fonte_do_Pelicano" },
         { "fact": "form and heights (estimates from photos)", "url": "https://commons.wikimedia.org/wiki/Category:Fonte_do_Pelicano_(Braga)" }
       ]
+    },
+    {
+      "id": "sao-vicente",
+      "model": "sao-vicente",
+      "name": "Igreja de São Vicente (front and tower)",
+      "lat": 41.555996,
+      "lon": -8.421261,
+      "osm": "w283614112",
+      "front_of": "w283614112",
+      "sources": [
+        { "fact": "outline; the south-west end (16.75 m) is the front, the north-east end the chancel", "url": "https://www.openstreetmap.org/way/283614112" },
+        { "fact": "front finished 1717, first Baroque front of Braga, niche with St Vincent, papal cross; bell tower behind the chancel, rebuilt 1812", "url": "https://pt.wikipedia.org/wiki/Igreja_de_S%C3%A3o_Vicente_(S%C3%A3o_Vicente)" },
+        { "fact": "form, materials and heights (estimates from photos)", "url": "https://commons.wikimedia.org/wiki/Category:Igreja_de_S%C3%A3o_Vicente_(Braga)" }
+      ]
     }
   ],
   "locale_default": "ru",

@@ -49,6 +49,7 @@ import frutuoso from './models/frutuoso.js';
 import diogoSousa from './models/diogosousa.js';
 // small modelled objects that are not landmarks (src/monuments.js)
 import pelicano from './models/pelicano.js';
+import saoVicente from './models/saovicente.js';
 
 const METRIC = { ...bomJesus, ...sameiro, ...se, ...santaCruz, ...tibaes, ...arco, ...torre, ...raio, ...theatro, ...biscainhos, ...praca, ...avenida, ...santaBarbara, ...estadio, ...termas, ...fonteIdolo, ...populo, ...ucp, ...maio, ...parque, ...forum, ...leonardo, ...coimbras, ...congregados, ...nogueira, ...saoMarcos, ...uminho, ...dmaria, ...frutuoso, ...diogoSousa };
 
@@ -180,7 +181,7 @@ export function buildModel(type, landmarkId, site = null) {
 // east, +z south) with builder.outline(): the plan the walker and the
 // crowd keep out of, in the same frame. Returns { geometry, outline } or
 // null for an unknown id.
-const MONUMENTS = { ...pelicano };
+const MONUMENTS = { ...pelicano, ...saoVicente };
 
 export function buildMonument(id) {
   const fn = MONUMENTS[id];

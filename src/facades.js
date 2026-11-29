@@ -44,7 +44,12 @@ export const getFacadeConfig = () => ({ centre: CFG.has ? { x: CFG.cx, z: CFG.cz
 export const HIST_M = 900;
 export const SCHOOL_HIP_M2 = 700; // a school this small (and regular, low) gets a tiled hip roof
 export const RING_M = 2200;
-export const STYLE = { LEGACY: 0, HIST: 1, AZUL: 2, RING: 3, MODERN: 4, HOUSE: 5, IND: 6, SCHOOL: 7 };
+export const STYLE = { LEGACY: 0, HIST: 1, AZUL: 2, RING: 3, MODERN: 4, HOUSE: 5, IND: 6, SCHOOL: 7, CHURCH: 8, CIVIC: 9 };
+// Churches and bell towers (kind 'church' | 'tower') carry aWall.w =
+// CHURCH_W + seed (+ 1 for a tower), above every style * 2 + seed, and their
+// own wall coordinates (extrudeRoofed): x metres from the wall's start, z =
+// 2000 * round(wall length * 4) + 1000 * (entrance front) + eave height.
+export const CHURCH_W = 64;
 
 // metres from the historic centre (Infinity without one)
 export function centreDist(x, z) {
@@ -73,7 +78,16 @@ const PAL = {
   // the schools (buildings on an OSM school site, scripts/fetch-schools.mjs):
   // white and cream render, pale yellow, salmon, light concrete
   [STYLE.SCHOOL]: L([0xeeeae0, 0xe9dfc6, 0xe8d49c, 0xe3c1a6, 0xd6d3cb, 0xe6e2d6]),
+  // churches and chapels of the Minho: whitewash with granite trim, some
+  // all-granite fronts
+  [STYLE.CHURCH]: L([0xf1eee6, 0xeeebe2, 0xebe5d6, 0xe7ddc6, 0xc6beac, 0xb9b09e]),
+  // museums, theatres, libraries, town halls, convents: render in white,
+  // cream and pale ochre, dressed granite
+  [STYLE.CIVIC]: L([0xebe6da, 0xe7dcc2, 0xdccaa2, 0xcfc6b3, 0xbfb7a6, 0xe2d2c6]),
 };
+// the granite of crosses, bell-cotes and trim (linear), the bells' bronze
+const CHURCH_STONE = hexLinear(0xa39b8a);
+const BELL = hexLinear(0x5a4630);
 const MATERIAL = { stone: 0xb0a898, brick: 0xa45c42, concrete: 0xbcb9b1, glass: 0x71889a, wood: 0x8c6c4c, metal: 0x9ca2a6 };
 // terracotta, new and weathered
 const TERRACOTTA = L([0xb4623f, 0xa85a3c, 0x9e5238, 0xbc6c48, 0x914d37, 0xab6649, 0xc1734e, 0x9a5a44]);
@@ -86,6 +100,9 @@ export function facadeStyle(x, z, k, areaM2, hM, a, h1) {
   if (CFG.off) return STYLE.LEGACY;
   const d = centreDist(x, z);
   const m = a?.m;
+  if (k === 'church' || k === 'tower') return STYLE.CHURCH;
+  // a museum, theatre, library or town hall (not a glass block or a tower)
+  if (k === 'civic' && m !== 'glass' && m !== 'metal' && hM <= 30) return STYLE.CIVIC;
   if (k === 'industrial' || m === 'metal') return STYLE.IND;
   // a school outside the historic centre (in it, an old house turned school
   // keeps the centre's facade)
@@ -231,8 +248,16 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
   // regular footprints: the roof on the rectangle (cheap, with eaves);
   // irregular ones: a hip clipped to the outline (centre only) or flat
   const regular = fill >= REGULAR_FILL;
+  const church = k === 'church' && style === STYLE.CHURCH;
+  const tower = k === 'tower' && style === STYLE.CHURCH;
   if (!shape) {
-    if (shed || k === 'church') shape = 'flat';
+    // a church: a gable along the nave (a square chapel: a hip); a bell
+    // tower: a pyramid
+    if (tower) shape = 'pyramidal';
+    else if (church) shape = (R.u1 - R.u0) / Math.max(1e-6, R.v1 - R.v0) >= 1.15 ? 'gabled' : 'hipped';
+    else if (shed || k === 'church' || k === 'tower') shape = 'flat';
+    // a civic building: a tiled hip, clipped to the outline when irregular
+    else if (style === STYLE.CIVIC) shape = areaM2 <= 3000 && (regular || (fill >= 0.5 && n <= 24)) ? 'hipped' : 'flat';
     else if (hist) shape = areaM2 <= 1600 && (regular || (fill >= 0.5 && n <= 24)) ? 'auto' : 'flat';
     else if (style === STYLE.RING) shape = areaM2 <= 700 && regular && hM <= 20 ? 'auto' : 'flat';
     else if (style === STYLE.MODERN) shape = areaM2 <= 300 && hM <= 14 && regular ? 'auto' : 'flat';
@@ -261,9 +286,10 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
   const wid = R.v1 - R.v0;
   const halfW = wid / 2;
   const halfL = len / 2;
-  const pitch = ((27 + 6 * h2) * Math.PI) / 180;
+  // churches: a steeper, higher roof than a house; a tower's spire steeper still
+  const pitch = ((tower ? 52 : church ? 30 + 4 * h2 : 27 + 6 * h2) * Math.PI) / 180;
   const tanP = Math.tan(pitch);
-  const capU = RIDGE_MAX_M * S;
+  const capU = (church || tower ? 8 : RIDGE_MAX_M) * S;
   let H = Math.min(capU, tanP * halfW);
   if (H < 0.7 * S) return flat(false);
   if (shape === 'auto') {
@@ -440,7 +466,13 @@ export function extrudeRoofed(T, pts, plan, g) {
     const nx = dz / len;
     const nz = -dx / len;
     const LM = len / S;
-    const zEnc = hM + (g.shop && g.shop(i) ? 1000 : 0);
+    let zEnc = hM + (g.shop && g.shop(i) ? 1000 : 0);
+    let x0 = run;
+    if (g.church) {
+      // a church wall: its own x from 0, its length and the front flag in z
+      zEnc = 2000 * Math.min(800, Math.round(LM * 4)) + (g.church.front === i ? 1000 : 0) + Math.min(hM, 999);
+      x0 = 0;
+    }
     const tops = planes.length ? wallTop(planes, a, b, top) : [{ t: 0, y: wallTo }, { t: 1, y: wallTo }];
     // polygon: a_base, b_base, then the top from b back to a; convex (the
     // envelope is concave along the wall), so a fan from a_base
@@ -449,13 +481,13 @@ export function extrudeRoofed(T, pts, plan, g) {
     T.pos.push(a.x, base, a.z, b.x, base, b.z);
     T.nor.push(nx, 0, nz, nx, 0, nz);
     T.col.push(wc[0] * f, wc[1] * f, wc[2] * f, wc[0] * f, wc[1] * f, wc[2] * f);
-    T.wall.push(run, -footM, zEnc, w, run + LM, -footM, zEnc, w);
+    T.wall.push(x0, -footM, zEnc, w, x0 + LM, -footM, zEnc, w);
     for (let k = tops.length - 1; k >= 0; k--) {
       const { t, y } = tops[k];
       T.pos.push(a.x + dx * t, y, a.z + dz * t);
       T.nor.push(nx, 0, nz);
       T.col.push(wc[0], wc[1], wc[2]);
-      T.wall.push(run + LM * t, (y - gmin) / S, zEnc, w);
+      T.wall.push(x0 + LM * t, (y - gmin) / S, zEnc, w);
     }
     const m = 2 + tops.length;
     for (let j = 1; j < m - 1; j++) T.idx.push(v, v + j + 1, v + j);
@@ -478,6 +510,7 @@ export function extrudeRoofed(T, pts, plan, g) {
   if (!planes.length) {
     flatCap(T, pts, top, rc, w, T.idx);
     if (plan.clutter) clutter(T, pts, top, plan.clutter, w, g.seed);
+    if (g.church?.extras) churchExtras(T, pts, planes, wallTo, g);
     return;
   }
   // T.near / T.farCap (optional): the pitched facets go to T.near, and a
@@ -510,6 +543,159 @@ export function extrudeRoofed(T, pts, plan, g) {
       else IDX.push(v0 + ia, v0 + ic, v0 + ib);
     }
   }
+  if (g.church?.extras) churchExtras(T, pts, planes, top, g);
+}
+
+// ------------------------------------------------------------ church extras
+// A box in T: centre (cx, cz) world, its width w along (ux, uz), depth d
+// across, from y0 up h (world units); five faces (no bottom), roof-coded
+// (aWall.y -1: no window grid).
+function pushBox(T, IDX, cx, cz, ux, uz, w, d, y0, h, col, wv) {
+  const vx = -uz;
+  const vz = ux;
+  const hw = w / 2;
+  const hd = d / 2;
+  const c = [
+    [cx - ux * hw - vx * hd, cz - uz * hw - vz * hd],
+    [cx + ux * hw - vx * hd, cz + uz * hw - vz * hd],
+    [cx + ux * hw + vx * hd, cz + uz * hw + vz * hd],
+    [cx - ux * hw + vx * hd, cz - uz * hw + vz * hd],
+  ];
+  const y1 = y0 + h;
+  // the four sides: normals -v, +u, +v, -u
+  const ns = [
+    [-vx, -vz],
+    [ux, uz],
+    [vx, vz],
+    [-ux, -uz],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const A = c[i];
+    const B = c[(i + 1) % 4];
+    const v0 = T.pos.length / 3;
+    T.pos.push(A[0], y0, A[1], B[0], y0, B[1], B[0], y1, B[1], A[0], y1, A[1]);
+    for (let q = 0; q < 4; q++) {
+      T.nor.push(ns[i][0], 0, ns[i][1]);
+      const f = q < 2 ? 0.8 : 1;
+      T.col.push(col[0] * f, col[1] * f, col[2] * f);
+      T.wall.push(0, -1, 0, wv);
+    }
+    // outward faces counter-clockwise seen from outside: (A, B, B top) faces
+    // (-dz, dx); keep that order when it is the outward normal
+    const cr = (B[0] - A[0]) * ns[i][1] - (B[1] - A[1]) * ns[i][0];
+    if (cr > 0) IDX.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
+    else IDX.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+  }
+  const v0 = T.pos.length / 3;
+  for (const p of c) {
+    T.pos.push(p[0], y1, p[1]);
+    T.nor.push(0, 1, 0);
+    T.col.push(col[0], col[1], col[2]);
+    T.wall.push(0, -1, 0, wv);
+  }
+  const up = (c[1][1] - c[0][1]) * (c[2][0] - c[0][0]) - (c[1][0] - c[0][0]) * (c[2][1] - c[0][1]);
+  if (up >= 0) IDX.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3);
+  else IDX.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+}
+
+// a Latin cross standing at (x, y0, z), its arms along (ux, uz); s: metres scale
+function pushCross(T, IDX, x, z, ux, uz, y0, s, col, wv) {
+  const t = 0.2 * s * S;
+  pushBox(T, IDX, x, z, ux, uz, t, t, y0, 1.7 * s * S, col, wv);
+  pushBox(T, IDX, x, z, ux, uz, 0.95 * s * S, t, y0 + 1.05 * s * S, t, col, wv);
+}
+
+// The 3D parts of a church or bell tower over its roof (g.church: { front:
+// edge index or -1, tower: bool, tw: a tower stands against it }):
+//   church: on the entrance gable a bell-cote (a granite wall with one or two
+//     arched openings and their bells; Minho chapels) unless a tower stands
+//     against it, and a cross on top;
+//   tower: a cross on the spire.
+// Into T.near when the tile has one (they go with the pitched roofs).
+export function churchExtras(T, pts, planes, top, g) {
+  if (CFG.lite) return;
+  const IDX = T.near || T.idx;
+  const ch = g.church;
+  const wv = g.w;
+  const dim = 0.74;
+  const stone = [CHURCH_STONE[0] * dim, CHURCH_STONE[1] * dim, CHURCH_STONE[2] * dim];
+  const yAt = (x, z) => (planes.length ? Math.max(top, envelope(planes, x, z)) : top);
+  if (ch.tower) {
+    let cx = 0;
+    let cz = 0;
+    for (const p of pts) {
+      cx += p.x;
+      cz += p.z;
+    }
+    cx /= pts.length;
+    cz /= pts.length;
+    const R = minRect(pts);
+    const s = Math.max(0.7, Math.min(1.3, (R ? (R.v1 - R.v0) / S : 5) / 5));
+    pushCross(T, IDX, cx, cz, R ? R.ux : 1, R ? R.uz : 0, yAt(cx, cz) - 0.1 * S, s, stone, wv);
+    return;
+  }
+  const n = pts.length;
+  const i = ch.front;
+  if (!(i >= 0 && i < n)) return;
+  const a = pts[i];
+  const b = pts[(i + 1) % n];
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  if (len < 2 * S) return;
+  const ux = (b.x - a.x) / len;
+  const uz = (b.z - a.z) / len;
+  // inward normal (pts counter-clockwise: outward is (dz, -dx))
+  const ix = -uz;
+  const iz = ux;
+  const LM = len / S;
+  // the gable's apex: the highest point of the wall top
+  let apexT = 0.5;
+  let apexY = -Infinity;
+  for (const q of wallTop(planes, a, b, top)) {
+    if (q.y > apexY + 1e-6) {
+      apexY = q.y;
+      apexT = q.t;
+    }
+  }
+  if (!planes.length) apexT = 0.5;
+  const s = Math.max(0.75, Math.min(1.5, LM / 10));
+  const inset = 0.3 * s * S;
+  const px = a.x + (b.x - a.x) * apexT + ix * inset;
+  const pz = a.z + (b.z - a.z) * apexT + iz * inset;
+  if (ch.tw) {
+    pushCross(T, IDX, px, pz, ux, uz, apexY - 0.15 * S, s, stone, wv);
+    return;
+  }
+  // the bell-cote: piers, sill, lintel, a small pediment, the bells
+  const two = LM >= 13;
+  const bw = Math.min(two ? 4.2 : 2.6, Math.max(1.7, LM * (two ? 0.3 : 0.24))) * S;
+  const hb = (two ? 2.6 : 2.2) * s * S; // above the apex
+  const d = 0.55 * s * S;
+  const pier = 0.42 * s * S;
+  const yEdge = Math.min(yAt(px - (ux * bw) / 2, pz - (uz * bw) / 2), yAt(px + (ux * bw) / 2, pz + (uz * bw) / 2));
+  const yb = Math.min(yEdge, apexY) - 0.25 * S;
+  const sill = apexY + 0.25 * S;
+  const lintel = 0.4 * s * S;
+  const yTop = apexY + hb;
+  // the sill wall up to the openings
+  pushBox(T, IDX, px, pz, ux, uz, bw, d, yb, sill - yb, stone, wv);
+  const piers = two ? [-0.5, 0, 0.5] : [-0.5, 0.5];
+  for (const f of piers) {
+    const o = f * (bw - pier);
+    pushBox(T, IDX, px + ux * o, pz + uz * o, ux, uz, pier, d, sill, yTop - lintel - sill, stone, wv);
+  }
+  pushBox(T, IDX, px, pz, ux, uz, bw + 0.2 * S, d + 0.1 * S, yTop - lintel, lintel, stone, wv);
+  // pediment: two stepped blocks
+  pushBox(T, IDX, px, pz, ux, uz, bw * 0.62, d, yTop, 0.35 * s * S, stone, wv);
+  pushBox(T, IDX, px, pz, ux, uz, bw * 0.3, d, yTop + 0.35 * s * S, 0.3 * s * S, stone, wv);
+  // the bells, hanging in the openings
+  const bell = [BELL[0] * dim, BELL[1] * dim, BELL[2] * dim];
+  const op = two ? [-0.25, 0.25] : [0];
+  for (const f of op) {
+    const o = f * (bw - pier);
+    const bs = 0.55 * s * S;
+    pushBox(T, IDX, px + ux * o, pz + uz * o, ux, uz, bs, bs, yTop - lintel - 0.2 * S - bs * 1.1, bs * 1.1, bell, wv);
+  }
+  pushCross(T, IDX, px, pz, ux, uz, yTop + 0.65 * s * S, s * 0.8, stone, wv);
 }
 
 const FLAT_FALLBACK = { shape: 'flat', planes: [], parapet: false, clutter: 0 };
@@ -687,7 +873,7 @@ float bNear = 0.0;
 #else
 float bNear = 1.0 - smoothstep(75.0, 105.0, bDist); // ~300-420 m
 #endif
-if (vWall.y >= 0.0 && vWall.w >= 0.0) {
+if (vWall.y >= 0.0 && vWall.w >= 0.0 && vWall.w < ${CHURCH_W.toFixed(1)}) {
   float bSt = floor(vWall.w * 0.5);
   float bSd = vWall.w - 2.0 * bSt;
   float bShop = step(999.0, vWall.z);
@@ -729,6 +915,9 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
   else if (bSt == 6.0) { cw = 6.0; fh = 1.0; g0 = max(bH - 2.0, 0.4); wr = vec4(0.1, 0.0, 0.9, 0.75); litK = 0.1; }
   // school: wide classroom windows from the ground floor up, a sill 0.9 m high
   else if (bSt == 7.0) { cw = 3.4 + 0.6 * bSd; fh = 3.3; g0 = 0.9; wr = vec4(0.06, 0.0, 0.94, 0.56); litK = 0.22; }
+  // civic: a tall ground floor on a stone base, tall windows above
+  else if (bSt == 9.0) { cw = 3.6 + 0.6 * bSd; fh = 3.9; g0 = 4.8; wr = vec4(0.29, 0.12, 0.71, 0.84); litK = 0.2; }
+  bool bCiv = bSt == 9.0;
   vec2 cell = vec2(bX / cw, (bY - g0) / fh);
   vec2 id = floor(cell);
   vec2 f = fract(cell);
@@ -791,6 +980,8 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
   if (bSt == 7.0 && bY < g0) col *= bSd < 0.5 ? 0.72 : 0.84;
   if (bY < g0 && bSt != 5.0 && bSt != 6.0 && bSt != 7.0) {
     if (bHist) col = B_GRANITE * (0.92 + 0.16 * bSd) * bAo;
+    // civic: dressed granite, lighter than the old houses' base
+    else if (bCiv) col = B_STONE * (0.95 + 0.12 * bSd) * bAo;
     else if (bSt == 3.0 && bY < 0.9) col = B_GRANITE * bAo;
     else if (bSt == 4.0) col *= 0.82;
     // shop fronts on the main streets, doors elsewhere
@@ -881,8 +1072,11 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
       shopK = o * step(hb, 0.72);
       glassK = max(glassK, o * oa);
     } else if (bSt != 4.0) {
-      float door = bRect(vec2(bf, bY), vec4(0.32, 0.0, 0.68, 2.5)) * step(hb, 0.4);
-      float gw = bRect(vec2(bf, bY), vec4(0.33, 1.0, 0.67, 2.5)) * step(0.4, hb) * step(2.9, g0);
+      // civic: a tall portal in some bays, tall windows in the rest
+      float dTop = bCiv ? 3.7 : 2.5;
+      float dP = bCiv ? 0.16 : 0.4;
+      float door = bRect(vec2(bf, bY), vec4(0.32, 0.0, 0.68, dTop)) * step(hb, dP);
+      float gw = bRect(vec2(bf, bY), vec4(0.33, bCiv ? 0.9 : 1.0, 0.67, dTop)) * step(dP, hb) * step(2.9, g0);
       vec3 wood = mix(vec3(0.06, 0.03, 0.015), vec3(0.03, 0.06, 0.04), step(0.5, bSd));
       float oa = 1.0 - smoothstep(0.2, 0.45, fwidth(bay));
       #ifndef BRG_WIN_LITE
@@ -890,9 +1084,9 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
         // the door: two leaves with sunk panels, a fanlight, a brass knob;
         // the window: a sash with glazing bars
         float dx = (bf - 0.32) / 0.36; // 0..1 across the opening
-        float panel = bRect(vec2(fract(dx * 2.0), fract(bY / 1.02)), vec4(0.2, 0.12, 0.8, 0.88)) * step(bY, 2.04);
+        float panel = bRect(vec2(fract(dx * 2.0), fract(bY / 1.02)), vec4(0.2, 0.12, 0.8, 0.88)) * step(bY, dTop - 0.46);
         float split = 1.0 - step(0.012, abs(dx - 0.5));
-        float fan = bRect(vec2(dx, bY), vec4(0.08, 2.12, 0.92, 2.42));
+        float fan = bRect(vec2(dx, bY), vec4(0.08, dTop - 0.38, 0.92, dTop - 0.08));
         float knob = bRect(vec2(dx, bY), vec4(0.54, 1.0, 0.59, 1.08));
         vec3 leaf = wood * (1.0 - 0.4 * panel) * (1.0 - 0.7 * split);
         leaf = mix(leaf, B_GLASS + vec3(0.03, 0.035, 0.045), fan);
@@ -907,8 +1101,8 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
       col = mix(col, B_GLASS, gw * oa);
       roughnessFactor = mix(roughnessFactor, 0.2, gw * oa * bNear);
       // stone door frames up close
-      float df = (bRect(vec2(bf, bY), vec4(0.28, 0.0, 0.72, 2.7)) - bRect(vec2(bf, bY), vec4(0.32, 0.0, 0.68, 2.5))) * step(hb, 0.4);
-      col = mix(col, B_STONE, df * bNear * oa);
+      float df = (bRect(vec2(bf, bY), vec4(0.28, 0.0, 0.72, dTop + 0.2)) - bRect(vec2(bf, bY), vec4(0.32, 0.0, 0.68, dTop))) * step(hb, dP);
+      col = mix(col, bCiv ? B_GRANITE : B_STONE, df * (bCiv ? 1.0 : bNear) * oa);
       glassK = max(glassK, gw * oa);
     } else {
       // modern: a glazed ground floor
@@ -920,7 +1114,7 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
     }
     // granite courses up close
     #ifndef BRG_WIN_LITE
-    if (bHist && bNear > 0.0) {
+    if ((bHist || bCiv) && bNear > 0.0) {
       float cy = bY / 0.45;
       float cx = bX / 0.9 + 0.5 * mod(floor(cy), 2.0);
       float jw = fwidth(cy);
@@ -954,17 +1148,22 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
       col = mix(col, B_STONE, fr * sk);
     } else if (bNear > 0.0 && bSt != 6.0) {
       // painted surround; a roller-shutter box over the window
-      float fr = bRect(f, vec4(wr.x - 0.04, wr.y - 0.03, wr.z + 0.04, wr.w + 0.03)) * inside - win;
-      col = mix(col, bSt == 4.0 ? col * 0.8 : B_FRAME, fr * bNearK);
-      if (bSt != 4.0 && bSt != 7.0) {
+      float fw2 = bCiv ? 0.07 : 0.04;
+      float fr = bRect(f, vec4(wr.x - fw2, wr.y - 0.03, wr.z + fw2, wr.w + (bCiv ? 0.07 : 0.03))) * inside - win;
+      col = mix(col, bSt == 4.0 ? col * 0.8 : bCiv ? B_STONE : B_FRAME, fr * bNearK);
+      if (bSt != 4.0 && bSt != 7.0 && !bCiv) {
         float box = bRect(f, vec4(wr.x, wr.w - 0.12, wr.z, wr.w)) * inside;
         col = mix(col, vec3(0.22, 0.22, 0.21), box * bNearK);
         gk *= 1.0 - box * bNear;
       } else {
         // mullions (a school window: three lights and a transom)
+        // (civic: a tall two-light sash with a transom)
         float mu = bSt == 7.0
           ? max(1.0 - smoothstep(0.0, 0.025 + fwidth(cell.x), abs(fract((f.x - wr.x) / (wr.z - wr.x) * 3.0 + 0.5) - 0.5) / 3.0),
                 1.0 - smoothstep(0.0, 0.03 + fwidth(cell.y), abs(f.y - wr.w * 0.72)))
+          : bCiv
+          ? max(1.0 - smoothstep(0.0, 0.015 + fwidth(cell.x), abs(f.x - 0.5)),
+                1.0 - smoothstep(0.0, 0.015 + fwidth(cell.y), abs(f.y - mix(wr.y, wr.w, 0.74))))
           : 1.0 - smoothstep(0.0, 0.04 + fwidth(cell.x), min(f.x, 1.0 - f.x));
         gk *= 1.0 - mu * bNear;
       }
@@ -1016,11 +1215,11 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
 
   // ---- cornice and string course (up close)
   #ifndef BRG_WIN_LITE
-  if (bNear > 0.0 && (bHist || bSt == 3.0)) {
+  if (bNear > 0.0 && (bHist || bSt == 3.0 || bCiv)) {
     float yw = fwidth(bY);
-    float cor = bBand(bY, bH - 0.38, bH + 0.01, yw);
-    float shadow = bBand(bY, bH - 0.55, bH - 0.38, yw);
-    float course = bHist ? bBand(bY, g0 - 0.28, g0 - 0.04, yw) : 0.0;
+    float cor = bBand(bY, bH - (bCiv ? 0.6 : 0.38), bH + 0.01, yw);
+    float shadow = bBand(bY, bH - (bCiv ? 0.8 : 0.55), bH - (bCiv ? 0.6 : 0.38), yw);
+    float course = bHist || bCiv ? bBand(bY, g0 - 0.28, g0 - 0.04, yw) : 0.0;
     col = mix(col, B_STONE * 1.05, clamp(cor + course, 0.0, 1.0) * bNear);
     col *= 1.0 - 0.35 * shadow * bNear;
   }
@@ -1050,8 +1249,111 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0) {
     // window shows its room and does not burn white
     totalEmissiveRadiance += vec3(1.0, 0.68, 0.36) * shopK * shopLum * uNight * 1.1 * mix(0.4, 1.0, closeDim);
   }
+} else if (vWall.y >= 0.0 && vWall.w >= ${CHURCH_W.toFixed(1)}) {
+  // churches and bell towers (STYLE.CHURCH): granite pilasters at the wall
+  // ends, a plinth and a cornice; tall round-arched windows high on the
+  // sides; on the entrance front an arched door in a granite frame and a
+  // rose window over it; on a tower an arched belfry opening on each face
+  float cSd = vWall.w - ${CHURCH_W.toFixed(1)};
+  float cTower = step(1.0, cSd);
+  float cQ = floor(vWall.z / 2000.0 + 1e-4);
+  float cRem = vWall.z - 2000.0 * cQ;
+  float cFront = step(999.0, cRem);
+  float cH = cRem - 1000.0 * cFront; // eave height, m
+  float cL = cQ * 0.25; // the wall's length, m
+  float cX = vWall.x - 0.5 * cL; // m from the wall's middle
+  float cY = vWall.y;
+  float mw = max(fwidth(vWall.x), fwidth(cY)); // metres per pixel
+  float cK = 1.0 - smoothstep(0.3, 0.9, mw); // openings fade into the wall far away
+  float aw = 0.5 * mw + 0.01;
+  vec3 col = diffuseColor.rgb;
+  vec3 stone = B_STONE * (1.02 + 0.08 * fract(cSd * 7.0));
+  // trim
+  float pil = 1.0 - smoothstep(0.62 - aw, 0.62 + aw, 0.5 * cL - abs(cX));
+  float plinth = 1.0 - smoothstep(0.7 - aw, 0.7 + aw, cY);
+  float corn = bBand(cY, cH - 0.5, cH + 0.04, aw);
+  col = mix(col, stone, clamp(pil + plinth + corn, 0.0, 1.0));
+  col *= 1.0 - 0.3 * bBand(cY, cH - 0.75, cH - 0.5, aw) * (1.0 - pil); // the cornice's shadow
+  float op = 0.0; // glass or a dark opening
+  float wood = 0.0;
+  float frame = 0.0;
+  if (cTower > 0.5) {
+    float bw = clamp(cL * 0.42, 0.8, 2.4);
+    float yt = cH - 0.9;
+    float yb = max(yt - 2.2 * bw, cH * 0.55);
+    float ac = yt - 0.5 * bw;
+    float inA = step(abs(cX), 0.5 * bw) * step(yb, cY) * step(cY, ac) + step(length(vec2(cX, cY - ac)), 0.5 * bw) * step(ac, cY);
+    float inF = step(abs(cX), 0.5 * bw + 0.3) * step(yb - 0.25, cY) * step(cY, ac) + step(length(vec2(cX, cY - ac)), 0.5 * bw + 0.3) * step(ac, cY);
+    op = clamp(inA, 0.0, 1.0);
+    frame = clamp(inF, 0.0, 1.0) - op;
+    // a slit window halfway up
+    op = max(op, bRect(vec2(cX, cY), vec4(-0.14, cH * 0.32, 0.14, cH * 0.32 + 1.3)));
+  } else if (cFront > 0.5) {
+    float dw = clamp(cL * 0.16, 1.3, 2.8);
+    float dh = clamp(cH * 0.36, 2.5, 4.8);
+    float dc = dh - 0.5 * dw;
+    float inD = step(abs(cX), 0.5 * dw) * step(cY, dc) + step(length(vec2(cX, cY - dc)), 0.5 * dw) * step(dc, cY);
+    float inF = step(abs(cX), 0.5 * dw + 0.38) * step(cY, dc) + step(length(vec2(cX, cY - dc)), 0.5 * dw + 0.38) * step(dc, cY);
+    wood = clamp(inD, 0.0, 1.0);
+    frame = clamp(inF, 0.0, 1.0) - wood;
+    // the rose window: under the cornice, or up in the gable on a low front
+    float rr = clamp(cL * 0.075, 0.45, 1.5);
+    float ry = cH - 0.9 - rr;
+    if (ry - rr < dh + 0.7) ry = cH + 0.35 + rr;
+    vec2 rp = vec2(cX, cY - ry);
+    float dr = length(rp);
+    float inR = step(dr, rr);
+    float ang = atan(rp.y, rp.x);
+    // tracery: a ring and eight spokes, in stone
+    float tr = max(bBand(dr, 0.42 * rr - 0.05, 0.42 * rr + 0.05, aw), (1.0 - smoothstep(0.04, 0.04 + aw, abs(sin(ang * 4.0)) * dr)) * step(0.42 * rr, dr));
+    op = max(op, inR * (1.0 - tr * cK));
+    frame = max(frame, step(dr, rr + 0.28) - inR + inR * tr);
+    // a wide front: two tall windows over the side doors' line
+    if (cL > 11.0) {
+      float wx = abs(abs(cX) - 0.3 * cL);
+      float yb = dh * 0.55;
+      float yt = min(dh + 1.6, cH - 1.0);
+      float ac = yt - 0.55;
+      float inW = step(wx, 0.55) * step(yb, cY) * step(cY, ac) + step(length(vec2(wx, cY - ac)), 0.55) * step(ac, cY);
+      float inWF = step(wx, 0.8) * step(yb - 0.22, cY) * step(cY, ac) + step(length(vec2(wx, cY - ac)), 0.8) * step(ac, cY);
+      op = max(op, clamp(inW, 0.0, 1.0) * step(yb + 1.0, yt));
+      frame = max(frame, (clamp(inWF, 0.0, 1.0) - clamp(inW, 0.0, 1.0)) * step(yb + 1.0, yt));
+    }
+  } else {
+    // the sides and the apse end: tall arched windows high up, every 5.5 m
+    bool low = cH < 7.0;
+    float ww = low ? 0.75 : 1.15;
+    float yb = low ? max(1.5, cH * 0.33) : cH * 0.42;
+    float yt = cH - (low ? 0.9 : 1.2);
+    float sp = 5.5;
+    float nW = floor((cL - 2.6) / sp) + 1.0;
+    if (cL >= 3.4 && yt - yb > 1.1) {
+      float span = (nW - 1.0) * sp;
+      float u = (cX + 0.5 * span) / sp;
+      float ui = floor(u + 0.5);
+      float inRange = step(-0.5, ui) * step(ui, nW - 0.5);
+      float lx = (u - ui) * sp;
+      float ac = yt - 0.5 * ww;
+      float inW = step(abs(lx), 0.5 * ww) * step(yb, cY) * step(cY, ac) + step(length(vec2(lx, cY - ac)), 0.5 * ww) * step(ac, cY);
+      float inWF = step(abs(lx), 0.5 * ww + 0.25) * step(yb - 0.2, cY) * step(cY, ac) + step(length(vec2(lx, cY - ac)), 0.5 * ww + 0.25) * step(ac, cY);
+      op = clamp(inW, 0.0, 1.0) * inRange;
+      frame = (clamp(inWF, 0.0, 1.0) - clamp(inW, 0.0, 1.0)) * inRange;
+    }
+  }
+  col = mix(col, stone, frame * cK);
+  // the door: dark wood, two leaves, studs of shadow
+  vec3 dwood = vec3(0.05, 0.03, 0.017) * (1.0 - 0.5 * (1.0 - smoothstep(0.02, 0.02 + aw, abs(cX))));
+  col = mix(col, dwood, wood * cK);
+  // leaded glass: dark, a little colour, the sky toward the top
+  vec3 lead = vec3(0.04, 0.045, 0.06) + vec3(0.03, 0.02, 0.012) * bHash(floor(vec2(cX, cY) / 0.35));
+  col = mix(col, lead, op * cK);
+  // far: the openings as a faint darkening
+  roughnessFactor = mix(roughnessFactor, 0.22, op * cK);
+  diffuseColor.rgb = col;
+  // floodlit stone at night; the windows glow faintly
+  totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.22 * (1.0 - op * cK) + vec3(1.0, 0.66, 0.34) * op * cK * uNight * 0.5;
 } else if (vWall.y >= 0.0) {
-  // churches: floodlit stone at night
+  // churches (?facades=0): floodlit stone at night
   totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.22;
 }
 #ifndef BRG_WIN_LITE

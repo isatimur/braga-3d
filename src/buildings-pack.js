@@ -7,7 +7,8 @@
 // Layout (little-endian), after a 4-byte magic and the header length. Every
 // block starts on a 4-byte boundary:
 //   header   JSON: { origin, bbox, hist, count, points, kinds[], heights[], extras[], firstBytes, stepBytes }
-//            extras: [[building index, { r, rc, wc, m, ro, s, lv, rh }], ...]
+//            extras: [[building index, { r, rc, wc, m, ro, s, lv, rh, f, tw }], ...]
+//            (f: a church's front edge, tw: a church with a bell tower)
 //   counts   Uint8   points per building
 //   kind     Uint8   index into header.kinds
 //   height   Uint8   index into header.heights (metres)
@@ -68,7 +69,7 @@ export function packBuildings(data) {
       po = o;
     }
     const ex = {};
-    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh']) if (b[k] != null) ex[k] = b[k];
+    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh', 'f', 'tw']) if (b[k] != null) ex[k] = b[k];
     if (Object.keys(ex).length) extras.push([i, ex]);
   });
   if (heights.length > 255 || kinds.length > 255) throw new Error('too many distinct heights or kinds');
