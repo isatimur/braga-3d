@@ -43,7 +43,7 @@ const back = unpackBuildings(bin.buffer.slice(bin.byteOffset, bin.byteOffset + b
 let bad = 0;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 if (back.buildings.length !== data.buildings.length) bad++;
-if (!same(back.origin, data.origin) || !same(back.bbox, data.bbox) || !same(back.hist, data.hist)) bad++;
+if (!same(back.origin, data.origin) || !same(back.bbox, data.bbox) || !same(back.hist, data.hist) || !same(back.gaps, data.gaps)) bad++;
 for (let i = 0; i < data.buildings.length && bad < 5; i++) {
   const a = data.buildings[i];
   const b = back.buildings.at(i);

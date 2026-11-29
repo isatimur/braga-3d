@@ -265,6 +265,36 @@ async function start() {
   // the pools of a landmark (its OSM water parts, a fountain basin): the
   // walker and the crowd keep out of them, also on an open square
   const pools = landmarks.map((l) => (footprints?.[l.id]?.parts || []).filter((p) => p.tag === 'water' && p.pts?.length > 2).map((p) => p.pts.map((q) => project(q[0], q[1]))));
+  // the buildings a landmark model draws outside its outline (the second
+  // site of a school): solid for the walker too. Only the parts traced for
+  // the model (`synth`, no OSM building behind them), which the model draws
+  // by construction; OSM parts outside an outline are left as they were.
+  const SOLID_PART = new Set(['building', 'church', 'tower']);
+  const inOutline = (x, z, poly) => {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i];
+      const b = poly[j];
+      if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    }
+    return inside;
+  };
+  const partSolids = landmarks.map((l, i) => {
+    const o = outlines[i];
+    if (!o) return [];
+    return (footprints?.[l.id]?.parts || [])
+      .filter((p) => SOLID_PART.has(p.tag) && p.synth && !p.osm && p.closed !== false && p.pts?.length > 2)
+      .map((p) => p.pts.map((q) => project(q[0], q[1])))
+      .filter((poly) => {
+        let cx = 0;
+        let cz = 0;
+        for (const q of poly) {
+          cx += q.x / poly.length;
+          cz += q.z / poly.length;
+        }
+        return !inOutline(cx, cz, o);
+      });
+  });
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: outlines.filter(Boolean),
     plans: fits.filter((f) => !f.fallback).map((f) => f.plan),
@@ -1337,7 +1367,8 @@ async function start() {
         // Praça da República and Avenida Central (cities/braga.json)
         const WALK_OPEN = new Set(CITY.walk_open_landmarks || []);
         // ... but its fountain basin is (issue #2: walkers stood in the Praça's pool)
-        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? pools[i] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i]]));
+        // and the landmark's own buildings outside its outline (not on an open one)
+        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? pools[i] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i], ...partSolids[i]]));
         walk = createWalk({
           camera,
           rig,

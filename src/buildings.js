@@ -10,7 +10,7 @@
 // the facade shader live in src/facades.js.
 import * as THREE from 'three';
 import { S } from './geo.js';
-import { setFacadeConfig, facadeStyle, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
+import { setFacadeConfig, facadeStyle, courtPitched, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
 const MAX_TRIS = 1_500_000;
@@ -64,17 +64,19 @@ export function hash(i) {
 // Facade style, wall and roof colour of one building (linear rgb arrays)
 // and the aWall.w its walls carry: style * 2 + seed (churches: -1, no
 // windows). x, z: its centre (world); hM: wall height (m); a: OSM extras.
-export function buildingColors(seed, k, areaM2, x = 0, z = 0, hM = 7, a = null) {
+// hOwn: the building's own height (m) without the slope's extra wall
+export function buildingColors(seed, k, areaM2, x = 0, z = 0, hM = 7, a = null, hOwn = hM) {
   const h1 = hash(seed);
   const h2 = hash(seed + 7919);
   const h4 = hash(seed + 31337);
   const tint = 0.9 + h2 * 0.2;
   const church = k === 'church' || k === 'tower';
-  const style = facadeStyle(x, z, k, areaM2, hM, a, h1);
+  const style = facadeStyle(x, z, k, areaM2, hM, a, h1, hOwn);
   // the church facade (STYLE.CHURCH); ?facades=0 keeps the old plain stone
   const cs = church && style === STYLE.CHURCH;
   // a school block larger than a parish school has a flat roof (facades.js roofPlan)
-  const shed = !cs && (k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || (style === STYLE.SCHOOL && areaM2 > SCHOOL_HIP_M2) || (style === STYLE.CIVIC ? areaM2 > 3000 : areaM2 > 1600));
+  // (a tiled roof over the wings of a building round courtyards)
+  const shed = !cs && !courtPitched(style, a) && (k === 'industrial' || style === STYLE.IND || style === STYLE.MODERN || (k === 'commercial' && areaM2 > 300) || (style === STYLE.SCHOOL && areaM2 > SCHOOL_HIP_M2) || (style === STYLE.CIVIC ? areaM2 > 3000 : areaM2 > 1600));
   const wb = church && !cs ? CHURCH_WALL : wallBase(style, h4, a);
   const wk = tint * WALL_DIM;
   const rb = roofBase(shed, h2, a);
@@ -128,7 +130,7 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
   }
   cx /= n;
   cz /= n;
-  const { wc, rc, win: seed, style, h2 } = buildingColors(seedIndex, k, areaM2, cx, cz, hM, attrs);
+  const { wc, rc, win: seed, style, h2 } = buildingColors(seedIndex, k, areaM2, cx, cz, hM, attrs, h);
 
   if (!roofOnly) {
     if (k === 'roof' && !attrs?.far) {
@@ -144,7 +146,7 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
     // and the tower (src/models/saovicente.js)
     const modelled = attrs?.tw === 2;
     const church = style === STYLE.CHURCH ? { tower: k === 'tower', tw: !!attrs?.tw, front: k === 'church' && !attrs?.far && !modelled ? frontEdge(pts, attrs) : -1, extras: !attrs?.far && !modelled } : null;
-    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size ? (i) => sf.has(i) : null, church });
+    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size ? (i) => sf.has(i) : null, church, holes: attrs?.far ? null : attrs?.holes });
     return top;
   }
 
@@ -414,7 +416,17 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   // --- pass 1: project, clean, classify
   const items = [];
   let tris = 0;
+  // the facade seed of building bi: bi plus the seeds the file skips at or
+  // below it (data.gaps, ascending; scripts/fetch-buildings.mjs), so leaving
+  // a building out does not re-roll every facade after it
+  const gaps = Array.isArray(data.gaps) ? data.gaps : [];
+  let gi = 0;
+  const seedOf = (bi) => {
+    while (gi < gaps.length && gaps[gi] <= bi + gi) gi++;
+    return bi + gi;
+  };
   for (let bi = 0; bi < list.length; bi++) {
+    const seed = seedOf(bi);
     const b = list.at(bi);
     if (!Array.isArray(b.p) || b.p.length < 3 || !(b.h > 0)) {
       stats.degenerate++;
@@ -460,7 +472,21 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     const n = pts.length;
     const t = 2 * n + (n - 2);
     tris += t;
-    items.push({ pts, cx, cz, h: b.h, k: b.k, areaM2, far: Math.hypot(cx, cz) / S > FAR_M, tris: t, seed: bi, attrs: attrsOf(b, pts, area2 < 0) });
+    let attrs = attrsOf(b, pts, area2 < 0);
+    // the courtyards (b.in), clockwise: their walls face into the court
+    if (Array.isArray(b.in) && b.in.length) {
+      const holes = [];
+      for (const r of b.in) {
+        const h = r.map((q) => project(q[0], q[1]));
+        if (h.length < 3) continue;
+        let a2 = 0;
+        for (let i = 0; i < h.length; i++) a2 += h[i].x * h[(i + 1) % h.length].z - h[(i + 1) % h.length].x * h[i].z;
+        if (Math.abs(a2) < 1e-6) continue;
+        holes.push(a2 > 0 ? h.reverse() : h);
+      }
+      if (holes.length) attrs = { ...(attrs || {}), holes };
+    }
+    items.push({ pts, cx, cz, h: b.h, k: b.k, areaM2, far: Math.hypot(cx, cz) / S > FAR_M, tris: t, seed, attrs });
   }
 
   let keep = items;

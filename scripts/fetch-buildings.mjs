@@ -71,7 +71,8 @@ function pointInPoly([x, y], poly) {
   return inside;
 }
 
-// ---- 3. Geometry: ways are rings; multipolygons keep outer rings, holes dropped ----
+// ---- 3. Geometry: ways are rings; multipolygons keep outer rings, and their
+// inner rings (courtyards) as b.in (innersOf) ----
 function joinRings(ways) {
   const rings = [];
   const open = ways.map(w => w.slice());
@@ -96,6 +97,24 @@ function ringsOf(el) {
     .map(m => m.geometry.map(g => [g.lat, g.lon]));
   return joinRings(outers);
 }
+// the courtyards of one outer ring: the inner rings whose first point lies
+// in it, simplified like the outer ring; rings under 20 m2 are left out (a
+// light well the roof covers)
+const COURT_MIN_M2 = 20;
+function innersOf(el, ring) {
+  if (el.type !== 'relation') return [];
+  const ins = joinRings((el.members || []).filter(m => m.type === 'way' && m.role === 'inner' && m.geometry?.length >= 2).map(m => m.geometry.map(g => [g.lat, g.lon])));
+  const outer = ring.map(toXY);
+  const out = [];
+  for (const r of ins) {
+    if (Math.abs(ringArea(r)) < COURT_MIN_M2 || !pointInPoly(toXY(r[0]), outer)) continue;
+    const simp = simplifyRing(r, TOL_M).map(([a, b]) => [r5(a), r5(b)]);
+    const pts = simp.filter((p, i) => i === 0 || p[0] !== simp[i - 1][0] || p[1] !== simp[i - 1][1]);
+    if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1]) pts.pop();
+    if (pts.length >= 3) out.push(pts);
+  }
+  return out;
+}
 
 const HOUSE = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'farm', 'yes', 'cabin', 'static_caravan']);
 const SMALL = new Set(['garage', 'garages', 'shed', 'hut', 'carport', 'roof', 'kiosk', 'toilets', 'greenhouse']);
@@ -118,6 +137,8 @@ const kindMap = new Map();
 for (const [k, list] of Object.entries(KIND)) for (const v of list) kindMap.set(v, k);
 const CIVIC_TOURISM = new Set(['museum', 'gallery']);
 const CIVIC_AMENITY = new Set(['theatre', 'arts_centre', 'cinema', 'library', 'townhall']);
+// building values a museum or theatre point inside does not make civic
+const TRADE = new Set(['commercial', 'retail', 'supermarket', 'mall', 'warehouse', 'industrial']);
 // the kind from the building value, then from what the building is used for
 function kindOf(tags, bval) {
   const tt = tags['tower:type'];
@@ -169,13 +190,20 @@ const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
 const R_CENTRE = CENTRAL_R_M;
 const all = [];
 let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
+// seq: each building's facade seed (src/buildings.js: colour, azulejo or
+// plaster, windows). It counts the outlines a left-out wayside outline would
+// have taken too, so leaving one out (or a new tower part, added last) does
+// not re-roll the facade of every building after it; the seeds the file
+// skips go into `gaps`.
+let seq = 0;
+let courtyards = 0;
 // tower parts outside the building query (fetch-churches.mjs), as buildings
 for (const t of churchDoc.towers) {
   if (!byKey.has(t.id)) byKey.set(t.id, { type: 'way', id: t.id.slice(1), tags: { 'building:part': 'tower', man_made: 'tower', 'tower:type': 'bell_tower', height: String(t.h) }, geometry: [...t.r, t.r[0]].map(([lat, lon]) => ({ lat, lon })) });
 }
 for (const [key, el] of byKey) {
   if (excludeIds.has(key)) { excludedById++; continue; }
-  if (waysideWays.has(key)) { waysideSkipped++; continue; } // src/wayside.js draws it
+  const wayside = waysideWays.has(key); // src/wayside.js draws it
   const tags = el.tags || {};
   const bval = tags.building || 'yes';
   const th = tagHeight(tags);
@@ -185,6 +213,11 @@ for (const [key, el] of byKey) {
     const c = centroid(ring);
     const cxy = toXY(c);
     if (excludeOutlines.some(p => pointInPoly(cxy, p))) { excludedByOutline++; continue; }
+    if (wayside) {
+      if (simplifyRing(ring, TOL_M).length >= 3) seq++;
+      waysideSkipped++;
+      continue;
+    }
     let h = h0;
     let k = k0;
     const m2 = Math.abs(ringArea(ring));
@@ -200,13 +233,20 @@ for (const [key, el] of byKey) {
       if (k0 !== 'residential' && k0 !== 'industrial') k = 'school';
       schoolBuildings++;
     }
+    // what a civic building in a street row of the centre goes back to (3a)
+    // (none for a church: a convent block keeps the civic front)
+    const kPre = k0 === 'church' ? null : k === 'civic' ? 'other' : k;
+    const hPre = h;
     // a museum, theatre or library point inside: the building is civic
     // (not a tall block of flats with a gallery on its ground floor)
     // (nor a small house: an arts space in a 60 m2 house keeps the house front)
-    if (!site && (k === 'other' || k === 'public' || k === 'residential' || k === 'commercial') && m2 >= 150 && m2 < 8000 && !(h >= 15 && k !== 'other' && k !== 'public') && civicPts.length) {
+    // (nor a shop, a mall or a warehouse: a dance school in a retail hall)
+    let byPoint = false;
+    if (!site && (k === 'other' || k === 'public' || k === 'residential' || (k === 'commercial' && !TRADE.has(bval))) && m2 >= 150 && m2 < 8000 && !(h >= 15 && k !== 'other' && k !== 'public') && civicPts.length) {
       const xyRing = ring.map(toXY);
       if (civicPts.some((q) => pointInPoly(q.xy, xyRing))) {
         k = 'civic';
+        byPoint = true;
         civicByPoint++;
       }
     }
@@ -225,18 +265,90 @@ for (const [key, el] of byKey) {
     // roof:shape, roof:colour, building:colour, building:material,
     // roof:orientation, normalised (src/facades.js osmExtras)
     const ex = osmExtras(ov?.wc && !tags['building:colour'] ? { ...tags, 'building:colour': ov.wc } : tags);
-    const rec = { b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site };
+    const rec = { b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site, sd: seq++, key, kPre, hPre, th: !!th, byPoint };
     if (k === 'church' && frontModelled.has(key)) rec.b.tw = 2;
+    const courts = innersOf(el, ring);
+    if (courts.length) {
+      rec.b.in = courts;
+      courtyards += courts.length;
+    }
     all.push(rec);
   }
+}
+
+// The historic centre is cities/<id>.json ms_centre, else the origin.
+const HIST = CITY.ms_centre || [ORIGIN.lat, ORIGIN.lon];
+const histXY = toXY(HIST);
+
+// ---- 3a. In the historic centre the civic front (src/facades.js
+// STYLE.CIVIC) is for a free-standing building whose own outline is the
+// museum, library or town hall. These keep the centre's facade (azulejo or
+// plaster, shop fronts) and height:
+//   - one in a street row (a junta in a terrace, its walls shared with the
+//     houses either side): more than ROW_SHARE of the outline runs along
+//     another building's wall (within ROW_GAP_M), and it is no tower;
+//   - one made civic only by a museum or library point inside (a gallery on
+//     the floor of a seminary, a museum in an old house of Rua do Raio).
+const ROW_SHARE = 0.2;
+const ROW_GAP_M = 0.8;
+let civicInRow = 0;
+{
+  const ECELL = 20;
+  const egrid = new Map();
+  const xyOf = new Map();
+  all.forEach((r, ri) => {
+    const xy = r.b.p.map(toXY);
+    xyOf.set(r, xy);
+    for (let i = 0; i < xy.length; i++) {
+      const a = xy[i], c = xy[(i + 1) % xy.length];
+      const x0 = Math.floor((Math.min(a[0], c[0]) - 1) / ECELL), x1 = Math.floor((Math.max(a[0], c[0]) + 1) / ECELL);
+      const y0 = Math.floor((Math.min(a[1], c[1]) - 1) / ECELL), y1 = Math.floor((Math.max(a[1], c[1]) + 1) / ECELL);
+      for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+        const gk = gx * 100003 + gy;
+        if (!egrid.has(gk)) egrid.set(gk, []);
+        egrid.get(gk).push({ a, c, ri });
+      }
+    }
+  });
+  const segD = (p, a, c) => {
+    const ex = c[0] - a[0], ey = c[1] - a[1];
+    const L2 = ex * ex + ey * ey || 1e-9;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / L2));
+    return Math.hypot(a[0] + ex * t - p[0], a[1] + ey * t - p[1]);
+  };
+  all.forEach((r, ri) => {
+    if (r.b.k !== 'civic' || r.school || !r.kPre) return;
+    const xy = xyOf.get(r);
+    let cx = 0, cy = 0;
+    for (const p of xy) { cx += p[0]; cy += p[1]; }
+    if (Math.hypot(cx / xy.length - histXY[0], cy / xy.length - histXY[1]) > HIST_M) return;
+    let tot = 0, shared = 0;
+    for (let i = 0; i < xy.length; i++) {
+      const a = xy[i], c = xy[(i + 1) % xy.length];
+      const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      const n = Math.max(1, Math.round(L));
+      for (let s = 0; s < n; s++) {
+        const t = (s + 0.5) / n;
+        const p = [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+        const cell = egrid.get(Math.floor(p[0] / ECELL) * 100003 + Math.floor(p[1] / ECELL)) || [];
+        tot += L / n;
+        if (cell.some((e) => e.ri !== ri && segD(p, e.a, e.c) <= ROW_GAP_M)) shared += L / n;
+      }
+    }
+    const share = tot ? shared / tot : 0;
+    if (process.env.ROW_DEBUG) console.log('civic in the centre', r.key, r.b.h, Math.round(r.area), share.toFixed(2), r.byPoint ? 'by a point' : '');
+    // (not a tower in the row: the centre's facade over 16 m is a modern block)
+    if ((share > ROW_SHARE && r.hPre <= 16) || r.byPoint) {
+      r.b.k = r.kPre;
+      if (!r.th) r.b.h = r.hPre;
+      civicInRow++;
+    }
+  });
 }
 
 // ---- 3b. Shop fronts: the walls that face a main street (and any street in
 // the historic centre) get ground-floor shop openings (src/facades.js).
 // b.s lists them as edge indices into b.p (edge i: p[i] -> p[i + 1]).
-// The historic centre is cities/<id>.json ms_centre, else the origin.
-const HIST = CITY.ms_centre || [ORIGIN.lat, ORIGIN.lon];
-const histXY = toXY(HIST);
 const ROADS = dataPath('roads.json');
 const SHOP_MAIN = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'pedestrian', 'living_street']);
 const SHOP_CENTRE = new Set(['residential', 'unclassified', 'service']);
@@ -406,8 +518,20 @@ let fronts = 0, withTower = 0;
 }
 
 // ---- 4. Size budget: drop < 25 m² outside the central 2 km only if needed ----
-// hist: the historic centre the facade zones count from (src/facades.js)
-const build = list => JSON.stringify({ origin: ORIGIN, bbox: BBOX, hist: HIST, buildings: list.map(x => x.b) });
+// hist: the historic centre the facade zones count from (src/facades.js);
+// gaps: the facade seeds no building in the file takes, ascending (building
+// i's seed is i plus the gaps at or below it; src/buildings.js seedOf)
+const gapsOf = (list) => {
+  const g = [];
+  let s = 0;
+  for (const x of list) {
+    if (x.sd < s) throw new Error('facade seeds out of order');
+    while (s < x.sd) g.push(s++);
+    s++;
+  }
+  return g;
+};
+const build = list => JSON.stringify({ origin: ORIGIN, bbox: BBOX, hist: HIST, gaps: gapsOf(list), buildings: list.map(x => x.b) });
 let kept = all, json = build(kept), dropped = 0;
 if (json.length > MAX_BYTES) {
   kept = all.filter(x => !(x.area < SMALL_M2 && x.dist > R_CENTRE));
@@ -421,6 +545,7 @@ for (const x of kept) kinds[x.b.k] = (kinds[x.b.k] || 0) + 1;
 console.log(`Wrote ${OUT}: ${kept.length} buildings, ${(json.length / 1024 / 1024).toFixed(2)} MB`);
 console.log(`excluded landmark ids ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
 console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js`);
+console.log(`civic in a street row of the centre, back to the centre facade: ${civicInRow}; facade seed gaps ${JSON.parse(json).gaps.length}; courtyards ${courtyards} on ${kept.filter((x) => x.b.in).length} buildings`);
 console.log(`churches: ${fronts} fronts, ${withTower} with a tower; ${civicByPoint} civic by a museum/theatre point; ${waysideSkipped} wayside outlines left to src/wayside.js`);
 console.log('kinds', kinds);
 const tagged = { r: 0, rc: 0, wc: 0, m: 0, ro: 0 };
