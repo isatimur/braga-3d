@@ -79,7 +79,8 @@ export function validate(body, bbox) {
 }
 
 const osmMapUrl = (lat, lon) => `https://www.openstreetmap.org/#map=19/${fmt(lat)}/${fmt(lon)}`;
-const safeText = (text) => String(text).replace(/#/g, HASH);
+// exported for the social report text (worker/src/room-core.js)
+export const safeText = (text) => String(text).replace(/#/g, HASH);
 const head = (v) => [`[report] ${v.city} · ${v.category} · ${v.lang} · ${v.mode}`, `${fmt(v.lat)}, ${fmt(v.lon)}`, osmMapUrl(v.lat, v.lon)];
 
 // The Telegram text: plain, no parse_mode, so nothing in it renders, links

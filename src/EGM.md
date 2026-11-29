@@ -141,7 +141,16 @@ in `scripts/` import them.
 - `streetscape.js` - `CALCADA`, `calcadaPatternOf`, `calcadaMaterial`,
   `createStreetscape(ctx)`.
 - `people.js` - `pedestrianDemand(hour, weekend, ymd)`, `DEMAND_MAX`,
-  `createPeople(opts)`.
+  `createPeople(opts)`, `createFigurePool({ cap, lite, shirt })` (the
+  social far figures: one instanced draw, its own `uPTime`, no shadow).
+- `social.js` - `socialUrl(search, host, city)`, `installSocial({ city,
+  scene, camera, getWalk, language, lite })` returns `null` without
+  `?social=1`, else `{ update, state, send, openPanel, closePanel, dispose }`
+  (`docs/specs/social-v1.md` 11d, 11e).
+- `social-avatars.js` - `idSeed(id)`, `createAvatars({ scene, camera, lite,
+  mpu, onTag })` returns `{ cap, trianglesEach, sync, clear, shown,
+  setVisible, dispose }`.
+- `social-ice.js` (pure) - `icePolicy(host, policy)`.
 - `pois.js` - `parseHours`, `openAt`, `isOpen`, `isOpenAtHour`, `loadPois()`,
   `installPois(debug)`, `SIGN_KINDS`, `createPoiSigns`, `guessOpen`.
 - `traffic-model.js` - `setTrafficAxes(doc)`, `PRESET_HOUR`, `demandAt`,
@@ -389,6 +398,11 @@ in `scripts/` import them.
   `portugal-3d.com` (`back-to-globe.js`).
 - `[share.js:module top level]` Registers `./sw.js` as a service worker in
   production builds.
+- `[social.js:connect]` Only with `?social=1`: one WebSocket to
+  `<socialUrl>/ws/<city>` or `/ws/<city>/<code>` (`ws://localhost:8787` on a
+  local page, else `CITY.social.url`), opened at the first walk start; it
+  sends the walker's pose (4 Hz while moving, one every 60 s while still) and
+  receives the nearby walkers. Retries back off 1-30 s and stop after 6.
 
 ### Browser storage
 
@@ -402,13 +416,16 @@ in `scripts/` import them.
   `braga-game-help` (`game.js`), `braga-guide-voice` (`guide.js`),
   `tomtomKey` and `tubKey` (`traffic-model.js:optInKey`; these hold
   user-supplied API keys).
-- `sessionStorage` key: `braga-intro` (`main.js`).
+- `sessionStorage` keys: `braga-intro` (`main.js`); `braga-social-v1`
+  (`social.js`, only with `?social=1`): `{ resume: { [room]: key }, ack16,
+  muted[], blocked[] }`.
 
 ### URL and history
 
 - `history.replaceState`: `[main.js:setHash]`, `[i18n.js:initLanguage]`,
   `[seasons.js:writeHash]`, `[traffic-model.js:optInKey]` (removes the key
-  parameter from the URL).
+  parameter from the URL), `[social.js:switchTo]` (removes `room=` when an
+  invite has ended or the walker was removed).
 - `[i18n.js:initLanguage]` A language change reloads the page.
   `[main.js]` A quality change that needs a rebuild reloads the page.
 - Query flags read at import or creation: `facades=0` (`facades.js`),
@@ -416,13 +433,20 @@ in `scripts/` import them.
   (`layers.js`), `keys=0` (`fly.js`), `demo`, `packed=0` (`data.js`),
   `quality=`, `perf` (`perf.js`), `ui=0`, `embed=1` (`share.js`), `city=`
   (`city.js`), `lang=` (`i18n.js`), `from=globe` (`back-to-globe.js`),
-  `tomtom=` (`traffic-model.js`), `tubkey=` (`livebus.js`).
+  `tomtom=` (`traffic-model.js`), `tubkey=` (`livebus.js`), `social=1`,
+  `room=`, `socialUrl=` (local pages only: `prod` or
+  `ws://localhost:<port>`), `stats=0` (`social.js`).
 
 ### Globals and events
 
 - `[main.js]` Creates `window.__braga`, the shared debug object. Many modules
   write to it (`debug.life`, `debug.tiles`, `debug.ms`, `debug.pois`,
-  `debug.guide`, `debug.game`, `debug.stats.*`).
+  `debug.guide`, `debug.game`, `debug.stats.*`). `debug.social` is
+  `window.__braga.social` (`null` without `?social=1`; its `state` is the
+  debug state of `docs/specs/social-v1.md` 11e).
+- `[social.js:installSocial]` Adds a `keydown` listener on `window` before
+  `main.js`'s dispatcher (Escape closes an open social panel) and a
+  `visibilitychange` listener; only with `?social=1`.
 - Window custom events: `p3d:event` (`events.js:emit`), `braga:view`
   (`ui.js:setView`; `discovery.js` listens), `braga:pois` (`pois.js`).
 - `[perf.js:installGlAccounting]` Wraps `WebGL2RenderingContext.prototype`
@@ -450,14 +474,20 @@ in `scripts/` import them.
   (`game-hud.js`), `#quest` (`quest.js`), `.walk-hud` (`walk.js`),
   `#load-status` and `#layers` (`layers-ui.js`), `#share-pop` (`share.js`),
   `.live-label` (`liveair.js`), `.perf-overlay` and `.gpu-notice` (`perf.js`),
-  the guide panel (`guide.js`).
+  the guide panel (`guide.js`), `.social-root` and `.social-tags`
+  (`social.js`, `social-avatars.js`, at the first walk start with
+  `?social=1`).
 - Body mode classes: `is-intro`, `is-cinema`, `is-story`, `is-quest`,
   `is-quest-picking`, `is-game`, `is-walk`, `is-guide-open`, `is-layers-open`,
-  `is-tools-open`, `is-atmo-open`, `is-callout`, `is-search-open`.
+  `is-tools-open`, `is-atmo-open`, `is-callout`, `is-search-open`,
+  `is-social` (the social root exists; at 900 px or less it hides the
+  compass in walk mode), `is-social-sheet` (the phone People sheet is open).
 - Render loop: `[main.js:frame]` owns `requestAnimationFrame` and pauses on
   `visibilitychange`. `panorama.js` runs its own loop while open.
 - Timers: `[layers-ui.js]` 250 ms interval; `[guide.js]` 800 ms interval;
-  short timeouts in `ui.js`, `fly.js`, `game-hud.js`, `story.js`, `tour.js`.
+  short timeouts in `ui.js`, `fly.js`, `game-hud.js`, `story.js`, `tour.js`;
+  `social.js` timeouts for the welcome wait (5 s), retries, the 30 s linger
+  after a walk ends and the hidden-tab close (30 s, 5 min).
 - Workers: `[tiles.js:start]` creates module workers from `tile-worker.js`.
 - GPU: `[scene.js:createRenderer]` creates the main WebGL renderer;
   `[panorama.js:build]` creates a second one and releases it on close; the
