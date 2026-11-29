@@ -113,6 +113,14 @@ in `scripts/` import them.
   `createFlow(net, opts)`.
 - `road-structures.js` (pure) - `quad`, `orientedBox`, `bridgeGeometry`,
   `portalGeometry`.
+- `passages.js` (pure) - `archOf`, `archY`, `passagePlan(data, project)`,
+  `raisedOf`, `cutsOf(plan, pts, holes)`, `vaultGeometry`: the passages of
+  data/passages.json cut through the drawn buildings at render time
+  (buildings.js, facades.js `wallWithCuts`), the raised buildings, the walk
+  corridors (walk-collide.js `open`).
+- `structures.js` - `prism`, `structureGeometry`, `buildStructures(doc,
+  opts)`: masts, floodlights, chimneys, towers, tanks, memorials of
+  data/structures.json, one merged mesh.
 - `roads.js` - `STYLE`, `SURFACE`, `LIFT`, `RIBBON_LIFT`, `asphaltGrain`,
   `MAX_SEG`, `STRUCTURE_COLORS`, `SIDEWALK_R`, `WALKED`, `sidewalkM`,
   `buildRoads(roads, project, heightAt, opts)`, `LAMP_HEIGHT_M`, `lampSites`,

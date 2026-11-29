@@ -42,6 +42,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { CITY, WIDE_BBOX, ORIGIN, overpass, toXY, ringArea, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { createTerrain } from '../src/terrain.js';
+import { passageTable } from './passage-measure.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (k) => argv.includes('--' + k);
@@ -318,9 +319,26 @@ function structureKind(t) {
   if (t.tourism === 'viewpoint') return 'viewpoint';
   return null;
 }
+// the OSM ids the map's structure layers draw: structures.json (masts,
+// chimneys, towers, tanks, memorials), churches.json (wayside crosses), and
+// the walls of walls.json (its scope: the core bbox; a wall way with its first
+// point there counts as drawn: fetch-walls keeps every one outside a landmark)
+function drawnStructures() {
+  const ids = new Set();
+  const read = (f) => (existsSync(dataPath(f)) ? JSON.parse(readFileSync(dataPath(f), 'utf8')) : null);
+  const st = read('structures.json');
+  for (const it of st?.items || []) ids.add(it[5]);
+  const ch = read('churches.json');
+  for (const w of ch?.wayside || []) ids.add(w.id);
+  const walls = read('walls.json');
+  const core = walls?.bbox ?? null;
+  return { ids, core };
+}
 function structureTable(elements, map) {
   const look = polyGrid(map);
   const rows = new Map();
+  const { ids, core } = drawnStructures();
+  const inCore = ([lat, lon]) => !!core && lat >= core.s && lat <= core.n && lon >= core.w && lon <= core.e;
   for (const el of elements) {
     if (el.tags?.building) continue;
     const k = structureKind(el.tags || {});
@@ -334,11 +352,12 @@ function structureTable(elements, map) {
     else continue;
     if (!inWide(at)) continue;
     const xy = toXY(at);
-    const r = rows.get(k) || { kind: k, n: 0, m: 0, inDrawn: 0, zones: { centre: 0, ring: 0, outskirts: 0 } };
+    const r = rows.get(k) || { kind: k, n: 0, m: 0, inDrawn: 0, layer: 0, zones: { centre: 0, ring: 0, outskirts: 0 } };
     r.n++;
     r.m += len;
     r.zones[zoneOf(xy)]++;
     if (look(xy[0], xy[1]).some((i) => pointIn(xy, map[i].xy))) r.inDrawn++;
+    if (ids.has(el.type[0] + el.id) || (/wall/.test(k) && el.type === 'way' && inCore(at))) r.layer++;
     rows.set(k, r);
   }
   return [...rows.values()].sort((a, b) => b.n - a.n);
@@ -460,12 +479,23 @@ if (bTable) {
     for (const m of big) say(`- ${m.id}: ${m.area} m² at ${m.at[0].toFixed(5)}, ${m.at[1].toFixed(5)}`);
     say();
   }
-  say('## Structures (OSM objects without a map layer)');
+  say('## Structures (OSM objects outside the building layers)');
   say();
-  say('| kind | n | length m | centre | ring | outskirts | inside a drawn outline |');
-  say('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for (const r of sTable) say(`| ${r.kind} | ${r.n} | ${fmt(r.m)} | ${r.zones.centre} | ${r.zones.ring} | ${r.zones.outskirts} | ${r.inDrawn} |`);
+  say('drawn by a layer: structures.json (masts, chimneys, towers, tanks, memorials), churches.json (wayside), walls.json (walls in the core bbox); the rest has no layer.');
   say();
+  say('| kind | n | length m | centre | ring | outskirts | inside a drawn outline | drawn by a layer |');
+  say('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  for (const r of sTable) say(`| ${r.kind} | ${r.n} | ${fmt(r.m)} | ${r.zones.centre} | ${r.zones.ring} | ${r.zones.outskirts} | ${r.inDrawn} | ${r.layer} |`);
+  say();
+  const pTable = passageTable();
+  if (pTable) {
+    say('## Passages (passages.json, cut at render time by src/passages.js)');
+    say();
+    say(`- OSM tunnel=building_passage ways (outside landmarks): ${pTable.ways}; cut through a drawn building: ${pTable.cutWays} (${pTable.openings} wall openings, ${pTable.vaults} vaults, ${pTable.buildings} buildings); no drawn building on them: ${pTable.ways - pTable.cutWays}`);
+    say(`- raised buildings (min_level, min_height): ${pTable.raised}; drawn from their raised floor: ${pTable.raisedDrawn}`);
+    say(`- gates and arches: ${pTable.gates || 'none'}`);
+    say();
+  }
   if (existsSync(dataPath('walls.json'))) {
     // the walls the map draws (scripts/fetch-walls.mjs, core bbox only)
     const wj = JSON.parse(readFileSync(dataPath('walls.json'), 'utf8'));

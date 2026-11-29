@@ -258,6 +258,43 @@ async function run(profile) {
   // ... but not the Praça fountain's pool (issue #2, its OSM water part)
   ok(!open.pool, `${profile}: the Praça fountain's pool blocks the walker (free ${open.pool})`);
   if (open.mon) ok(!open.mon.centre && open.mon.out, `${profile}: the ${open.mon.id} tank blocks the walker, its square does not (centre free ${open.mon.centre}, 8 m out free ${open.mon.out})`);
+  // a passage through a house (data/passages.json, src/passages.js): the
+  // Avenida General Norton de Matos way under the block (OSM w1071928723).
+  // The walker starts 9 m before it and walks through to 9 m past it; the
+  // house's wall 4 m beside the passage still blocks.
+  if (!phone) {
+    const pass = await page.evaluate(async () => {
+      const P = window.__braga;
+      if (!P.buildings?.vaults) return { none: 'no passages drawn' };
+      const a = P.project(41.554145, -8.423787), b = P.project(41.554213, -8.423845);
+      const L = Math.hypot(b.x - a.x, b.z - a.z), ux = (b.x - a.x) / L, uz = (b.z - a.z) / L;
+      const s = { x: a.x - ux * 2.25, z: a.z - uz * 2.25 }; // 9 m before
+      const goal = L + 2.25; // 9 m past the far end, along the way
+      const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+      const wall = P.walk.free(mid.x - uz * 1, mid.z + ux * 1) && P.walk.free(mid.x + uz * 1, mid.z - ux * 1);
+      if (!P.walk.teleport(s.x, s.z)) return { none: 'start blocked' };
+      P.walk.turn(Math.atan2(ux, -uz), 0);
+      P.walk.setInput(0, 1);
+      let inside = 0, best = -Infinity;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 30000) {
+        await new Promise((r) => setTimeout(r, 100));
+        const st = P.walk.state;
+        if (st.inside) inside++;
+        const along = (st.x - a.x) * ux + (st.z - a.z) * uz;
+        best = Math.max(best, along);
+        if (along > goal) break;
+        P.walk.turn(Math.atan2(ux, -uz), 0);
+      }
+      P.walk.setInput(0, 0);
+      return { through: best > goal, bestM: +(best * 4).toFixed(1), goalM: +(goal * 4).toFixed(1), inside, centre: P.walk.free(mid.x, mid.z), wall };
+    });
+    if (pass.none) ok(false, `${profile}: passage walk: ${pass.none}`);
+    else {
+      ok(pass.centre && pass.through && pass.inside === 0, `${profile}: the walker goes through the Norton de Matos passage (${pass.bestM} of ${pass.goalM} m, inside ${pass.inside})`);
+      ok(!pass.wall, `${profile}: the house beside the passage still blocks (both sides 4 m out free: ${pass.wall})`);
+    }
+  }
   await page.evaluate(({ lat, lon }) => {
     const P = window.__braga;
     const q = P.project(lat, lon);

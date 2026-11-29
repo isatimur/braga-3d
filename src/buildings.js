@@ -10,6 +10,7 @@
 // the facade shader live in src/facades.js.
 import * as THREE from 'three';
 import { S } from './geo.js';
+import { passagePlan, raisedOf, cutsOf, vaultGeometry } from './passages.js';
 import { setFacadeConfig, facadeStyle, courtPitched, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
@@ -146,7 +147,19 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
     // and the tower (src/models/saovicente.js)
     const modelled = attrs?.tw === 2;
     const church = style === STYLE.CHURCH ? { tower: k === 'tower', tw: !!attrs?.tw, front: k === 'church' && !attrs?.far && !modelled ? frontEdge(pts, attrs) : -1, extras: !attrs?.far && !modelled } : null;
-    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size ? (i) => sf.has(i) : null, church, holes: attrs?.far ? null : attrs?.holes });
+    // a raised floor (src/passages.js): the walls start there, a soffit
+    // closes the underside; a passage through the house: arched openings
+    // in the walls it crosses and the vault inside
+    const near = !attrs?.far;
+    const floor = near && attrs?.raisedM > 0 && top - (gmin + attrs.raisedM * S) > 2.5 * S ? gmin + attrs.raisedM * S : null;
+    const cuts = near && floor == null ? attrs?.cuts ?? null : null;
+    const ground = (x, z) => heightAt(x, z) + STREET_UP;
+    extrudeRoofed(T, pts, plan, { base, gmin, top, footM, hM, wc, rc, w: seed, seed: seedIndex, shop: sf && sf.size && floor == null ? (i) => sf.has(i) : null, church, holes: attrs?.far ? null : attrs?.holes, cuts, ground, floor });
+    if (floor != null) soffit(T, pts, floor, wc, seed);
+    if (cuts) {
+      const vc = [wc[0] * 0.62, wc[1] * 0.62, wc[2] * 0.62];
+      for (const v of cuts.vaults) vaultGeometry(T, v, ground, vc, seed, top);
+    }
     return top;
   }
 
@@ -176,6 +189,29 @@ export function extrudeBuilding(T, pts, h, k, areaM2, seedIndex, heightAt, roofO
     else T.idx.push(v0 + a, v0 + c, v0 + b);
   }
   return top;
+}
+
+// the underside of a raised building, facing down, no window grid
+function soffit(T, pts, y, wc, seed) {
+  contour.length = 0;
+  for (const p of pts) contour.push(new THREE.Vector2(p.x, p.z));
+  const faces = THREE.ShapeUtils.triangulateShape(contour, []);
+  const v0 = T.pos.length / 3;
+  for (const p of pts) {
+    T.pos.push(p.x, y, p.z);
+    T.nor.push(0, -1, 0);
+    T.col.push(wc[0] * 0.55, wc[1] * 0.55, wc[2] * 0.55);
+    T.wall.push(0, -1, 0, seed);
+  }
+  for (const [a, b, c] of faces) {
+    const A = pts[a];
+    const B = pts[b];
+    const C = pts[c];
+    const up = (B.z - A.z) * (C.x - A.x) - (B.x - A.x) * (C.z - A.z);
+    // the roof's winding reversed: front face down
+    if (up >= 0) T.idx.push(v0 + a, v0 + c, v0 + b);
+    else T.idx.push(v0 + a, v0 + b, v0 + c);
+  }
 }
 
 // The entrance front of a church: the edge index (in pts order) from the
@@ -393,10 +429,14 @@ export function attrsOf(b, pts, reversed) {
 }
 
 // masks: { outlines: [[{x,z}]], plans: [{cx,cz,ux,uz,hu,hv}] } in world units
-export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }) {
+// passages: data/passages.json (src/passages.js), or null
+export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null) {
   const group = new THREE.Group();
   group.name = 'buildings';
-  const stats = { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0 };
+  const stats = { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0, raised: 0, passageBuildings: 0, openings: 0, vaults: 0, passageWays: 0 };
+  const plan = passagePlan(passages, project);
+  const corridors = [];
+  const cutWays = new Set();
   // `list` is the JSON array, or the packed list of buildings-pack.js (length
   // and at(i), both work on an array too)
   const list = data?.buildings;
@@ -485,6 +525,25 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
         holes.push(a2 > 0 ? h.reverse() : h);
       }
       if (holes.length) attrs = { ...(attrs || {}), holes };
+    }
+    // passages (data/passages.json): a raised floor, or the openings and
+    // vault of a street through the house
+    if (plan) {
+      const raisedM = raisedOf(plan, pts, cx, cz);
+      if (raisedM > 0) {
+        attrs = { ...(attrs || {}), raisedM };
+        stats.raised++;
+      } else {
+        const cuts = cutsOf(plan, pts, attrs?.holes || []);
+        if (cuts) {
+          attrs = { ...(attrs || {}), cuts };
+          stats.passageBuildings++;
+          stats.openings += cuts.openings;
+          stats.vaults += cuts.vaults.length;
+          for (const c of cuts.corridors) corridors.push(c);
+          for (const v of cuts.vaults) cutWays.add(v.way.id);
+        }
+      }
     }
     items.push({ pts, cx, cz, h: b.h, k: b.k, areaM2, far: Math.hypot(cx, cz) / S > FAR_M, tris: t, seed, attrs });
   }
@@ -594,5 +653,10 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   };
   // projected footprints, for the nature layer's masks
   // (a canopy on posts is no obstacle: the walker and the crowd pass under it)
-  return { group, stats, material, footprints: keep.filter((it) => it.k !== 'roof').map((it) => it.pts) };
+  // solids: the walk and crowd obstacles, without the raised buildings (the
+  // street runs under them); corridors: the passages the collider keeps open
+  stats.passageWays = cutWays.size;
+  const footprints = keep.filter((it) => it.k !== 'roof').map((it) => it.pts);
+  const solids = keep.filter((it) => it.k !== 'roof' && !(it.attrs?.raisedM > 0)).map((it) => it.pts);
+  return { group, stats, material, footprints, solids, corridors };
 }

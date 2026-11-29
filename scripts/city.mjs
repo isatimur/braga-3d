@@ -43,6 +43,10 @@ const STEPS = [
   { name: 'buildings', script: 'fetch-buildings.mjs', out: 'buildings.json' },
   { name: 'ms-buildings', script: 'fetch-ms-buildings.mjs', out: 'buildings-ms.json' },
   { name: 'roads', script: 'fetch-roads.mjs', out: 'roads.json' },
+  // the passages through houses and the raised buildings (src/passages.js)
+  { name: 'passages', script: 'fetch-passages.mjs', out: 'passages.json' },
+  // masts, chimneys, towers, tanks, memorials (src/structures.js)
+  { name: 'structures', script: 'fetch-structures.mjs', out: 'structures.json' },
   { name: 'nature', script: 'fetch-nature.mjs', out: 'nature.json' },
   { name: 'tiles', script: 'fetch-tiles.mjs', out: 'tiles/index.json' },
   { name: 'traffic-axes', script: 'fetch-traffic-axes.mjs', out: 'traffic-axes.json' },
