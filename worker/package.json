@@ -1,0 +1,17 @@
+{
+  "name": "p3d-social",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The social v1 Worker and room Durable Object (docs/specs/social-v1.md). Vercel installs the root only.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "node deploy.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.0"
+  }
+}

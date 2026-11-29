@@ -64,7 +64,28 @@
 //      sheet; .bc-panel and .sm-banner stack above the social root;
 //   k. server down: no server; the walk starts and moves; "Walking together
 //      is not available now." shows; no page error.
-// --server wrangler arrives with phase 6. Voice uses Chromium's fake mic
+// --server wrangler (phase 6) runs the real Worker and room DO glue
+// (worker/src/index.js, room.js) in a local `wrangler dev` per step:
+//   cd worker && wrangler dev --local --port <port> --inspector-port
+//     <port + 1000> --persist-to <a new temp folder> --var SOCIAL_ON:1
+//     --var OPEN_TALK:1 --var TEST_HOOKS:1 --var ALLOWED_ORIGINS:<--base
+//     origin> --var SOCIAL_SECRET:<test value> --var STATS_TOKEN:<test value>
+// plus the step's own vars (they replace the base value of the same name).
+// Local mode, no login, no TURN secrets (ICE policy 'all'), no Telegram
+// secrets (the TEST_HOOKS stand-in log). It refuses to start while
+// worker/.dev.vars or a worker/.env* file exists (wrangler would read it on
+// top of the --var values). Steps: every step but j, plus
+//   n. switched off (SOCIAL_ON:0): the walk starts and moves, "Walking
+//      together is not available now." shows, a raw upgrade gets 503;
+//   o. hibernation wake: in a call, B sent a phrase; POST /test/reboot; no
+//      join or leave within 3 s; A's phrase reaches B; the call stays
+//      connected; A's { t: 'ice' } gets an ice frame and no pair; a report
+//      after the wake carries B's line from before it (round 5 Nit
+//      structural-5-7);
+//   p. cleanup alarm and /stats: A closes; /test/rows resume 1; /stats with
+//      the test token (sessions 1), a wrong token 401, ?city=porto 404; at
+//      10 min 30 s after the close /test/rows resume 0. About 11 minutes.
+// Voice uses Chromium's fake mic
 // (--use-fake-device-for-media-stream, a 400 Hz beep every 500 ms) and the
 // microphone permission granted per context.
 //
@@ -76,8 +97,9 @@
 // Needs a served build (npm run build, npx vite preview --port 5471) and
 // playwright-core with a Chromium; without them it exits 77 (skip). Env:
 // PLAYWRIGHT_CORE. Screenshots go to output/check-social/.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { waitWalk } from './frame-budget.mjs';
@@ -92,10 +114,17 @@ const BASE = arg('base', 'http://localhost:5471/').replace(/\/?$/, '/');
 const SERVER = arg('server', 'internal');
 const PORT = Number(arg('port', '8787'));
 const OUT = join(ROOT, 'output', 'check-social');
-const BUILT = ['z', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'];
+const WRANGLER = SERVER === 'wrangler';
+// the step set of each server mode (12c): internal a-m (and the gate z);
+// wrangler every step but j, plus n, o and p
+const BUILT = WRANGLER
+  ? ['z', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'k', 'l', 'm', 'n', 'o', 'p']
+  : ['z', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'];
+const TEST_SECRET = 'check-social: a fixed local test value, not a secret';
+const TEST_TOKEN = 'check-social-stats';
 
-if (SERVER !== 'internal') {
-  console.log(`--server ${SERVER}: only "internal" exists before phase 6`);
+if (SERVER !== 'internal' && !WRANGLER) {
+  console.log(`--server must be internal or wrangler (got ${SERVER})`);
   process.exit(2);
 }
 if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) {
@@ -121,8 +150,27 @@ try {
 }
 const later = STEPS.filter((s) => !BUILT.includes(s));
 if (later.length) {
-  console.log(`steps ${later.join(', ')} are not built yet (phases 5-6); phase 4 has ${BUILT.join(', ')}`);
+  console.log(`steps ${later.join(', ')} do not run with --server ${SERVER}; it has ${BUILT.join(', ')}`);
   process.exit(2);
+}
+const WORKER = join(ROOT, 'worker');
+const WRANGLER_JS = join(WORKER, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+if (WRANGLER) {
+  // wrangler dev reads worker/.dev.vars and .env files on top of --var, so no
+  // local secret, TEST_HOOKS or INVITE_TTL_MIN may reach a check run (12c).
+  // The check never moves or deletes the file itself.
+  const local = readdirSync(WORKER).filter((f) => f === '.dev.vars' || f.startsWith('.env'));
+  if (local.length) {
+    const f = local[0];
+    const aside = f === '.dev.vars' ? '.dev.vars.off' : `${f.slice(1)}.off`; // a .env* name stays .env*, so drop the dot
+    console.log(`FAIL worker/${f} exists: wrangler dev would read it on top of the check's --var values.`);
+    console.log(`     Move it aside for the run and back after it: mv worker/${f} worker/${aside}`);
+    process.exit(1);
+  }
+  if (!existsSync(WRANGLER_JS)) {
+    console.log('FAIL worker/node_modules has no wrangler: run npm --prefix worker ci');
+    process.exit(1);
+  }
 }
 
 const CORE = process.env.PLAYWRIGHT_CORE;
@@ -163,36 +211,92 @@ async function answers(port) {
 async function busyProbe() {
   if (await answers(PORT)) throw new Error(`port ${PORT} is busy`);
 }
-async function startServer(extra = []) {
+// wrangler mode: the base vars of 12c; a step's own var replaces the base
+// value of the same name
+function wranglerArgs(vars, persist) {
+  const all = { SOCIAL_ON: '1', OPEN_TALK: '1', TEST_HOOKS: '1', ALLOWED_ORIGINS: new URL(BASE).origin, SOCIAL_SECRET: TEST_SECRET, STATS_TOKEN: TEST_TOKEN, ...vars };
+  const args = [WRANGLER_JS, 'dev', '--local', '--port', String(PORT), '--inspector-port', String(PORT + 1000), '--persist-to', persist, '--show-interactive-dev-session=false'];
+  for (const [k, v] of Object.entries(all)) args.push('--var', `${k}:${v}`);
+  return args;
+}
+// No Cloudflare credential from the shell reaches wrangler: local mode needs
+// none, and without one nothing can talk to an account.
+function localEnv(dir) {
+  const env = {};
+  for (const [k, v] of Object.entries(process.env)) if (!/^(CLOUDFLARE_|CF_)/.test(k)) env[k] = v;
+  return { ...env, WRANGLER_SEND_METRICS: 'false', WRANGLER_LOG_PATH: join(dir, 'logs'), NO_COLOR: '1', FORCE_COLOR: '0' };
+}
+async function startServer(extra = [], vars = {}) {
   await busyProbe();
-  const proc = spawn(process.execPath, [join(ROOT, 'scripts/social-dev-server.mjs'), '--open-talk', '--port', String(PORT), ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let proc, tmp = null;
+  if (WRANGLER) {
+    tmp = mkdtempSync(join(tmpdir(), 'check-social-wrangler-'));
+    proc = spawn(process.execPath, wranglerArgs(vars, join(tmp, 'state')), { cwd: WORKER, env: localEnv(tmp), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+  } else proc = spawn(process.execPath, [join(ROOT, 'scripts/social-dev-server.mjs'), '--open-talk', '--port', String(PORT), ...extra], { stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   proc.stdout.on('data', (d) => (log += d));
   proc.stderr.on('data', (d) => (log += d));
+  // wrangler runs workerd as a child: signal the whole process group
+  const kill = (sig) => {
+    try {
+      if (WRANGLER) process.kill(-proc.pid, sig);
+      else proc.kill(sig);
+    } catch {}
+  };
+  const cleanup = () => {
+    if (tmp) rmSync(tmp, { recursive: true, force: true });
+    tmp = null;
+  };
   const t0 = Date.now();
   for (;;) {
-    if (proc.exitCode !== null) throw new Error(`the social server exited ${proc.exitCode}: ${log.trim().slice(0, 200)}`);
+    if (proc.exitCode !== null) {
+      cleanup();
+      throw new Error(`the social server exited ${proc.exitCode}: ${log.trim().slice(-300)}`);
+    }
+    // local mode needs no account; a login prompt is a fault, never answered
+    if (WRANGLER && /wrangler login|not logged in|log in to|CLOUDFLARE_API_TOKEN/i.test(log)) {
+      kill('SIGKILL');
+      cleanup();
+      throw new Error('wrangler dev asked for a Cloudflare login; the check runs local mode only');
+    }
     try {
       const r = await fetch(`http://localhost:${PORT}/health`, { signal: AbortSignal.timeout(1000) });
       if ((await r.text()) === 'ok') break;
     } catch {}
     if (Date.now() - t0 > 20000) {
-      proc.kill('SIGKILL');
-      throw new Error('the social server did not answer /health in 20 s');
+      kill('SIGKILL');
+      cleanup();
+      throw new Error(`the social server did not answer /health in 20 s: ${log.trim().slice(-300)}`);
     }
     await wait(200);
   }
+  if (WRANGLER) note(`wrangler dev up in ${Date.now() - t0} ms${Object.keys(vars).length ? ` (${Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(' ')})` : ''}`);
   return {
     log: () => log,
     async stop() {
-      if (proc.exitCode !== null) return;
-      const done = new Promise((r) => proc.once('exit', r));
-      proc.kill('SIGTERM');
-      await Promise.race([done, wait(3000)]);
-      if (proc.exitCode === null) proc.kill('SIGKILL');
+      if (proc.exitCode === null) {
+        const done = new Promise((r) => proc.once('exit', r));
+        kill('SIGTERM');
+        await Promise.race([done, wait(3000)]);
+        if (proc.exitCode === null) kill('SIGKILL');
+      }
+      // the next step's busy probe must find the port free
+      for (let i = 0; i < 25 && (await answers(PORT)); i++) await wait(200);
+      cleanup();
     },
   };
 }
+
+// wrangler mode: the test hooks and /stats of the Worker (2b)
+const hook = async (path, init = {}) => {
+  const r = await fetch(`http://localhost:${PORT}${path}`, { ...init, signal: AbortSignal.timeout(5000) });
+  const text = await r.text();
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  return { status: r.status, body, text };
+};
 
 // ------------------------------------------------------------ pages
 const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -212,6 +316,27 @@ function watchLines() {
     if (el && !el.hidden && el.textContent && window.__socialLines[window.__socialLines.length - 1] !== el.textContent) window.__socialLines.push(el.textContent);
   };
   new MutationObserver(seen).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
+}
+
+// every WebSocket of the page as the page sees it (performance.now() times):
+// made, open, and the close event with its code. Playwright's own socket
+// close event follows the TCP connection, which wrangler dev's local proxy
+// can hold open after the close handshake, so step m reads this log.
+function watchSockets() {
+  window.__wsLog = [];
+  const WS = window.WebSocket;
+  window.WebSocket = class extends WS {
+    constructor(...a) {
+      super(...a);
+      const e = { url: String(a[0]), made: performance.now(), open: null, close: null, code: null };
+      window.__wsLog.push(e);
+      this.addEventListener('open', () => (e.open = performance.now()));
+      this.addEventListener('close', (ev) => {
+        e.close = performance.now();
+        e.code = ev.code;
+      });
+    }
+  };
 }
 
 // every RTCPeerConnection and every getUserMedia track of the page, so the
@@ -264,10 +389,12 @@ async function openPage(browser, { size = SIZES.desktop, lang = 'en', social = t
       } catch {}
       if (m) s.frames.push({ at: Date.now(), m });
     });
-    ws.on('close', () => (s.closed = Date.now()));
+    ws.on('close', () => (s.closed ??= Date.now()));
+    ws.on('socketerror', () => (s.closed ??= Date.now()));
   });
   await page.addInitScript(watchLines);
   await page.addInitScript(watchMedia);
+  await page.addInitScript(watchSockets);
   // the lazy voice chunk (the resource timing buffer fills before a walk starts)
   const chunks = [];
   page.on('request', (r) => {
@@ -878,9 +1005,14 @@ async function stepM(browser) {
   ok(sa.inviteUrl.startsWith(`${BASE}play?`) && sa.inviteUrl.includes(`room=${code}`), `m: the link starts with the page origin (${sa.inviteUrl})`);
   const aUrl = await A.page.evaluate(() => location.href);
   ok(aUrl.includes(`room=${code}`), 'm: A\'s URL carries room=<code> (replaceState)');
-  const openWs = A.sockets.find((s) => !s.url.includes(code));
   const invWs = A.sockets.find((s) => s.url.includes(code));
-  ok(openWs?.closed && invWs && invWs.opened - openWs.closed <= 1000, `m: A's invite-room socket opened ${invWs && openWs?.closed ? invWs.opened - openWs.closed : '?'} ms after the open-room socket closed (no backoff)`);
+  // the page's own view: the open-room socket that opened, its close event,
+  // and the invite-room socket made after it
+  const wsLog = await A.page.evaluate(() => window.__wsLog);
+  const openLog = wsLog.filter((e) => !e.url.includes(code) && e.open !== null).pop();
+  const invLog = wsLog.find((e) => e.url.includes(code));
+  const gap = openLog?.close != null && invLog ? Math.round((invLog.open ?? invLog.made) - openLog.close) : null;
+  ok(gap !== null && gap <= 1000, `m: A's invite-room socket opened ${gap ?? '?'} ms after the open-room socket closed (code ${openLog?.code}; no backoff)${gap === null ? `; sockets ${JSON.stringify(wsLog)}` : ''}`);
   await A.page.waitForTimeout(400);
   await A.page.screenshot({ path: join(OUT, 'm-invite-made.png') });
   // B opens the link
@@ -937,6 +1069,11 @@ async function stepM(browser) {
   const sc = await S(C.page);
   const lc = await C.page.evaluate(() => window.__socialLines);
   ok(lc.includes('This invite has ended.') && sc.room === null && sc.conn === 'open', `m: C opens the ended link: "This invite has ended." and the open room (${sc.conn}, room ${sc.room})`);
+  if (WRANGLER) {
+    // the exp alarm closed the sockets and called deleteAll (2d)
+    const rows = await hook(`/test/rows?city=braga&code=${code}`);
+    ok(rows.status === 200 && rows.body?.meta === 0 && rows.body?.resume === 0 && rows.body?.bans === 0, `m: the ended invite DO is empty: /test/rows ${rows.status} ${rows.text}`);
+  }
   ok(A.errors.length + B.errors.length + C.errors.length === 0, 'm: no page errors');
 }
 
@@ -1009,7 +1146,8 @@ async function stepI(browser) {
   ok(A.errors.length + B.errors.length + C.errors.length === 0, 'i: no page errors');
 }
 
-async function stepK(browser) {
+// k (no server) and n (SOCIAL_ON "0"): the walk goes on alone
+async function walkAlone(browser, id, why) {
   const A = await openPage(browser);
   await start(A, { welcome: false });
   const want = 'Walking together is not available now.';
@@ -1021,10 +1159,136 @@ async function stepK(browser) {
   await A.page.keyboard.up('KeyW');
   const w1 = await A.page.evaluate(() => window.__braga.walk.state.walkedM);
   const s = await S(A.page);
-  ok(s.conn !== 'open', `k: no server: social is ${s.conn}`);
-  ok(w1 - w0 > 1, `k: the walk starts and moves (${(w1 - w0).toFixed(1)} m)`);
-  ok(lines.includes(want), `k: "${want}" shows (${JSON.stringify(lines)})`);
-  ok(A.errors.length === 0, `k: no page errors${A.errors.length ? ': ' + A.errors[0] : ''}`);
+  ok(s.conn !== 'open', `${id}: ${why}: social is ${s.conn}`);
+  ok(w1 - w0 > 1, `${id}: the walk starts and moves (${(w1 - w0).toFixed(1)} m)`);
+  ok(lines.includes(want), `${id}: "${want}" shows (${JSON.stringify(lines)})`);
+  ok(A.errors.length === 0, `${id}: no page errors${A.errors.length ? ': ' + A.errors[0] : ''}`);
+  return A;
+}
+async function stepK(browser) {
+  await walkAlone(browser, 'k', 'no server');
+}
+
+// the HTTP status of a raw WebSocket upgrade (a browser cannot read it, 11d)
+async function upgradeStatus(path, origin) {
+  const http = await import('node:http');
+  return new Promise((resolve) => {
+    const req = http.request({ host: 'localhost', port: PORT, path, headers: { Connection: 'Upgrade', Upgrade: 'websocket', Origin: origin, 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==' } });
+    req.on('upgrade', (res, sock) => {
+      sock.destroy();
+      resolve(res.statusCode);
+    });
+    req.on('response', (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on('error', () => resolve(null));
+    req.setTimeout(5000, () => {
+      req.destroy();
+      resolve(null);
+    });
+    req.end();
+  });
+}
+
+// n. switched off: the kill switch of the Gates (wrangler, SOCIAL_ON "0")
+async function stepN(browser) {
+  const A = await walkAlone(browser, 'n', 'SOCIAL_ON "0"');
+  ok(A.sockets.length >= 1 && A.sockets.every((s) => !s.frames.some((f) => f.m.t === 'welcome')), `n: the page tried the socket (${A.sockets.length} tries) and got no welcome`);
+  const st = await upgradeStatus('/ws/braga', new URL(BASE).origin);
+  ok(st === 503, `n: a raw upgrade to /ws/braga gets 503 (${st})`);
+  const health = await hook('/health');
+  ok(health.status === 200 && health.text === 'ok', 'n: /health still answers ok');
+  const stats = await hook('/stats?city=braga', { headers: { Authorization: `Bearer ${TEST_TOKEN}` } });
+  ok(stats.status === 200, `n: /stats does not read SOCIAL_ON (${stats.status})`);
+}
+
+const framesSince = (p, since, types) => p.sockets.flatMap((s) => s.frames).filter((f) => f.at >= since && types.includes(f.m.t));
+
+// o. hibernation wake with live sockets: POST /test/reboot drops the core and
+// runs boot() again, the path of a wake (2b, 2d)
+async function stepO(browser, server) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  await inCall(A, B);
+  // B says one phrase before the wake; it lives in B's attachment (lines)
+  const tb = Date.now();
+  await B.page.evaluate(() => window.__braga.social.send({ t: 'say', phrase: 'thanks-m' }));
+  let heard = false;
+  for (let i = 0; i < 20 && !heard; i++) {
+    heard = saidFrames(A, tb).some((f) => f.m.phrase === 'thanks-m');
+    if (!heard) await wait(100);
+  }
+  ok(heard, 'o: before the wake, B\'s phrase reaches A');
+  await wait(2500); // past the 2 s pose save (2d), so the wake reads settled attachments
+  const t0 = Date.now();
+  const rb = await hook('/test/reboot?city=braga', { method: 'POST' });
+  ok(rb.status === 200 && rb.body?.ok === true && rb.body?.n === 2, `o: /test/reboot rebuilt the core from meta and the attachments (${rb.status} ${rb.text})`);
+  await wait(3000);
+  const churn = [...framesSince(A, t0, ['join', 'leave', 'pair', 'unpair']), ...framesSince(B, t0, ['join', 'leave', 'pair', 'unpair'])];
+  ok(churn.length === 0, `o: within 3 s of the wake no join, leave, pair or unpair reached A or B (${churn.map((f) => f.m.t).join(',') || 'none'})`);
+  const t1 = Date.now();
+  await A.page.evaluate(() => window.__braga.social.send({ t: 'say', phrase: 'hello' }));
+  const bubble = await until(B.page, (id) => {
+    const el = document.querySelector(`.social-tag[data-id="${id}"]:not([hidden]) .social-bubble:not([hidden]) .social-bubble-main`);
+    return el?.textContent === 'Hello!';
+  }, A.id, 2000);
+  const got = saidFrames(B, t1).some((f) => f.m.from === A.id && f.m.phrase === 'hello');
+  ok(got && bubble, `o: after the wake A's phrase reaches B (said ${got}) and B shows the bubble (${bubble}) within 2 s`);
+  const v = (await S(A.page)).peers[B.id]?.voice;
+  ok(v?.state === 'connected', `o: A's call with B is still connected (${v?.state})`);
+  const t2 = Date.now();
+  await A.page.evaluate(() => window.__braga.social.send({ t: 'ice' }));
+  let ice = false;
+  for (let i = 0; i < 30 && !ice; i++) {
+    ice = framesSince(A, t2, ['ice']).length > 0;
+    if (!ice) await wait(100);
+  }
+  await wait(500);
+  ok(ice, `o: A's { t: 'ice' } after the wake gets an ice frame within 3 s (${framesSince(A, t2, ['ice']).length})`);
+  ok(framesSince(A, t2, ['pair']).length === 0 && framesSince(B, t2, ['pair']).length === 0, 'o: and no second pair frame');
+  // B's last line came back from its attachment: a report after the wake
+  // carries it (round 5 Nit structural-5-7)
+  await A.page.evaluate((id) => window.__braga.social.send({ t: 'report', id, reason: 'other' }), B.id);
+  let line = false;
+  for (let i = 0; i < 30 && !line; i++) {
+    const log = server.log();
+    const at = log.lastIndexOf('[social] braga · open · other');
+    line = at >= 0 && log.slice(at).includes(`(id ${B.id})`) && /> Thank you!/.test(log.slice(at, at + 600));
+    if (!line) await wait(100);
+  }
+  ok(line, 'o: a report after the wake carries B\'s line from before it ("Thank you!")');
+  await A.page.screenshot({ path: join(OUT, 'o-after-wake.png') });
+  ok(A.errors.length + B.errors.length === 0, 'o: no page errors');
+}
+
+// p. the cleanup alarm and /stats
+async function stepP(browser) {
+  const A = await openPage(browser);
+  await start(A);
+  const closedAt = Date.now();
+  await A.ctx.close();
+  await wait(1000);
+  const r1 = await hook('/test/rows?city=braga');
+  ok(r1.status === 200 && r1.body?.meta === 1 && r1.body?.resume === 1, `p: after A closes, /test/rows has one resume row (${r1.text})`);
+  const st = await hook('/stats?city=braga', { headers: { Authorization: `Bearer ${TEST_TOKEN}` } });
+  const today = new Date().toISOString().slice(0, 10);
+  const row = st.body?.rows?.[0];
+  const shape = st.body?.city === 'braga' && Array.isArray(st.body?.rows) && row && ['day', 'peak', 'sessions', 'full', 'reports', 'report_fail', 'bans', 'invites'].every((k) => k in row) && Object.keys(row).length === 8;
+  ok(st.status === 200 && shape && row.day === today && row.sessions === 1, `p: /stats with the test token: ${st.status} ${st.text}`);
+  const bad = await hook('/stats?city=braga', { headers: { Authorization: 'Bearer wrong' } });
+  const none = await hook('/stats?city=braga');
+  ok(bad.status === 401 && none.status === 401, `p: a wrong token gives 401 (${bad.status}), no token 401 (${none.status})`);
+  const porto = await hook('/stats?city=porto', { headers: { Authorization: `Bearer ${TEST_TOKEN}` } });
+  ok(porto.status === 404, `p: ?city=porto gives 404 (${porto.status})`);
+  // the resume row lives 10 minutes after the close; the alarm deletes it
+  const waitMs = closedAt + 10.5 * 60_000 - Date.now();
+  note(`p: waiting ${Math.round(waitMs / 1000)} s for the cleanup alarm`);
+  await wait(Math.max(0, waitMs));
+  const r2 = await hook('/test/rows?city=braga');
+  ok(r2.status === 200 && r2.body?.resume === 0 && r2.body?.meta === 1, `p: 10 min 30 s after the close the alarm deleted the resume row (${r2.text})`);
+  ok(A.errors.length === 0, 'p: no page errors');
 }
 
 // ---- step j: layout
@@ -1288,11 +1552,15 @@ const STEP = {
   f: { run: stepF, server: [] },
   g: { run: stepG, server: [] },
   h: { run: stepH, server: [] },
-  i: { run: stepI, server: ['--cap', '2'] },
+  i: { run: stepI, server: ['--cap', '2'], vars: { OPEN_CAP: '2' } },
   j: { run: stepJ, server: [] },
   k: { run: stepK, server: null }, // no server
   l: { run: stepL, server: [] },
-  m: { run: stepM, server: ['--invite-ttl-min', '1'] },
+  m: { run: stepM, server: ['--invite-ttl-min', '1'], vars: { INVITE_TTL_MIN: '1' } },
+  // wrangler only
+  n: { run: stepN, server: [], vars: { SOCIAL_ON: '0' } },
+  o: { run: stepO, server: [] },
+  p: { run: stepP, server: [] },
 };
 for (const id of STEPS) {
   const s = STEP[id];
@@ -1301,7 +1569,7 @@ for (const id of STEPS) {
   let server = null;
   let browser = null;
   try {
-    if (s.server) server = await startServer(s.server);
+    if (s.server) server = await startServer(s.server, s.vars);
     else await busyProbe();
     browser = await launch();
     await s.run(browser, server);

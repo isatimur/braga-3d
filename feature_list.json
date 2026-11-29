@@ -1105,6 +1105,29 @@
         "Before/after map and walk sheets /tmp/polish2/pp-map-1..3.jpg, pp-walk-1..3.jpg, pp-sv.jpg; ESRI imagery crops /tmp/polish2/ref (reference only)"
       ],
       "notes": "Took braga-055 (054 may be taken on another branch). Imagery (ESRI World Imagery, reference only) shows no tiled roof on Santo Adrião (dark grey ribbed), the Igreja Presbiteriana (a unit in a flat-roofed commercial block) or Bracara Team (pale metal hall roof): they keep flat or OSM-coloured roofs. Only synthetic landmark parts (traced for a model, no OSM building) outside an outline became walk solids; the 30 OSM parts outside other outlines (Sé chapels, Sameiro, UCP, São Marcos ...) were left as they were."
+    },
+    {
+      "id": "braga-056",
+      "priority": 56,
+      "area": "social",
+      "title": "Social v1 phase 6 (local part): the Worker p3d-social, the room Durable Object, wrangler config, deploy script and the wrangler-mode check",
+      "user_visible_behavior": "Nothing changes for visitors yet: the Worker is not deployed and SOCIAL_ON stays \"0\" in worker/wrangler.jsonc. The same social client now runs against the real Cloudflare Worker and room Durable Object code in a local wrangler dev: presence, chat, voice pairing, invite rooms that end for everyone at exp, the kill switch, a wake from hibernation with live sockets, and the cleanup alarm. The live deploy waits for the owner actions in claude-progress.md.",
+      "status": "in_progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "npm run check:social -- --base http://localhost:5515/ --port 8822",
+        "npm run check:social -- --base http://localhost:5515/ --server wrangler --port 8821",
+        "node scripts/check-walk.mjs --base http://localhost:5515/ --budget only",
+        "git merge-tree --write-tree merge/voice-polish HEAD"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 241/241; npm run verify OK (1 check skipped, data not produced yet)",
+        "2026-11-29: check:social --server wrangler --port 8821 (wrangler 4.169.0, workerd 2026-11-27, local mode, no login): z, a-i, k-p all passed (120 ok); l: calls closed 117 ms after the server stop; m: the ended invite DO reads meta 0, resume 0, bans 0; n: raw upgrade 503; o: no join/leave/pair after /test/reboot, the call stays connected, ice and no pair; p: resume 1 then 0 at 10 min 30 s, /stats sessions 1, 401, 404",
+        "2026-11-29: check:social internal --port 8822: z, a-m all passed (368 ok)",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 281 calls / 3.00 M, phone 163 / 1.45 M (unchanged)"
+      ],
+      "notes": "Local part only; no wrangler login, deploy or secret was run. Passing locally; the feature passes in full after the owner's live deploy and the phase 6 live TURN test."
     }
   ]
 }
