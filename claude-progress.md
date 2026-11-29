@@ -625,7 +625,9 @@ A loop over five open items for the walking-height look. One item per iteration;
 - `src/wayside.js` (new): 14 cruzeiros (steps, pedestal, shaft, cross) and 16 alminhas (niche on a plinth, pediment, cross), one merged mesh in the landmark material, hidden beyond 1600 units of orbit distance. Loaded through `data.js` (churches.json).
 - Igreja de São Vicente (`src/models/saovicente.js`, a monument in cities/braga.json with `front_of`): the 1717 front (corner and inner pilasters, entablature, door under a broken pediment and crest, two barred windows in carved frames, tablets, the frontispiece with St Vincent in the niche, corner statues, pinnacles, the papal cross) and the domed bell tower behind the chancel, 8841 triangles; sources pt.wikipedia and five Commons photos (data/CREDITS.md); heights are estimates.
 - `scripts/churches.test.mjs` (new, 5 tests).
-- Proof: PROOF_PLACEHOLDER
+- Merged main (social phases 1-2) into the branch; conflicts only in this file and feature_list.json, both sides kept.
+- Proof (merged build): npm test 237/237; npm run verify OK (1 check skipped, data not produced yet); check-walk full all passed (85 ok, first run); budget desktop 281 calls / 2.98 M (main 278 / 2.95 M), phone 163 / 1.44 M (main 162 / 1.44 M); with `--query social=1 --social-bots 24` desktop 282 max / 2.99 M (24 figures), phone 164 / 1.45 M (16 figures); no limit raised. Before (feat/schools build) and after map shots of 190 items, walk shots of 63, São Vicente front and tower; pair sheets /tmp/churches/shots/pp-map-1..16.jpg, pp-walk-1..6.jpg, pp-sv-map-1.jpg, pp-sv-walk-1.jpg, all viewed.
+- Not done: the big flat slabs of the Seminário/Pio XII block (n1444950860, n7106500078), the Igreja Presbiteriana, Santo Adrião parish church (w914802540), Espaço Vita and Convento de Montariol stay flat-roofed (OSM outlines or tags give no pitched roof); civic facade replaces the azulejo street fronts of some juntas and museums in the centre; São Vicente is a monument, so `npm run check:models` does not count its 8841 triangles.
 
 ### 2026-11-28 — social v1 phase 1: server core (branch feat/social-p1, feature braga-049)
 

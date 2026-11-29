@@ -970,8 +970,12 @@
         "npm run verify",
         "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
       ],
-      "evidence": [],
-      "notes": ""
+      "evidence": [
+        "2026-11-29 (after merging main): npm test 237/237; npm run verify OK (1 check skipped, data not produced yet)",
+        "2026-11-29: check-walk full all passed (85 ok); budget desktop 281 calls / 2.98 M, phone 163 / 1.44 M (main 278 / 2.95 M, 162 / 1.44 M); with ?social=1 and 24 bots desktop 282 / 2.99 M, phone 164 / 1.45 M; limits 329 / 3.36 M and 191 / 1.59 M",
+        "before/after map shots of 190 items, walk shots of 63, São Vicente close-ups; pair sheets /tmp/churches/shots/pp-map-*.jpg, pp-walk-*.jpg, pp-sv-*.jpg, viewed"
+      ],
+      "notes": "Flat-roofed slabs left as they were: Seminário/Pio XII, Igreja Presbiteriana, Santo Adrião parish church, Espaço Vita, Convento de Montariol. The civic facade drops the azulejo street fronts of a few juntas and museums in the centre. São Vicente is a monument model, outside the check:models triangle count."
     },
     {
       "id": "braga-049",
