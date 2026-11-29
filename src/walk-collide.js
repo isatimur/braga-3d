@@ -30,7 +30,10 @@ export function gatePiers(outline, open = 0.5) {
 }
 
 // also(x, z): an extra rule that blocks a point (walk mode: open water).
-export function createCollider(polys, cell = 8, also = null) {
+// open: outlines that are free even inside a building (the passages through
+// houses, src/passages.js corridors).
+export function createCollider(polys, cell = 8, also = null, open = null) {
+  const gaps = open?.length ? createCollider(open, cell) : null;
   const grid = new Map();
   const list = [];
   for (const src of polys || []) {
@@ -74,7 +77,7 @@ export function createCollider(polys, cell = 8, also = null) {
   function inside(x, z) {
     const bucket = grid.get(Math.floor(x / cell) + ',' + Math.floor(z / cell));
     if (!bucket) return false;
-    for (const id of bucket) if (inPoly(list[id], x, z)) return true;
+    for (const id of bucket) if (inPoly(list[id], x, z)) return !(gaps && gaps.inside(x, z));
     return false;
   }
 

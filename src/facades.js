@@ -27,6 +27,7 @@
 // and, where it would pitch, a roof over its wings (courtRoof), else flat.
 import { ShapeUtils, Vector2 } from 'three';
 import { S } from './geo.js';
+import { archY } from './passages.js';
 
 // ------------------------------------------------------------ config
 // ?facades=0: flat roofs and the old window grid everywhere (A/B, escape hatch)
@@ -501,6 +502,11 @@ export function extrudeRoofed(T, pts, plan, g) {
       x0 = 0;
     }
     const tops = planes.length ? wallTop(planes, a, b, top) : [{ t: 0, y: wallTo }, { t: 1, y: wallTo }];
+    const cuts = g.cuts ? g.cuts.edge(ri, i) : null;
+    if (cuts || g.floor != null) {
+      // a passage through the wall (src/passages.js), or a raised floor
+      wallWithCuts(T, a, b, tops, cuts, { base: g.floor ?? base, gmin, footM: g.floor != null ? (gmin - g.floor) / S : footM, x0, LM, zEnc, w, wc, nx, nz, top, ground: g.ground });
+    } else {
     // polygon: a_base, b_base, then the top from b back to a; convex (the
     // envelope is concave along the wall), so a fan from a_base
     const v = T.pos.length / 3;
@@ -518,6 +524,7 @@ export function extrudeRoofed(T, pts, plan, g) {
     }
     const m = 2 + tops.length;
     for (let j = 1; j < m - 1; j++) T.idx.push(v, v + j + 1, v + j);
+    }
     if (plan.parapet) {
       // the parapet's inner face (no windows: aWall.y -1, as the roof)
       const u = T.pos.length / 3;
@@ -577,6 +584,68 @@ export function extrudeRoofed(T, pts, plan, g) {
     }
   }
   if (g.church?.extras) churchExtras(T, pts, planes, top, g);
+}
+
+// A wall a-b as columns of quads from a bottom line to its top (tops, as
+// wallTop returns it): the bottom is o.base, except over each opening of
+// `cuts` (src/passages.js cutsOf), where it is the arch over the street, so
+// the wall above the passage stays and the street shows through.
+function topAt(tops, t) {
+  for (let k = 0; k < tops.length - 1; k++) {
+    const p = tops[k];
+    const q = tops[k + 1];
+    if (t <= q.t || k === tops.length - 2) return q.t - p.t > 1e-9 ? p.y + ((q.y - p.y) * (t - p.t)) / (q.t - p.t) : q.y;
+  }
+  return tops[0].y;
+}
+function wallWithCuts(T, a, b, tops, cuts, o) {
+  const { base, gmin, footM, x0, LM, zEnc, w, wc, nx, nz, top, ground } = o;
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  // regions along the wall: [t0, t1, bottom(t) | null for the base]
+  const regions = [];
+  let t = 0;
+  for (const c of cuts || []) {
+    const f = ground ? ground(c.at.x, c.at.z) : gmin;
+    const clear = Math.min(c.way.clear, top - f - 0.5 * S);
+    if (clear < 2.2 * S || c.t0 < t) continue;
+    const rise = Math.min(c.way.rise, clear * 0.35);
+    const spring = clear - rise;
+    if (c.t0 > t) regions.push([t, c.t0, null]);
+    const t0 = c.t0;
+    const t1 = c.t1;
+    regions.push([t0, t1, (s) => f + archY((s - t0) / (t1 - t0), spring, rise), true]);
+    t = t1;
+    c.drawn = true;
+  }
+  if (t < 1) regions.push([t, 1, null]);
+  const f0 = 0.62;
+  const f1 = 0.85;
+  for (const [r0, r1, bottom, arch] of regions) {
+    const ts = [r0];
+    for (const p of tops) if (p.t > r0 + 1e-6 && p.t < r1 - 1e-6) ts.push(p.t);
+    if (arch) for (let k = 1; k < 8; k++) ts.push(r0 + ((r1 - r0) * (1 - Math.cos((Math.PI * k) / 8))) / 2);
+    ts.push(r1);
+    ts.sort((p, q) => p - q);
+    const v0 = T.pos.length / 3;
+    for (const s of ts) {
+      const yb = bottom ? bottom(s) : base;
+      const yt = Math.max(yb, topAt(tops, s));
+      const x = a.x + dx * s;
+      const z = a.z + dz * s;
+      const fb = bottom ? f1 : f0;
+      T.pos.push(x, yb, z, x, yt, z);
+      T.nor.push(nx, 0, nz, nx, 0, nz);
+      T.col.push(wc[0] * fb, wc[1] * fb, wc[2] * fb, wc[0], wc[1], wc[2]);
+      T.wall.push(x0 + LM * s, bottom ? (yb - gmin) / S : -footM, zEnc, w, x0 + LM * s, (yt - gmin) / S, zEnc, w);
+    }
+    for (let k = 0; k < ts.length - 1; k++) {
+      const A = v0 + 2 * k;
+      const B = A + 2;
+      // bottom A, top A + 1; the fan's winding (outward front face)
+      T.idx.push(A, B + 1, B, A, A + 1, B + 1);
+    }
+  }
 }
 
 // ------------------------------------------------------------ church extras

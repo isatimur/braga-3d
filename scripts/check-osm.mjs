@@ -32,6 +32,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { CITY, overpass, readReply, toXY, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { lengthIn, clipLine, samples, distToLines, coverageTable } from './osm-measure.mjs';
+import { passageTable } from './passage-measure.mjs';
 
 const argv = process.argv.slice(2);
 const flag = (k) => argv.includes('--' + k);
@@ -162,6 +163,30 @@ console.log(meta.join('\n'));
 const w = Math.max(...lines.map((l) => l[0].length), 5);
 console.log([head, ...lines].map((l) => [l[0].padEnd(w), ...l.slice(1).map((c, i) => c.padStart(i < 2 ? 8 : 10))].join(' ')).join('\n'));
 
+// Roads that pass over or under things, over the whole of roads.json (the
+// core) and inside the districts: OSM-tagged ways, and how the map draws
+// them. Bridges: a deck with parapets and piers (src/road-structures.js);
+// tunnels: hidden, portals where they meet the open air (src/road-network.js);
+// building passages: cut through the drawn building (src/passages.js).
+const inDistrict = (f) => boxes.some((box) => clipLine(f.pts.map(toXY), box).length);
+const tagRows = { bridge: { all: 0, d: 0 }, tunnel: { all: 0, d: 0 }, passage: { all: 0, d: 0 }, culvert: { all: 0, d: 0 } };
+for (const f of roads.features) {
+  const t = f.t || {};
+  const k = t.tu === 'building_passage' ? 'passage' : t.tu === 'culvert' ? 'culvert' : (t.tu || t.ly < 0) && f.kind !== 'water' ? 'tunnel' : t.br || t.ly > 0 ? 'bridge' : null;
+  if (!k) continue;
+  tagRows[k].all++;
+  if (inDistrict(f)) tagRows[k].d++;
+}
+const pt = passageTable();
+const structLines = [
+  `bridges (bridge=* or layer>0): ${tagRows.bridge.all} ways (${tagRows.bridge.d} in the districts), drawn as decks on piers`,
+  `tunnels (tunnel=yes or layer<0): ${tagRows.tunnel.all} ways (${tagRows.tunnel.d} in the districts), hidden inside, portals at their open ends`,
+  `culverts (tunnel=culvert): ${tagRows.culvert.all} pieces (${tagRows.culvert.d} in the districts), hidden`,
+  `building passages: ${tagRows.passage.all} roads.json pieces (${tagRows.passage.d} in the districts)` + (pt ? `; passages.json ${pt.ways} ways, ${pt.cutWays} cut through a drawn building (${pt.openings} wall openings, ${pt.vaults} vaults); ${pt.raisedDrawn} of ${pt.raised} raised buildings on their raised floor` : '; passages.json missing'),
+];
+console.log('\nRoads over and under things:');
+for (const l of structLines) console.log(`  ${l}`);
+
 const out = arg('write');
 if (out) {
   const file = resolve(out);
@@ -174,6 +199,10 @@ if (out) {
     ...meta.map((l) => `- ${l}`),
     '',
     md,
+    '',
+    'Roads over and under things:',
+    '',
+    ...structLines.map((l) => `- ${l}`),
     '',
     'How to read it:',
     '',

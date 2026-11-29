@@ -77,7 +77,8 @@ const KEYS = {
 // street: () => the built street layer ({ lanes, spots }) or null
 // onReport(): the "Fix the map" panel (src/report.js); with it the HUD shows
 // a report button, without it none
-export function createWalk({ camera, scene, rig, heightAt, dom, polys, places = () => [], street = () => null, water = () => null, reducedMotion = false, bounds = null, onEnter, onExit, onPlace, onReport }) {
+// open: outlines free inside a building (the passages, src/passages.js)
+export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, bounds = null, onEnter, onExit, onPlace, onReport }) {
   // Open water blocks the walker, but not where a street, a sidewalk or a
   // paved square is drawn over it (a bridge, a quay).
   let wet = null;
@@ -90,7 +91,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, places = 
     }
     return !!wet && wet.inside(x, z) && !pavedAt(x, z);
   };
-  let collider = createCollider(polys, 8, wetAt);
+  let collider = createCollider(polys, 8, wetAt, open);
   let seatCount = 0;
   let solidCount = 0; // furniture obstacles in the collider
   // The street layer may arrive after this module, or be switched off. At
@@ -336,7 +337,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, places = 
       }
     }
     solidCount = extra.length - before;
-    collider = createCollider([...polys, ...extra], 8, wetAt);
+    collider = createCollider([...polys, ...extra], 8, wetAt, open);
     // a walker who now stands in a new obstacle steps out of it
     if (active && collider.blocked(pos.x, pos.z, BODY)) {
       const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);

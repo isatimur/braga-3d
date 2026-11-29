@@ -1151,6 +1151,29 @@
         "Before/after pairs /tmp/bld/ba-raio.jpg, ba-sw.jpg, ba-north.jpg, ba-south.jpg; recovered outlines on imagery /tmp/bld/recovered.jpg"
       ],
       "notes": "No third footprint source and no height source added: Overture 2026-11-18.0 is OSM + Microsoft here; 3D-GloBFP (CC BY 4.0) reuses the Microsoft outlines and its heights miss OSM tags by 9.8 m MAE (defaults 4.9 m); GHSL ANBH (CC BY 4.0) is no better than the defaults except in the outskirts; GlobalBuildingAtlas extras are CC BY-NC; Urban Atlas building height and DGT CartTop need a login. The Avenida Central row of the owner's block is in neither OSM nor Microsoft (MS has one 27 000 m² outline for the whole block). See claude-progress.md."
+    },
+    {
+      "id": "braga-058",
+      "priority": 58,
+      "area": "map-fidelity",
+      "title": "Passages through houses, raised buildings, and the free-standing structures (masts, chimneys, towers, tanks, memorials); tunnels, bridges and schools audited",
+      "user_visible_behavior": "Where OSM runs a street or a path through a house (tunnel=building_passage), the house shows an arched opening in each wall it crosses and a vault inside; the street, the traffic and the walker go through. A building that OSM puts on a raised floor (min_level, min_height) stands from that floor up, with a soffit under it, and the walker passes under it. Radio and floodlight masts, chimneys, towers, water towers, tanks, silos, an obelisk and memorials across the whole map stand as simple shapes. Road tunnels, portals and bridges are as before (verified).",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-walk.mjs --base http://localhost:5492/ (full, with the budget and the new passage walk)",
+        "node scripts/check-land.mjs (structures drawn by a layer, passages)",
+        "node scripts/check-osm.mjs (roads over and under things)"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 249/249 (new scripts/passages.test.mjs, 8 tests); npm run verify OK",
+        "2026-11-29: check-walk full all passed, incl. the new step: the walker goes through the Norton de Matos passage (18.1 of 17.9 m, never inside) and the house beside it still blocks",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 284 calls / 3.03 M (base 281 / 3.00 M, limit 329 / 3.36 M), phone 164 / 1.47 M (base 163 / 1.45 M, limit 191 / 1.59 M); check:models 536565 (unchanged)",
+        "2026-11-29 check-land: passages.json 105 ways, 88 cut through a drawn building (208 wall openings, 125 vaults, 90 buildings); 56 of 61 raised buildings on their raised floor; structures drawn by a layer: masts 233 of 264, memorials 13 of 26, storage tanks 10/10, chimneys 7/7, towers 7/10, water towers 2/2",
+        "Before/after sheets (viewed): /tmp/pass/before-p.jpg, /tmp/pass/after-p.jpg (4 passages, map and walk), /tmp/pass/inside.jpg (inside two vaults), /tmp/pass/portals.jpg (2 tunnel portals), /tmp/pass/before-tb.jpg, /tmp/pass/after-tb.jpg (tunnel ends and 2 bridges), /tmp/pass/after-s.jpg (floodlights, chimney)"
+      ],
+      "notes": "Data: scripts/fetch-passages.mjs (one Overpass request, cached) and scripts/fetch-structures.mjs (from the check-land cache). Building data and facade seeds unchanged: the cut is done at render time (src/passages.js, buildings.js, facades.js wallWithCuts)."
     }
   ]
 }

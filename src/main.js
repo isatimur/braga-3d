@@ -14,6 +14,7 @@ import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
+import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
 import { buildWayside } from './wayside.js';
 import { buildBuildings, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
@@ -298,7 +299,7 @@ async function start() {
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: outlines.filter(Boolean),
     plans: fits.filter((f) => !f.fallback).map((f) => f.plan),
-  });
+  }, loaded.passages);
   scene.add(city.group);
   debug.buildings = city.stats;
   debug.footprints = city.footprints; // outlines in world units (checks measure how a house meets the ground)
@@ -333,8 +334,14 @@ async function start() {
   const wayside = buildWayside(loaded.churches, { project, heightAt, material: marks.material });
   scene.add(wayside.group);
   debug.wayside = wayside;
-  const extraPolys = [...monuments.polys, ...walls.polys];
-  const solidPolys = extraPolys.length ? [...city.footprints, ...extraPolys] : city.footprints;
+  // masts, chimneys, towers, tanks, memorials (data/structures.json)
+  const structures = buildStructures(loaded.structures, { project, heightAt, material: marks.material });
+  scene.add(structures.group);
+  debug.structures = structures.stats;
+  const extraPolys = [...monuments.polys, ...walls.polys, ...structures.polys];
+  // the walker and the crowd pass under a raised building (src/passages.js)
+  const citySolids = city.solids || city.footprints;
+  const solidPolys = extraPolys.length ? [...citySolids, ...extraPolys] : citySolids;
   debug.landmarks = marks.items.map((it) => ({
     id: it.data.id,
     type: it.type,
@@ -1376,6 +1383,8 @@ async function start() {
           dom: canvas,
           scene,
           polys: [...solidPolys, ...walkPolys],
+          // the passages through houses stay open (src/passages.js)
+          open: city.corridors,
           places: () => marks.items.map((it, i) => ({ i, name: it.labelEl.textContent, x: it.center.x, z: it.center.z, outline: outlines[i] })),
           street: () => life?.street?.built ?? null,
           // the card belongs to the map view: the walk ends, then the place opens
