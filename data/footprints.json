@@ -31846,7 +31846,7 @@
       "name": "Colégio Leonardo da Vinci",
       "wikidata": null
     },
-    "verify": "no wikidata; OSM has only the school node (amenity=school, ref 500616). Outline and buildings from Microsoft ML footprints, matched to the roofs on aerial imagery (reference only).",
+    "verify": "no wikidata; OSM has only the school node (amenity=school, ref 500616) at the sede. Two sites (colegioldvinci.com contactos): the sede at Rua Conselheiro Bento Miguel 10 by the Largo de Infías roundabout (outline and annex from Microsoft ML footprints), the polo at Rua de Santa Margarida 75 across the street from Escola Secundária Sá de Miranda (w108315658; house, garden, pitch and blocks traced from aerial imagery, reference only).",
     "outline": [
       [
         41.55709,
@@ -31971,62 +31971,6 @@
         "name": "Anexo do recreio"
       },
       {
-        "tag": "building",
-        "osm": null,
-        "synth": "ms:3",
-        "source": "Microsoft Global ML Building Footprints (ODbL)",
-        "pts": [
-          [
-            41.557,
-            -8.417
-          ],
-          [
-            41.55687,
-            -8.41698
-          ],
-          [
-            41.55688,
-            -8.41679
-          ],
-          [
-            41.55701,
-            -8.41681
-          ]
-        ],
-        "closed": true,
-        "height_m": 14.5,
-        "height_source": "estimate",
-        "name": "Polo (casa de Santa Margarida)"
-      },
-      {
-        "tag": "building",
-        "osm": null,
-        "synth": "ms:4",
-        "source": "Microsoft Global ML Building Footprints (ODbL)",
-        "pts": [
-          [
-            41.55676,
-            -8.41694
-          ],
-          [
-            41.55677,
-            -8.41682
-          ],
-          [
-            41.55683,
-            -8.41683
-          ],
-          [
-            41.55682,
-            -8.41695
-          ]
-        ],
-        "closed": true,
-        "height_m": 3.5,
-        "height_source": "estimate",
-        "name": "Anexo do polo"
-      },
-      {
         "tag": "other",
         "osm": null,
         "synth": "sketch:recreio",
@@ -32063,40 +32007,152 @@
         "name": "Recreio"
       },
       {
-        "tag": "garden",
+        "tag": "building",
         "osm": null,
-        "synth": "sketch:jardim",
-        "source": "estimate: the wooded plot east of the polo house, west of the Colégio Dom Diogo de Sousa boundary (OSM w109262693), checked against aerial imagery (reference only)",
+        "synth": "sketch:polo",
+        "source": "traced from aerial imagery (ESRI World Imagery z19, reference only, 2026-11-29); the school's photos of the polo front and garden (colegioldvinci.com, reference only)",
         "pts": [
           [
-            41.557064,
-            -8.416806
+            41.55638,
+            -8.41683
           ],
           [
-            41.557087,
-            -8.416605
+            41.55639,
+            -8.41653
           ],
           [
-            41.556933,
-            -8.416552
+            41.55622,
+            -8.41651
           ],
           [
-            41.556815,
-            -8.416542
+            41.55621,
+            -8.41682
+          ]
+        ],
+        "closed": true,
+        "height_m": 14.5,
+        "height_source": "estimate",
+        "name": "Polo (Rua de Santa Margarida 75)"
+      },
+      {
+        "tag": "garden",
+        "osm": null,
+        "synth": "sketch:jardim-polo",
+        "source": "traced from aerial imagery (ESRI World Imagery z19, reference only, 2026-11-29); the box garden of the school's photo \"polo-fachada-jardim\"",
+        "pts": [
+          [
+            41.556354,
+            -8.417
           ],
           [
-            41.556802,
-            -8.41677
+            41.556354,
+            -8.41685
           ],
           [
-            41.557014,
-            -8.41678
+            41.556214,
+            -8.41685
+          ],
+          [
+            41.556214,
+            -8.41714
+          ],
+          [
+            41.55632,
+            -8.41714
+          ],
+          [
+            41.55632,
+            -8.417
           ]
         ],
         "closed": true,
         "height_m": 0,
         "height_source": "flat",
         "name": "Jardim do polo"
+      },
+      {
+        "tag": "pitch",
+        "osm": null,
+        "synth": "sketch:campo-polo",
+        "source": "traced from aerial imagery (ESRI World Imagery z19, reference only, 2026-11-29); the school's photo \"campus-campo-vista\" (synthetic turf, futsal goals)",
+        "pts": [
+          [
+            41.556523,
+            -8.41702
+          ],
+          [
+            41.556523,
+            -8.41671
+          ],
+          [
+            41.556402,
+            -8.41671
+          ],
+          [
+            41.556402,
+            -8.41702
+          ]
+        ],
+        "closed": true,
+        "height_m": 0,
+        "height_source": "flat",
+        "name": "Campo do polo"
+      },
+      {
+        "tag": "building",
+        "osm": null,
+        "synth": "sketch:bloco-polo",
+        "source": "traced from aerial imagery (ESRI World Imagery z19, reference only, 2026-11-29); the roof the school's photo \"campus-campo-vista\" was taken from",
+        "pts": [
+          [
+            41.556591,
+            -8.41667
+          ],
+          [
+            41.556591,
+            -8.41651
+          ],
+          [
+            41.556418,
+            -8.41651
+          ],
+          [
+            41.556418,
+            -8.41667
+          ]
+        ],
+        "closed": true,
+        "height_m": 9.5,
+        "height_source": "estimate",
+        "name": "Bloco nascente do polo"
+      },
+      {
+        "tag": "building",
+        "osm": null,
+        "synth": "sketch:ala-sul-polo",
+        "source": "traced from aerial imagery (ESRI World Imagery z19, reference only, 2026-11-29)",
+        "pts": [
+          [
+            41.556214,
+            -8.41678
+          ],
+          [
+            41.556214,
+            -8.41672
+          ],
+          [
+            41.556093,
+            -8.41672
+          ],
+          [
+            41.556093,
+            -8.41678
+          ]
+        ],
+        "closed": true,
+        "height_m": 6,
+        "height_source": "estimate",
+        "name": "Ala sul do polo"
       }
     ],
     "centroid": [
@@ -32111,7 +32167,7 @@
     "area_m2": 1210,
     "height_m": 10.5,
     "height_source": "estimate",
-    "height_note": "No published heights. The sede (Microsoft ML footprint, ML height 10.5 m) is an older tiled house on Rua Conselheiro Bento Miguel with two-storey school wings under white roofs behind it: about 10.5 m. The polo house on the Santa Margarida side has three tall storeys (school photo): eaves about 12 m, hip-roof ridge about 14.5 m.",
+    "height_note": "No published heights. The sede (Microsoft ML footprint, ML height 10.5 m) is an older tiled house on Rua Conselheiro Bento Miguel with two-storey school wings under white roofs behind it: about 10.5 m. The polo house on Rua de Santa Margarida has three tall storeys (school photo): eaves about 12 m, hip-roof ridge about 14.5 m.",
     "osm_ids": [],
     "exclude_outline": true,
     "main_offset_m": 31

@@ -998,6 +998,26 @@
         "2026-11-29: full check-walk all passed (85 ok lines)"
       ],
       "notes": "Took braga-050 (048 is reserved for the schools agent, 049 is phase 1). Deviations: check-social glides along the longest free straight run of 16 directions from walk.probe.start, not 60 m among 8 (the start street has 54 m free to the west at most); step j first stands the walker 2-3.5 m from the mission giver, because the missions close a talk out of range; it opens the People panel through __braga.social.openPanel() while a phone hides the column during a mission talk; the name tags are left out of the j overlap test (world labels under the HUD); a step g (gate) was added. Round 5 Nits applied: the column hides during a mission talk on phones only (structural-5-6); the count line is .social-count, right 72 px beside the People button, hidden while a panel is open, checked in j (implementation_readiness-5-2); createFigurePool.set writes the crowd's scale and stature ranges from the id hash (implementation_readiness-5-3)."
+    },
+    {
+      "id": "braga-053",
+      "priority": 53,
+      "area": "map",
+      "title": "Colégio Leonardo da Vinci on its two real sites: the sede by the Largo de Infías roundabout, the polo across Rua de Santa Margarida from Sá de Miranda",
+      "user_visible_behavior": "The sede (CLV front, old house, white wings, yard with the blue court, covered half and slide) stays on Rua Conselheiro Bento Miguel by the roundabout and keeps the label and the card. The polo house (pale mauve tiles, granite, five bays, hip roof) now stands at Rua de Santa Margarida 75, facing the street and Escola Secundária Sá de Miranda over its walled box garden, with the turf pitch north of it, a white block east of the pitch and a small wing south. The wrong polo 50 m behind the sede, its outbuilding and garden are gone; the two buildings that stood there are plain map buildings again. The card says the school has two buildings and where each stands.",
+      "status": "passing",
+      "verification": [
+        "node scripts/leonardo-parts.mjs (idempotent)",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build>"
+      ],
+      "evidence": [
+        "Sources: colegioldvinci.com home, sobre-nos, contactos (2026-11-29): sede Rua Conselheiro Bento Miguel 10, polo Rua de Santa Margarida 75, 'junto à Escola Secundária Sá de Miranda'; Correio do Minho 2016-09-16; Overpass osm_base 2026-11-29T01:32Z (n2806164031, Largo de Infías roundabout ways, w108315658); ESRI World Imagery z19 (reference only)",
+        "npm test 232/232; npm run verify OK (1 check skipped, data not produced yet); check:fit leonardo-da-vinci ok (site 0.6 %, main 4.0 %, height 5.5 %); models 11006 triangles (was 9026), total 519756; check-walk full all passed, budget desktop 278 calls / 2.95 M, phone 162 / 1.44 M",
+        "before (live) and after map and walk shots in /tmp/ldv2/shots, contact sheet /tmp/ldv2/sheet-ldv2.jpg"
+      ],
+      "notes": "Took braga-053 (049-052 are taken by other branches). The polo parts are traced from aerial imagery: OSM maps no building there and the Microsoft layer has one blob for the house and its neighbours. The polo house is not a walk collider (the landmark's walk polygon is its outline, the sede), as before. data/new/leonardo-da-vinci.footprint.json, an older fragment no script reads, keeps the braga-048 parts."
     }
   ]
 }
