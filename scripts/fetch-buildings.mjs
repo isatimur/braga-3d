@@ -6,6 +6,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { osmExtras, HIST_M } from '../src/facades.js';
+import { schoolHeight, SCHOOL_OVERRIDES } from './school-heights.mjs';
 
 const OUT = dataPath('buildings.json');
 const FOOT = dataPath('footprints.json');
@@ -108,20 +109,54 @@ const KIND = {
 const kindMap = new Map();
 for (const [k, list] of Object.entries(KIND)) for (const v of list) kindMap.set(v, k);
 
+// ---- 2b. School sites (scripts/fetch-schools.mjs): a building inside one is
+// kind 'school' and, without a height tag, takes the school default height
+// (scripts/school-heights.mjs); a building=roof there is the covered yard
+// src/schools.js draws on posts, so it is left out here.
+const SCHOOLS = dataPath('schools.json');
+const schoolSites = [];
+if (existsSync(SCHOOLS)) {
+  for (const s of JSON.parse(readFileSync(SCHOOLS, 'utf8')).sites || []) {
+    const xy = s.r.map(toXY);
+    let a = 0;
+    for (let i = 0; i < xy.length; i++) a += xy[i][0] * xy[(i + 1) % xy.length][1] - xy[(i + 1) % xy.length][0] * xy[i][1];
+    schoolSites.push({ xy, ed: s.ed, area: Math.abs(a / 2) });
+  }
+  schoolSites.sort((p, q) => p.area - q.area); // the smallest site that holds a building
+} else {
+  console.warn(`${dataRel('schools.json')} missing: no school kind (run fetch-schools.mjs first)`);
+}
+const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
+
 const R_CENTRE = CENTRAL_R_M;
 const all = [];
-let excludedById = 0, excludedByOutline = 0, badGeom = 0;
+let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolRoofs = 0;
 for (const [key, el] of byKey) {
   if (excludeIds.has(key)) { excludedById++; continue; }
   const tags = el.tags || {};
   const bval = tags.building || 'yes';
   const th = tagHeight(tags);
-  const h = th ? th.h : SMALL.has(bval) ? 3.5 : HOUSE.has(bval) ? 7 : 12;
-  const k = kindMap.get(bval) || (tags.amenity === 'place_of_worship' ? 'church' : 'other');
+  const h0 = th ? th.h : SMALL.has(bval) ? 3.5 : HOUSE.has(bval) ? 7 : 12;
+  const k0 = kindMap.get(bval) || (tags.amenity === 'place_of_worship' ? 'church' : 'other');
   for (const ring of ringsOf(el)) {
     const c = centroid(ring);
     const cxy = toXY(c);
     if (excludeOutlines.some(p => pointInPoly(cxy, p))) { excludedByOutline++; continue; }
+    let h = h0;
+    let k = k0;
+    const site = k0 === 'church' ? null : siteOf(cxy);
+    if (site) {
+      if (bval === 'roof') { schoolRoofs++; continue; }
+      const sh = th ? null : schoolHeight(tags, site.ed, Math.abs(ringArea(ring)));
+      if (sh) h = sh;
+      if (k0 !== 'residential' && k0 !== 'industrial') k = 'school';
+      schoolBuildings++;
+    }
+    const ov = SCHOOL_OVERRIDES[key];
+    if (ov) {
+      if (!th && ov.h) h = ov.h;
+      if (ov.k) k = ov.k;
+    }
     const simp = simplifyRing(ring, TOL_M).map(([a, b]) => [r5(a), r5(b)]);
     const pts = simp.filter((p, i) => i === 0 || p[0] !== simp[i - 1][0] || p[1] !== simp[i - 1][1]);
     if (pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1]) pts.pop();
@@ -129,8 +164,8 @@ for (const [key, el] of byKey) {
     const area = Math.abs(ringArea(ring));
     // roof:shape, roof:colour, building:colour, building:material,
     // roof:orientation, normalised (src/facades.js osmExtras)
-    const ex = osmExtras(tags);
-    all.push({ b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]) });
+    const ex = osmExtras(ov?.wc && !tags['building:colour'] ? { ...tags, 'building:colour': ov.wc } : tags);
+    all.push({ b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site });
   }
 }
 
@@ -168,8 +203,8 @@ if (existsSync(ROADS)) {
     }
   }
   const near = (x, y) => grid.get(Math.floor(x / CELL) * 100003 + Math.floor(y / CELL)) || [];
-  for (const { b } of all) {
-    if (b.k === 'industrial' || b.k === 'church') continue;
+  for (const { b, school } of all) {
+    if (b.k === 'industrial' || b.k === 'church' || school) continue; // a school has no shop front
     const xy = b.p.map(toXY);
     const n = xy.length;
     let a2 = 0;
@@ -222,6 +257,7 @@ const kinds = {};
 for (const x of kept) kinds[x.b.k] = (kinds[x.b.k] || 0) + 1;
 console.log(`Wrote ${OUT}: ${kept.length} buildings, ${(json.length / 1024 / 1024).toFixed(2)} MB`);
 console.log(`excluded landmark ids ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
+console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js`);
 console.log('kinds', kinds);
 const tagged = { r: 0, rc: 0, wc: 0, m: 0, ro: 0 };
 for (const x of kept) for (const key of Object.keys(tagged)) if (x.b[key]) tagged[key]++;
