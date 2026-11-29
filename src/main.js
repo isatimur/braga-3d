@@ -32,6 +32,7 @@ import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
 import { installShare } from './share.js';
 import { installReport } from './report.js';
+import { installSocial } from './social.js';
 import { createLife } from './life.js';
 import { createSeasons } from './seasons.js';
 import { createFlyKeys } from './fly.js';
@@ -788,6 +789,9 @@ async function start() {
   // "Fix the map" (src/report.js): null unless the URL has ?report=1
   const report = installReport({ cityId: CITY.id, proj, getTarget: () => rig.controls.target, getWalk: () => walk, language });
   debug.report = report;
+  // "Walk together" (src/social.js): null unless the URL has ?social=1
+  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE });
+  debug.social = social;
 
   const ui = createUI(landmarks, routes, {
     onSelect: (i) => select(i),
@@ -1965,6 +1969,7 @@ async function start() {
     // (walk mode owns it while it is on, and stands lower than the orbit floor)
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
+    social?.update(dt);
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)
     const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active ? 0.38 : 2);

@@ -3,6 +3,15 @@
 //
 //   node scripts/check-walk.mjs [--base http://localhost:5471/] [--out dir]
 //        [--budget on|off|only] [--budget-file perf/budgets.json] [--record]
+//        [--query 'k=v&...'] [--social-bots N]
+//
+// Social (docs/specs/social-v1.md 12d): --query joins the budget probe URL
+// after quality= (?intro=0&lang=en&quality=…&<query>#walk…). --social-bots N
+// needs social=1 in --query: it starts scripts/social-dev-server.mjs --bots N
+// on port 8790 (fails at once when the port is busy), adds
+// socialUrl=ws://localhost:8790, waits up to 20 s for min(N, hello.view)
+// peers before it samples, and stops the server at exit. --record with
+// either flag is refused (exit 2): social runs never feed the solo limits.
 //
 // Walk budget (docs/specs/walk-budget.md, scripts/frame-budget.mjs): after
 // the checks below (--budget on, the default) or alone (--budget only), stand
@@ -24,7 +33,7 @@
 // without them it exits 77 (skip). Env: PLAYWRIGHT_CORE.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { QUALITY_CLASS, waitWalk, readPose, freezeGovernor, readGovernor, settle, sampleFrames, judge, computeLimits, angleDiff } from './frame-budget.mjs';
@@ -42,8 +51,16 @@ const OUT = arg('out', '');
 const BUDGET = arg('budget', 'on'); // on | off | only
 const RECORD = flag('record');
 const BUDGET_FILE = arg('budget-file', 'perf/budgets.json');
+// social (docs/specs/social-v1.md 12d): --query k=v&... joins the probe URL
+// after quality=; --social-bots N (needs social=1 in --query) starts the
+// local social server with N walkers on port 8790 and waits for them
+const QUERY = arg('query', '');
+const BOTS = arg('social-bots', null);
+const BOTS_PORT = 8790;
 if (!['on', 'off', 'only'].includes(BUDGET)) { console.log(`--budget must be on, off or only (got ${BUDGET})`); process.exit(2); }
 if (RECORD && BUDGET === 'off') { console.log('--record needs a budget mode other than off'); process.exit(2); }
+if (RECORD && (QUERY || BOTS != null)) { console.log('--record with --query or --social-bots is refused: social-run limits must not go into the solo baseline'); process.exit(2); }
+if (BOTS != null && (!/^\d+$/.test(BOTS) || new URLSearchParams(QUERY).get('social') !== '1')) { console.log('--social-bots needs a whole number and social=1 in --query'); process.exit(2); }
 const CORE = process.env.PLAYWRIGHT_CORE;
 if (!CORE || !existsSync(CORE)) {
   console.log('skip: set PLAYWRIGHT_CORE to playwright-core/index.mjs');
@@ -385,9 +402,25 @@ async function probeRun(profile, walk, tag) {
     const page = await ctx.newPage();
     watch(page, run.errors);
     // 1. load and wait
-    const url = `${BASE}${probe.path}?intro=0&lang=en&quality=${quality}${probe.hash}`;
+    const query = [QUERY, BOTS != null ? `socialUrl=ws://localhost:${BOTS_PORT}` : ''].filter(Boolean).join('&');
+    const url = `${BASE}${probe.path}?intro=0&lang=en&quality=${quality}${query ? `&${query}` : ''}${probe.hash}`;
     const w = await waitWalk(page, url, probe);
     if (w.fault) return fault(w.fault);
+    if (BOTS != null) {
+      // the bots in view: min(N, the hello.view this profile sent), 20 s
+      const want = Number(BOTS);
+      try {
+        await page.waitForFunction((n) => {
+          const s = window.__braga.social?.state;
+          return s && s.conn === 'open' && Object.keys(s.peers).length >= Math.min(n, s.view);
+        }, want, { timeout: 20000, polling: 250 });
+      } catch {
+        const s = await page.evaluate(() => window.__braga.social?.state).catch(() => null);
+        return fault(`social: ${s ? `${Object.keys(s.peers).length} peers (conn ${s.conn}, view ${s.view})` : 'no social state'}, want min(${want}, view) in 20 s`);
+      }
+      const s = await page.evaluate(() => window.__braga.social.state);
+      run.social = { peers: Object.keys(s.peers).length, view: s.view };
+    }
     // 2. start check
     const pose = await readPose(page);
     run.pose = { x: pose.x, z: pose.z, yaw: pose.yaw };
@@ -432,6 +465,11 @@ async function probeRun(profile, walk, tag) {
       const back = await page.evaluate(([x, z]) => (window.__braga || window.__porto || window.__city).walk.teleport(x, z), [p0.x, p0.z]);
       if (back === false) return fault(`walker pushed twice (drift ${drift1.toFixed(1)} m, teleport back refused)`);
     }
+    if (run.social) {
+      const s = await page.evaluate(() => window.__braga.social.state);
+      run.social.drawn = s.shown;
+      run.social.peersAfter = Object.keys(s.peers).length;
+    }
     // 9. the governor did not move during settle, samples and retry
     const gov = await readGovernor(page);
     if (gov.level !== 0 || gov.lastT !== frozen.lastT) return fault(`governor moved (level ${gov.level}, last change ${gov.why})`);
@@ -454,6 +492,41 @@ const print = (entries) => {
   }
 };
 
+// --social-bots: the local social server with N walkers around walk.probe.start
+// on port 8790; it stops when this script exits, on failure too
+let botServer = null;
+const stopBots = () => {
+  if (botServer && botServer.exitCode === null) botServer.kill('SIGTERM');
+};
+process.on('exit', stopBots);
+async function startBots() {
+  try {
+    await fetch(`http://localhost:${BOTS_PORT}/health`, { signal: AbortSignal.timeout(1000) });
+    return `port ${BOTS_PORT} is busy`;
+  } catch {}
+  botServer = spawn(process.execPath, [join(ROOT, 'scripts/social-dev-server.mjs'), '--bots', BOTS, '--port', String(BOTS_PORT)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let log = '';
+  return new Promise((res) => {
+    const t = setTimeout(() => res(`the social server printed no "ready" in 20 s: ${log.slice(0, 200)}`), 20000);
+    let ready = false;
+    botServer.stdout.on('data', (d) => {
+      if (ready) return;
+      log += d;
+      if (/^ready/m.test(log)) {
+        ready = true;
+        clearTimeout(t);
+        console.log(`info social server on ${BOTS_PORT} with ${BOTS} bots`);
+        res(null);
+      }
+    });
+    botServer.stderr.on('data', (d) => (log += d));
+    botServer.on('exit', (code) => {
+      clearTimeout(t);
+      res(`the social server exited ${code}: ${log.trim().slice(0, 200)}`);
+    });
+  });
+}
+
 // The only budget entry point: read the walk section, run the probe per
 // profile, judge each run; with --record, print the proposed limits.
 async function walkBudget() {
@@ -465,6 +538,13 @@ async function walkBudget() {
     ok(false, `budget: no walk budget in ${BUDGET_FILE}`);
     return;
   }
+  if (BOTS != null) {
+    const fault = await startBots();
+    if (fault) {
+      ok(false, `budget: ${fault}`);
+      return;
+    }
+  }
   const runs = [];
   for (const profile of ['desktop', 'phone']) {
     const n = RECORD ? walk.probe.runs : 1;
@@ -473,6 +553,7 @@ async function walkBudget() {
       const run = await probeRun(profile, walk, tag);
       runs.push(run);
       print(judge(run, walk, { record: RECORD, tag }));
+      if (run.social) console.log(`info ${tag}: social ${run.social.peers} peers in view (hello.view ${run.social.view}); after sampling ${run.social.peersAfter} peers, ${run.social.drawn} figures drawn`);
     }
   }
   if (!RECORD) return;

@@ -955,6 +955,49 @@
         "before/after map shots of 52 schools, walk shots of 11 views, Leonardo close-ups and contact sheets in /tmp/schools (sheet-map-before-*.jpg, sheet-map-after-*.jpg, sheet-walk-ba-*.jpg, sheet-ldv-ba.jpg)"
       ],
       "notes": "In the historic centre (900 m) a school keeps the centre's facade: those are old houses turned schools. OSM maps Colégio Leonardo da Vinci as a node only; its blocks stay the Microsoft footprints. The school's own photos are reference only (not free). The school text says the polo has 'dois pisos'; its photo shows a third row of windows, so the model keeps three. Churches, museums and theatres were surveyed for the next pass, not changed."
+    },
+    {
+      "id": "braga-049",
+      "priority": 49,
+      "area": "social",
+      "title": "Social v1 phase 1: server core (pure room core, keys, forward, text filter, dev server with bots)",
+      "user_visible_behavior": "None in the page yet (phase 1 of docs/specs/social-v1.md Rev. 5.1). `npm run social:dev` starts a local social server on ws://localhost:8787: walkers near each other see each other, chat within 30 m, pair for voice within 25 m, invite rooms of 8 with 24 h codes, and the safety rules of section 6 (jump checks, rate limits, block, report, ban, filter). `--bots N` adds walkers around the walk start.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/social-dev-server.mjs --port 8798 --bots 100",
+        "node scripts/social-dev-server.mjs --port 8798 --bots 200 --cap 160"
+      ],
+      "evidence": [
+        "2026-11-28: npm test 228/228 (was 154: +61 social-core, +7 text-filter, +6 social-keys); coder-api and report-core 22/22 unchanged; npm run verify OK (1 check skipped, data not produced yet)",
+        "2026-11-28 load (M1 Max, Node 22.22.0, in-process bots at 4 Hz, steady 10 s windows): 100 bots: cpu 1.9-2.5 % of one core (5.7 % in the first window with start-up), rss 85-100 MB, heap 10-19 MB, in 395/s, out 630-650/s, 318 KB/s; 200 bots with cap 160: 160 in, 40 refused with 4003, cpu 6.3-6.9 % (9.5 % first window), rss 96-102 MB, heap 14-27 MB, in 585-613/s, out 1160-1200/s, 500 KB/s",
+        "2026-11-28 dev server smoke (real ws clients): forged x-social-net and x-social-room give welcome.exp null; join, said, ice {servers: [], policy: all} and pair between two clients; invite code 21 characters, exp 24 h; invite room caps text and voice true; a changed code character 4011; the 4th walker at --cap 3 gets 4003; /stats 200 with Bearer dev, 401 without, 404 for porto; /health ok; GET /ws/braga 426; a second server on the same port prints 'port 8799 is busy' and exits 1"
+      ],
+      "notes": "Took braga-049, not 048: another agent on branch feat/schools may take braga-048. Deviations from the spec: invite codes count the end minute from 2026-01-01, not 1970 (31^5 minutes from 1970 ended in 2024, so the spec's 5 digits cannot hold a current time); the phone rule maps o, i, l to digits only where no letter touches them and needs 3 real digits in the run ('oi oi oi oi' and '123456 is six' read as phone numbers otherwise); createRoom takes an optional `version` for the report text; a 4004 or 4008 close writes no resume row. Round 5 Nits applied: e-mails resolve as `link` (codebase_details-5-2), the last pose of a burst is saved within 2 s (design_critic-5-3), test cases are filed by module (structural-5-5). No client UI, Worker glue or wrangler config: later phases."
+    },
+    {
+      "id": "braga-050",
+      "priority": 50,
+      "area": "social",
+      "title": "Social v1 phase 2: presence (walkers see each other in walk mode, behind ?social=1)",
+      "user_visible_behavior": "Only with ?social=1: in walk mode other visitors walk as gold-shirted figures with name tags (the 8 nearest within 40 m), up to 24 on desktop and 16 on phones, within 120 m. A People button on the right edge opens a panel (a bottom sheet on phones) with the names, 'Walking now: n · the nearest is m m away, north-east', 'Try again' after a refusal and the privacy line. A server that is down, full or switched off leaves the walk as it was, with one line of text. Without ?social=1 nothing changes: no socket, no DOM, the same draw calls.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "npm run check:social -- --base http://localhost:5503/ --port 8799",
+        "node scripts/check-walk.mjs --base http://localhost:5503/ --budget only",
+        "node scripts/check-walk.mjs --base http://localhost:5503/ --budget only --query social=1 --social-bots 24",
+        "node scripts/check-walk.mjs --base http://localhost:5503/"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 228/228; npm run verify OK (1 check skipped, data not produced yet)",
+        "2026-11-29: check:social steps g, a, i, j, k all passed (221 ok lines; j: en, pt, ru at 1440x900, 1024x768, 390x844 and 844x390)",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: solo desktop 277 calls / 2.91 M, phone 161 / 1.41 M, the same as the phase 1 build; with ?social=1 and 24 bots desktop 278 / 2.92 M (24 figures drawn), phone 162 / 1.42 M (16 drawn); limits 329 / 3.36 M and 191 / 1.59 M",
+        "2026-11-29: full check-walk all passed (85 ok lines)"
+      ],
+      "notes": "Took braga-050 (048 is reserved for the schools agent, 049 is phase 1). Deviations: check-social glides along the longest free straight run of 16 directions from walk.probe.start, not 60 m among 8 (the start street has 54 m free to the west at most); step j first stands the walker 2-3.5 m from the mission giver, because the missions close a talk out of range; it opens the People panel through __braga.social.openPanel() while a phone hides the column during a mission talk; the name tags are left out of the j overlap test (world labels under the HUD); a step g (gate) was added. Round 5 Nits applied: the column hides during a mission talk on phones only (structural-5-6); the count line is .social-count, right 72 px beside the People button, hidden while a panel is open, checked in j (implementation_readiness-5-2); createFigurePool.set writes the crowd's scale and stature ranges from the id hash (implementation_readiness-5-3)."
     }
   ]
 }

@@ -303,4 +303,18 @@ export const messages = {
   'Это сообщение будет видно всем.': ['Esta mensagem fica pública.', 'This report will be public.'],
   'Не меньше 10 знаков': ['Pelo menos 10 caracteres', 'At least 10 characters'],
   'Проверьте e-mail': ['Verifique o e-mail', 'Check the e-mail'],
+  // "Walk together" presence (src/social.js, docs/specs/social-v1.md 7c; 'Закрыть' is shared)
+  'Гулять вместе': ['Passear juntos', 'Walk together'],
+  'Люди рядом': ['Pessoas por perto', 'People nearby'],
+  // {n}: walkers in the room; {m}: metres; {dir}: one of the eight directions below
+  'Сейчас гуляют: {n}': ['A passear agora: {n}', 'Walking now: {n}'],
+  'ближайший — в {m} м, {dir}': ['o mais próximo está a {m} m, a {dir}', 'the nearest is {m} m away, {dir}'],
+  'север': ['norte', 'north'], 'северо-восток': ['nordeste', 'north-east'], 'восток': ['este', 'east'], 'юго-восток': ['sudeste', 'south-east'],
+  'юг': ['sul', 'south'], 'юго-запад': ['sudoeste', 'south-west'], 'запад': ['oeste', 'west'], 'северо-запад': ['noroeste', 'north-west'],
+  'Сейчас здесь слишком много людей. Вы гуляете один.': ['Agora há demasiadas pessoas aqui. Continua a passear sem companhia.', 'There are too many people here now. You walk alone.'],
+  'Совместная прогулка сейчас недоступна.': ['O passeio em conjunto não está disponível agora.', 'Walking together is not available now.'],
+  'Попробовать снова': ['Tentar de novo', 'Try again'],
+  'Приглашение больше не действует.': ['Este convite já não é válido.', 'This invite has ended.'],
+  'Вас убрали из комнаты.': ['Foi retirado da sala.', 'You were removed from the room.'],
+  'Совместная прогулка показывает вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, автор карты получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и не больше часа после. Связать его с адресом можем только мы, с нашим ключом.': ['O passeio em conjunto mostra a sua personagem, um nome ao acaso e o que diz às pessoas por perto. Não guardamos a conversa nem a voz. Se alguém o denunciar, o autor do mapa recebe as suas últimas linhas da conversa. Para travar abusos, guardamos uma forma codificada do endereço da sua rede enquanto está ligado e até uma hora depois. Só nós, com a nossa chave, a podemos associar a um endereço.', 'Walking together shows your walker, a random name and what you say to people near you. We do not keep chat or voice. If someone reports you, the map\'s author gets your last chat lines. To stop abuse we keep a coded form of your network address while you are connected and for up to one hour after. Only we can link it to an address, with our key.'],
 };

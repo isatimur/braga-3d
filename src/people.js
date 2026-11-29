@@ -372,6 +372,92 @@ function makePool(name, geo, cap, material, seedColor) {
   return { name, geo, mesh, iAnim, iLook, E: mesh.instanceMatrix.array, C: mesh.instanceColor.array, IA: iAnim.array, IL: iLook.array, cap, count: 0 };
 }
 
+// Other visitors in walk mode (src/social-avatars.js, docs/specs/social-v1.md
+// 10 and 11c): one instanced draw of the adult build (the lite build when
+// lite), the crowd's walk cycle with its own clock, one shirt colour for all,
+// no shadow. set() takes the walk yaw (0 looks north, -z; forward is
+// (sin yaw, -cos yaw)); figures face +z along (hx, hz), so it writes
+// (hx, hz) = (sin yaw, -cos yaw). seed in [0, 1) picks trousers, skin, the
+// step phase, the scale (0.92-1.08) and the stature (0.96-1.05), as the
+// crowd draws them.
+export function createFigurePool({ cap, lite, shirt = 0xd9a520 }) {
+  const uniforms = { uPTime: { value: 0 } };
+  const [hip, shoulder] = PIVOTS.adult;
+  const shirtColor = new THREE.Color(shirt);
+  const pool = makePool('social', buildGeometry('adult', lite), cap, peopleMaterial(uniforms, hip, shoulder), shirtColor);
+  const { mesh, E, C, IA, IL } = pool;
+  mesh.name = 'social-figures';
+  for (let i = 0; i < cap; i++) {
+    C[i * 3] = shirtColor.r;
+    C[i * 3 + 1] = shirtColor.g;
+    C[i * 3 + 2] = shirtColor.b;
+  }
+  mesh.instanceColor.needsUpdate = true;
+  const frac = (v) => v - Math.floor(v);
+  let count = 0;
+  return {
+    mesh,
+    trianglesEach: pool.geo.index.count / 3,
+    set(i, x, y, z, yaw, speedMs, seed) {
+      if (i < 0 || i >= cap) return;
+      const hx = Math.sin(yaw), hz = -Math.cos(yaw);
+      const sc = 0.92 + 0.16 * frac(seed * 7.31 + 0.13);
+      const stature = 0.96 + 0.09 * frac(seed * 13.7 + 0.41);
+      const o = i * 16;
+      E[o] = hz * sc;
+      E[o + 1] = 0;
+      E[o + 2] = -hx * sc;
+      E[o + 3] = 0;
+      E[o + 4] = 0;
+      E[o + 5] = sc * stature;
+      E[o + 6] = 0;
+      E[o + 7] = 0;
+      E[o + 8] = hx * sc;
+      E[o + 9] = 0;
+      E[o + 10] = hz * sc;
+      E[o + 11] = 0;
+      E[o + 12] = x;
+      E[o + 13] = y;
+      E[o + 14] = z;
+      E[o + 15] = 1;
+      const p = PANTS[Math.floor(frac(seed * 3.1 + 0.07) * PANTS.length)];
+      const r = frac(seed * 5.7 + 0.29);
+      IL[i * 4] = p.r;
+      IL[i * 4 + 1] = p.g;
+      IL[i * 4 + 2] = p.b;
+      IL[i * 4 + 3] = r < 0.78 ? 0 : r < 0.91 ? 1 : 2;
+      const walking = Math.min(1, Math.max(0, speedMs / 1.4));
+      IA[i * 4] = seed * 6.283;
+      IA[i * 4 + 1] = walking;
+      IA[i * 4 + 2] = 0;
+      IA[i * 4 + 3] = walking > 0.05 ? Math.min(1.6, Math.max(0.8, speedMs / 1.4)) : 1;
+    },
+    get count() {
+      return count;
+    },
+    set count(n) {
+      count = Math.max(0, Math.min(cap, n | 0));
+      mesh.count = count;
+      mesh.visible = count > 0;
+      if (!count) return;
+      for (const [attr, size] of [[mesh.instanceMatrix, 16], [pool.iAnim, 4], [pool.iLook, 4]]) {
+        attr.clearUpdateRanges();
+        attr.addUpdateRange(0, count * size);
+        attr.needsUpdate = true;
+      }
+    },
+    update(dt) {
+      uniforms.uPTime.value += dt;
+    },
+    dispose() {
+      mesh.removeFromParent();
+      pool.geo.dispose();
+      mesh.material.dispose();
+      mesh.dispose();
+    },
+  };
+}
+
 const MARKET_KIND = 3; // a spot that only stands on market days
 const MAX_MARKET = 500;
 
