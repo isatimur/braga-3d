@@ -29,10 +29,25 @@
 //      pt-PT line under it, C (pt) "Olá!"; the 16+ text consent, a free
 //      text line, and a filtered line that goes nowhere;
 //   c. chat far: B walks the lanes to beyond 30 m and sends; A gets no said;
+//   d. voice near: before any tap no getUserMedia call and no social-voice
+//      chunk; the first mic tap loads the chunk and opens the voice consent
+//      sheet; "in a call" (both turn voice on, A's peers[B].voice.state is
+//      connected within 8 s); A's RMS for B over 0.02, the panner within
+//      0.5 m of B's interpolated position in metres, B's tag at A shows the
+//      mic glyph (the `mic` message) and the speaking ring; then B moves to
+//      about 20 m and the level after A's panner drops (the gain vs distance);
+//   e. voice far: in a call; B walks the lanes to 45 m or more from A;
+//      within 3 s A has peers[B].voice === null and no peer connection open;
 //   f. mute (chat part): A mutes B; B's phrase shows no bubble at A; B still
-//      sees A; then the report sheet and the report to the Telegram stand-in;
-//   g. block (chat part): A blocks B; within 2 s neither has the other in
-//      peers; no said and no bubble either way;
+//      sees A; then the report sheet and the report to the Telegram stand-in.
+//      Voice part: both turn voice on; A's call with B is connected and A's
+//      gain for B is 0;
+//   g. block, in a call: A blocks B; within 2 s neither has the other in
+//      peers, each got `unpair`, and no peer connection between them is
+//      open; no said and no bubble either way;
+//   l. voice teardown: in a call; the check stops the server; within 2 s
+//      both have no peer with voice, mic 'off', track 'ended', every
+//      RTCPeerConnection closed and every mic track ended;
 //   h. scanner: a raw client with forged x-social-* headers jumps 200 m
 //      every 200 ms: welcome.exp null, no said, closed 4008 within 2 s;
 //   m. invite (--invite-ttl-min 1): A makes an invite and switches rooms
@@ -49,8 +64,9 @@
 //      sheet; .bc-panel and .sm-banner stack above the social root;
 //   k. server down: no server; the walk starts and moves; "Walking together
 //      is not available now." shows; no page error.
-// Steps d, e and l (and the voice parts of f and g) arrive with phase 4,
-// --server wrangler with phase 6.
+// --server wrangler arrives with phase 6. Voice uses Chromium's fake mic
+// (--use-fake-device-for-media-stream, a 400 Hz beep every 500 ms) and the
+// microphone permission granted per context.
 //
 // "Started": the page is loaded (waitWalk of scripts/frame-budget.mjs, which
 // fixes the page clock), the walk is on, welcome has arrived and 5.5 s have
@@ -76,7 +92,7 @@ const BASE = arg('base', 'http://localhost:5471/').replace(/\/?$/, '/');
 const SERVER = arg('server', 'internal');
 const PORT = Number(arg('port', '8787'));
 const OUT = join(ROOT, 'output', 'check-social');
-const BUILT = ['z', 'a', 'b', 'c', 'f', 'g', 'h', 'i', 'j', 'k', 'm'];
+const BUILT = ['z', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'];
 
 if (SERVER !== 'internal') {
   console.log(`--server ${SERVER}: only "internal" exists before phase 6`);
@@ -105,7 +121,7 @@ try {
 }
 const later = STEPS.filter((s) => !BUILT.includes(s));
 if (later.length) {
-  console.log(`steps ${later.join(', ')} are not built yet (phases 4-6); phase 3 has ${BUILT.join(', ')}`);
+  console.log(`steps ${later.join(', ')} are not built yet (phases 5-6); phase 4 has ${BUILT.join(', ')}`);
   process.exit(2);
 }
 
@@ -198,9 +214,38 @@ function watchLines() {
   new MutationObserver(seen).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
 }
 
+// every RTCPeerConnection and every getUserMedia track of the page, so the
+// voice steps can prove that teardown closed them (not only the debug state)
+function watchMedia() {
+  window.__pcs = [];
+  window.__tracks = [];
+  window.__gum = 0;
+  const PC = window.RTCPeerConnection;
+  if (PC) {
+    window.RTCPeerConnection = class extends PC {
+      constructor(...a) {
+        super(...a);
+        window.__pcs.push(this);
+      }
+    };
+  }
+  const md = navigator.mediaDevices;
+  if (md?.getUserMedia) {
+    const gum = md.getUserMedia.bind(md);
+    md.getUserMedia = (c) => {
+      window.__gum += 1;
+      return gum(c).then((s) => {
+        window.__tracks.push(...s.getTracks());
+        return s;
+      });
+    };
+  }
+}
+
 async function openPage(browser, { size = SIZES.desktop, lang = 'en', social = true, extra = '' } = {}) {
   const phone = isPhone(size);
-  const ctx = await browser.newContext(phone ? { viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: size, deviceScaleFactor: 1 });
+  const perm = { permissions: ['microphone'] };
+  const ctx = await browser.newContext(phone ? { ...perm, viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { ...perm, viewport: size, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -222,9 +267,15 @@ async function openPage(browser, { size = SIZES.desktop, lang = 'en', social = t
     ws.on('close', () => (s.closed = Date.now()));
   });
   await page.addInitScript(watchLines);
+  await page.addInitScript(watchMedia);
+  // the lazy voice chunk (the resource timing buffer fills before a walk starts)
+  const chunks = [];
+  page.on('request', (r) => {
+    if (/social-voice/.test(r.url())) chunks.push(r.url());
+  });
   const q = social ? `&social=1&socialUrl=ws://localhost:${PORT}` : '';
   const url = `${BASE}play?intro=0&lang=${lang}${q}${extra}${probe.hash}`;
-  return { ctx, page, errors, sockets, url, phone, size, lang };
+  return { ctx, page, errors, sockets, chunks, url, phone, size, lang };
 }
 
 const S = (page) => page.evaluate(() => window.__braga.social?.state ?? null);
@@ -308,6 +359,8 @@ async function stepZ(browser) {
     mesh: !!window.__braga.scene.getObjectByName('social-figures'),
   }));
   ok(r.social === null && r.dom === 0 && !r.cls && !r.mesh, `z: without ?social=1: social ${r.social}, ${r.dom} .social-* elements, body.is-social ${r.cls}, figure mesh ${r.mesh}`);
+  const m = await media(p.page);
+  ok(m.gum === 0 && m.pcs.length === 0 && !(await voiceChunk(p)), `z: no getUserMedia (${m.gum}), no peer connection (${m.pcs.length}), no social-voice chunk`);
   ok(p.sockets.length === 0, `z: no WebSocket opened (${p.sockets.map((s) => s.url).join(', ') || 'none'})`);
   ok(p.errors.length === 0, `z: no page errors${p.errors.length ? ': ' + p.errors[0] : ''}`);
 }
@@ -318,18 +371,21 @@ async function stepZ(browser) {
 // free for a body) from where the page stands, found breadth-first, that ends
 // at least `away` metres in a straight line from the start. The start street
 // has no straight 60 m run (54 m west at most), so step c needs the lanes.
-async function lanePath(page, away) {
-  return page.evaluate(({ mpu, away }) => {
+// With `from` ({ x, z }, world units), "away" is measured from that point
+// instead of the start (step e: away from the other walker).
+async function lanePath(page, away, from = null) {
+  return page.evaluate(({ mpu, away, from }) => {
     const w = window.__braga.walk;
     const s = w.position;
     const st = 1 / mpu;
     const free = (i, j) => w.free(s.x + i * st, s.z + j * st);
+    const far = (i, j) => (from ? Math.hypot(s.x + i * st - from.x, s.z + j * st - from.z) * mpu : Math.hypot(i, j)) >= away;
     const prev = new Map([['0,0', null]]);
     const queue = [[0, 0]];
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
     for (let h = 0; h < queue.length && h < 60000; h++) {
       const [i, j] = queue[h];
-      if (Math.hypot(i, j) >= away) {
+      if (far(i, j)) {
         const pts = [];
         for (let k = `${i},${j}`; k; k = prev.get(k)) {
           const [a, b] = k.split(',').map(Number);
@@ -347,7 +403,7 @@ async function lanePath(page, away) {
       }
     }
     return null;
-  }, { mpu: MPU, away });
+  }, { mpu: MPU, away, from });
 }
 
 // walk the path, one point every 150 ms (at most 1.4 m per 150 ms, under
@@ -401,12 +457,177 @@ async function peopleRow(p, id) {
   return `.social-row[data-id="${id}"]`;
 }
 
+// ---- phase 4 helpers: the mic through the UI, "in a call", voice reads
+
+const voiceChunk = async (p) => p.chunks.length > 0;
+const media = (page) => page.evaluate(() => ({
+  gum: window.__gum,
+  pcs: window.__pcs.map((pc) => pc.connectionState),
+  tracks: window.__tracks.map((t) => t.readyState),
+}));
+
+// tap the mic; the first time, check the 16+ box in the voice consent sheet
+// and confirm; then wait for mic 'on'
+async function micOn(p, { shot = null } = {}) {
+  await tap(p, '.social-mic');
+  const sheet = await until(p.page, () => document.querySelector('.social-voice')?.open === true, null, 2000);
+  if (sheet) {
+    const off = await p.page.locator('.social-voice .social-ok').isDisabled();
+    if (!off) throw new Error('micOn: "Turn on the microphone" is enabled before the 16+ box is checked');
+    await p.page.locator('.social-voice .social-ack').check();
+    await p.page.waitForTimeout(150);
+    if (shot) await p.page.screenshot({ path: join(OUT, shot) });
+    await p.page.locator('.social-voice .social-ok').click();
+  }
+  if (!(await until(p.page, () => window.__braga.social.state.mic === 'on', null, 5000))) throw new Error(`micOn: the mic did not turn on (${(await S(p.page)).mic})`);
+  return sheet;
+}
+
+// near, both turn voice on, and A's call with B connects within 8 s
+async function inCall(A, B) {
+  await near(A, B);
+  await micOn(A);
+  await micOn(B);
+  const t0 = Date.now();
+  const up = await until(A.page, (id) => window.__braga.social.state.peers[id]?.voice?.state === 'connected', B.id, 8000);
+  if (!up) throw new Error(`in a call: A's peers[B].voice is ${JSON.stringify((await S(A.page)).peers[B.id]?.voice ?? null)} after 8 s`);
+  return Date.now() - t0;
+}
+
+// the largest RMS (before the gain) and level (after the panner) A reads for
+// id over ms, polled every 50 ms; the fake mic beeps, so the peak counts
+async function levels(page, id, ms = 3000) {
+  return page.evaluate(async ({ id, ms }) => {
+    let rms = 0, level = 0, d = null, n = 0;
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const v = window.__braga.social.state.peers[id]?.voice;
+      if (v) {
+        rms = Math.max(rms, v.rms);
+        level = Math.max(level, v.level);
+        d = v.d;
+        n += 1;
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return { rms, level, d, n };
+  }, { id, ms });
+}
+
+// d. voice near
+async function stepD(browser) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  const before = await media(A.page);
+  const chunk0 = await voiceChunk(A);
+  const s0 = await S(A.page);
+  ok(before.gum === 0 && !chunk0 && !s0.voiceLoaded && s0.mic === 'off', `d: before a tap: no getUserMedia (${before.gum}), no social-voice chunk (${chunk0}), mic ${s0.mic}`);
+  const btn = await A.page.locator('.social-mic').isVisible();
+  ok(btn, 'd: the mic button shows where welcome.caps.voice');
+  await near(A, B);
+  await A.page.screenshot({ path: join(OUT, 'd-mic-off.png') });
+  const sheet = await micOn(A, { shot: 'd-voice-consent.png' });
+  ok(sheet, 'd: the first mic tap opens the voice consent sheet ("Turn on the microphone" waits for the 16+ box)');
+  ok(await voiceChunk(A), 'd: the social-voice chunk loaded after the tap');
+  await micOn(B);
+  const t0 = Date.now();
+  const up = await until(A.page, (id) => window.__braga.social.state.peers[id]?.voice?.state === 'connected', B.id, 8000);
+  ok(up, `d: A's call with B is connected (${Date.now() - t0} ms after B's mic)`);
+  const L1 = await levels(A.page, B.id, 3000);
+  const sa = await S(A.page);
+  const pb = sa.peers[B.id];
+  ok(L1.rms > 0.02, `d: A's RMS for B is over 0.02 (peak ${L1.rms.toFixed(4)} over 3 s, ${L1.n} reads)`);
+  const pan = pb?.voice?.panner;
+  const off = pan ? Math.hypot(pan.x - pb.x * MPU, pan.z - pb.z * MPU) : Infinity;
+  ok(off <= 0.5, `d: the panner is within 0.5 m of B's interpolated position (${off.toFixed(3)} m; y ${pan?.y})`);
+  const glyph = await A.page.locator(`${tagOf(B.id)} .social-tag-mic:not([hidden])`).count();
+  const glyphB = await B.page.locator(`${tagOf(A.id)} .social-tag-mic:not([hidden])`).count();
+  ok(glyph === 1 && glyphB === 1 && pb?.mic === true, `d: each tag shows the other's mic glyph (A sees B ${glyph}, B sees A ${glyphB})`);
+  const ring = await until(A.page, (id) => !!document.querySelector(`.social-tag[data-id="${id}"].is-speaking`), B.id, 3000);
+  ok(ring, 'd: B\'s tag at A shows the speaking ring');
+  await A.page.screenshot({ path: join(OUT, 'd-voice-A.png') });
+  await until(B.page, (id) => !!document.querySelector(`.social-tag[data-id="${id}"].is-speaking`), A.id, 3000);
+  await B.page.screenshot({ path: join(OUT, 'd-voice-B.png') });
+  const micLabel = await A.page.locator('.social-mic.is-on .social-mic-on').isVisible();
+  ok(micLabel, 'd: the mic button shows the red ring and "Microphone on"');
+  // the gain vs distance: B walks to about 20 m from A, still paired (under 30 m)
+  const pa = await pose(A.page);
+  const path = await lanePath(B.page, 20, pa);
+  if (!path) throw new Error('d: no lane path to 20 m from A');
+  await glidePath(B.page, path.pts);
+  const pb2 = await pose(B.page);
+  await face(A.page, pb2.x, pb2.z);
+  await A.page.waitForTimeout(800);
+  const L2 = await levels(A.page, B.id, 3000);
+  const lin = (d) => Math.max(0, Math.min(1, 1 - (Math.max(d, 2) - 2) / 23));
+  note(`d: level after A's panner: ${L1.level.toFixed(4)} at ${L1.d} m (linear model ${lin(L1.d).toFixed(2)}), ${L2.level.toFixed(4)} at ${L2.d} m (model ${lin(L2.d).toFixed(2)}); RMS before the gain ${L1.rms.toFixed(4)} and ${L2.rms.toFixed(4)}`);
+  ok(L2.n > 0 && L1.level > 0 && L2.level < L1.level, `d: the level drops with distance (${L1.level.toFixed(4)} at ${L1.d} m, ${L2.level.toFixed(4)} at ${L2.d} m)`);
+  ok(A.errors.length + B.errors.length === 0, `d: no page errors${A.errors.length + B.errors.length ? ': ' + [...A.errors, ...B.errors][0] : ''}`);
+  return { near: L1, mid: L2 };
+}
+
+// e. voice far
+async function stepE(browser) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  await inCall(A, B);
+  const pa = await pose(A.page);
+  const path = await lanePath(B.page, 45, pa);
+  if (!path) throw new Error('e: no lane path to 45 m from A');
+  await glidePath(B.page, path.pts);
+  const pb = await pose(B.page);
+  const dist = Math.hypot(pb.x - pa.x, pb.z - pa.z) * MPU;
+  const t0 = Date.now();
+  const gone = await until(A.page, (id) => window.__braga.social.state.peers[id]?.voice === null || !window.__braga.social.state.peers[id], B.id, 3000);
+  ok(gone, `e: within 3 s after the glide A has peers[B].voice === null (B ${dist.toFixed(1)} m away after ${path.m} m of lanes, ${Date.now() - t0} ms)`);
+  const sa = await S(A.page);
+  const sb = await S(B.page);
+  ok(!sa.calls.includes(B.id) && !sb.calls.includes(A.id), `e: no peer connection between them (A ${JSON.stringify(sa.calls)}, B ${JSON.stringify(sb.calls)})`);
+  const unp = A.sockets.flatMap((s) => s.frames).some((f) => f.m.t === 'unpair' && f.m.with === B.id);
+  ok(unp, 'e: A got unpair for B');
+  const L = await levels(A.page, B.id, 1500);
+  note(`e: far: A reads ${L.n} voice samples for B (level 0, no call); mic still ${sa.mic}`);
+  await face(A.page, pb.x, pb.z);
+  await A.page.waitForTimeout(500);
+  await A.page.screenshot({ path: join(OUT, 'e-far-A.png') });
+  ok(A.errors.length + B.errors.length === 0, 'e: no page errors');
+}
+
+// l. voice teardown: the server stops in a call
+async function stepL(browser, server) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  await inCall(A, B);
+  const m0 = [await media(A.page), await media(B.page)];
+  note(`l: before: A pcs ${JSON.stringify(m0[0].pcs)} tracks ${JSON.stringify(m0[0].tracks)}; B pcs ${JSON.stringify(m0[1].pcs)} tracks ${JSON.stringify(m0[1].tracks)}`);
+  const t0 = Date.now();
+  await server.stop();
+  const quiet = () => {
+    const s = window.__braga.social.state;
+    return !Object.values(s.peers).some((p) => p.voice) && s.mic === 'off' && s.track === 'ended' && s.calls.length === 0 && window.__pcs.every((pc) => pc.connectionState === 'closed') && window.__tracks.every((t) => t.readyState === 'ended');
+  };
+  const [qa, qb] = await Promise.all([until(A.page, quiet, null, 2000), until(B.page, quiet, null, 2000)]);
+  const ms = Date.now() - t0;
+  const m1 = [await media(A.page), await media(B.page)];
+  const [sa, sb] = [await S(A.page), await S(B.page)];
+  ok(qa && qb, `l: within 2 s of the server stop (${ms} ms) both: mic ${sa.mic}/${sb.mic}, track ${sa.track}/${sb.track}, pcs A ${JSON.stringify(m1[0].pcs)} B ${JSON.stringify(m1[1].pcs)}, mic tracks A ${JSON.stringify(m1[0].tracks)} B ${JSON.stringify(m1[1].tracks)}`);
+  ok(m0[0].pcs.length >= 1 && m0[1].pcs.length >= 1, 'l: each page had a peer connection to close');
+  ok(A.errors.length + B.errors.length === 0, 'l: no page errors');
+}
+
 // b. chat near, en and pt
 async function stepB(browser) {
   const A = await openPage(browser);
   const B = await openPage(browser);
   const C = await openPage(browser, { lang: 'pt' });
   await Promise.all([start(A), start(B), start(C)]);
+  // one chip per distinct label: en "Thank you!" once, pt-PT Obrigado! and Obrigada!
+  const thanks = (p) => p.page.evaluate(() => [...document.querySelectorAll('.social-chip[data-phrase^="thanks"]')].map((b) => b.textContent));
+  const [ta, tc] = [await thanks(A), await thanks(C)];
+  ok(ta.length === 1 && ta[0] === 'Thank you!' && tc.join() === 'Obrigado!,Obrigada!', `b: thanks chips en ${JSON.stringify(ta)}, pt ${JSON.stringify(tc)}`);
   const path = await lanePath(B.page, 10);
   if (!path) throw new Error('b: no 10 m lane path from walk.probe.start');
   // B and C glide along the same lane path: B 10 m, C 6 m
@@ -538,20 +759,36 @@ async function stepF(browser, server) {
     if (!sent) await wait(100);
   }
   ok(sent, 'f: the report reached the Telegram stand-in with the reason and the reported id');
+  // voice part (phase 4): both turn voice on; A still has B muted
+  await micOn(A);
+  await micOn(B);
+  const up = await until(A.page, (id) => window.__braga.social.state.peers[id]?.voice?.state === 'connected', B.id, 8000);
+  ok(up, 'f: in a call with the muted B, A\'s call with B is connected');
+  const L = await levels(A.page, B.id, 2000);
+  const v = (await S(A.page)).peers[B.id]?.voice;
+  ok(v?.gain === 0 && L.level === 0, `f: A's gain for B is 0 (${v?.gain}); level after A's panner ${L.level} while B's RMS reads ${L.rms.toFixed(4)}`);
   ok(A.errors.length + B.errors.length === 0, 'f: no page errors');
 }
 
-// g. block (chat part)
+// g. block, in a call (the chat part of phase 3, the voice part of phase 4)
 async function stepG(browser) {
   const A = await openPage(browser);
   const B = await openPage(browser);
   await Promise.all([start(A), start(B)]);
-  await near(A, B);
-  await tap(A, `${await peopleRow(A, B.id)} [data-act="block"]`);
+  await inCall(A, B);
+  const row = await peopleRow(A, B.id);
+  // the clock starts at the tap (tap() waits 200 ms after it)
   const t0 = Date.now();
+  await tap(A, `${row} [data-act="block"]`);
   const goneA = await until(A.page, (id) => !window.__braga.social.state.peers[id], B.id, 2000);
   const goneB = await until(B.page, (id) => !window.__braga.social.state.peers[id], A.id, 2000);
   ok(goneA && goneB, `g: within 2 s neither has the other in peers (A ${goneA}, B ${goneB}, ${Date.now() - t0} ms)`);
+  const unpaired = (p, id) => p.sockets.flatMap((s) => s.frames).find((f) => f.m.t === 'unpair' && f.m.with === id && f.at >= t0);
+  const ua = unpaired(A, B.id), ub = unpaired(B, A.id);
+  ok(!!ua && !!ub && ua.at - t0 <= 2000 && ub.at - t0 <= 2000, `g: each got unpair within 2 s (A ${ua ? ua.at - t0 : '-'} ms, B ${ub ? ub.at - t0 : '-'} ms)`);
+  const [ma, mb] = [await media(A.page), await media(B.page)];
+  const [ca, cb] = [(await S(A.page)).calls, (await S(B.page)).calls];
+  ok(ca.length === 0 && cb.length === 0 && ma.pcs.every((s) => s === 'closed') && mb.pcs.every((s) => s === 'closed'), `g: no peer connection between them (calls A ${JSON.stringify(ca)}, B ${JSON.stringify(cb)}; pcs A ${JSON.stringify(ma.pcs)}, B ${JSON.stringify(mb.pcs)})`);
   const line = await A.page.evaluate(() => window.__socialLines.includes('You no longer see or hear each other.'));
   ok(line, 'g: A sees "You no longer see or hear each other."');
   const stored = await A.page.evaluate((id) => JSON.parse(sessionStorage.getItem('braga-social-v1')).blocked.includes(id), B.id);
@@ -1046,12 +1283,15 @@ const STEP = {
   a: { run: stepA, server: [] },
   b: { run: stepB, server: [] },
   c: { run: stepC, server: [] },
+  d: { run: stepD, server: [] },
+  e: { run: stepE, server: [] },
   f: { run: stepF, server: [] },
   g: { run: stepG, server: [] },
   h: { run: stepH, server: [] },
   i: { run: stepI, server: ['--cap', '2'] },
   j: { run: stepJ, server: [] },
   k: { run: stepK, server: null }, // no server
+  l: { run: stepL, server: [] },
   m: { run: stepM, server: ['--invite-ttl-min', '1'] },
 };
 for (const id of STEPS) {

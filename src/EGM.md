@@ -151,6 +151,10 @@ in `scripts/` import them.
   mpu, onTag })` returns `{ cap, trianglesEach, sync, clear, shown,
   setVisible, dispose }`.
 - `social-ice.js` (pure) - `icePolicy(host, policy)`.
+- `social-voice.js` (lazy chunk, imported by `social.js` on the first mic
+  tap) - `createVoice({ ctx, stream, send, ice, lite, mpu, isMuted, onDrop })`
+  returns `{ pair, unpair, close, sig, setIce, update, size, live, ids,
+  speaking, info, stop }`.
 - `pois.js` - `parseHours`, `openAt`, `isOpen`, `isOpenAtHour`, `loadPois()`,
   `installPois(debug)`, `SIGN_KINDS`, `createPoiSigns`, `guessOpen`.
 - `traffic-model.js` - `setTrafficAxes(doc)`, `PRESET_HOUR`, `demandAt`,
@@ -403,6 +407,12 @@ in `scripts/` import them.
   local page, else `CITY.social.url`), opened at the first walk start; it
   sends the walker's pose (4 Hz while moving, one every 60 s while still) and
   receives the nearby walkers. Retries back off 1-30 s and stop after 6.
+- `[social-voice.js:pair]` Only with `?social=1`, the mic on, and a `pair`
+  from the room server: one `RTCPeerConnection` per pair (at most 6), audio
+  only, ICE policy from `icePolicy` (`relay` everywhere but a local page).
+  Offers, answers and candidates go as `sig` through the socket. Every call
+  closes on `unpair`, at 30 m, on mic off, a walk end, 30 s hidden, and any
+  socket close (`docs/specs/social-v1.md` 3g).
 
 ### Browser storage
 
@@ -418,7 +428,7 @@ in `scripts/` import them.
   user-supplied API keys).
 - `sessionStorage` keys: `braga-intro` (`main.js`); `braga-social-v1`
   (`social.js`, only with `?social=1`): `{ resume: { [room]: key }, ack16,
-  muted[], blocked[] }`.
+  voice, muted[], blocked[] }` (`voice`: the voice consent of this session).
 
 ### URL and history
 
@@ -445,7 +455,8 @@ in `scripts/` import them.
   `window.__braga.social` (`null` without `?social=1`; its `state` is the
   debug state of `docs/specs/social-v1.md` 11e).
 - `[social.js:installSocial]` Adds a `keydown` listener on `window` before
-  `main.js`'s dispatcher (Escape closes an open social panel) and a
+  `main.js`'s dispatcher (Escape closes an open social panel, Enter opens the
+  chat, M toggles the mic where the room allows voice) and a
   `visibilitychange` listener; only with `?social=1`.
 - Window custom events: `p3d:event` (`events.js:emit`), `braga:view`
   (`ui.js:setView`; `discovery.js` listens), `braga:pois` (`pois.js`).
@@ -493,7 +504,13 @@ in `scripts/` import them.
   `[panorama.js:build]` creates a second one and releases it on close; the
   layer modules create geometry, textures and materials.
 - Audio and devices: `[game-audio.js]` Web Audio; `[guide.js]` speech
-  synthesis and speech recognition; `[game.js:vibrate]` `navigator.vibrate`;
+  synthesis and speech recognition; `[social.js:startMic]`
+  `navigator.mediaDevices.getUserMedia({ audio })` and an `AudioContext`,
+  only with `?social=1` and only inside a tap on the mic button (or M) after
+  the voice consent sheet; the mic is off at every page load and walk start,
+  and its track stops on every teardown of `docs/specs/social-v1.md` 3g;
+  `[social-voice.js]` a muted `<audio>` element, a `GainNode`, a
+  `PannerNode` and two `AnalyserNode`s per call; `[game.js:vibrate]` `navigator.vibrate`;
   `[panorama.js:toggleGyro]` device orientation; `[share.js]`, `[main.js]`,
   `[discovery.js]` clipboard and `navigator.share`.
 - Console: modules log with a `[braga]` prefix through `console.warn` and

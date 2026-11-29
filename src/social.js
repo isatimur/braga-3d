@@ -16,7 +16,10 @@
 // where welcome.caps.text, the 16+ text consent), bubbles over the name tags,
 // the People panel row actions (Mute, Block, Report, and "Go there" in invite
 // rooms), the report sheet, and the invite flows of 7b (invite a friend,
-// join by link, leave the room). The mic is phase 4.
+// join by link, leave the room).
+// Phase 4: the mic button (where welcome.caps.voice), the M key, the voice
+// consent sheet, and the call lifecycle of 3d and 3g. The calls themselves
+// live in src/social-voice.js, a lazy chunk imported on the first mic tap.
 import { t } from './i18n.js';
 import { messages } from './locales/ui.js';
 import { createAvatars } from './social-avatars.js';
@@ -57,7 +60,14 @@ const LINE = {
   street: 'Здесь нет улицы рядом. Выберите другое место.',
   copied: 'Ссылка скопирована:',
   copy: 'Скопируйте ссылку:',
+  voiceOff: 'Голос не подключился.',
+  voiceStopped: 'Голос выключен. Нажмите на микрофон, чтобы включить снова.',
+  micDenied: 'Нет доступа к микрофону',
 };
+const VOICE_TEXT = 'Вас слышат люди, чьи герои стоят рядом с вашим (до 25 м). Чем ближе, тем громче. Мы не записываем и не храним голос. Он идёт через зашифрованный ретранслятор Cloudflare. Лучше в наушниках.';
+const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }; // 3d
+const ICE_REMINT_MS = 25 * 60000; // ask for a fresh TURN set (3b)
+const NO_PAIR_MS = 10 * 60000; // the mic turns off after this long with no pair (3f)
 const DIRS = { n: 'север', ne: 'северо-восток', e: 'восток', se: 'юго-восток', s: 'юг', sw: 'юго-запад', w: 'запад', nw: 'северо-запад' };
 const REASON = { abuse: 'Оскорбления', sexual: 'Сексуальное содержание', spam: 'Спам', child: 'Угроза ребёнку', other: 'Другое' };
 const PRIVACY = 'Совместная прогулка показывает вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, автор карты получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и не больше часа после. Связать его с адресом можем только мы, с нашим ключом.';
@@ -95,9 +105,9 @@ function readStore() {
   try {
     const s = JSON.parse(sessionStorage.getItem(STORE) || '{}');
     const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && ID_RE.test(x)).slice(-20) : []);
-    return { resume: s.resume && typeof s.resume === 'object' ? s.resume : {}, ack16: s.ack16 === true, muted: ids(s.muted), blocked: ids(s.blocked) };
+    return { resume: s.resume && typeof s.resume === 'object' ? s.resume : {}, ack16: s.ack16 === true, voice: s.voice === true, muted: ids(s.muted), blocked: ids(s.blocked) };
   } catch {
-    return { resume: {}, ack16: false, muted: [], blocked: [] };
+    return { resume: {}, ack16: false, voice: false, muted: [], blocked: [] };
   }
 }
 
@@ -172,6 +182,20 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   let inviteLine = null; // 'copied' | 'copy': how the invite link was handed over
   let peopleOnWelcome = false; // open the People panel at the next welcome (an invite made)
 
+  // voice (3d-3g): the context and the mic start in the user's gesture
+  let audioCtx = null;
+  let micStream = null;
+  let voice = null; // the createVoice() of social-voice.js while the mic is on
+  let voiceMod = null; // the import() of social-voice.js, from the first mic tap
+  let micGen = 0; // a mic start that resolves after an off is dropped
+  let micBusy = false;
+  let lastIce = null; // the last `ice` message on this socket
+  let iceAt = 0; // performance.now() of lastIce
+  let iceAsked = false; // the re-mint request went out for this set
+  let pairAt = 0; // the last moment with a call, or the mic start
+  let lastAsk = 'text'; // the action an `ack16` notice refers to
+  let camDir = null; // a Vector3 for camera.getWorldDirection
+
   // presence store: id -> { name, voice, ring: [{ at, x, z, yaw, ride }], ... }
   const peers = new Map();
   const offsets = [];
@@ -211,14 +235,19 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   let sendBtn = null;
   let consent = null;
   let report = null;
+  let micBtn = null;
+  let voiceSheet = null;
   let avatars = null;
   let open = null; // null | 'people' | 'chat'
   let focusId = null;
   let reportId = null;
   let noteT = 0;
 
+  // one chip per distinct label: in en "thanks-m" and "thanks-f" both read
+  // "Thank you!", so only the first shows; pt-PT keeps Obrigado!/Obrigada!
   const phrasesHtml = () =>
     Object.entries(PHRASES)
+      .filter(([id, p], i, all) => all.findIndex(([, q]) => t(q.chip) === t(p.chip)) === i)
       .map(([id, p]) => `<button type="button" class="social-chip" data-phrase="${esc(id)}">${esc(t(p.chip))}</button>`)
       .join('') +
     Object.entries(REACTIONS)
@@ -242,6 +271,10 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
         <button type="button" class="social-btn social-chat" aria-expanded="false" aria-controls="social-chat-panel" title="${esc(t('Чат'))}" aria-label="${esc(t('Чат'))}" hidden>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h-1A1.5 1.5 0 0 1 3 15.5V7a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
           <span class="social-dot" hidden></span>
+        </button>
+        <button type="button" class="social-btn social-mic" aria-pressed="false" title="${esc(t('Голос'))}: ${esc(t('Включить микрофон'))} (M)" aria-label="${esc(t('Включить микрофон'))}" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v3"/><path class="social-mic-slash" d="M4.5 4.5l15 15"/></svg>
+          <span class="social-mic-on">${esc(t('Микрофон включён'))}</span>
         </button>
       </div>
       <p class="social-count" hidden></p>
@@ -285,6 +318,18 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
           </div>
         </form>
       </dialog>
+      <dialog class="social-sheet social-voice" aria-labelledby="social-voice-title">
+        <form method="dialog">
+          <h2 id="social-voice-title">${esc(t('Голос рядом'))}</h2>
+          <p class="social-voice-text">${esc(t(VOICE_TEXT))}</p>
+          <p class="social-privacy">${esc(t(PRIVACY))}</p>
+          ${sure}
+          <div class="social-sheet-actions">
+            <button type="button" class="social-cancel">${esc(t('Отмена'))}</button>
+            <button type="submit" class="social-ok" value="ok" disabled>${esc(t('Включить микрофон'))}</button>
+          </div>
+        </form>
+      </dialog>
       <dialog class="social-sheet social-report" aria-labelledby="social-report-title">
         <form method="dialog">
           <h2 id="social-report-title">${esc(t('Что случилось?'))}</h2>
@@ -323,6 +368,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     sendBtn = $('.social-send');
     consent = $('.social-consent');
     report = $('.social-report');
+    micBtn = $('.social-mic');
+    voiceSheet = $('.social-voice');
+    micBtn.addEventListener('click', () => toggleMic());
     peopleBtn.addEventListener('click', () => (open === 'people' ? closePanel() : openPanel()));
     chatBtn.addEventListener('click', () => (open === 'chat' ? closePanel() : openChat()));
     for (const b of root.querySelectorAll('.social-panel .social-close')) b.addEventListener('click', () => closePanel());
@@ -363,6 +411,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       if (!text || !store.ack16) return;
       const msg = { text };
       if (!ackSent) msg.ack16 = true;
+      lastAsk = 'text';
       if (say(msg)) {
         ackSent = true;
         input.value = '';
@@ -371,12 +420,22 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     });
     // the consent and report sheets: native dialogs (7a); a checkbox or a
     // reason enables the primary button
-    for (const d of [consent, report]) {
+    for (const d of [consent, report, voiceSheet]) {
       d.querySelector('.social-cancel').addEventListener('click', () => d.close('cancel'));
       d.addEventListener('change', () => {
-        d.querySelector('.social-ok').disabled = d === consent ? !consent.querySelector('.social-ack').checked : !report.querySelector('input[name="social-reason"]:checked');
+        d.querySelector('.social-ok').disabled = d === report ? !report.querySelector('input[name="social-reason"]:checked') : !d.querySelector('.social-ack').checked;
       });
     }
+    // voice consent (7b): the confirm click itself starts the mic, so
+    // getUserMedia and the AudioContext run inside the gesture (3d)
+    voiceSheet.querySelector('form').addEventListener('submit', (e) => {
+      if (e.submitter?.value !== 'ok' || !voiceSheet.querySelector('.social-ack').checked) return;
+      store.voice = true;
+      store.ack16 = true;
+      save();
+      renderChat();
+      startMic();
+    });
     consent.addEventListener('close', () => {
       if (consent.returnValue !== 'ok') return;
       store.ack16 = true;
@@ -483,6 +542,18 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     const visible = active && (isOpen || failed);
     col.hidden = !visible;
     chatBtn.hidden = !isOpen;
+    // the mic (3f, 7a): only where the room allows voice; a red ring and
+    // "Microphone on" while it is on
+    const on = state.mic === 'on';
+    micBtn.hidden = !isOpen || !state.caps.voice;
+    micBtn.classList.toggle('is-on', on);
+    micBtn.classList.toggle('is-panel', !!open);
+    micBtn.setAttribute('aria-pressed', String(on));
+    const ml = t(on ? 'Выключить микрофон' : 'Включить микрофон');
+    if (micBtn.getAttribute('aria-label') !== ml) {
+      micBtn.setAttribute('aria-label', ml);
+      micBtn.title = `${t('Голос')}: ${ml} (M)`;
+    }
     if (!visible && open) closePanel();
     if (!isOpen && open === 'chat') closePanel();
     root.classList.toggle('is-failed', failed);
@@ -601,7 +672,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       save();
     }
     send({ t: 'block', id });
-    // the server sends leave too; the walker goes from my view at once
+    // the server sends leave and unpair too; the walker goes from my view
+    // and my ears at once
+    voice?.close(id);
     peers.delete(id);
     avatars?.hush(id);
     renderHud();
@@ -626,6 +699,138 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     consent.querySelector('.social-ok').disabled = true;
     consent.returnValue = '';
     consent.showModal();
+  }
+
+  // ---- the mic (3d, 3f, 3g)
+  function openVoiceConsent() {
+    if (!voiceSheet || voiceSheet.open) return;
+    voiceSheet.querySelector('.social-ack').checked = false;
+    voiceSheet.querySelector('.social-ok').disabled = true;
+    voiceSheet.returnValue = '';
+    voiceSheet.showModal();
+  }
+
+  // the mic button and M: off -> the consent sheet the first time in the
+  // session, else the mic at once; on -> off
+  function toggleMic() {
+    if (state.mic === 'on' || micBusy) return micOff(false);
+    if (state.conn !== 'open' || !state.caps.voice || !getWalk()?.active) return;
+    // the chunk loads from the first tap, never before (Phases: lazy)
+    voiceMod ||= import('./social-voice.js');
+    if (!store.voice || !store.ack16) return openVoiceConsent();
+    startMic();
+  }
+
+  // runs inside the gesture: the AudioContext is created or resumed and
+  // getUserMedia is asked in the same handler (3d steps 1-2)
+  function startMic() {
+    if (micBusy || state.mic === 'on' || state.conn !== 'open' || !state.caps.voice) return;
+    const gen = ++micGen;
+    micBusy = true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try {
+      if (!audioCtx && AC) audioCtx = new AC();
+      if (audioCtx?.state === 'suspended') audioCtx.resume();
+    } catch {
+      audioCtx = null;
+    }
+    let ask;
+    try {
+      ask = navigator.mediaDevices.getUserMedia({ audio: MIC });
+    } catch (e) {
+      ask = Promise.reject(e);
+    }
+    voiceMod ||= import('./social-voice.js');
+    renderHud();
+    ask.then(
+      (stream) =>
+        voiceMod.then(
+          (mod) => {
+            const stale = gen !== micGen || state.conn !== 'open' || !getWalk()?.active || !audioCtx;
+            if (stale) {
+              for (const tr of stream.getTracks()) tr.stop();
+              if (gen === micGen) micBusy = false;
+              renderHud();
+              return;
+            }
+            micBusy = false;
+            micStream = stream;
+            const track = stream.getAudioTracks()[0];
+            state.mic = 'on';
+            state.track = track ? 'live' : 'ended';
+            track?.addEventListener('ended', () => {
+              if (micStream === stream) micOff(true);
+            });
+            voice = mod.createVoice({
+              ctx: audioCtx,
+              stream,
+              send,
+              ice: lastIce,
+              lite,
+              mpu,
+              isMuted: (id) => store.muted.includes(id) || store.blocked.includes(id),
+            });
+            pairAt = performance.now();
+            lastAsk = 'voice';
+            send({ t: 'voice', on: true, ack16: true });
+            renderHud();
+          },
+          () => {
+            for (const tr of stream.getTracks()) tr.stop();
+            if (gen !== micGen) return;
+            micBusy = false;
+            showToast('voiceOff');
+            renderHud();
+          },
+        ),
+      () => {
+        if (gen !== micGen) return;
+        micBusy = false;
+        state.mic = 'denied';
+        showToast('micDenied');
+        renderHud();
+      },
+    );
+  }
+
+  // close every call and stop the mic track (3g). auto: a 3g event, not the
+  // visitor's tap; then the line "Voice stopped…" shows once, in walk mode
+  function micOff(auto) {
+    micGen += 1;
+    micBusy = false;
+    const was = state.mic === 'on';
+    voice?.stop();
+    voice = null;
+    if (micStream) {
+      for (const tr of micStream.getTracks()) tr.stop();
+      micStream = null;
+      state.track = 'ended';
+    }
+    if (was) {
+      state.mic = 'off';
+      send({ t: 'voice', on: false });
+      if (auto && getWalk()?.active) showToast('voiceStopped');
+    }
+    iceAsked = false;
+    if (root) renderHud();
+  }
+
+  // every frame while open: panners, the ring, the 10-minute rule, re-mint
+  function updateVoice(w) {
+    if (!voice) return;
+    const now = performance.now();
+    camDir ||= camera.position.clone();
+    camera.getWorldDirection(camDir);
+    voice.update(camera, camDir, w.position, (id) => {
+      const p = peers.get(id);
+      return p && p.cx != null ? { x: p.cx, y: p.y ?? 0, z: p.cz } : null;
+    });
+    if (voice.size > 0) pairAt = now;
+    else if (now - pairAt > NO_PAIR_MS) return micOff(true);
+    // 25 minutes after the last set, with a live call: ask once (3b)
+    if (lastIce && !iceAsked && voice.live > 0 && now - iceAt > ICE_REMINT_MS) {
+      iceAsked = send({ t: 'ice' });
+    }
   }
 
   // ---- "Go there" (7b, invite rooms only): 2 m behind the walker, on a free point
@@ -824,7 +1029,10 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   }
 
   function teardown() {
-    // phase 4: voice teardown (3g) joins here
+    // 3g: every call closes and the mic stops, at once, before any retry
+    micOff(true);
+    lastIce = null;
+    iceAt = 0;
     peers.clear();
     offsets.length = 0;
     offset = null;
@@ -1027,6 +1235,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
         return;
       }
       case 'leave':
+        voice?.close(m.id);
         if (peers.delete(m.id)) renderHud();
         return;
       case 'mic': {
@@ -1075,19 +1284,46 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
           dropOwn();
           note(code);
         } else if (code === 'ack16') {
-          // the declaration did not reach the server: ask again (6g)
+          // the declaration did not reach the server: ask again (6g), in
+          // the sheet of the action it refused
           dropOwn();
           store.ack16 = false;
           ackSent = false;
           save();
           renderChat();
-          openConsent();
+          if (lastAsk === 'voice') {
+            micOff(false);
+            openVoiceConsent();
+          } else openConsent();
+        } else if (code === 'voice-off') {
+          // no TURN, or a mint limit (3b): this pair did not form
+          note('voiceOff');
         }
-        // voice-off: phase 4
         return;
       }
+      case 'ice':
+        // a TURN set (3b): kept for the next pair; live calls restart ICE
+        if (!Array.isArray(m.servers)) return;
+        lastIce = { servers: m.servers, policy: m.policy };
+        iceAt = performance.now();
+        iceAsked = false;
+        voice?.setIce(lastIce);
+        return;
+      case 'pair':
+        if (typeof m.with !== 'string' || !voice) return;
+        // a pair with a blocked walker cannot form on the server; a stale
+        // one is closed by the unpair that follows the block
+        if (store.blocked.includes(m.with)) return;
+        voice.pair(m.with, m.polite === true);
+        pairAt = performance.now();
+        return;
+      case 'unpair':
+        if (typeof m.with === 'string') voice?.unpair(m.with);
+        return;
+      case 'sig':
+        if (typeof m.from === 'string') voice?.sig(m);
+        return;
       default:
-        // ice, pair, unpair, sig: phase 4
         return;
     }
   }
@@ -1181,7 +1417,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
         p.yx = p.cx;
         p.yz = p.cz;
       }
-      drawList.push({ id, name: p.name, voice: p.voice, x: p.cx, y: p.y, z: p.cz, yaw: p.cyaw, speedMs: Math.min(p.speed, 12) });
+      const speaking = !!voice && !store.muted.includes(id) && voice.speaking(id);
+      drawList.push({ id, name: p.name, voice: p.voice, speaking, x: p.cx, y: p.y, z: p.cz, yaw: p.cyaw, speedMs: Math.min(p.speed, 12) });
     }
     const tagged = avatars.sync(drawList, w.position, dt);
     for (const [id, p] of peers) p.tag = tagged.has(id);
@@ -1218,7 +1455,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 
   function onWalkEnd() {
     closePanel();
-    for (const d of [consent, report]) if (d?.open) d.close('cancel');
+    for (const d of [consent, report, voiceSheet]) if (d?.open) d.close('cancel');
+    // walk end (3g): close all, stop the mic
+    micOff(true);
     avatars?.setVisible(false);
     if (state.conn === 'open') {
       state.conn = 'lingering';
@@ -1234,7 +1473,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     if (isHidden) {
       hiddenT = setTimeout(() => {
         if (state.conn !== 'open' && state.conn !== 'lingering') return;
-        // phase 4: voice teardown (3g) here; the socket stays
+        // hidden for over 30 s (3g): close all, stop the mic; the socket stays
+        micOff(true);
         clearTimeout(lingerT);
         state.conn = 'hidden';
         renderHud();
@@ -1267,13 +1507,17 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 
   // keys (7a): this listener is added before main.js's dispatcher, so it
   // sees each key first. Enter opens the chat, Escape closes a social panel
-  // (the walk does not end). M (the mic) is phase 4.
+  // (the walk does not end), M toggles the mic where the room allows voice.
   const onKey = (e) => {
     if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
     const el = document.activeElement;
     if (el && (el.matches?.('input, textarea, select') || el.isContentEditable)) return;
     if (!getWalk()?.active) return;
-    if (e.key === 'Escape' && open) {
+    if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (state.conn !== 'open' || !state.caps.voice || !root) return;
+      e.preventDefault();
+      toggleMic();
+    } else if (e.key === 'Escape' && open) {
       closePanel();
       e.preventDefault();
     } else if (e.key === 'Enter' && state.conn === 'open' && root) {
@@ -1299,6 +1543,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     if (!active || state.conn !== 'open') return;
     sendPose(false);
     drawPeers(dt, w);
+    updateVoice(w);
     // the panel's distances and the "Go there" timer, a few times a second
     hudClock += dt;
     if (hudClock > 0.5) {
@@ -1311,7 +1556,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     update,
     get state() {
       const out = {};
-      for (const [id, p] of peers) out[id] = { name: p.name, x: p.cx, z: p.cz, yaw: p.cyaw, ride: p.ride, tier: 'figure', tag: !!p.tag, voice: null };
+      for (const [id, p] of peers) out[id] = { name: p.name, x: p.cx, z: p.cz, yaw: p.cyaw, ride: p.ride, tier: 'figure', tag: !!p.tag, mic: !!p.voice, voice: voice?.info(id) ?? null };
       return {
         ...state,
         room,
@@ -1329,6 +1574,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
         muted: [...store.muted],
         blocked: [...store.blocked],
         ack16: store.ack16,
+        // the open peer connections (ids), and whether the voice chunk loaded
+        calls: voice ? voice.ids() : [],
+        voiceLoaded: !!voiceMod,
       };
     },
     send,
@@ -1344,6 +1592,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       clearTimeout(noteT);
       closeMine(1000);
       teardown();
+      audioCtx?.close().catch(() => {});
+      audioCtx = null;
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVisibility);
       avatars?.dispose();

@@ -258,6 +258,31 @@
 }
 .social-tag-mic[hidden] { display: none; }
 
+/* phase 4: the mic button (red ring and "Microphone on" while on, 3f) and
+   the speaking ring on a name tag (3e) */
+.social-mic[hidden], .social-voice-text[hidden] { display: none; }
+.social-mic svg rect { fill: none; }
+.social-mic .social-mic-slash { stroke: var(--text-3); }
+.social-mic.is-on { color: #fff; background: #a3261c; border-color: #ff6b5c; box-shadow: 0 0 0 3px rgba(255, 82, 64, 0.55); }
+.social-mic.is-on .social-mic-slash { display: none; }
+.social-mic-on {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  display: none;
+  padding: 5px 10px;
+  font: 600 12px/1.2 var(--sans);
+  color: #fff;
+  white-space: nowrap;
+  background: rgba(163, 38, 28, 0.92);
+  border-radius: 999px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.social-mic.is-on:not(.is-panel) .social-mic-on { display: block; }
+.social-voice-text { margin: 0 0 10px; font: 400 14px/1.45 var(--sans); }
+.social-tag.is-speaking { border-color: #7fe08a; box-shadow: 0 0 0 2px rgba(127, 224, 138, 0.75), 0 0 10px rgba(127, 224, 138, 0.5); }
+
 /* the compass moves to the right edge at 900 px or less (style.css) and
    would cover the column: it hides while social is on (7a) */
 @media (max-width: 900px) {

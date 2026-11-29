@@ -117,6 +117,8 @@ export function createAvatars({ scene, camera, lite, mpu = 4, onTag }) {
         t.name.textContent = p.name;
       }
       t.mic.hidden = !p.voice;
+      // the speaking ring (3e, 7a)
+      if (t.el.classList.contains('is-speaking') !== !!p.speaking) t.el.classList.toggle('is-speaking', !!p.speaking);
       drawBubble(t, p.id, now);
       const x = ((v.x + 1) / 2) * W, y = ((1 - v.y) / 2) * H;
       t.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
@@ -137,6 +139,7 @@ export function createAvatars({ scene, camera, lite, mpu = 4, onTag }) {
     bubbles.clear();
     for (const t of tags) {
       t.el.hidden = true;
+      t.el.classList.remove('is-speaking');
       t.id = null;
       drawBubble(t, null, 0);
     }

@@ -1061,6 +1061,28 @@
         "2026-11-29 walk budget, M1 Max ANGLE Metal: solo desktop 277 calls / 2.91 M, phone 161 / 1.41 M (same as phase 2); with ?social=1 and 24 bots desktop 278 / 2.92 M (24 figures), phone 162 / 1.41 M (16 figures); limits 329 / 3.36 M and 191 / 1.59 M"
       ],
       "notes": "Took braga-052. Deviations: the phase 2 gate step g is now step z (12c's g is block); step c walks a breadth-first path along free walk points to 60 m straight-line distance, not a straight glide; step b glides C 5 m of B's 10 m path; step m checks the 'Go there' timer after a tap (the walk-start timer can end while a page loads); the invite link shows in the People panel, not in a toast (the toast covered the panel and the long URL ran off screen); the phone sheet hides the log when it is under 229 px tall and the chips under 151 px, measured from visualViewport in JS (7a). No server core change was needed. Round 5 Nit codebase_details-5-4 applied: step h proves the raw client sends Origin and the forged headers to a local echo server first."
+    },
+    {
+      "id": "braga-054",
+      "priority": 54,
+      "area": "social",
+      "title": "Social v1 phase 4: voice (behind ?social=1)",
+      "user_visible_behavior": "Only with ?social=1 and where the room allows voice: a mic button under Chat (or M) opens the 'Voice nearby' consent sheet the first time in the session; after the 16+ box and 'Turn on the microphone' the browser asks for the mic. Walkers within 25 m who also have voice on are heard, louder when closer and from their direction, silent from 25 m, cut at 30 m. The button shows a red ring and 'Microphone on'; name tags show a mic glyph and a ring while that walker speaks. Mute sets the voice to 0; Block ends the call. The mic stops on walk end, a hidden tab, a lost connection and after 10 minutes alone. Without ?social=1 nothing changes and the voice code never loads.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "npm run check:social -- --base http://localhost:5511/ --port 8813",
+        "node scripts/check-walk.mjs --base http://localhost:5511/ --budget only",
+        "node scripts/check-walk.mjs --base http://localhost:5511/ --budget only --query social=1 --social-bots 24",
+        "node scripts/check-walk.mjs --base http://localhost:5511/"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 237/237; npm run verify OK (1 check skipped, data not produced yet); full check-walk all passed (85 ok lines)",
+        "2026-11-29: check:social z, a-m all passed in one run (368 ok); d: RMS 0.41, level after the panner 0.18 at 12.6 m and 0.017 at 23.9 m; e: no pair at 45 m; l: peer connections closed and mic tracks ended 44 ms after the server stop",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: solo desktop 281 calls / 2.99 M, phone 163 / 1.44 M; with ?social=1 and 24 bots desktop 282 / 3.00 M, phone 164 / 1.45 M; limits 329 / 3.36 M and 191 / 1.59 M"
+      ],
+      "notes": "Took braga-054. Deviations: debug voice state adds level and d; the 150 ms speaking rule is a hold; step e walks lanes to 45 m; the voice consent also sets ack16; the phone CPU and battery measure waits for the phase 6 iPhone test. Also fixes the duplicate en 'Thank you!' chip."
     }
   ]
 }

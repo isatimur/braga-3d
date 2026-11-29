@@ -342,6 +342,16 @@ export const messages = {
   'Пригласить друга': ['Convidar alguém', 'Invite a friend'],
   'Выйти из комнаты': ['Sair da sala', 'Leave the room'],
   'Подойти': ['Ir até lá', 'Go there'],
+  // "Walk together" voice (phase 4; 'Отмена', 'Мне 16 лет или больше' and
+  // 'Нет доступа к микрофону' are shared)
+  'Голос': ['Voz', 'Voice'],
+  'Голос рядом': ['Voz por perto', 'Voice nearby'],
+  'Вас слышат люди, чьи герои стоят рядом с вашим (до 25 м). Чем ближе, тем громче. Мы не записываем и не храним голос. Он идёт через зашифрованный ретранслятор Cloudflare. Лучше в наушниках.': ['Ouvem-no as pessoas cujas personagens estão perto da sua (até 25 m). Quanto mais perto, mais alto. Não gravamos nem guardamos a voz. A voz passa por um retransmissor cifrado da Cloudflare. É melhor usar auscultadores.', 'People whose walkers stand near yours (up to 25 m) hear you. The closer they are, the louder. We do not record or keep your voice. It goes through an encrypted Cloudflare relay. Headphones work best.'],
+  'Включить микрофон': ['Ligar o microfone', 'Turn on the microphone'],
+  'Выключить микрофон': ['Desligar o microfone', 'Turn off the microphone'],
+  'Микрофон включён': ['Microfone ligado', 'Microphone on'],
+  'Голос не подключился.': ['Não foi possível ligar a voz.', 'Voice could not connect.'],
+  'Голос выключен. Нажмите на микрофон, чтобы включить снова.': ['A voz foi desligada. Toque no microfone para a ligar de novo.', 'Voice stopped. Tap the microphone to turn it back on.'],
   // preset phrases (worker/src/phrases.js; the chip key is the ru text, 7c)
   'Привет!': ['Olá!', 'Hello!'],
   'Доброе утро!': ['Bom dia!', 'Good morning!'],
