@@ -1,13 +1,13 @@
 // Prints triangles and real size (metres) of every landmark model, built on
 // its footprint exactly as the app builds it (src/fit.js), and fails if a
 // model is outside 4k..40k triangles (moving pieces included), has NaNs,
-// or the total is over 600k (30 landmarks).
+// or the total is over 600k (30 landmarks and the city's monuments).
 // Usage: npm run check:models
 import { readFileSync } from 'node:fs';
 import { createProjection } from '../src/geo.js';
 import { existsSync } from 'node:fs';
 import { fitLandmark, setDims } from '../src/fit.js';
-import { triangleCount, loadCityModels } from '../src/models.js';
+import { triangleCount, loadCityModels, buildMonument } from '../src/models.js';
 import { CITY, dataPath } from './city-lib.mjs';
 
 const MAX_MODEL = 40000;
@@ -54,6 +54,23 @@ fits.forEach((f, i) => {
     `${ok ? 'ok ' : 'BAD'} ${l.id.padEnd(16)} ${l.model.padEnd(12)} ${String(tris).padStart(6)} tris${glass ? ` +${glass} glass` : ''}   ${s.x.toFixed(1)} x ${s.z.toFixed(1)} x ${s.height.toFixed(1)} m${f.legacy ? '  (legacy)' : ''}${nan ? '  NaN!' : ''}`,
   );
 });
+// the monuments (cities/<id>.json monuments: São Vicente's front, the
+// pelican fountain): no landmark of their own, but drawn as models, so
+// they count toward the total (no per-model minimum: a fountain is small)
+for (const m of CITY.monuments || []) {
+  const b = buildMonument(m.model || m.id);
+  if (!b) {
+    console.log(`BAD monument ${m.id}: no model '${m.model || m.id}'`);
+    bad++;
+    continue;
+  }
+  const tris = triangleCount(b.geometry);
+  const nan = [...b.geometry.attributes.position.array].some((v) => !Number.isFinite(v));
+  const ok = tris <= MAX_MODEL && !nan;
+  if (!ok) bad++;
+  total += tris;
+  console.log(`${ok ? 'ok ' : 'BAD'} ${m.id.padEnd(16)} monument     ${String(tris).padStart(6)} tris${nan ? '  NaN!' : ''}`);
+}
 const totalOk = total + glassTotal <= MAX_TOTAL;
 console.log(`${totalOk ? 'ok ' : 'BAD'} total ${total + glassTotal} tris (${total} opaque, ${glassTotal} glass), budget ${MAX_TOTAL}, per model ${MIN_MODEL}..${MAX_MODEL}`);
 process.exit(bad || !totalOk ? 1 : 0);

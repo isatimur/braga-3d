@@ -23,6 +23,8 @@
 // envelope of a few planes, one per rectangle side (plus a flat cap), so a
 // facet is the footprint clipped to the convex region where its plane is
 // lowest, and a wall's top follows the same envelope (gable triangles).
+// A building round courtyards (OSM inner rings) gets walls round each court
+// and, where it would pitch, a roof over its wings (courtRoof), else flat.
 import { ShapeUtils, Vector2 } from 'three';
 import { S } from './geo.js';
 
@@ -96,13 +98,15 @@ const CLUTTER = hexLinear(0xa5a39d);
 
 // ------------------------------------------------------------ style
 // k: OSM kind (or 'ms'); hM: wall height (m); a: attrs ({ m, wc, ... })
-export function facadeStyle(x, z, k, areaM2, hM, a, h1) {
+// hOwn (optional): the building's own height (m), without the extra wall a
+// slope adds on its low side (a convent on a hillside is not a tower)
+export function facadeStyle(x, z, k, areaM2, hM, a, h1, hOwn = hM) {
   if (CFG.off) return STYLE.LEGACY;
   const d = centreDist(x, z);
   const m = a?.m;
   if (k === 'church' || k === 'tower') return STYLE.CHURCH;
   // a museum, theatre, library or town hall (not a glass block or a tower)
-  if (k === 'civic' && m !== 'glass' && m !== 'metal' && hM <= 30) return STYLE.CIVIC;
+  if (k === 'civic' && m !== 'glass' && m !== 'metal' && Math.min(hM, hOwn) <= 30) return STYLE.CIVIC;
   if (k === 'industrial' || m === 'metal') return STYLE.IND;
   // a school outside the historic centre (in it, an old house turned school
   // keeps the centre's facade)
@@ -230,13 +234,27 @@ export function normShape(s) {
   return null;
 }
 
+// A building round courtyards (OSM inner rings, a.holes): a tiled roof over
+// its wings (courtRoof) when OSM tags a pitched roof or its style pitches
+// one (the centre's houses, civic buildings, churches); otherwise flat.
+export function courtPitched(style, a) {
+  if (CFG.off || !a?.holes?.length) return false;
+  const tagged = normShape(a.r);
+  if (tagged) return tagged !== 'flat';
+  return style === STYLE.HIST || style === STYLE.AZUL || style === STYLE.CIVIC || style === STYLE.CHURCH;
+}
+const COURT_RIDGE_M = 4.5; // a court roof's ridge cap: wings up to ~15 m deep meet in a ridge
+
 // The roof of one footprint: { shape, planes, parapet, clutter }.
 // planes: [{ ax, az, c }], roof y = ax * x + az * z + c (world units);
-// empty for a flat roof. top: eave height (world y).
+// empty for a flat roof. top: eave height (world y). shape 'court': the
+// wings round courtyards (courtRoof; tan, cap: slope and ridge cap).
 export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
   const flat = (parapet) => ({ shape: 'flat', planes: [], parapet: parapet && !CFG.lite, clutter: 0 });
   if (CFG.off) return flat(false);
-  const tagged = normShape(a?.r);
+  if (courtPitched(style, a)) return { shape: 'court', planes: [], parapet: false, clutter: 0, tan: Math.tan(((27 + 6 * h2) * Math.PI) / 180), cap: COURT_RIDGE_M * S };
+  // round courtyards, not pitched: flat (a plane roof would cover the courts)
+  const tagged = a?.holes?.length ? 'flat' : normShape(a?.r);
   const shed = k === 'industrial' || style === STYLE.IND;
   const big = areaM2 > 900;
   let shape = tagged;
@@ -246,7 +264,10 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
   const fill = (areaM2 * S * S) / R.area;
   const hist = style === STYLE.HIST || style === STYLE.AZUL;
   // regular footprints: the roof on the rectangle (cheap, with eaves);
-  // irregular ones: a hip clipped to the outline (centre only) or flat
+  // irregular ones: a hip clipped to the outline (centre only) or flat; a
+  // church whose front a monument model draws (a.tw 2): clipped to the
+  // outline, so no eave runs out past the model's front
+  // (src/models/saovicente.js) or the rectangle past a narrower chancel
   const regular = fill >= REGULAR_FILL;
   const church = k === 'church' && style === STYLE.CHURCH;
   const tower = k === 'tower' && style === STYLE.CHURCH;
@@ -280,6 +301,7 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
     // rooftop clutter: machine rooms and vents on some larger flat roofs
     if (close && !CFG.lite && !shed && areaM2 >= 150 && h3 < 0.5) p.clutter = areaM2 > 600 ? 3 : areaM2 > 300 ? 2 : 1;
     if (close && !CFG.lite && shed && areaM2 >= 400 && h3 < 0.3) p.clutter = 2;
+    if (a?.holes?.length) p.clutter = 0; // a box could land in a courtyard
     return p;
   }
   const len = R.u1 - R.u0;
@@ -310,7 +332,7 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
     const Hs = Math.min(2 * S, Math.tan((15 * Math.PI) / 180) * wid);
     const s = Hs / wid;
     planes.push(across ? side(1, 0, -R.u0, Hs / len) : side(0, 1, -R.v0, s));
-    return { shape, planes, parapet: false, clutter: 0, poly: regular ? eaveRect(R) : null };
+    return { shape, planes, parapet: false, clutter: 0, poly: regular && a?.tw !== 2 ? eaveRect(R) : null };
   }
   let sW = tanP; // slope off the long sides
   let sL = tanP; // off the short sides (hips)
@@ -329,7 +351,7 @@ export function roofPlan(pts, areaM2, k, hM, style, top, a, h2, h3) {
   }
   // a flat cap where a wide hip would rise above the ridge limit
   if (shape === 'hipped' && tanP * halfW > capU + 1e-6) planes.push({ ax: 0, az: 0, c: top + capU });
-  return { shape, planes, parapet: false, clutter: 0, poly: regular ? eaveRect(R) : null };
+  return { shape, planes, parapet: false, clutter: 0, poly: regular && a?.tw !== 2 ? eaveRect(R) : null };
 }
 
 // The rectangle grown by the eave overhang: the roof of a regular
@@ -456,19 +478,24 @@ export function extrudeRoofed(T, pts, plan, g) {
   if (facets === null && plan.planes.length) plan = FLAT_FALLBACK;
   const planes = plan.planes;
   const wallTo = plan.parapet ? top + PARAPET_M * S : top;
+  // the courtyards (g.holes, clockwise): their walls after the outer ones,
+  // no shop fronts; a pitched roof never has planes with them (roofPlan)
+  const holes = g.holes || [];
   let run = 0;
-  for (let i = 0; i < n; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % n];
+  for (let ri = 0, ring = pts; ri <= holes.length; ring = holes[ri++]) {
+  const rn = ring.length;
+  for (let i = 0; i < rn; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % rn];
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz);
     const nx = dz / len;
     const nz = -dx / len;
     const LM = len / S;
-    let zEnc = hM + (g.shop && g.shop(i) ? 1000 : 0);
+    let zEnc = hM + (ri === 0 && g.shop && g.shop(i) ? 1000 : 0);
     let x0 = run;
-    if (g.church) {
+    if (g.church && ri === 0) {
       // a church wall: its own x from 0, its length and the front flag in z
       zEnc = 2000 * Math.min(800, Math.round(LM * 4)) + (g.church.front === i ? 1000 : 0) + Math.min(hM, 999);
       x0 = 0;
@@ -505,10 +532,16 @@ export function extrudeRoofed(T, pts, plan, g) {
     }
     run += LM;
   }
+  }
 
   // roof
+  if (plan.shape === 'court') {
+    courtRoof(T, T.near || T.idx, pts, holes, top, plan, rc, w);
+    if (T.farCap) flatCap(T, pts, top, rc, w, T.farCap, holes);
+    return;
+  }
   if (!planes.length) {
-    flatCap(T, pts, top, rc, w, T.idx);
+    flatCap(T, pts, top, rc, w, T.idx, holes);
     if (plan.clutter) clutter(T, pts, top, plan.clutter, w, g.seed);
     if (g.church?.extras) churchExtras(T, pts, planes, wallTo, g);
     return;
@@ -733,25 +766,344 @@ function roofFacets(plan, pts) {
   return Math.abs(covered - want) <= 0.02 * want ? out : null;
 }
 
-function flatCap(T, pts, y, rc, w, IDX) {
+function flatCap(T, pts, y, rc, w, IDX, holes = null) {
   contour.length = 0;
   for (const p of pts) contour.push(new Vector2(p.x, p.z));
-  const faces = ShapeUtils.triangulateShape(contour, []);
+  const hs = holes?.length ? holes.map((h) => h.map((p) => new Vector2(p.x, p.z))) : [];
+  const faces = ShapeUtils.triangulateShape(contour, hs);
+  const all = hs.length ? pts.concat(...holes) : pts;
   const v0 = T.pos.length / 3;
-  for (const p of pts) {
+  for (const p of all) {
     T.pos.push(p.x, y, p.z);
     T.nor.push(0, 1, 0);
     T.col.push(rc[0], rc[1], rc[2]);
     T.wall.push(0, -1, 0, w);
   }
   for (const [a, b, c] of faces) {
-    const A = pts[a];
-    const B = pts[b];
-    const C = pts[c];
+    const A = all[a];
+    const B = all[b];
+    const C = all[c];
     const up = (B.z - A.z) * (C.x - A.x) - (B.x - A.x) * (C.z - A.z);
     if (up >= 0) IDX.push(v0 + a, v0 + b, v0 + c);
     else IDX.push(v0 + a, v0 + c, v0 + b);
   }
+}
+
+// The roof over the wings round courtyards: its height at a point is
+// plan.tan x the distance to the nearest wall (outer or courtyard), up to
+// plan.cap over the eaves, so each wing slopes up from both its walls to a
+// ridge down its middle, with hips at its ends. Drawn on a Delaunay
+// triangulation (delaunay) of: the walls' points every COURT_STEP_M; from
+// each, a point straight in, halfway to the wall across (on the ridge) or
+// where the slope meets the ridge cap, whichever is nearer (so the ridges
+// are triangle edges); a COURT_GRID_M grid between them. The wall points
+// sit closer together than the inner points come to a wall, so the walls
+// are triangle edges; triangles outside the outline or in a court go.
+// Each triangle takes the normal of the slope its centre lies on.
+const COURT_STEP_M = 2.2;
+const COURT_GRID_M = 3.2;
+const COURT_CLEAR_M = 1.3;
+function courtRoof(T, IDX, pts, holes, top, plan, rc, w) {
+  // phones (lite): a coarser net, about half the points
+  const coarse = CFG.lite ? 1.45 : 1;
+  const step = COURT_STEP_M * S * coarse;
+  const rings = [pts, ...holes];
+  // the walls as [ax, az, ex, ez] (start, direction) runs, flat
+  const SG = [];
+  for (const r of rings) for (let i = 0; i < r.length; i++) SG.push(r[i].x, r[i].z, r[(i + 1) % r.length].x - r[i].x, r[(i + 1) % r.length].z - r[i].z);
+  const segs = Float64Array.from(SG);
+  const NS = segs.length;
+  const dense = (r) => {
+    const out = [];
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i];
+      const b = r[(i + 1) % r.length];
+      const L = Math.hypot(b.x - a.x, b.z - a.z);
+      // the inward normal (outline: positive area, courts negative: (-dz, dx) both)
+      const nx = -(b.z - a.z) / L;
+      const nz = (b.x - a.x) / L;
+      const m = Math.max(1, Math.ceil(L / step));
+      for (let k = 0; k < m; k++) out.push({ x: a.x + ((b.x - a.x) * k) / m, z: a.z + ((b.z - a.z) * k) / m, nx, nz, corner: k === 0 });
+    }
+    return out;
+  };
+  const dr = rings.map(dense);
+  const V = [].concat(...dr).map((p) => ({ x: p.x, z: p.z }));
+  // the Steiner points: straight in from each wall point (from a corner,
+  // along the bisector of its two walls)
+  const run = plan.cap / plan.tan; // the slope's width under the cap
+  const cell = new Set();
+  const steiner = [];
+  const cellOf = (x, z) => Math.floor(x / (0.9 * S)) * 1e6 + Math.floor(z / (0.9 * S));
+  for (const r of dr) {
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i];
+      let nx = p.nx;
+      let nz = p.nz;
+      if (p.corner) {
+        const q = r[(i + r.length - 1) % r.length];
+        nx += q.nx;
+        nz += q.nz;
+        const l = Math.hypot(nx, nz);
+        if (l < 1e-6) continue;
+        nx /= l;
+        nz /= l;
+      }
+      // the nearest wall straight ahead
+      let t = Infinity;
+      for (let s4 = 0; s4 < NS; s4 += 4) {
+        const ex = segs[s4 + 2];
+        const ez = segs[s4 + 3];
+        const den = nx * ez - nz * ex;
+        if (Math.abs(den) < 1e-12) continue;
+        const wx = segs[s4] - p.x;
+        const wz = segs[s4 + 1] - p.z;
+        const tt = (wx * ez - wz * ex) / den;
+        const s = (wx * nz - wz * nx) / den;
+        if (tt > 0.05 * S && s >= -1e-9 && s <= 1 + 1e-9 && tt < t) t = tt;
+      }
+      if (!Number.isFinite(t)) continue;
+      const along = Math.min(t / 2, run * (p.corner ? Math.SQRT2 : 1));
+      if (along < 0.5 * S) continue;
+      const x = p.x + nx * along;
+      const z = p.z + nz * along;
+      const c = cellOf(x, z);
+      if (cell.has(c)) continue;
+      cell.add(c);
+      steiner.push({ x, z });
+    }
+  }
+  const inFoot = (x, z) => inPoly(x, z, pts) && !holes.some((h) => inPoly(x, z, h));
+  const wallDist = (x, z) => {
+    let d2 = Infinity;
+    for (let s4 = 0; s4 < NS; s4 += 4) {
+      const ax = segs[s4];
+      const az = segs[s4 + 1];
+      const ex = segs[s4 + 2];
+      const ez = segs[s4 + 3];
+      const L2 = ex * ex + ez * ez || 1e-12;
+      const u = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2));
+      const qx = ax + ex * u - x;
+      const qz = az + ez * u - z;
+      const q = qx * qx + qz * qz;
+      if (q < d2) d2 = q;
+    }
+    return Math.sqrt(d2);
+  };
+  const clear = COURT_CLEAR_M * S * coarse;
+  // the inner points: the ridge points, then the grid where no ridge point is near
+  for (const p of steiner) if (inFoot(p.x, p.z) && wallDist(p.x, p.z) >= clear) V.push(p);
+  const g = COURT_GRID_M * S * coarse;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of pts) {
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  const taken = new Set(V.slice(dr.reduce((n, r) => n + r.length, 0)).map((p) => cellOf(p.x, p.z)));
+  const near = (x, z) => {
+    const cx = Math.floor(x / (0.9 * S));
+    const cz = Math.floor(z / (0.9 * S));
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (taken.has((cx + i) * 1e6 + cz + j)) return true;
+    return false;
+  };
+  for (let i = 0, x = x0 + g / 2; x < x1; x += g, i++) {
+    for (let j = 0, z = z0 + g / 2; z < z1; z += g, j++) {
+      if (!inFoot(x, z) || wallDist(x, z) < clear || near(x, z)) continue;
+      // a small fixed jitter: no four grid points on one circle
+      V.push({ x: x + (((i * 7 + j * 13) % 11) - 5) * 0.004 * g, z: z + (((i * 5 + j * 3) % 7) - 3) * 0.006 * g });
+    }
+  }
+  const F = delaunay(V).filter(([a, b, c]) => inFoot((V[a].x + V[b].x + V[c].x) / 3, (V[a].z + V[b].z + V[c].z) / 3));
+  if (!F.length) {
+    flatCap(T, pts, top, rc, w, IDX, holes);
+    return;
+  }
+  // the nearest wall point of p: { d, fx, fz } (distance, foot)
+  const nearest = (p) => {
+    let d2 = Infinity;
+    let fx = 0;
+    let fz = 0;
+    for (let s4 = 0; s4 < NS; s4 += 4) {
+      const ax = segs[s4];
+      const az = segs[s4 + 1];
+      const ex = segs[s4 + 2];
+      const ez = segs[s4 + 3];
+      const L2 = ex * ex + ez * ez || 1e-12;
+      const t = Math.max(0, Math.min(1, ((p.x - ax) * ex + (p.z - az) * ez) / L2));
+      const qx = ax + ex * t;
+      const qz = az + ez * t;
+      const q = (qx - p.x) * (qx - p.x) + (qz - p.z) * (qz - p.z);
+      if (q < d2) {
+        d2 = q;
+        fx = qx;
+        fz = qz;
+      }
+    }
+    return { d: Math.sqrt(d2), fx, fz };
+  };
+  // the heights: distance to the walls (the rings as they are)
+  const Y = V.map((p) => top + Math.min(plan.tan * wallDist(p.x, p.z), plan.cap));
+  for (const [ia, ib, ic] of F) {
+    const A = V[ia];
+    const B = V[ib];
+    const C = V[ic];
+    const ya = Y[ia];
+    const yb = Y[ib];
+    const yc = Y[ic];
+    if (Math.abs((B.x - A.x) * (C.z - A.z) - (B.z - A.z) * (C.x - A.x)) < 1e-12) continue;
+    // the normal of the slope the triangle lies on (from its centre's
+    // nearest wall), not of the triangle: the slopes shade evenly where a
+    // triangle crosses a ridge or a hip; the ridge cap faces up
+    const g = { x: (A.x + B.x + C.x) / 3, z: (A.z + B.z + C.z) / 3 };
+    const nw = nearest(g);
+    let nx = 0;
+    let ny = 1;
+    let nz = 0;
+    if (plan.tan * nw.d < plan.cap - 1e-6 && nw.d > 1e-9) {
+      const ux = (g.x - nw.fx) / nw.d;
+      const uz = (g.z - nw.fz) / nw.d;
+      const l = Math.hypot(plan.tan, 1);
+      nx = (-plan.tan * ux) / l;
+      ny = 1 / l;
+      nz = (-plan.tan * uz) / l;
+    }
+    const v0 = T.pos.length / 3;
+    T.pos.push(A.x, ya, A.z, B.x, yb, B.z, C.x, yc, C.z);
+    for (let q = 0; q < 3; q++) {
+      T.nor.push(nx, ny, nz);
+      T.col.push(rc[0], rc[1], rc[2]);
+      T.wall.push(0, -1, 0, w);
+    }
+    const up = (B.z - A.z) * (C.x - A.x) - (B.x - A.x) * (C.z - A.z);
+    if (up >= 0) IDX.push(v0, v0 + 1, v0 + 2);
+    else IDX.push(v0, v0 + 2, v0 + 1);
+  }
+}
+
+// Bowyer-Watson: the Delaunay triangles of points [{ x, z }], as index
+// triples (no point repeated; a few thousand points at most here)
+function delaunay(P) {
+  const n = P.length;
+  if (n < 3) return [];
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of P) {
+    x0 = Math.min(x0, p.x);
+    x1 = Math.max(x1, p.x);
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  const span = Math.max(x1 - x0, z1 - z0, 1e-6) * 20;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const X = new Float64Array(n + 3);
+  const Z = new Float64Array(n + 3);
+  for (let i = 0; i < n; i++) {
+    X[i] = P[i].x;
+    Z[i] = P[i].z;
+  }
+  X[n] = cx - span;
+  Z[n] = cz - span;
+  X[n + 1] = cx + span;
+  Z[n + 1] = cz - span;
+  X[n + 2] = cx;
+  Z[n + 2] = cz + span;
+  const tri = (a, b, c) => {
+    const ax = X[a], az = Z[a], bx = X[b], bz = Z[b], qx = X[c], qz = Z[c];
+    const d = 2 * (ax * (bz - qz) + bx * (qz - az) + qx * (az - bz));
+    if (Math.abs(d) < 1e-18) return null;
+    const a2 = ax * ax + az * az, b2 = bx * bx + bz * bz, c2 = qx * qx + qz * qz;
+    const ox = (a2 * (bz - qz) + b2 * (qz - az) + c2 * (az - bz)) / d;
+    const oz = (a2 * (qx - bx) + b2 * (ax - qx) + c2 * (bx - ax)) / d;
+    return { a, b, c, ox, oz, r2: (ax - ox) * (ax - ox) + (az - oz) * (az - oz), alive: true };
+  };
+  // the triangles, counter-clockwise (x, z), each directed edge -> its
+  // triangle (the one across edge u -> v holds v -> u); a new point finds
+  // its triangle by walking from the last one made, then the cavity of
+  // triangles whose circle holds it grows from there by the edges
+  const N3 = n + 3;
+  const T = [];
+  const edge = new Map();
+  const ek = (u, v) => u * N3 + v;
+  const orient = (a, b, c) => (X[b] - X[a]) * (Z[c] - Z[a]) - (Z[b] - Z[a]) * (X[c] - X[a]);
+  const add = (a, b, c) => {
+    if (orient(a, b, c) < 0) [b, c] = [c, b];
+    const t = tri(a, b, c);
+    if (!t) return -1;
+    const id = T.push(t) - 1;
+    edge.set(ek(t.a, t.b), id);
+    edge.set(ek(t.b, t.c), id);
+    edge.set(ek(t.c, t.a), id);
+    return id;
+  };
+  let last = add(n, n + 1, n + 2);
+  // points in rows of cells, alternate rows reversed: each near the last
+  const cellW = Math.max(x1 - x0, z1 - z0, 1e-6) / Math.max(1, Math.round(Math.sqrt(n / 2)));
+  const order = [...Array(n).keys()].sort((p, q) => {
+    const rp = Math.floor((Z[p] - z0) / cellW);
+    const rq = Math.floor((Z[q] - z0) / cellW);
+    if (rp !== rq) return rp - rq;
+    return rp % 2 ? X[q] - X[p] : X[p] - X[q];
+  });
+  const inCircle = (t, px, pz) => (px - t.ox) * (px - t.ox) + (pz - t.oz) * (pz - t.oz) < t.r2 * (1 - 1e-12);
+  for (const i of order) {
+    const px = X[i];
+    const pz = Z[i];
+    // walk to the triangle that holds the point
+    let cur = last;
+    for (let guard = 0; guard < 4 * T.length + 10; guard++) {
+      const t = T[cur];
+      let moved = false;
+      for (let e = 0; e < 3; e++) {
+        const u = e === 0 ? t.a : e === 1 ? t.b : t.c;
+        const v = e === 0 ? t.b : e === 1 ? t.c : t.a;
+        if ((X[v] - X[u]) * (pz - Z[u]) - (Z[v] - Z[u]) * (px - X[u]) < 0) {
+          const nb = edge.get(ek(v, u));
+          if (nb !== undefined && T[nb].alive) {
+            cur = nb;
+            moved = true;
+            break;
+          }
+        }
+      }
+      if (!moved) break;
+    }
+    if (!inCircle(T[cur], px, pz)) {
+      // the walk ended off (degenerate): fall back to a search
+      cur = T.findIndex((t) => t.alive && inCircle(t, px, pz));
+      if (cur < 0) continue;
+    }
+    // the cavity
+    const bad = [cur];
+    T[cur].alive = false;
+    const rim = [];
+    for (let k = 0; k < bad.length; k++) {
+      const t = T[bad[k]];
+      for (let e = 0; e < 3; e++) {
+        const u = e === 0 ? t.a : e === 1 ? t.b : t.c;
+        const v = e === 0 ? t.b : e === 1 ? t.c : t.a;
+        const nb = edge.get(ek(v, u));
+        if (nb !== undefined && T[nb].alive && inCircle(T[nb], px, pz)) {
+          T[nb].alive = false;
+          bad.push(nb);
+        } else if (nb === undefined || T[nb].alive) rim.push(u, v);
+      }
+    }
+    for (const id of bad) {
+      const t = T[id];
+      if (edge.get(ek(t.a, t.b)) === id) edge.delete(ek(t.a, t.b));
+      if (edge.get(ek(t.b, t.c)) === id) edge.delete(ek(t.b, t.c));
+      if (edge.get(ek(t.c, t.a)) === id) edge.delete(ek(t.c, t.a));
+    }
+    for (let k = 0; k < rim.length; k += 2) {
+      const id = add(rim[k], rim[k + 1], i);
+      if (id >= 0) last = id;
+    }
+  }
+  const out = [];
+  for (const t of T) if (t.alive && t.a < n && t.b < n && t.c < n) out.push([t.a, t.b, t.c]);
+  return out;
 }
 
 function inPoly(x, z, poly) {

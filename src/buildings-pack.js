@@ -6,9 +6,11 @@
 //
 // Layout (little-endian), after a 4-byte magic and the header length. Every
 // block starts on a 4-byte boundary:
-//   header   JSON: { origin, bbox, hist, count, points, kinds[], heights[], extras[], firstBytes, stepBytes }
+//   header   JSON: { origin, bbox, hist, gaps?, count, points, kinds[], heights[], extras[], firstBytes, stepBytes }
+//            gaps: the facade seeds no building takes (src/buildings.js seedOf)
 //            extras: [[building index, { r, rc, wc, m, ro, s, lv, rh, f, tw }], ...]
-//            (f: a church's front edge, tw: a church with a bell tower)
+//            (f: a church's front edge, tw: a church with a bell tower,
+//            in: the courtyards, inner rings of [lat, lon])
 //   counts   Uint8   points per building
 //   kind     Uint8   index into header.kinds
 //   height   Uint8   index into header.heights (metres)
@@ -69,12 +71,12 @@ export function packBuildings(data) {
       po = o;
     }
     const ex = {};
-    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh', 'f', 'tw']) if (b[k] != null) ex[k] = b[k];
+    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh', 'f', 'tw', 'in']) if (b[k] != null) ex[k] = b[k];
     if (Object.keys(ex).length) extras.push([i, ex]);
   });
   if (heights.length > 255 || kinds.length > 255) throw new Error('too many distinct heights or kinds');
   const head = new TextEncoder().encode(
-    JSON.stringify({ origin: data.origin, bbox: data.bbox, hist: data.hist, count: n, points, kinds, heights, extras, firstBytes: firsts.length, stepBytes: steps.length }),
+    JSON.stringify({ origin: data.origin, bbox: data.bbox, hist: data.hist, gaps: data.gaps, count: n, points, kinds, heights, extras, firstBytes: firsts.length, stepBytes: steps.length }),
   );
   const blocks = [counts, kind, height, Uint8Array.from(firsts), Uint8Array.from(steps)];
   const start = 8 + head.length;
@@ -184,5 +186,5 @@ export function unpackBuildings(buf) {
       return Array.from({ length: n }, (_, i) => this.at(i));
     },
   };
-  return { origin: header.origin, bbox: header.bbox, hist: header.hist, buildings };
+  return header.gaps ? { origin: header.origin, bbox: header.bbox, hist: header.hist, gaps: header.gaps, buildings } : { origin: header.origin, bbox: header.bbox, hist: header.hist, buildings };
 }
