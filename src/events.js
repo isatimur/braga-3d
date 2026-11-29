@@ -14,13 +14,17 @@
 //            'outbound_visit_clicked'  a place card opened from a route's end screen
 //            'mission_start', 'mission_pass', 'mission_fail'
 //                                      a street mission (street-missions.js; route = mission id)
+//            'walk_start'              walk mode starts (main.js walk onEnter); type = the
+//                                      HUD layout class, or 'legacy' without ?hud=2
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
 //   stop     landmark id of the stop, e.g. 'se-braga'
 //   attempt  tries it took to solve the stop (1 = right first time), on
 //            quest_step_completed only
-//   type     the stop's task type, on quest_step_completed only:
-//            'multiple_choice' | 'true_false' | 'find_on_map' | 'sequence' | 'visual_detail'
+//   type     the stop's task type, on quest_step_completed:
+//            'multiple_choice' | 'true_false' | 'find_on_map' | 'sequence' | 'visual_detail';
+//            on walk_start the HUD layout class (docs/specs/play-mobile-v1.md 6.2):
+//            'phone-p' | 'phone-l' | 'tablet' | 'desktop' | 'legacy'
 //   lang     interface language: 'pt' | 'en' | 'ru'
 export const EVENT = 'p3d:event';
 

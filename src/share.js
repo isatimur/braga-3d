@@ -340,12 +340,16 @@ export function installShare(ctx) {
         fx.render();
       } else renderer.render(scene, camera);
     };
+    // the walk's view offset (HUD v2 sheets) stays out of the postcard
+    const offset = camera.view?.enabled ? { ...camera.view } : null;
     try {
       if (!wasFx) setFx(true, { reason: 'postcard' });
+      if (offset) camera.clearViewOffset();
       setAll(fw, fh, R);
       draw();
       fctx.drawImage(renderer.domElement, 0, 0, W, H);
     } finally {
+      if (offset) camera.setViewOffset(offset.fullWidth, offset.fullHeight, offset.offsetX, offset.offsetY, offset.width, offset.height);
       setAll(s.w, s.h, s.dpr);
       if (!wasFx) {
         const prev = debug.fx?.reason;

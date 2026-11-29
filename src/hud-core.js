@@ -1,0 +1,125 @@
+// HUD v2 core (docs/specs/play-mobile-v1.md 4.1): pure rules with no DOM, so
+// node --test covers them (scripts/hud-core.test.mjs). src/hud.js is the
+// shell that uses them.
+
+export const LAYOUTS = ['phone-p', 'phone-l', 'tablet', 'desktop'];
+
+// the layout class (spec 3.1), first match wins
+export function layoutFor({ coarse, portrait, w, h }) {
+  if (coarse && portrait && w <= 600) return 'phone-p';
+  if (coarse && !portrait && h <= 500) return 'phone-l';
+  if (coarse) return 'tablet';
+  return 'desktop';
+}
+
+// One toast line (spec 3.6). A higher priority replaces the toast on screen
+// at once (the replaced one is dropped); otherwise a toast waits. At most
+// `cap` wait: a new one drops the waiting toast with the lowest priority,
+// the oldest first, or itself when it is lower than all of them.
+export function createToastQueue({ cap = 3 } = {}) {
+  let cur = null;
+  let waiting = [];
+  let seq = 0;
+  const show = (t, now) => {
+    cur = { text: t.text, ms: t.ms, priority: t.priority, until: now + t.ms };
+  };
+  return {
+    push({ text, ms = 2600, priority = 0 }, nowMs) {
+      const t = { text, ms, priority, seq: seq++ };
+      if (cur && cur.until <= nowMs) this.tick(nowMs);
+      if (!cur) {
+        show(t, nowMs);
+        return 'shown';
+      }
+      if (priority > cur.priority) {
+        show(t, nowMs);
+        return 'shown';
+      }
+      if (waiting.length >= cap) {
+        let low = 0;
+        for (let i = 1; i < waiting.length; i++) {
+          const a = waiting[i], b = waiting[low];
+          if (a.priority < b.priority || (a.priority === b.priority && a.seq < b.seq)) low = i;
+        }
+        if (priority < waiting[low].priority) return 'dropped';
+        waiting.splice(low, 1);
+      }
+      waiting.push(t);
+      return 'queued';
+    },
+    current() {
+      return cur;
+    },
+    // after expiry: the next waiting toast, highest priority first, then the oldest
+    tick(nowMs) {
+      while (cur && cur.until <= nowMs) {
+        cur = null;
+        if (!waiting.length) break;
+        let best = 0;
+        for (let i = 1; i < waiting.length; i++) {
+          const a = waiting[i], b = waiting[best];
+          if (a.priority > b.priority || (a.priority === b.priority && a.seq < b.seq)) best = i;
+        }
+        const [t] = waiting.splice(best, 1);
+        show(t, nowMs);
+      }
+      return cur;
+    },
+    clear() {
+      cur = null;
+      waiting = [];
+    },
+  };
+}
+
+// The context button (spec 3.5): the highest priority, then the smallest
+// dist, then the newest (seq). With the mission sheet open only mission-*
+// actions count.
+export function pickAction(actions, openId = null) {
+  let best = null;
+  for (const a of actions) {
+    if (openId === 'mission' && !String(a.id).startsWith('mission-')) continue;
+    if (!best || a.priority > best.priority
+      || (a.priority === best.priority && ((a.dist ?? 0) < (best.dist ?? 0)
+        || ((a.dist ?? 0) === (best.dist ?? 0) && (a.seq ?? 0) > (best.seq ?? 0))))) best = a;
+  }
+  return best;
+}
+
+// objective kinds per mode, in order (spec 3.7)
+const KINDS = { walk: ['mission'], game: ['game'], map: [] };
+export function pickObjective(items, mode) {
+  const kinds = KINDS[mode] || [];
+  let best = null;
+  for (const it of items) {
+    const k = kinds.indexOf(it.kind);
+    if (k < 0) continue;
+    const bk = best ? kinds.indexOf(best.kind) : Infinity;
+    if (!best || k < bk || (k === bk && (it.order ?? 0) < (best.order ?? 0))) best = it;
+  }
+  return best;
+}
+
+// the save braga-hud-v1 (spec 3.14)
+export function readHudSave(raw) {
+  const out = { v: 1, hand: 'right', hintSeen: false };
+  let o;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return out;
+  }
+  if (!o || typeof o !== 'object' || o.v !== 1) return out;
+  if (o.hand === 'left') out.hand = 'left';
+  out.hintSeen = o.hintSeen === true;
+  return out;
+}
+
+// the edge an open sheet covers (spec 3.6), CSS px. layout: a LAYOUTS
+// class; height: 'peek' | 'full' | null (no sheet); top, left: the sheet's
+// getBoundingClientRect(); vw, vh: the viewport
+export function sheetInset(layout, height, { top = 0, left = 0, vw = 0, vh = 0 } = {}) {
+  if (!height) return { right: 0, bottom: 0 };
+  if (layout === 'phone-p') return height === 'peek' ? { right: 0, bottom: Math.max(0, vh - top) } : { right: 0, bottom: 0 };
+  return { right: Math.max(0, vw - left), bottom: 0 };
+}

@@ -17,6 +17,10 @@ export const messages = {
   'WASD — идти, мышь — смотреть, Shift — бегом, V — вид': ['WASD para andar, rato para olhar, Shift para correr, V muda a vista', 'WASD to walk, drag to look, Shift to run, V changes the view'],
   'Стик — идти, проведите по экрану — смотреть': ['Manípulo para andar, deslize para olhar', 'Stick to walk, drag to look'],
   'Направление шага': ['Direção do passo', 'Walking direction'],
+  // HUD v2 (src/hud.js, ?hud=2; docs/specs/play-mobile-v1.md 3.15)
+  'Другие действия': ['Mais ações', 'More actions'],
+  'Для левши': ['Modo canhoto', 'Left-handed'],
+  'Стик — идти, за кольцо — бегом, проведите по экрану — смотреть': ['Joystick para andar, arraste para lá do anel para correr, deslize para olhar', 'Stick to walk, drag past the ring to run, swipe to look'],
   'Здесь нет улицы рядом. Выберите другое место.': ['Não há rua aqui perto. Escolha outro local.', 'No street near this point. Choose another place.'],
   'Не удалось загрузить прогулку': ['Não foi possível carregar o passeio', 'The walk could not load'],
   // Azulejo game mode (game.js)

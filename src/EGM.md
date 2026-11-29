@@ -433,7 +433,14 @@ in `scripts/` import them.
   (`quest-progress.js`), `braga-game-<city>` (`game-progress.js`),
   `braga-game-help` (`game.js`), `braga-guide-voice` (`guide.js`),
   `tomtomKey` and `tubKey` (`traffic-model.js:optInKey`; these hold
-  user-supplied API keys).
+  user-supplied API keys), `braga-hud-v1` (`hud.js`, only with the HUD v2
+  flag: `{ v: 1, hand: 'right' | 'left', hintSeen }`; the `braga-` prefix
+  stays in every fork).
+- HUD v2 flags (`main.js:start`, `docs/specs/play-mobile-v1.md` 4.4):
+  `?hud=2` turns the shell on, `?hud=1` keeps today's HUD when a city sets
+  `hud_default`. With the shell on, `window.__braga.hud` is the shell (null
+  otherwise), `<html>` gets `data-hud` and `data-hud-any`, and the viewport
+  meta gets `viewport-fit=cover` at run time.
 - `sessionStorage` keys: `braga-intro` (`main.js`); `braga-social-v1`
   (`social.js`, only with `?social=1`): `{ resume: { [room]: key }, ack16,
   voice, muted[], blocked[] }` (`voice`: the voice consent of this session).

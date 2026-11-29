@@ -82,6 +82,7 @@ if (LITE || perf.cfg.waterLite) {
 // walk mode in the first walk district, with the street missions and the
 // e-scooters (street-missions.js). The map at / has none of them.
 const PLAY = /^\/play\/?$/.test(location.pathname);
+const params = new URLSearchParams(location.search);
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
 // Exposed for tests and debugging: renderer.info, ready flags, flight count.
@@ -109,6 +110,25 @@ async function start() {
     return;
   }
   loader.set(0.08, t('Загружаем данные'));
+
+  // HUD v2 (src/hud.js, docs/specs/play-mobile-v1.md 4.4): ?hud=2, or the
+  // city key hud_default (off unless a city sets it); ?hud=1 keeps today's
+  // HUD. Without it nothing loads and the page is as before.
+  const HUD_DEFAULT = CITY.hud_default === true;
+  const HUD2 = params.get('hud') === '2' || (HUD_DEFAULT && params.get('hud') !== '1');
+  let hud = null;
+  if (HUD2) {
+    // safe areas come alive on iOS (3.8); phase 4 moves this into index.html
+    const meta = document.querySelector('meta[name=viewport]');
+    if (meta && !/viewport-fit/.test(meta.content)) meta.content += ', viewport-fit=cover';
+    try {
+      const { createHud } = await import('./hud.js');
+      hud = createHud({ reducedMotion });
+    } catch {
+      hud = null; // the chunk failed to load: today's HUD
+    }
+  }
+  debug.hud = hud;
 
   mark('start');
   // The optional layers (layer-defs.js, from lisboa-3d): ?layers= > the
@@ -1283,6 +1303,7 @@ async function start() {
           onEnter: () => document.body.classList.add('is-game'),
           onExit: () => {
             document.body.classList.remove('is-game');
+            hud?.setMode('map');
             modeCtx.onExit();
           },
         });
@@ -1393,11 +1414,19 @@ async function start() {
           // the card belongs to the map view: the walk ends, then the place opens
           onPlace: (i) => select(i),
           onReport: report ? () => report.open() : undefined,
+          // HUD v2: the place chip opens a sheet built from the landmark
+          hud,
+          placeInfo: hud ? (i) => {
+            const l = landmarks[i];
+            return l ? { name: l.name, short: l.short || '', image: l.image ? assetUrl(l.image) : null, fallback: !!l.textFallback } : null;
+          } : null,
           reducedMotion,
           bounds: terrain.bounds,
           water: () => nature?.waterRings ?? null,
           onEnter: () => {
             document.body.classList.add('is-walk');
+            hud?.setMode('walk');
+            emit('walk_start', { city: CITY.id, type: hud?.layout ?? 'legacy', lang: language });
             mapLines(false);
             // at a walk's pace a shadow map every other frame is not seen
             atmosphere.setShadowEvery(2);
@@ -1412,6 +1441,7 @@ async function start() {
           },
           onExit: () => {
             walkProfile.revert();
+            hud?.setMode('map');
             document.body.classList.remove('is-walk');
             mapLines(true);
             atmosphere.setShadowEvery(1);
@@ -1419,6 +1449,7 @@ async function start() {
           },
         });
         debug.walk = walk;
+        hud?.onInset((r) => walk?.setViewInset(r));
         return walk;
       }).catch((error) => {
         walkLoad = null;

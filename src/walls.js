@@ -177,6 +177,9 @@ export function buildWalls(doc, { project, heightAt, material, render = null }) 
       view.aspect = camera.aspect;
       view.near = camera.near;
       view.far = Math.min(camera.far, NEAR_FAR + 1.5 * dist);
+      // the walk's view offset (HUD v2 sheets, walk.setViewInset) culls too
+      if (camera.view?.enabled) view.view = { ...camera.view };
+      else view.view = null;
       view.updateProjectionMatrix();
       view.matrixWorld.copy(camera.matrixWorld);
       view.matrixWorldInverse.copy(camera.matrixWorldInverse);

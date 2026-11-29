@@ -78,7 +78,12 @@ const KEYS = {
 // onReport(): the "Fix the map" panel (src/report.js); with it the HUD shows
 // a report button, without it none
 // open: outlines free inside a building (the passages, src/passages.js)
-export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, bounds = null, onEnter, onExit, onPlace, onReport }) {
+// hud: the HUD v2 shell (src/hud.js, ?hud=2) or null. With it the walk HUD
+// mounts into the slots, the place button becomes a chip that opens the
+// place sheet (placeInfo(i) → { name, short, image, fallback } | null), the
+// report button becomes a menu item, a drag past the stick ring runs, and
+// the hint shows once per device as a toast. Without it: today's HUD.
+export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, bounds = null, onEnter, onExit, onPlace, onReport, hud = null, placeInfo = null }) {
   // Open water blocks the walker, but not where a street, a sidewalk or a
   // paved square is drawn over it (a bridge, a quay).
   let wet = null;
@@ -450,7 +455,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   let fov0 = camera.fov;
   let walked = 0; // metres, for tests
   const held = new Set();
-  const stick = { x: 0, z: 0 };
+  // r: the drag length over the ring radius before the clamp, up to 1.5
+  // (the touch run of HUD v2; read only with hud)
+  const stick = { x: 0, z: 0, r: 0 };
   const vel = { x: 0, z: 0 };
   const _look = new THREE.Vector3();
 
@@ -462,7 +469,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     <button type="button" class="walk-exit">${t('Наверх')}</button>
     <button type="button" class="walk-view" aria-pressed="false">${t('От первого лица')}</button>
     <button type="button" class="walk-place" hidden></button>
-    ${onReport ? `<button type="button" class="walk-report">${t('Исправить карту')}</button>` : ''}
+    ${onReport && !hud ? `<button type="button" class="walk-report">${t('Исправить карту')}</button>` : ''}
     <p class="walk-hint walk-hint-keys">${t('WASD — идти, мышь — смотреть, Shift — бегом, V — вид')}</p>
     <p class="walk-hint walk-hint-touch">${t('Стик — идти, проведите по экрану — смотреть')}</p>
     <div class="walk-stick" role="group" aria-label="${t('Направление шага')}"><span class="walk-stick-knob"></span></div>`;
@@ -470,6 +477,33 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   root.querySelector('.walk-exit').addEventListener('click', () => stop());
   root.querySelector('.walk-report')?.addEventListener('click', () => onReport());
   const viewBtn = root.querySelector('.walk-view');
+  const placeBtn = root.querySelector('.walk-place');
+  const stickEl = root.querySelector('.walk-stick');
+  const knob = root.querySelector('.walk-stick-knob');
+  // HUD v2: the same nodes move into the slots (docs/specs/play-mobile-v1.md 3.2)
+  let placeBody = null;
+  if (hud) {
+    for (const p of root.querySelectorAll('.walk-hint')) p.remove();
+    const mount = (slot, sel) => {
+      const el = root.querySelector(sel);
+      el.dataset.hudMode = 'walk';
+      hud.slot(slot).appendChild(el);
+      return el;
+    };
+    mount('tl', '.walk-exit');
+    mount('br', '.walk-view');
+    mount('bc', '.walk-place');
+    mount('bl', '.walk-stick');
+    viewBtn.setAttribute('aria-label', t('От первого лица'));
+    viewBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
+    if (onReport) hud.menu.add({ id: 'report', label: t('Исправить карту'), modes: ['walk'], onPress: () => onReport() });
+    if (placeInfo) {
+      placeBody = document.createElement('div');
+      placeBody.className = 'walk-place-body';
+      placeBody.hidden = true;
+      root.appendChild(placeBody);
+    }
+  }
   function setView(next) {
     view = next === 'first' ? 'first' : 'third';
     viewBtn.setAttribute('aria-pressed', String(view === 'first'));
@@ -477,15 +511,48 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     back = BODY; // the camera eases out from the head
   }
   viewBtn.addEventListener('click', () => setView(view === 'first' ? 'third' : 'first'));
-  const placeBtn = root.querySelector('.walk-place');
   placeBtn.addEventListener('click', () => {
     const spot = near;
     if (!spot) return;
+    if (placeBody) return void openPlace(spot.i);
     stop();
     onPlace?.(spot.i);
   });
-  const stickEl = root.querySelector('.walk-stick');
-  const knob = root.querySelector('.walk-stick-knob');
+  // HUD v2: the place sheet (spec 3.5); the walk goes on. It keeps the place
+  // it opened for while the walker moves on.
+  function openPlace(i) {
+    const info = placeInfo(i);
+    if (!info) return;
+    placeBody.textContent = '';
+    // the line and the button first, so a peek sheet shows them; the photo below
+    if (info.short && !info.fallback) {
+      const p = document.createElement('p');
+      p.textContent = info.short;
+      placeBody.appendChild(p);
+    }
+    const go = document.createElement('button');
+    go.type = 'button';
+    go.className = 'walk-place-map';
+    go.textContent = t('Показать на карте');
+    go.addEventListener('click', () => {
+      stop();
+      onPlace?.(i);
+    });
+    placeBody.appendChild(go);
+    if (info.image) {
+      const img = document.createElement('img');
+      img.src = info.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      placeBody.appendChild(img);
+    }
+    placeBody.hidden = false;
+    placeBody.dataset.place = String(i);
+    hud.open('place', placeBody, {
+      title: info.name,
+      onClose: () => { placeBody.hidden = true; },
+    });
+  }
   let stickPointer = null;
   const setStick = (e) => {
     const rect = stickEl.getBoundingClientRect();
@@ -493,6 +560,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     let dx = (e.clientX - (rect.left + rect.width / 2)) / radius;
     let dy = (e.clientY - (rect.top + rect.height / 2)) / radius;
     const len = Math.hypot(dx, dy);
+    stick.r = Math.min(1.5, len);
+    if (hud) stickEl.classList.toggle('is-run', stick.r > 1);
     if (len > 1) { dx /= len; dy /= len; }
     if (Math.hypot(dx, dy) < 0.12) dx = dy = 0;
     stick.x = dx;
@@ -502,8 +571,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   const releaseStick = (e) => {
     if (e && e.pointerId !== stickPointer) return;
     stickPointer = null;
-    stick.x = stick.z = 0;
+    stick.x = stick.z = stick.r = 0;
     knob.style.transform = '';
+    if (hud) stickEl.classList.remove('is-run');
   };
   stickEl.addEventListener('pointerdown', (e) => {
     if (stickPointer != null) return;
@@ -619,14 +689,56 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     setView(view);
     onEnter?.();
     place(0);
+    // HUD v2: the hint for the primary pointer, once per device (spec 3.5)
+    if (hud && !hud.hintSeen) {
+      const coarse = window.matchMedia('(pointer: coarse)').matches;
+      hud.say(coarse ? t('Стик — идти, за кольцо — бегом, проведите по экрану — смотреть') : t('WASD — идти, мышь — смотреть, Shift — бегом, V — вид'), { ms: 8000 });
+      hud.hintSeen = true;
+    }
     return true;
   }
+
+  // ------------------------------------------------------------ view inset
+  // HUD v2 (spec 3.6): an open sheet covers an edge; the view shifts by half
+  // of it, so the walker stays in the free part. Eased over 200 ms.
+  const inset = { right: 0, bottom: 0, toR: 0, toB: 0 };
+  function applyInset() {
+    const r = dom.getBoundingClientRect();
+    const W = Math.max(1, r.width), H = Math.max(1, r.height);
+    if (inset.right === 0 && inset.bottom === 0) {
+      if (camera.view?.enabled) camera.clearViewOffset();
+      return;
+    }
+    camera.setViewOffset(W, H, inset.right / 2, inset.bottom / 2, W, H);
+  }
+  function stepInset(dt) {
+    if (inset.right === inset.toR && inset.bottom === inset.toB) return;
+    const k = reducedMotion || dt <= 0 ? 1 : Math.min(1, dt / 0.2);
+    const ease = (a, b) => (Math.abs(b - a) < 0.5 || k >= 1 ? b : a + (b - a) * Math.max(k, 0.25));
+    inset.right = ease(inset.right, inset.toR);
+    inset.bottom = ease(inset.bottom, inset.toB);
+    applyInset();
+  }
+  function setViewInset({ right = 0, bottom = 0 } = {}) {
+    if (!active) return;
+    inset.toR = right;
+    inset.toB = bottom;
+    // a phone-p full sheet hides the stick: it lets go, the walker stops
+    if (hud?.state.height === 'full' && hud.layout === 'phone-p') releaseStick();
+    if (reducedMotion) stepInset(1);
+  }
+  function clearInset() {
+    inset.right = inset.bottom = inset.toR = inset.toB = 0;
+    if (camera.view?.enabled) camera.clearViewOffset();
+  }
+  if (hud) window.addEventListener('resize', () => active && applyInset());
 
   function stop() {
     if (!active) return;
     dismount(); // the scooter stays parked where it stopped
     active = false;
     root.hidden = true;
+    if (hud) clearInset();
     figure.root.visible = false;
     held.clear();
     releaseStick();
@@ -764,6 +876,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
 
   function update(dt) {
     if (!active) return false;
+    if (hud) stepInset(dt);
     let ix = stick.x, iz = stick.z;
     for (const code of held) {
       const k = KEYS[code];
@@ -785,7 +898,11 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       place(dt);
       return true;
     }
-    const speed = held.has('ShiftLeft') || held.has('ShiftRight') ? RUN : SPEED;
+    const shift = held.has('ShiftLeft') || held.has('ShiftRight');
+    // HUD v2: past the stick ring the speed ramps from SPEED to RUN at 1.5
+    // radii (spec 3.5); without hud, today's speed
+    const touch = hud != null && stickPointer != null;
+    const speed = shift ? RUN : touch ? SPEED + (RUN - SPEED) * THREE.MathUtils.clamp((stick.r - 1) / 0.5, 0, 1) : SPEED;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw);
     // forward (fx, fz); right (-fz, fx)
     const wx = (fx * iz - fz * ix) * speed;
@@ -814,7 +931,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       const d = Math.atan2(Math.sin(want - faceYaw), Math.cos(want - faceYaw));
       faceYaw += d * Math.min(1, dt * 10);
     }
-    figure.step(stepM, dt, speed === RUN);
+    figure.step(stepM, dt, hud ? speed >= (SPEED + RUN) / 2 : speed === RUN);
     // the surface index follows the walker and what the scene has loaded
     surfClock -= dt;
     if (surfClock <= 0) {
@@ -835,7 +952,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       if (best !== near) {
         near = best;
         placeBtn.hidden = !near;
-        if (near) placeBtn.textContent = `${near.name} ›`;
+        if (near) placeBtn.textContent = placeBody ? `ⓘ ${near.name}` : `${near.name} ›`;
       }
     }
     place(dt);
@@ -862,9 +979,23 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         camM: +(Math.hypot(camera.position.x - pos.x, camera.position.z - pos.z) * METRES_PER_UNIT).toFixed(2),
         camInside: collider.inside(camera.position.x, camera.position.z),
         figure: figure.root.visible,
+        speedM: +(Math.hypot(vel.x, vel.z) * METRES_PER_UNIT).toFixed(2),
+        runZone: stick.r > 1,
       };
     },
     setView,
+    setViewInset,
+    // tests: the figure's chest in CSS px, or null when it is behind the camera
+    screenPoint() {
+      if (!active) return null;
+      const feet = eyeY - EYE + (ride ? RIDE_DECK : 0);
+      const v = new THREE.Vector3(pos.x, feet + 1.3 * M, pos.z);
+      camera.updateMatrixWorld();
+      v.project(camera);
+      if (v.z > 1) return null;
+      const r = dom.getBoundingClientRect();
+      return { x: Math.round(r.left + (v.x + 1) / 2 * r.width), y: Math.round(r.top + (1 - v.y) / 2 * r.height) };
+    },
     // cheap, every frame (street-missions.js): where the walker is and faces
     // (forward is sin(yaw), -cos(yaw))
     get position() {

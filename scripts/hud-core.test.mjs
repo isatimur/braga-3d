@@ -1,0 +1,131 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset } from '../src/hud-core.js';
+
+const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
+
+test('layoutFor: every row of spec 3.1', () => {
+  assert.deepEqual(LAYOUTS, ['phone-p', 'phone-l', 'tablet', 'desktop']);
+  assert.equal(layoutFor(m(true, 390, 844)), 'phone-p');
+  assert.equal(layoutFor(m(true, 844, 390)), 'phone-l');
+  assert.equal(layoutFor(m(true, 820, 1180)), 'tablet');
+  assert.equal(layoutFor(m(true, 1180, 820)), 'tablet');
+  assert.equal(layoutFor(m(false, 1440, 900)), 'desktop');
+});
+
+test('layoutFor: edge rows', () => {
+  // a fine pointer at 500 px wide is desktop, not a phone
+  assert.equal(layoutFor(m(false, 500, 900)), 'desktop');
+  // a landscape phone 520 px tall is a tablet
+  assert.equal(layoutFor(m(true, 1000, 520)), 'tablet');
+  // a touch laptop with a fine primary pointer stays desktop
+  assert.equal(layoutFor(m(false, 1280, 800, true)), 'desktop');
+  // a coarse portrait screen over 600 px wide is a tablet
+  assert.equal(layoutFor(m(true, 700, 1000)), 'tablet');
+});
+
+test('toast queue: shows, queues, and the next one follows expiry', () => {
+  const q = createToastQueue();
+  assert.equal(q.push({ text: 'a', ms: 1000 }, 0), 'shown');
+  assert.equal(q.push({ text: 'b', ms: 1000 }, 10), 'queued');
+  assert.equal(q.current().text, 'a');
+  assert.equal(q.current().until, 1000);
+  assert.equal(q.tick(500).text, 'a');
+  // tick drops the expired toast and shows the next
+  const next = q.tick(1000);
+  assert.equal(next.text, 'b');
+  assert.equal(next.until, 2000);
+  assert.equal(q.tick(2000), null);
+});
+
+test('toast queue: a higher priority replaces at once, and the replaced toast is dropped', () => {
+  const q = createToastQueue();
+  q.push({ text: 'low', ms: 5000, priority: 0 }, 0);
+  assert.equal(q.push({ text: 'high', ms: 1000, priority: 1 }, 100), 'shown');
+  assert.equal(q.current().text, 'high');
+  assert.equal(q.tick(1100), null, 'the replaced toast does not come back');
+});
+
+test('toast queue: waiting order is priority, then the oldest', () => {
+  const q = createToastQueue();
+  q.push({ text: 'now', ms: 100, priority: 2 }, 0);
+  q.push({ text: 'w0', ms: 100, priority: 0 }, 1);
+  q.push({ text: 'w1', ms: 100, priority: 1 }, 2);
+  q.push({ text: 'w1b', ms: 100, priority: 1 }, 3);
+  assert.equal(q.tick(100).text, 'w1');
+  assert.equal(q.tick(200).text, 'w1b');
+  assert.equal(q.tick(300).text, 'w0');
+});
+
+test('toast queue: drop rule at the cap of 3', () => {
+  const q = createToastQueue({ cap: 3 });
+  q.push({ text: 'now', ms: 1000, priority: 5 }, 0);
+  q.push({ text: 'a', ms: 1000, priority: 1 }, 1);
+  q.push({ text: 'b', ms: 1000, priority: 0 }, 2);
+  q.push({ text: 'c', ms: 1000, priority: 0 }, 3);
+  // a fourth: drops the lowest waiting one, the oldest first (b)
+  assert.equal(q.push({ text: 'd', ms: 1000, priority: 1 }, 4), 'queued');
+  // lower than all waiting ones (a 1, c 0, d 1): dropped itself
+  assert.equal(q.push({ text: 'e', ms: 1000, priority: -1 }, 5), 'dropped');
+  const order = [];
+  for (let t = 1000; q.tick(t); t += 1000) order.push(q.current().text);
+  assert.deepEqual(order, ['a', 'd', 'c']);
+  q.clear();
+  assert.equal(q.current(), null);
+});
+
+test('pickAction: priority, then dist, then the newest', () => {
+  const talk = { id: 'mission-talk', priority: 40, dist: 3, seq: 1 };
+  const coder = { id: 'coder-chat', priority: 30, dist: 1, seq: 2 };
+  const ride = { id: 'mission-ride', priority: 20, dist: 1, seq: 3 };
+  assert.equal(pickAction([coder, talk, ride]).id, 'mission-talk');
+  assert.equal(pickAction([coder, ride]).id, 'coder-chat');
+  const a = { id: 'a', priority: 10, dist: 2, seq: 1 };
+  const b = { id: 'b', priority: 10, dist: 1, seq: 0 };
+  assert.equal(pickAction([a, b]).id, 'b', 'smaller dist wins a priority tie');
+  const c = { id: 'c', priority: 10, dist: 1, seq: 5 };
+  assert.equal(pickAction([b, c]).id, 'c', 'newest wins a full tie');
+  // same-id set keeps its place: the caller keeps seq, so the tie order holds
+  const b2 = { ...b, dist: 1 };
+  assert.equal(pickAction([b2, c]).id, 'c');
+  assert.equal(pickAction([]), null);
+});
+
+test('pickAction: with the mission sheet open only mission-* ids count', () => {
+  const coder = { id: 'coder-chat', priority: 30, dist: 0, seq: 1 };
+  const look = { id: 'learn-look', priority: 10, dist: 0, seq: 2 };
+  const off = { id: 'mission-off', priority: 50, dist: 0, seq: 0 };
+  assert.equal(pickAction([coder, look], 'mission'), null);
+  assert.equal(pickAction([coder, look, off], 'mission').id, 'mission-off');
+  assert.equal(pickAction([coder, look], 'place').id, 'coder-chat');
+});
+
+test('pickObjective: mode filter, kind order, then order', () => {
+  const items = [
+    { id: 'g', kind: 'game', order: 0 },
+    { id: 'm2', kind: 'mission', order: 2 },
+    { id: 'm1', kind: 'mission', order: 1 },
+  ];
+  assert.equal(pickObjective(items, 'walk').id, 'm1');
+  assert.equal(pickObjective(items, 'game').id, 'g');
+  assert.equal(pickObjective(items, 'map'), null);
+  assert.equal(pickObjective([], 'walk'), null);
+});
+
+test('readHudSave: defaults on bad input', () => {
+  const d = { v: 1, hand: 'right', hintSeen: false };
+  assert.deepEqual(readHudSave('{oops'), d);
+  assert.deepEqual(readHudSave(null), d);
+  assert.deepEqual(readHudSave(JSON.stringify({ v: 2, hand: 'left' })), d);
+  assert.deepEqual(readHudSave(JSON.stringify({ v: 1, hand: 'up', hintSeen: 'yes' })), d);
+  assert.deepEqual(readHudSave(JSON.stringify({ v: 1, hand: 'left', hintSeen: true })), { v: 1, hand: 'left', hintSeen: true });
+});
+
+test('sheetInset: phone-p peek and full, a phone-l panel, no sheet', () => {
+  assert.deepEqual(sheetInset('phone-p', 'peek', { top: 442, left: 0, vw: 390, vh: 844 }), { right: 0, bottom: 402 });
+  assert.deepEqual(sheetInset('phone-p', 'full', { top: 127, left: 0, vw: 390, vh: 844 }), { right: 0, bottom: 0 });
+  // 288 px panel plus the 59 px inset
+  assert.deepEqual(sheetInset('phone-l', 'peek', { top: 0, left: 497, vw: 844, vh: 390 }), { right: 347, bottom: 0 });
+  assert.deepEqual(sheetInset('desktop', 'full', { top: 0, left: 1100, vw: 1440, vh: 900 }), { right: 340, bottom: 0 });
+  assert.deepEqual(sheetInset('phone-p', null, { top: 0, left: 0, vw: 390, vh: 844 }), { right: 0, bottom: 0 });
+});
