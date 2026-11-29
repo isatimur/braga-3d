@@ -70,6 +70,9 @@ export function shrinkCheck(fit) {
 //           optional margin (m, default 2) and fall (falloff, m)
 //   extent: OSM set the whole model must match: 'outline' (default) |
 //           [RegExp] (outline plus the parts whose name or tag matches)
+//   cityDrawn: [RegExp] parts the city layers pave (a square's calçada in
+//           streetscape.js) while the model draws no paving there: they
+//           count in the model's plan size
 //   view:   camera bearing offset from the front, radians (default 0.6)
 //   heightRel: measure the height on the builder's 'height' group from its
 //           own floor (draped sites whose y carries the slope)
@@ -361,7 +364,21 @@ export function fitLandmark(l, ctx) {
   const eb = bbox(extentPts);
   const ob = bbox(frame.outline);
   const dev = (m, t) => (t > 0.5 ? Math.abs(m - t) / t : 0);
-  const size = { x: mb.max.x - mb.min.x, z: mb.max.z - mb.min.z };
+  // rule.cityDrawn: parts the city layers pave and the model leaves bare
+  // (a square under streetscape.js calçada): the site as seen is the model
+  // plus those parts, so they count in its plan size
+  const sb = { x0: mb.min.x, x1: mb.max.x, z0: mb.min.z, z1: mb.max.z };
+  if (Array.isArray(rule.cityDrawn)) {
+    for (const p of frame.parts) {
+      if (!rule.cityDrawn.some((re) => matches(p, re))) continue;
+      const b = bbox(p.pts);
+      sb.x0 = Math.min(sb.x0, b.x0);
+      sb.x1 = Math.max(sb.x1, b.x1);
+      sb.z0 = Math.min(sb.z0, b.z0);
+      sb.z1 = Math.max(sb.z1, b.z1);
+    }
+  }
+  const size = { x: sb.x1 - sb.x0, z: sb.z1 - sb.z0 };
   const main = groups.main || null;
   // height of the tallest element: the main block, or a separate part the
   // builder marks as the 'height' group (e.g. the Tibães church towers).

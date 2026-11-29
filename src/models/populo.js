@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { corniceProfile, PROFILES, MAT } from './kit.js';
 import { win, pediment, cartouche, bell, lobedFrame, flameUrn, wallFountain, volute, flutedColumn } from './parts.js';
-import { offset, bbox, centroid } from './geom.js';
+import { offset, bbox, centroid, inside } from './geom.js';
 import { polyCornice } from './metric.js';
 import { lowTree, drapePoly, ribbon } from './drape.js';
 
@@ -31,6 +31,11 @@ const ZF = 31.2; // church front plane
 const TOWER_W = 5.1;
 const CORNICE = 13.2;
 const H_TOWER = 26;
+// The top of the calçada on a square, metres over the visible ground:
+// streetscape.js drapes calcada-squares at heightAt + RIBBON_LIFT - 0.012
+// world units (roads.js RIBBON_LIFT 0.12, S 0.25 per metre): 0.432 m.
+// scripts/landmark-squares.test.mjs keeps the two in step.
+export const PAVE = 0.432;
 
 // One of the twin towers above the main cornice: clock stage, belfry,
 // cornice, bell cupola, lantern, vane cross (top exactly at H_TOWER).
@@ -311,6 +316,51 @@ function convent(k, P) {
   return { xm, z1 };
 }
 
+// Douglas-Peucker on a closed ring (metres): drops the OSM kinks of a few
+// decimetres that make offset() fold over itself.
+function simplifyRing(pts, tol) {
+  const dp = (a, b, run) => {
+    let worst = -1;
+    let at = -1;
+    const [ax, az] = a;
+    const dx = b[0] - ax;
+    const dz = b[1] - az;
+    const L = Math.hypot(dx, dz) || 1;
+    for (let i = 0; i < run.length; i++) {
+      const d = Math.abs((run[i][0] - ax) * dz - (run[i][1] - az) * dx) / L;
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (worst <= tol) return [];
+    return [...dp(a, run[at], run.slice(0, at)), run[at], ...dp(run[at], b, run.slice(at + 1))];
+  };
+  // split at the two points farthest apart
+  let i0 = 0;
+  let i1 = 0;
+  let best = -1;
+  for (let i = 0; i < pts.length; i++) {
+    for (let j = i + 1; j < pts.length; j++) {
+      const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+      if (d > best) {
+        best = d;
+        i0 = i;
+        i1 = j;
+      }
+    }
+  }
+  const A = pts.slice(i0 + 1, i1);
+  const B = [...pts.slice(i1 + 1), ...pts.slice(0, i0)];
+  return [pts[i0], ...dp(pts[i0], pts[i1], A), pts[i1], ...dp(pts[i1], pts[i0], B)];
+}
+
+// The bed d metres inside a square: offset of the simplified outline, with
+// any corner that still lands outside the square dropped.
+export function insetBed(pts, d) {
+  return offset(simplifyRing(pts, 6), -d).filter(([x, z]) => inside(pts, x, z));
+}
+
 function populo(k, { footprint }) {
   const O = footprint.outline;
   const conv = footprint.part(/Convento/);
@@ -326,32 +376,38 @@ function populo(k, { footprint }) {
   wallFountain(k, 0, 0, 0, 3.4, { trim: G });
   k.pop();
   const c = conv ? convent(k, conv) : null;
-  // --- the square in front: Largo do Pópulo (granite setts) and the
-  // Campo da Vinha garden (lawn parterres, gravel walks, plane trees,
-  // benches), both on their OSM parts and inside the mask so no city block
-  // or ML "roof" can stand on them. The old 5.4 m strip is the fallback.
+  // --- the square in front: Largo do Pópulo and the Campo da Vinha garden
+  // (lawn parterres, walks, plane trees, benches), both on their OSM parts
+  // and inside the mask so no city block or ML "roof" can stand on them.
+  // The model draws no paving of its own on the Largo: the city's calçada
+  // (streetscape.js, calcada-squares, the same OSM way w363504384) is the
+  // one paving there. A second, model-drawn slab was the double layer of
+  // braga-061. The beds sit on that calçada (PAVE); the Campo da Vinha
+  // strip is no square, so it sits on the ground. The old 5.4 m strip is
+  // the fallback when the OSM parts are missing.
   const sq = footprint.part(/Largo do Pópulo/);
   const gd = footprint.part(/Campo da Vinha/);
+  // the visible ground: rule.pad below makes it the site's level pad
   const ground = footprint.ground;
-  if (sq) drapePoly(k, sq.pts, ground, 0.12, 'graniteLight', { cell: 8, mat: MAT.smooth });
   // garden beds: the central parterre of the Largo (9 m inside its kerb, as
   // on the ground: the paved ring carries the traffic and the market) and
   // the small OSM park polygon
   const beds = [];
-  if (sq) beds.push(offset(sq.pts, -9));
-  if (gd) beds.push(gd.pts);
-  for (const bed of beds) {
+  if (sq) beds.push({ pts: insetBed(sq.pts, 9), base: PAVE });
+  if (gd) beds.push({ pts: gd.pts, base: 0 });
+  for (const { pts: bed, base } of beds) {
     if (!bed || bed.length < 3) continue;
-    drapePoly(k, bed, ground, 0.22, 'grass', { cell: 8, mat: MAT.leaf });
+    drapePoly(k, bed, ground, base + 0.08, 'grass', { cell: 8, mat: MAT.leaf });
     try {
       const gb = bbox(bed);
       const cx = (gb.x0 + gb.x1) / 2;
       const cz = (gb.z0 + gb.z1) / 2;
       // two crossing walks, a ring walk 2.5 m inside the edge
-      ribbon(k, [[gb.x0 + 3, cz], [gb.x1 - 3, cz]], 3, ground, 0.34, 'graniteLight', { step: 5, mat: MAT.smooth });
-      ribbon(k, [[cx, gb.z0 + 3], [cx, gb.z1 - 3]], 3, ground, 0.34, 'graniteLight', { step: 5, mat: MAT.smooth });
+      const wy = base + 0.12;
+      ribbon(k, [[gb.x0 + 3, cz], [gb.x1 - 3, cz]], 3, ground, wy, 'graniteLight', { step: 5, mat: MAT.smooth });
+      ribbon(k, [[cx, gb.z0 + 3], [cx, gb.z1 - 3]], 3, ground, wy, 'graniteLight', { step: 5, mat: MAT.smooth });
       const walk = offset(bed, -2.5);
-      ribbon(k, walk.concat([walk[0]]), 2.2, ground, 0.34, 'graniteLight', { step: 5, mat: MAT.smooth });
+      ribbon(k, walk.concat([walk[0]]), 2.2, ground, wy, 'graniteLight', { step: 5, mat: MAT.smooth });
       // plane trees every 9 m along the ring, a bench beside every second one
       const ring = offset(bed, -5);
       let n = 0;
@@ -363,9 +419,9 @@ function populo(k, { footprint }) {
           const t = s / len;
           const x = a[0] + (b[0] - a[0]) * t;
           const z = a[1] + (b[1] - a[1]) * t;
-          const y = ground(x, z);
-          lowTree(k, x, y + 0.2, z, 9 + (n % 3), { spread: 0.5, bole: 0.9, color: 'foliage' });
-          if (n % 2 === 0) k.box(1.6, 0.45, 0.5, 'graniteDark', x + 1.4, y + 0.6, z, { mat: MAT.flat });
+          const y = ground(x, z) + base + 0.08;
+          lowTree(k, x, y, z, 9 + (n % 3), { spread: 0.5, bole: 0.9, color: 'foliage' });
+          if (n % 2 === 0) k.box(1.6, 0.45, 0.5, 'graniteDark', x + 1.4, y, z, { mat: MAT.flat });
           n++;
         }
       }
@@ -393,8 +449,15 @@ function populo(k, { footprint }) {
 populo.metric = true;
 populo.rule = {
   extent: [/Convento/, /Largo do Pópulo/, /Campo da Vinha/],
+  // The level pad over the whole site, declared before the build so that
+  // footprint.ground is the padded ground. Without it the pad came after
+  // the build (the model's box) and the beds, walks and trees followed the
+  // raw DEM: up to 5 m over the levelled square (braga-061).
+  pad: { parts: [/Igreja do Pópulo/, /Convento/, /Largo do Pópulo/, /Campo da Vinha/] },
+  // the Largo's paving is the city calçada (streetscape.js), not the model's
+  cityDrawn: [/Largo do Pópulo/],
   view: 0.75,
-  note: 'church on its outline (main, 26 m towers); convent on its OSM part; Largo do Pópulo paving and the Campo da Vinha garden on their OSM parts; mask = church + convent + square + garden',
+  note: 'church on its outline (main, 26 m towers); convent on its OSM part; the parterre of the Largo do Pópulo on the city calçada (no paving of its own) and the Campo da Vinha garden on their OSM parts; pad = the box of church, convent, square and garden; mask = church + convent + square + garden',
 };
 
 export default { populo };
