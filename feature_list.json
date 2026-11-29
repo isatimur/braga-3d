@@ -1039,6 +1039,28 @@
         "before (live) and after map and walk shots in /tmp/ldv2/shots, contact sheet /tmp/ldv2/sheet-ldv2.jpg"
       ],
       "notes": "Took braga-053 (049-052 are taken by other branches). The polo parts are traced from aerial imagery: OSM maps no building there and the Microsoft layer has one blob for the house and its neighbours. The polo house is not a walk collider (the landmark's walk polygon is its outline, the sede), as before. data/new/leonardo-da-vinci.footprint.json, an older fragment no script reads, keeps the braga-048 parts."
+    },
+    {
+      "id": "braga-052",
+      "priority": 52,
+      "area": "social",
+      "title": "Social v1 phase 3: chat, moderation and invite rooms (behind ?social=1)",
+      "user_visible_behavior": "Only with ?social=1: a Chat button under People opens a chat panel (a bottom sheet on phones) with the log, 15 preset phrases and 4 reactions, and a text field where the room allows free text (invite rooms; the open room only with OPEN_TALK). The first tap on the field asks for the 16+ declaration. Lines show as bubbles over the speaker's name tag for 6 s, in the reader's language with the pt-PT line under it. Each People row has Mute, Block and Report (a sheet with 5 reasons); invite rooms add 'Go there'. 'Invite a friend' makes a link and moves the walker into that room; 'Leave the room' goes back; an ended invite says 'This invite has ended.'. Without ?social=1 nothing changes.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "npm run check:social -- --base http://localhost:5507/ --port 8801",
+        "node scripts/check-walk.mjs --base http://localhost:5507/ --budget only",
+        "node scripts/check-walk.mjs --base http://localhost:5507/ --budget only --query social=1 --social-bots 24",
+        "node scripts/check-walk.mjs --base http://localhost:5507/"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 228/228; npm run verify OK (1 check skipped, data not produced yet); full check-walk all passed (85 ok lines)",
+        "2026-11-29: check:social z, a, b, c, f, g, h, i, j, k, m all passed (step m rerun alone after a timing fix in the check; j: en, pt, ru at 4 sizes with the chat panel open)",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: solo desktop 277 calls / 2.91 M, phone 161 / 1.41 M (same as phase 2); with ?social=1 and 24 bots desktop 278 / 2.92 M (24 figures), phone 162 / 1.41 M (16 figures); limits 329 / 3.36 M and 191 / 1.59 M"
+      ],
+      "notes": "Took braga-052. Deviations: the phase 2 gate step g is now step z (12c's g is block); step c walks a breadth-first path along free walk points to 60 m straight-line distance, not a straight glide; step b glides C 5 m of B's 10 m path; step m checks the 'Go there' timer after a tap (the walk-start timer can end while a page loads); the invite link shows in the People panel, not in a toast (the toast covered the panel and the long URL ran off screen); the phone sheet hides the log when it is under 229 px tall and the chips under 151 px, measured from visualViewport in JS (7a). No server core change was needed. Round 5 Nit codebase_details-5-4 applied: step h proves the raw client sends Origin and the forged headers to a local echo server first."
     }
   ]
 }

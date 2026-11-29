@@ -1,5 +1,5 @@
-// Walk together, phase 2 "Presence" (docs/specs/social-v1.md 7a, 9, 11d,
-// 11e): other visitors in walk mode, live, through the room server
+// Walk together (docs/specs/social-v1.md 6b, 6d, 7, 9, 11d, 11e): other
+// visitors in walk mode, live, through the room server
 // (worker/src/room-core.js behind the p3d-social Worker, or
 // scripts/social-dev-server.mjs locally).
 //
@@ -8,18 +8,26 @@
 // until the first walk start: then the social root joins the page after the
 // walk HUD, the figure pool joins the scene, and the socket opens.
 //
-// This file: the connection and its lifecycle (11d), the presence store and
+// Phase 2: the connection and its lifecycle (11d), the presence store and
 // its interpolation (9b), the pose sender (9a), the column with the People
-// button and the count line, and the minimal People panel (the names, the
-// count line, "Try again", the privacy line). Chat, row actions and invite
-// flows are phase 3, the mic phase 4.
+// button and the count line, and the People panel (names, count line,
+// "Try again", privacy line).
+// Phase 3: the Chat button and panel (log, phrase chips, reactions, free text
+// where welcome.caps.text, the 16+ text consent), bubbles over the name tags,
+// the People panel row actions (Mute, Block, Report, and "Go there" in invite
+// rooms), the report sheet, and the invite flows of 7b (invite a friend,
+// join by link, leave the room). The mic is phase 4.
 import { t } from './i18n.js';
+import { messages } from './locales/ui.js';
 import { createAvatars } from './social-avatars.js';
+import { PHRASES, REACTIONS } from '../worker/src/phrases.js';
+import { CONTROL, FORMAT } from '../api/_coder-core.js';
 import './social.css';
 
 const V = 1;
 const STORE = 'braga-social-v1';
 const CODE_RE = /^[a-hj-km-np-z2-9]{21}$/;
+const ID_RE = /^[a-hj-km-np-z2-9]{6}$/;
 const BACKOFF = [1, 2, 4, 8, 16, 30]; // s, then stop (about 1 minute)
 const WELCOME_MS = 5000;
 const LINGER_MS = 30000;
@@ -31,14 +39,27 @@ const DELAY_MS = 350; // render time behind the server clock (9b)
 const EXTRA_MS = 250; // extrapolate at most this, then hold
 const SNAP_M = 10;
 const TOAST_MS = 4500;
+const GO_MS = 10000; // the "Go there" timer (7b)
+const OWN_MS = 450; // my own line waits this long for a refusing notice
+const LOG_MAX = 40;
+const REASONS = ['abuse', 'sexual', 'spam', 'child', 'other'];
 
 const LINE = {
   off: 'Совместная прогулка сейчас недоступна.',
   full: 'Сейчас здесь слишком много людей. Вы гуляете один.',
   ended: 'Приглашение больше не действует.',
   removed: 'Вас убрали из комнаты.',
+  filtered: 'Не отправлено: такие слова, ссылки и номера здесь нельзя.',
+  slow: 'Слишком часто. Подождите немного.',
+  settling: 'Вы только что пришли. Подождите пару секунд.',
+  blocked: 'Вы больше не видите и не слышите друг друга.',
+  thanks: 'Спасибо. Автор карты получит жалобу.',
+  street: 'Здесь нет улицы рядом. Выберите другое место.',
+  copied: 'Ссылка скопирована:',
+  copy: 'Скопируйте ссылку:',
 };
 const DIRS = { n: 'север', ne: 'северо-восток', e: 'восток', se: 'юго-восток', s: 'юг', sw: 'юго-запад', w: 'запад', nw: 'северо-запад' };
+const REASON = { abuse: 'Оскорбления', sexual: 'Сексуальное содержание', spam: 'Спам', child: 'Угроза ребёнку', other: 'Другое' };
 const PRIVACY = 'Совместная прогулка показывает вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, автор карты получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и не больше часа после. Связать его с адресом можем только мы, с нашим ключом.';
 
 const LOCAL = new Set(['localhost', '127.0.0.1']);
@@ -50,6 +71,13 @@ const shortArc = (a, b, k) => {
   while (d < -Math.PI) d += 2 * Math.PI;
   return a + d * k;
 };
+// the first n code points of s
+const cut = (s, n) => Array.from(s).slice(0, n).join('');
+// the delivered form of a line (6b), as delivered() of
+// worker/src/text-filter.js builds it; that module is not imported here,
+// because it would bring the word lists into the page
+const MAX_TEXT = 140;
+const delivered = (raw) => String(raw).normalize('NFC').replace(CONTROL, ' ').replace(FORMAT, '').replace(/\s+/gu, ' ').trim();
 
 // the server URL (11d): null when the gate is closed
 export function socialUrl(search, host, city) {
@@ -66,10 +94,23 @@ export function socialUrl(search, host, city) {
 function readStore() {
   try {
     const s = JSON.parse(sessionStorage.getItem(STORE) || '{}');
-    return { resume: s.resume && typeof s.resume === 'object' ? s.resume : {}, ack16: s.ack16 === true, muted: Array.isArray(s.muted) ? s.muted : [], blocked: Array.isArray(s.blocked) ? s.blocked : [] };
+    const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && ID_RE.test(x)).slice(-20) : []);
+    return { resume: s.resume && typeof s.resume === 'object' ? s.resume : {}, ack16: s.ack16 === true, muted: ids(s.muted), blocked: ids(s.blocked) };
   } catch {
     return { resume: {}, ack16: false, muted: [], blocked: [] };
   }
+}
+
+// the lines a said shows (7c display rule): main in the reader's language,
+// and the pt-PT form under it for en and ru readers
+function saidLines(m, language) {
+  if (typeof m.phrase === 'string' && Object.hasOwn(PHRASES, m.phrase)) {
+    const p = PHRASES[m.phrase];
+    return { main: language === 'ru' ? p.said : t(p.chip), sub: language === 'pt' ? null : messages[p.chip]?.[0] ?? null };
+  }
+  if (typeof m.react === 'string' && Object.hasOwn(REACTIONS, m.react)) return { main: REACTIONS[m.react], sub: null };
+  if (typeof m.text === 'string' && m.text) return { main: m.text, sub: null };
+  return null;
 }
 
 // city: CITY (cities/<id>.json); scene, camera: three.js; getWalk(): the walk
@@ -126,11 +167,21 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   let toastT = 0;
   let wasActive = false;
   let isHidden = document.visibilityState === 'hidden';
+  let ackSent = false; // ack16 went with a text say on this socket (6g)
+  let goUntil = 0; // performance.now() when the "Go there" timer ends (7b)
+  let inviteLine = null; // 'copied' | 'copy': how the invite link was handed over
+  let peopleOnWelcome = false; // open the People panel at the next welcome (an invite made)
 
   // presence store: id -> { name, voice, ring: [{ at, x, z, yaw, ride }], ... }
   const peers = new Map();
   const offsets = [];
   let offset = null; // server ms - performance.now(), the smallest of the last 20
+
+  // chat log: [{ id, from, name, main, sub, mine }]
+  const log = [];
+  let logSeq = 0;
+  let unread = false;
+  let own = null; // { main, timer }: my last line, waiting for a refusing notice
 
   // pose sender
   let last = null; // { x, z, yaw, ride, at }
@@ -140,17 +191,39 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   let root = null;
   let col = null;
   let peopleBtn = null;
+  let chatBtn = null;
   let badge = null;
+  let dot = null;
   let countEl = null;
   let toast = null;
-  let panel = null;
+  let panel = null; // People
+  let chat = null; // Chat
   let listEl = null;
   let panelCount = null;
   let panelLine = null;
   let retryBtn = null;
+  let roomBtn = null;
+  let inviteEl = null;
+  let logEl = null;
+  let noteEl = null;
+  let form = null;
+  let input = null;
+  let sendBtn = null;
+  let consent = null;
+  let report = null;
   let avatars = null;
-  let panelOpen = false;
+  let open = null; // null | 'people' | 'chat'
   let focusId = null;
+  let reportId = null;
+  let noteT = 0;
+
+  const phrasesHtml = () =>
+    Object.entries(PHRASES)
+      .map(([id, p]) => `<button type="button" class="social-chip" data-phrase="${esc(id)}">${esc(t(p.chip))}</button>`)
+      .join('') +
+    Object.entries(REACTIONS)
+      .map(([id, e]) => `<button type="button" class="social-chip social-react" data-react="${esc(id)}">${e}</button>`)
+      .join('');
 
   function build() {
     if (root) return;
@@ -158,69 +231,217 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     state.view = Math.min(lite ? 16 : 24, avatars.cap);
     root = document.createElement('div');
     root.className = 'social-root';
+    const close = `<button type="button" class="social-close">${esc(t('Закрыть'))}</button>`;
+    const sure = `<label class="social-check"><input type="checkbox" class="social-ack"> <span>${esc(t('Мне 16 лет или больше'))}</span></label>`;
     root.innerHTML = `
       <div class="social-col" role="group" aria-label="${esc(t('Гулять вместе'))}" hidden>
         <button type="button" class="social-btn social-people" aria-expanded="false" aria-controls="social-people-panel" title="${esc(t('Люди рядом'))}" aria-label="${esc(t('Люди рядом'))}">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.2 19c.6-3.4 2.9-5.4 5.8-5.4s5.2 2 5.8 5.4"/><circle cx="16.6" cy="9.2" r="2.5"/><path d="M15.4 13.7c2.6-.2 4.6 1.5 5.3 4.6"/></svg>
           <span class="social-badge" hidden></span>
         </button>
+        <button type="button" class="social-btn social-chat" aria-expanded="false" aria-controls="social-chat-panel" title="${esc(t('Чат'))}" aria-label="${esc(t('Чат'))}" hidden>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h-1A1.5 1.5 0 0 1 3 15.5V7a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+          <span class="social-dot" hidden></span>
+        </button>
       </div>
       <p class="social-count" hidden></p>
       <p class="social-toast" role="status" hidden></p>
-      <section class="social-panel" id="social-people-panel" role="dialog" aria-modal="false" aria-labelledby="social-people-title" hidden>
+      <section class="social-panel social-people-panel" id="social-people-panel" role="dialog" aria-modal="false" aria-labelledby="social-people-title" hidden>
         <header class="social-panel-head">
           <h2 id="social-people-title">${esc(t('Люди рядом'))}</h2>
-          <button type="button" class="social-close">${esc(t('Закрыть'))}</button>
+          ${close}
         </header>
         <div class="social-panel-body">
           <p class="social-panel-count"></p>
           <ul class="social-list"></ul>
           <p class="social-line" hidden></p>
           <button type="button" class="social-retry" hidden>${esc(t('Попробовать снова'))}</button>
+          <button type="button" class="social-room" hidden></button>
+          <p class="social-invite" hidden></p>
           <p class="social-privacy">${esc(t(PRIVACY))}</p>
         </div>
-      </section>`;
+      </section>
+      <section class="social-panel social-chat-panel" id="social-chat-panel" role="dialog" aria-modal="false" aria-labelledby="social-chat-title" hidden>
+        <header class="social-panel-head">
+          <h2 id="social-chat-title">${esc(t('Чат'))}</h2>
+          ${close}
+        </header>
+        <ol class="social-log" aria-live="polite"></ol>
+        <p class="social-note" role="status" hidden></p>
+        <div class="social-phrases" role="group" aria-label="${esc(t('Фразы'))}">${phrasesHtml()}</div>
+        <form class="social-form" hidden>
+          <input class="social-input" type="text" enterkeyhint="send" autocomplete="off" spellcheck="true" placeholder="${esc(t('Написать…'))}" aria-label="${esc(t('Написать…'))}" readonly>
+          <button type="submit" class="social-send" disabled>${esc(t('Отправить'))}</button>
+        </form>
+      </section>
+      <dialog class="social-sheet social-consent" aria-labelledby="social-consent-title">
+        <form method="dialog">
+          <h2 id="social-consent-title">${esc(t('Писать людям рядом'))}</h2>
+          <p class="social-privacy">${esc(t(PRIVACY))}</p>
+          ${sure}
+          <div class="social-sheet-actions">
+            <button type="button" class="social-cancel">${esc(t('Отмена'))}</button>
+            <button type="submit" class="social-ok" value="ok" disabled>${esc(t('Далее'))}</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog class="social-sheet social-report" aria-labelledby="social-report-title">
+        <form method="dialog">
+          <h2 id="social-report-title">${esc(t('Что случилось?'))}</h2>
+          <p class="social-report-who"></p>
+          <div class="social-reasons" role="radiogroup">
+            ${REASONS.map((r) => `<label class="social-reason"><input type="radio" name="social-reason" value="${r}"> <span>${esc(t(REASON[r]))}</span></label>`).join('')}
+          </div>
+          <div class="social-sheet-actions">
+            <button type="button" class="social-cancel">${esc(t('Отмена'))}</button>
+            <button type="submit" class="social-ok" value="ok" disabled>${esc(t('Пожаловаться'))}</button>
+          </div>
+        </form>
+      </dialog>`;
     document.body.appendChild(root);
     document.body.classList.add('is-social');
     const $ = (s) => root.querySelector(s);
     col = $('.social-col');
     peopleBtn = $('.social-people');
+    chatBtn = $('.social-chat');
     badge = $('.social-badge');
+    dot = $('.social-dot');
     countEl = $('.social-count');
     toast = $('.social-toast');
-    panel = $('.social-panel');
+    panel = $('.social-people-panel');
+    chat = $('.social-chat-panel');
     listEl = $('.social-list');
     panelCount = $('.social-panel-count');
     panelLine = $('.social-line');
     retryBtn = $('.social-retry');
-    peopleBtn.addEventListener('click', () => (panelOpen ? closePanel() : openPanel()));
-    $('.social-close').addEventListener('click', () => closePanel());
+    roomBtn = $('.social-room');
+    inviteEl = $('.social-invite');
+    logEl = $('.social-log');
+    noteEl = $('.social-note');
+    form = $('.social-form');
+    input = $('.social-input');
+    sendBtn = $('.social-send');
+    consent = $('.social-consent');
+    report = $('.social-report');
+    peopleBtn.addEventListener('click', () => (open === 'people' ? closePanel() : openPanel()));
+    chatBtn.addEventListener('click', () => (open === 'chat' ? closePanel() : openChat()));
+    for (const b of root.querySelectorAll('.social-panel .social-close')) b.addEventListener('click', () => closePanel());
     retryBtn.addEventListener('click', () => tryAgain());
+    roomBtn.addEventListener('click', () => (room ? leaveRoom() : askInvite()));
+    listEl.addEventListener('click', onRowClick);
+    chat.querySelector('.social-phrases').addEventListener('click', (e) => {
+      const b = e.target.closest('.social-chip');
+      if (!b) return;
+      if (b.dataset.phrase) say({ phrase: b.dataset.phrase });
+      else if (b.dataset.react) say({ react: b.dataset.react });
+    });
+    // free text (6b): the field opens after the 16+ text consent (7b)
+    const askConsent = (e) => {
+      if (store.ack16 || !state.caps.text) return;
+      e?.preventDefault();
+      input.blur();
+      openConsent();
+    };
+    input.addEventListener('focus', askConsent);
+    input.addEventListener('pointerdown', askConsent);
+    input.addEventListener('input', () => {
+      // the field holds at most 140 code points of the delivered form
+      const d = delivered(input.value);
+      if (Array.from(d).length > MAX_TEXT) input.value = cut(d, MAX_TEXT);
+      sendBtn.disabled = !delivered(input.value);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        input.blur();
+        closePanel();
+      }
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = delivered(input.value);
+      if (!text || !store.ack16) return;
+      const msg = { text };
+      if (!ackSent) msg.ack16 = true;
+      if (say(msg)) {
+        ackSent = true;
+        input.value = '';
+        sendBtn.disabled = true;
+      }
+    });
+    // the consent and report sheets: native dialogs (7a); a checkbox or a
+    // reason enables the primary button
+    for (const d of [consent, report]) {
+      d.querySelector('.social-cancel').addEventListener('click', () => d.close('cancel'));
+      d.addEventListener('change', () => {
+        d.querySelector('.social-ok').disabled = d === consent ? !consent.querySelector('.social-ack').checked : !report.querySelector('input[name="social-reason"]:checked');
+      });
+    }
+    consent.addEventListener('close', () => {
+      if (consent.returnValue !== 'ok') return;
+      store.ack16 = true;
+      ackSent = false;
+      save();
+      renderChat();
+      openChat();
+      input.focus();
+    });
+    report.addEventListener('close', () => {
+      const r = report.querySelector('input[name="social-reason"]:checked')?.value;
+      const id = reportId;
+      reportId = null;
+      if (report.returnValue !== 'ok' || !r || !id) return;
+      send({ t: 'report', id, reason: r });
+      note('thanks');
+    });
     const vv = window.visualViewport;
-    const setVvh = () => document.documentElement.style.setProperty('--vvh', `${Math.round(vv ? vv.height : window.innerHeight)}px`);
+    // the phone sheet is min(60dvh, --vvh - 186 px) tall (7a). It keeps the
+    // header (45 px) and the field (58 px with its gap); the log takes the
+    // rest down to 64 px (78 px with its gaps), below that the log hides,
+    // then the phrase chips (48 px with their gap)
+    const setVvh = () => {
+      const h = Math.round(vv ? vv.height : window.innerHeight);
+      document.documentElement.style.setProperty('--vvh', `${h}px`);
+      const sheet = Math.min(0.6 * window.innerHeight, h - 186);
+      root.classList.toggle('is-short', sheet < 45 + 58 + 48 + 78);
+      root.classList.toggle('is-tiny', sheet < 45 + 58 + 48);
+    };
     setVvh();
     (vv || window).addEventListener('resize', setVvh);
   }
 
   const phone = () => matchMedia('(pointer: coarse), (max-width: 600px)').matches;
 
+  // one panel open at a time (7a)
+  function show(kind) {
+    open = kind;
+    panel.hidden = kind !== 'people';
+    chat.hidden = kind !== 'chat';
+    peopleBtn.setAttribute('aria-expanded', String(kind === 'people'));
+    chatBtn.setAttribute('aria-expanded', String(kind === 'chat'));
+    document.body.classList.toggle('is-social-sheet', !!kind && phone());
+  }
   function openPanel(id = null) {
     if (!root) return;
     focusId = id;
-    panelOpen = true;
-    panel.hidden = false;
-    peopleBtn.setAttribute('aria-expanded', 'true');
-    document.body.classList.toggle('is-social-sheet', phone());
+    show('people');
     renderHud();
     if (id) listEl.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
-  function closePanel() {
-    if (!root || !panelOpen) return;
-    panelOpen = false;
+  function openChat() {
+    if (!root || state.conn !== 'open') return;
     focusId = null;
-    panel.hidden = true;
-    peopleBtn.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('is-social-sheet');
+    unread = false;
+    show('chat');
+    renderHud();
+    renderChat();
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  function closePanel() {
+    if (!root || !open) return;
+    if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
+    focusId = null;
+    show(null);
     renderHud();
   }
 
@@ -232,39 +453,73 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     return s;
   }
 
-  function showToast(key) {
+  function showToast(key, extra = '') {
     if (!root) build();
-    toast.textContent = t(LINE[key]);
+    toast.textContent = t(LINE[key]) + (extra ? ` ${extra}` : '');
     toast.hidden = false;
     clearTimeout(toastT);
     toastT = setTimeout(() => {
       toast.hidden = true;
     }, TOAST_MS);
   }
+  // a short line for an action: in the chat panel when it is open, else the toast
+  function note(key) {
+    if (open === 'chat' && noteEl) {
+      noteEl.textContent = t(LINE[key]);
+      noteEl.hidden = false;
+      clearTimeout(noteT);
+      noteT = setTimeout(() => {
+        noteEl.hidden = true;
+      }, TOAST_MS);
+    } else showToast(key);
+  }
 
   // the column, the badge and the count line follow the state (7a)
   function renderHud() {
     if (!root) return;
     const active = !!getWalk()?.active;
-    const open = state.conn === 'open';
-    const failed = !open && !!line && (stopped || dead);
-    const show = active && (open || failed);
-    col.hidden = !show;
-    if (!show && panelOpen) closePanel();
+    const isOpen = state.conn === 'open';
+    const failed = !isOpen && !!line && (stopped || dead);
+    const visible = active && (isOpen || failed);
+    col.hidden = !visible;
+    chatBtn.hidden = !isOpen;
+    if (!visible && open) closePanel();
+    if (!isOpen && open === 'chat') closePanel();
     root.classList.toggle('is-failed', failed);
     const others = peers.size;
-    badge.hidden = !open || others === 0;
+    badge.hidden = !isOpen || others === 0;
     badge.textContent = String(others);
-    countEl.hidden = !show || !open || panelOpen;
-    if (open) countEl.textContent = countText();
-    if (panelOpen) renderPanel();
+    dot.hidden = !unread || open === 'chat';
+    countEl.hidden = !visible || !isOpen || !!open;
+    if (isOpen) countEl.textContent = countText();
+    if (open === 'people') renderPanel();
+  }
+
+  // ---- People panel: rows keyed by id, so a tap never lands on a rebuilt button
+  const rowEls = new Map();
+  function rowEl(id) {
+    let r = rowEls.get(id);
+    if (r) return r;
+    const li = document.createElement('li');
+    li.className = 'social-row';
+    li.dataset.id = id;
+    li.innerHTML = `<div class="social-row-top"><span class="social-row-name"></span><span class="social-row-d"></span></div>
+      <div class="social-row-acts">
+        <button type="button" class="social-act" data-act="mute"></button>
+        <button type="button" class="social-act" data-act="block">${esc(t('Заблокировать'))}</button>
+        <button type="button" class="social-act" data-act="report">${esc(t('Пожаловаться'))}</button>
+        <button type="button" class="social-act social-go" data-act="go" hidden>${esc(t('Подойти'))}</button>
+      </div>`;
+    r = { li, name: li.querySelector('.social-row-name'), d: li.querySelector('.social-row-d'), mute: li.querySelector('[data-act="mute"]'), go: li.querySelector('[data-act="go"]'), key: '' };
+    rowEls.set(id, r);
+    return r;
   }
 
   function renderPanel() {
     if (!panel || panel.hidden) return;
-    const open = state.conn === 'open';
-    panelCount.hidden = !open;
-    if (open) panelCount.textContent = countText();
+    const isOpen = state.conn === 'open';
+    panelCount.hidden = !isOpen;
+    if (isOpen) panelCount.textContent = countText();
     const me = getWalk()?.position;
     const rows = [];
     for (const [id, p] of peers) {
@@ -272,15 +527,222 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       rows.push({ id, name: p.name, d });
     }
     rows.sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
-    const html = rows.map((r) => `<li class="social-row${r.id === focusId ? ' is-focus' : ''}" data-id="${esc(r.id)}"><span class="social-row-name">${esc(r.name)}</span>${r.d != null ? `<span class="social-row-d">${r.d} m</span>` : ''}</li>`).join('');
-    if (listEl.dataset.html !== html) {
-      listEl.innerHTML = html;
-      listEl.dataset.html = html;
+    const goOff = performance.now() < goUntil;
+    const keep = new Set();
+    let prev = null;
+    for (const row of rows) {
+      const r = rowEl(row.id);
+      keep.add(row.id);
+      if (r.name.textContent !== row.name) r.name.textContent = row.name;
+      const dt = row.d != null ? `${row.d} m` : '';
+      if (r.d.textContent !== dt) r.d.textContent = dt;
+      const muted = store.muted.includes(row.id);
+      const ml = t(muted ? 'Вернуть звук' : 'Без звука');
+      if (r.mute.textContent !== ml) r.mute.textContent = ml;
+      r.mute.setAttribute('aria-pressed', String(muted));
+      r.go.hidden = !room;
+      r.go.disabled = goOff;
+      r.li.classList.toggle('is-focus', row.id === focusId);
+      r.li.classList.toggle('is-muted', muted);
+      // keep the order by distance without rebuilding the rows
+      const at = prev ? prev.nextSibling : listEl.firstChild;
+      if (at !== r.li) listEl.insertBefore(r.li, at);
+      prev = r.li;
     }
-    listEl.hidden = !open || rows.length === 0;
-    panelLine.hidden = !line || open;
+    for (const [id, r] of rowEls) {
+      if (keep.has(id)) continue;
+      r.li.remove();
+      rowEls.delete(id);
+    }
+    listEl.hidden = !isOpen || rows.length === 0;
+    panelLine.hidden = !line || isOpen;
     if (line) panelLine.textContent = t(LINE[line]);
-    retryBtn.hidden = open || !canRetry;
+    retryBtn.hidden = isOpen || !canRetry;
+    // the room button: "Invite a friend" in the open room, "Leave the room" in an invite room
+    roomBtn.hidden = !isOpen;
+    const rl = t(room ? 'Выйти из комнаты' : 'Пригласить друга');
+    if (roomBtn.textContent !== rl) roomBtn.textContent = rl;
+    const link = room && state.inviteUrl && state.inviteUrl.includes(`room=${room}`) ? state.inviteUrl : null;
+    inviteEl.hidden = !isOpen || !link;
+    if (link) {
+      const s = `${t(LINE[inviteLine || 'copy'])} ${link}`;
+      if (inviteEl.textContent !== s) inviteEl.textContent = s;
+    }
+  }
+
+  function onRowClick(e) {
+    const b = e.target.closest('.social-act');
+    const id = b?.closest('.social-row')?.dataset.id;
+    if (!b || !id || b.disabled) return;
+    if (b.dataset.act === 'mute') toggleMute(id);
+    else if (b.dataset.act === 'block') block(id);
+    else if (b.dataset.act === 'report') openReport(id);
+    else if (b.dataset.act === 'go') goThere(id);
+  }
+
+  // ---- Mute, Block, Report (6d)
+  function toggleMute(id) {
+    const i = store.muted.indexOf(id);
+    if (i >= 0) store.muted.splice(i, 1);
+    else {
+      store.muted.push(id);
+      if (store.muted.length > 20) store.muted.shift();
+      avatars?.hush(id);
+    }
+    save();
+    renderPanel();
+    renderChat();
+  }
+
+  function block(id) {
+    if (!store.blocked.includes(id)) {
+      store.blocked.push(id);
+      if (store.blocked.length > 20) store.blocked.shift();
+      save();
+    }
+    send({ t: 'block', id });
+    // the server sends leave too; the walker goes from my view at once
+    peers.delete(id);
+    avatars?.hush(id);
+    renderHud();
+    renderChat();
+    note('blocked');
+  }
+
+  function openReport(id) {
+    const p = peers.get(id);
+    if (!p || !report) return;
+    reportId = id;
+    for (const r of report.querySelectorAll('input[name="social-reason"]')) r.checked = false;
+    report.querySelector('.social-ok').disabled = true;
+    report.querySelector('.social-report-who').textContent = p.name;
+    report.returnValue = '';
+    report.showModal();
+  }
+
+  function openConsent() {
+    if (!consent || consent.open) return;
+    consent.querySelector('.social-ack').checked = false;
+    consent.querySelector('.social-ok').disabled = true;
+    consent.returnValue = '';
+    consent.showModal();
+  }
+
+  // ---- "Go there" (7b, invite rooms only): 2 m behind the walker, on a free point
+  function goThere(id) {
+    const w = getWalk();
+    const p = peers.get(id);
+    if (!room || !w?.active || !p || p.cx == null || performance.now() < goUntil) return;
+    if (w.riding) w.dismount();
+    const x = p.cx - (2 * Math.sin(p.cyaw)) / mpu;
+    const z = p.cz + (2 * Math.cos(p.cyaw)) / mpu;
+    const at = w.freeNear(x, z, 4);
+    if (!at) return note('street');
+    w.teleport(at.x, at.z);
+    w.turn?.(p.cyaw, 0);
+    goUntil = performance.now() + GO_MS;
+    closePanel();
+  }
+
+  // ---- invite rooms (4d, 7b)
+  function askInvite() {
+    if (room || state.conn !== 'open') return;
+    send({ t: 'invite' });
+  }
+
+  function onInvite(m) {
+    if (room || typeof m.code !== 'string' || !CODE_RE.test(m.code)) return;
+    const url = `${location.origin}/play?social=1&room=${m.code}&lang=${language}#walk`;
+    state.inviteUrl = url;
+    inviteLine = 'copy';
+    const copy = navigator.clipboard?.writeText ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false);
+    // the People panel opens on the invite room's welcome and shows the
+    // line with the link (a toast over the panel would repeat it)
+    copy.then((done) => {
+      inviteLine = done ? 'copied' : 'copy';
+      renderPanel();
+    });
+    switchRoom(m.code, null);
+    // the People panel shows the link once the invite room welcomes me
+    peopleOnWelcome = true;
+  }
+
+  function leaveRoom() {
+    if (!room) return;
+    switchRoom(null, null);
+  }
+
+  // ---- chat (6b, 7a, 7c)
+  function say(body) {
+    if (state.conn !== 'open') return false;
+    const lines = saidLines(body, language);
+    if (!lines) return false;
+    if (!send({ t: 'say', ...body })) return false;
+    // my own line shows when no refusing notice came (6b: a refused line
+    // goes nowhere, my own log included)
+    clearTimeout(own?.timer);
+    const entry = { from: state.id, name: state.name, ...lines, mine: true };
+    own = { timer: setTimeout(() => {
+      own = null;
+      addLine(entry);
+    }, OWN_MS) };
+    return true;
+  }
+
+  function dropOwn() {
+    if (!own) return;
+    clearTimeout(own.timer);
+    own = null;
+  }
+
+  function addLine(e) {
+    e.id = ++logSeq;
+    log.push(e);
+    if (log.length > LOG_MAX) log.shift();
+    if (open !== 'chat') unread = true;
+    renderChat();
+    renderHud();
+  }
+
+  function renderChat() {
+    if (!chat) return;
+    form.hidden = !state.caps.text;
+    input.readOnly = !store.ack16;
+    if (chat.hidden) return;
+    const shown = log.filter((e) => e.mine || (!store.muted.includes(e.from) && !store.blocked.includes(e.from)));
+    const key = shown.map((e) => e.id).join(',');
+    if (logEl.dataset.key === key) return;
+    logEl.dataset.key = key;
+    logEl.textContent = '';
+    for (const e of shown) {
+      const li = document.createElement('li');
+      li.className = `social-msg${e.mine ? ' is-mine' : ''}`;
+      const who = document.createElement('b');
+      who.textContent = e.name || '';
+      const main = document.createElement('span');
+      main.className = 'social-msg-main';
+      main.textContent = e.main;
+      li.append(who, ' ', main);
+      if (e.sub) {
+        const sub = document.createElement('span');
+        sub.className = 'social-msg-sub';
+        sub.lang = 'pt-PT';
+        sub.textContent = e.sub;
+        li.append(sub);
+      }
+      logEl.append(li);
+    }
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  function onSaid(m) {
+    if (typeof m.from !== 'string' || store.blocked.includes(m.from)) return;
+    const lines = saidLines(m, language);
+    if (!lines) return;
+    const p = peers.get(m.from);
+    const muted = store.muted.includes(m.from);
+    if (!muted) avatars?.say(m.from, lines.main, lines.sub);
+    addLine({ from: m.from, name: p?.name || '', ...lines, mine: false });
   }
 
   // ---- connection
@@ -300,6 +762,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     canRetry = false;
     autoNext = false;
     welcomed = false;
+    ackSent = false;
     state.conn = 'connecting';
     state.url = urlFor();
     state.room = room;
@@ -313,7 +776,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     ws = sock;
     sock.onopen = () => {
       if (ws !== sock) return;
-      const hello = { v: V, t: 'hello', city: city.id, room, lang: language, resume: store.resume[roomKey()] || null, view: state.view, blocks: store.blocked.slice(0, 20), ack16: store.ack16 };
+      const hello = { v: V, t: 'hello', city: city.id, room, lang: language, resume: store.resume[roomKey()] || null, view: state.view, blocks: store.blocked.slice(-20), ack16: store.ack16 };
       if (noStats) hello.stats = false;
       sock.send(JSON.stringify(hello));
     };
@@ -366,7 +829,11 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     offsets.length = 0;
     offset = null;
     last = null;
+    dropOwn();
+    log.length = 0;
+    unread = false;
     avatars?.clear();
+    renderChat();
   }
 
   function retryIn(s) {
@@ -404,17 +871,25 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     renderHud();
   }
 
-  function switchTo(next, key) {
+  // the switching state of 11d: an invite made or left (key null), or an
+  // invite room that ended or removed me (key 'ended' | 'removed')
+  function switchRoom(next, key) {
+    if (ws) closeMine(1000);
     teardown();
-    showToast(key);
-    line = key;
+    if (key) {
+      showToast(key);
+      line = key;
+    }
     room = next;
     const url = new URL(location.href);
-    url.searchParams.delete('room');
+    if (next) url.searchParams.set('room', next);
+    else url.searchParams.delete('room');
     history.replaceState(history.state, '', url);
     state.conn = 'switching';
     tries = 0;
+    goUntil = performance.now() + GO_MS;
     connect();
+    renderHud();
   }
 
   function onClosed(code) {
@@ -422,8 +897,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     const had = welcomed;
     welcomed = false;
     state.code = code;
-    if (code === 4011 && room) return switchTo(null, 'ended');
-    if (code === 4004 && room) return switchTo(null, 'removed');
+    if (code === 4011 && room) return switchRoom(null, 'ended');
+    if (code === 4004 && room) return switchRoom(null, 'removed');
     teardown();
     state.conn = 'closed';
     if (code === 4003) {
@@ -480,7 +955,11 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   }
 
   function send(msg) {
-    if (ws && ws.readyState === 1 && welcomed) ws.send(JSON.stringify(msg));
+    if (ws && ws.readyState === 1 && welcomed) {
+      ws.send(JSON.stringify(msg));
+      return true;
+    }
+    return false;
   }
 
   // ---- messages
@@ -526,11 +1005,14 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
           state.conn = 'lingering';
           startLinger();
         }
+        renderChat();
         renderHud();
+        if (peopleOnWelcome && state.conn === 'open') openPanel();
+        peopleOnWelcome = false;
         return;
       }
       case 'join': {
-        if (typeof m.id !== 'string') return;
+        if (typeof m.id !== 'string' || store.blocked.includes(m.id)) return;
         const p = peers.get(m.id) || { name: '', voice: false, ring: [], cx: null, cz: null, cyaw: 0, ride: 0, y: null, yx: null, yz: null, speed: 0 };
         p.name = String(m.name || '');
         p.voice = !!m.voice;
@@ -579,12 +1061,33 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
         state.near = m.near ?? null;
         renderHud();
         return;
-      case 'notice':
-        state.notices.push(String(m.code));
-        if (state.notices.length > 10) state.notices.shift();
+      case 'said':
+        onSaid(m);
         return;
+      case 'invite':
+        onInvite(m);
+        return;
+      case 'notice': {
+        const code = String(m.code);
+        state.notices.push(code);
+        if (state.notices.length > 10) state.notices.shift();
+        if (code === 'filtered' || code === 'slow' || code === 'settling') {
+          dropOwn();
+          note(code);
+        } else if (code === 'ack16') {
+          // the declaration did not reach the server: ask again (6g)
+          dropOwn();
+          store.ack16 = false;
+          ackSent = false;
+          save();
+          renderChat();
+          openConsent();
+        }
+        // voice-off: phase 4
+        return;
+      }
       default:
-        // said, ice, pair, unpair, sig, invite: phases 3 and 4
+        // ice, pair, unpair, sig: phase 4
         return;
     }
   }
@@ -701,6 +1204,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     build();
     avatars.setVisible(true);
     clearTimeout(lingerT);
+    goUntil = performance.now() + GO_MS;
     if (ws && welcomed && (state.conn === 'lingering' || state.conn === 'hidden')) {
       state.conn = 'open';
       last = null;
@@ -714,6 +1218,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 
   function onWalkEnd() {
     closePanel();
+    for (const d of [consent, report]) if (d?.open) d.close('cancel');
     avatars?.setVisible(false);
     if (state.conn === 'open') {
       state.conn = 'lingering';
@@ -761,15 +1266,23 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
   document.addEventListener('visibilitychange', onVisibility);
 
   // keys (7a): this listener is added before main.js's dispatcher, so it
-  // sees each key first. Phase 2 handles Escape with a panel open.
+  // sees each key first. Enter opens the chat, Escape closes a social panel
+  // (the walk does not end). M (the mic) is phase 4.
   const onKey = (e) => {
     if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
     const el = document.activeElement;
     if (el && (el.matches?.('input, textarea, select') || el.isContentEditable)) return;
     if (!getWalk()?.active) return;
-    if (e.key === 'Escape' && panelOpen) {
+    if (e.key === 'Escape' && open) {
       closePanel();
       e.preventDefault();
+    } else if (e.key === 'Enter' && state.conn === 'open' && root) {
+      // on a button or a link the native click runs
+      if (el && el.matches?.('button, a')) return;
+      e.preventDefault();
+      openChat();
+      if (state.caps.text) input.focus();
+      else chat.querySelector('.social-chip')?.focus();
     }
   };
   window.addEventListener('keydown', onKey);
@@ -786,11 +1299,11 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     if (!active || state.conn !== 'open') return;
     sendPose(false);
     drawPeers(dt, w);
-    // the panel's distances and the count line, a few times a second
+    // the panel's distances and the "Go there" timer, a few times a second
     hudClock += dt;
     if (hudClock > 0.5) {
       hudClock = 0;
-      if (panelOpen) renderPanel();
+      if (open === 'people') renderPanel();
     }
   }
 
@@ -799,10 +1312,28 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     get state() {
       const out = {};
       for (const [id, p] of peers) out[id] = { name: p.name, x: p.cx, z: p.cz, yaw: p.cyaw, ride: p.ride, tier: 'figure', tag: !!p.tag, voice: null };
-      return { ...state, room, caps: { ...state.caps }, near: state.near && { ...state.near }, notices: [...state.notices], peers: out, line: line && LINE[line], shown: avatars?.shown ?? 0 };
+      return {
+        ...state,
+        room,
+        caps: { ...state.caps },
+        near: state.near && { ...state.near },
+        notices: [...state.notices],
+        peers: out,
+        // beyond 11e, for the checks: the status line, figures drawn, the
+        // open panel, the chat log, the bubbles on screen, mutes and blocks
+        line: line && LINE[line],
+        shown: avatars?.shown ?? 0,
+        panel: open,
+        chat: log.map((e) => ({ from: e.from, main: e.main, sub: e.sub, mine: e.mine })),
+        bubbles: avatars?.bubbles ?? {},
+        muted: [...store.muted],
+        blocked: [...store.blocked],
+        ack16: store.ack16,
+      };
     },
     send,
     openPanel,
+    openChat,
     closePanel,
     dispose() {
       clearTimers();
@@ -810,6 +1341,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       clearTimeout(hiddenT);
       clearTimeout(hiddenCloseT);
       clearTimeout(toastT);
+      clearTimeout(noteT);
       closeMine(1000);
       teardown();
       window.removeEventListener('keydown', onKey);

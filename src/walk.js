@@ -901,11 +901,18 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, places = 
     get riding() {
       return ride ? { speedKmh: +((ride.speed / M) * 3.6).toFixed(1), heading: +ride.heading.toFixed(3) } : null;
     },
-    // tests: put the walker at a point (world units); false when it is blocked
+    // a free point for a body within maxM metres of (x, z), or null (social
+    // "Go there", docs/specs/social-v1.md 7b)
+    freeNear(x, z, maxM = 4) {
+      return collider.freeNear(x, z, BODY, maxM * M, 0.25 * M);
+    },
+    // tests, and social "Go there": put the walker at a point (world units);
+    // false when it is blocked. The walker arrives standing still.
     teleport(x, z) {
       if (collider.blocked(x, z, BODY)) return false;
       pos.x = x;
       pos.z = z;
+      vel.x = vel.z = 0;
       nearClock = 0;
       readSurface(x, z);
       feetY = null;

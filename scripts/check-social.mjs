@@ -13,10 +13,11 @@
 // URL carries &socialUrl=ws://localhost:<port>. It never runs against
 // production.
 //
-// Steps of phase 2 (internal mode):
-//   g. gate: without ?social=1 the walk opens no WebSocket, mounts no
+// Steps (internal mode):
+//   z. gate: without ?social=1 the walk opens no WebSocket, mounts no
 //      .social-* element and draws no social mesh (not in 12c; the phase 2
-//      promise "without ?social=1 nothing changes");
+//      promise "without ?social=1 nothing changes"; phase 2 called it g,
+//      phase 3 moved it to z because 12c's g is block);
 //   a. presence: A (desktop 1440x900) and B (phone 390x844, touch) started;
 //      B glides 10 m; within 3 s each has the other in state.peers and a
 //      visible .social-tag. C starts while A and B stand still; within 3 s of
@@ -24,9 +25,22 @@
 //      page; within 2 s A has no peer B;
 //   i. full (--cap 2): A and B started; C shows "There are too many people
 //      here now. You walk alone." and its walk still moves;
+//   b. chat near (en, pt): B sends phrase hello; A shows "Hello!" with the
+//      pt-PT line under it, C (pt) "Olá!"; the 16+ text consent, a free
+//      text line, and a filtered line that goes nowhere;
+//   c. chat far: B walks the lanes to beyond 30 m and sends; A gets no said;
+//   f. mute (chat part): A mutes B; B's phrase shows no bubble at A; B still
+//      sees A; then the report sheet and the report to the Telegram stand-in;
+//   g. block (chat part): A blocks B; within 2 s neither has the other in
+//      peers; no said and no bubble either way;
+//   h. scanner: a raw client with forged x-social-* headers jumps 200 m
+//      every 200 ms: welcome.exp null, no said, closed 4008 within 2 s;
+//   m. invite (--invite-ttl-min 1): A makes an invite and switches rooms
+//      with no backoff; B opens the link; "Go there"; at exp both get 4011,
+//      "This invite has ended." and the open room; C opens the ended link;
 //   j. layout (en, pt, ru; 1440x900, 1024x768, 390x844 and 844x390, the
-//      phone sizes with touch): with &report=1, the People panel closed and
-//      open; a mission dialog (the longest ask line) with each panel state;
+//      phone sizes with touch): with &report=1, the panels closed, the chat
+//      panel open and the People panel open; a mission dialog (the longest ask line) with each panel state;
 //      the mission banner; the coder prompt and the open coder panel. No
 //      .social-* box (.social-col, .social-count, .social-toast,
 //      .social-panel; the name tags are world labels under the HUD and are
@@ -35,8 +49,8 @@
 //      sheet; .bc-panel and .sm-banner stack above the social root;
 //   k. server down: no server; the walk starts and moves; "Walking together
 //      is not available now." shows; no page error.
-// Steps b-h and l-m arrive with phases 3 and 4, --server wrangler with
-// phase 6.
+// Steps d, e and l (and the voice parts of f and g) arrive with phase 4,
+// --server wrangler with phase 6.
 //
 // "Started": the page is loaded (waitWalk of scripts/frame-budget.mjs, which
 // fixes the page clock), the walk is on, welcome has arrived and 5.5 s have
@@ -62,7 +76,7 @@ const BASE = arg('base', 'http://localhost:5471/').replace(/\/?$/, '/');
 const SERVER = arg('server', 'internal');
 const PORT = Number(arg('port', '8787'));
 const OUT = join(ROOT, 'output', 'check-social');
-const BUILT = ['g', 'a', 'i', 'j', 'k'];
+const BUILT = ['z', 'a', 'b', 'c', 'f', 'g', 'h', 'i', 'j', 'k', 'm'];
 
 if (SERVER !== 'internal') {
   console.log(`--server ${SERVER}: only "internal" exists before phase 6`);
@@ -91,7 +105,7 @@ try {
 }
 const later = STEPS.filter((s) => !BUILT.includes(s));
 if (later.length) {
-  console.log(`steps ${later.join(', ')} are not built yet (phases 3-6); phase 2 has ${BUILT.join(', ')}`);
+  console.log(`steps ${later.join(', ')} are not built yet (phases 4-6); phase 3 has ${BUILT.join(', ')}`);
   process.exit(2);
 }
 
@@ -193,8 +207,20 @@ async function openPage(browser, { size = SIZES.desktop, lang = 'en', social = t
   page.on('console', (m) => {
     if (m.type() === 'error' && /shader|WebGLProgram|GLSL/i.test(m.text())) errors.push(m.text().slice(0, 200));
   });
+  // every WebSocket of the page with its frames and times (Node clock, ms)
   const sockets = [];
-  page.on('websocket', (ws) => sockets.push(ws.url()));
+  page.on('websocket', (ws) => {
+    const s = { url: ws.url(), opened: Date.now(), closed: null, frames: [] };
+    sockets.push(s);
+    ws.on('framereceived', (f) => {
+      let m = null;
+      try {
+        m = JSON.parse(f.payload);
+      } catch {}
+      if (m) s.frames.push({ at: Date.now(), m });
+    });
+    ws.on('close', () => (s.closed = Date.now()));
+  });
   await page.addInitScript(watchLines);
   const q = social ? `&social=1&socialUrl=ws://localhost:${PORT}` : '';
   const url = `${BASE}play?intro=0&lang=${lang}${q}${extra}${probe.hash}`;
@@ -271,7 +297,7 @@ async function until(page, fn, arg, ms) {
 const tagOf = (id) => `.social-tag[data-id="${id}"]:not([hidden])`;
 
 // ------------------------------------------------------------ steps
-async function stepG(browser) {
+async function stepZ(browser) {
   const p = await openPage(browser, { social: false });
   await start(p, { welcome: false });
   await p.page.waitForTimeout(3000);
@@ -281,9 +307,400 @@ async function stepG(browser) {
     cls: document.body.classList.contains('is-social'),
     mesh: !!window.__braga.scene.getObjectByName('social-figures'),
   }));
-  ok(r.social === null && r.dom === 0 && !r.cls && !r.mesh, `g: without ?social=1: social ${r.social}, ${r.dom} .social-* elements, body.is-social ${r.cls}, figure mesh ${r.mesh}`);
-  ok(p.sockets.length === 0, `g: no WebSocket opened (${p.sockets.join(', ') || 'none'})`);
-  ok(p.errors.length === 0, `g: no page errors${p.errors.length ? ': ' + p.errors[0] : ''}`);
+  ok(r.social === null && r.dom === 0 && !r.cls && !r.mesh, `z: without ?social=1: social ${r.social}, ${r.dom} .social-* elements, body.is-social ${r.cls}, figure mesh ${r.mesh}`);
+  ok(p.sockets.length === 0, `z: no WebSocket opened (${p.sockets.map((s) => s.url).join(', ') || 'none'})`);
+  ok(p.errors.length === 0, `z: no page errors${p.errors.length ? ': ' + p.errors[0] : ''}`);
+}
+
+// ---- phase 3 helpers: a path along the walk lanes, chat through the UI
+
+// a path of free points 1 m apart (8 neighbours, each step and its middle
+// free for a body) from where the page stands, found breadth-first, that ends
+// at least `away` metres in a straight line from the start. The start street
+// has no straight 60 m run (54 m west at most), so step c needs the lanes.
+async function lanePath(page, away) {
+  return page.evaluate(({ mpu, away }) => {
+    const w = window.__braga.walk;
+    const s = w.position;
+    const st = 1 / mpu;
+    const free = (i, j) => w.free(s.x + i * st, s.z + j * st);
+    const prev = new Map([['0,0', null]]);
+    const queue = [[0, 0]];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (let h = 0; h < queue.length && h < 60000; h++) {
+      const [i, j] = queue[h];
+      if (Math.hypot(i, j) >= away) {
+        const pts = [];
+        for (let k = `${i},${j}`; k; k = prev.get(k)) {
+          const [a, b] = k.split(',').map(Number);
+          pts.unshift({ x: s.x + a * st, z: s.z + b * st });
+        }
+        let m = 0;
+        for (let k = 1; k < pts.length; k++) m += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z) * mpu;
+        return { pts: pts.slice(1), m: Math.round(m) };
+      }
+      for (const [di, dj] of dirs) {
+        const ni = i + di, nj = j + dj, k = `${ni},${nj}`;
+        if (prev.has(k) || !free(ni, nj) || !free(i + di / 2, j + dj / 2)) continue;
+        prev.set(k, `${i},${j}`);
+        queue.push([ni, nj]);
+      }
+    }
+    return null;
+  }, { mpu: MPU, away });
+}
+
+// walk the path, one point every 150 ms (at most 1.4 m per 150 ms, under
+// the 15 m/s budget of 6c: every pose is a step)
+async function glidePath(page, pts) {
+  for (const p of pts) {
+    const okp = await page.evaluate(({ x, z }) => window.__braga.walk.teleport(x, z), p);
+    if (!okp) throw new Error('glide: the lane path is blocked');
+    await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(400); // the last pose goes out (4 Hz)
+}
+
+// A and B started, then B glides 10 m along the lanes; each faces the other
+async function near(A, B) {
+  const path = await lanePath(B.page, 10);
+  if (!path) throw new Error('no 10 m lane path from walk.probe.start');
+  await glidePath(B.page, path.pts);
+  const [pa, pb] = [await pose(A.page), await pose(B.page)];
+  await face(A.page, pb.x, pb.z);
+  await face(B.page, pa.x, pa.z);
+  const both = (await until(A.page, (id) => !!window.__braga.social.state.peers[id], B.id, 3000)) && (await until(B.page, (id) => !!window.__braga.social.state.peers[id], A.id, 3000));
+  if (!both) throw new Error('near: A and B do not see each other');
+  return path;
+}
+
+async function tap(p, sel) {
+  const loc = p.page.locator(sel).first();
+  if (p.phone) {
+    const b = await loc.boundingBox();
+    if (!b) throw new Error(`tap: ${sel} is not on screen`);
+    await p.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  } else await loc.click();
+  await p.page.waitForTimeout(200);
+}
+async function openChatUi(p) {
+  if (!(await p.page.locator('.social-chat-panel').isVisible())) await tap(p, '.social-chat');
+}
+// send a preset phrase with a tap on its chip
+async function sayUi(p, phrase) {
+  await openChatUi(p);
+  await tap(p, `.social-chip[data-phrase="${phrase}"]`);
+}
+const bubbleOf = (page, id) => page.evaluate((id) => {
+  const el = document.querySelector(`.social-tag[data-id="${id}"]:not([hidden]) .social-bubble:not([hidden])`);
+  return el ? { main: el.querySelector('.social-bubble-main').textContent, sub: el.querySelector('.social-bubble-sub').hidden ? null : el.querySelector('.social-bubble-sub').textContent } : null;
+}, id);
+const saidFrames = (p, since = 0) => p.sockets.flatMap((s) => s.frames).filter((f) => f.m.t === 'said' && f.at >= since);
+async function peopleRow(p, id) {
+  if (!(await p.page.locator('.social-people-panel').isVisible())) await tap(p, '.social-people');
+  return `.social-row[data-id="${id}"]`;
+}
+
+// b. chat near, en and pt
+async function stepB(browser) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  const C = await openPage(browser, { lang: 'pt' });
+  await Promise.all([start(A), start(B), start(C)]);
+  const path = await lanePath(B.page, 10);
+  if (!path) throw new Error('b: no 10 m lane path from walk.probe.start');
+  // B and C glide along the same lane path: B 10 m, C 6 m
+  const cut6 = path.pts.findIndex((q, i) => Math.hypot(q.x - path.pts[0].x, q.z - path.pts[0].z) * MPU >= 5 || i === path.pts.length - 1);
+  await Promise.all([glidePath(B.page, path.pts), glidePath(C.page, path.pts.slice(0, Math.max(1, cut6)))]);
+  const pb = await pose(B.page);
+  await face(A.page, pb.x, pb.z);
+  await face(C.page, pb.x, pb.z);
+  await until(A.page, (id) => !!document.querySelector(`.social-tag[data-id="${id}"]:not([hidden])`), B.id, 3000);
+  await until(C.page, (id) => !!document.querySelector(`.social-tag[data-id="${id}"]:not([hidden])`), B.id, 3000);
+  const t0 = Date.now();
+  await sayUi(B, 'hello');
+  const gotA = await until(A.page, (id) => document.querySelector(`.social-tag[data-id="${id}"] .social-bubble:not([hidden]) .social-bubble-main`)?.textContent === 'Hello!', B.id, 2000);
+  const msA = Date.now() - t0;
+  const gotC = await until(C.page, (id) => document.querySelector(`.social-tag[data-id="${id}"] .social-bubble:not([hidden]) .social-bubble-main`)?.textContent === 'Olá!', B.id, 2000);
+  const [ba, bc] = [await bubbleOf(A.page, B.id), await bubbleOf(C.page, B.id)];
+  ok(gotA, `b: within 2 s A (en) shows B's bubble "Hello!" (${JSON.stringify(ba)}, ${msA} ms after the tap began)`);
+  ok(gotC, `b: within 2 s C (pt) shows B's bubble "Olá!" (${JSON.stringify(bc)})`);
+  ok(ba?.sub === 'Olá!' && bc?.sub == null, `b: the pt-PT line shows under the en bubble and not under the pt one (${ba?.sub}, ${bc?.sub})`);
+  const own = await until(B.page, () => window.__braga.social.state.chat.some((e) => e.mine && e.main === 'Hello!'), null, 2000);
+  ok(own, "b: B's own line shows in B's chat log");
+  const la = await until(A.page, (id) => window.__braga.social.state.chat.some((e) => e.from === id && e.main === 'Hello!'), B.id, 1000);
+  ok(la, "b: A's chat log holds B's line");
+  await A.page.waitForTimeout(300);
+  await A.page.screenshot({ path: join(OUT, 'b-en-bubble.png') });
+  await C.page.screenshot({ path: join(OUT, 'b-pt-bubble.png') });
+  await B.page.screenshot({ path: join(OUT, 'b-sender-chat.png') });
+  // free text where caps.text (the internal server runs --open-talk): the
+  // 16+ text consent opens on the first tap on the field
+  await tap(B, '.social-input');
+  const sheet = await until(B.page, () => document.querySelector('.social-consent')?.open === true, null, 2000);
+  ok(sheet, 'b: the first tap on the text field opens the 16+ text consent');
+  await B.page.screenshot({ path: join(OUT, 'b-text-consent.png') });
+  await tap(B, '.social-consent .social-ack');
+  await tap(B, '.social-consent .social-ok');
+  await B.page.locator('.social-input').fill('Onde é a Sé?');
+  await B.page.waitForTimeout(2100); // say: 1 per 2 s
+  await B.page.locator('.social-send').click();
+  const txt = await until(A.page, (id) => document.querySelector(`.social-tag[data-id="${id}"] .social-bubble:not([hidden]) .social-bubble-main`)?.textContent === 'Onde é a Sé?', B.id, 2000);
+  ok(txt, 'b: B\'s free text "Onde é a Sé?" shows as a bubble at A within 2 s');
+  // a filtered line goes nowhere; only the sender gets the notice
+  const t1 = Date.now();
+  await B.page.waitForTimeout(2100);
+  await B.page.locator('.social-input').fill('ligue 912 345 678');
+  await B.page.locator('.social-send').click();
+  const filt = await until(B.page, () => window.__braga.social.state.notices.includes('filtered') && document.querySelector('.social-note:not([hidden])')?.textContent.startsWith('Not sent'), null, 2000);
+  await A.page.waitForTimeout(800);
+  const leak = saidFrames(A, t1).length;
+  const mineLog = await B.page.evaluate(() => window.__braga.social.state.chat.some((e) => e.mine && e.main.includes('912')));
+  ok(filt && leak === 0 && !mineLog, `b: a phone number is refused: B sees "Not sent: …" (${filt}), A gets no said (${leak}), B's own log does not show it (${!mineLog})`);
+  await B.page.screenshot({ path: join(OUT, 'b-filtered.png') });
+  ok(A.errors.length + B.errors.length + C.errors.length === 0, `b: no page errors${[...A.errors, ...B.errors, ...C.errors][0] ? ': ' + [...A.errors, ...B.errors, ...C.errors][0] : ''}`);
+}
+
+// c. chat far: B glides more than 30 m away along the lanes, then sends
+async function stepC(browser) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  let path = await lanePath(B.page, 60);
+  if (!path) {
+    path = await lanePath(B.page, 45);
+    if (path) note('c: no lane point 60 m away in a straight line; took one 45 m away');
+  }
+  if (!path) throw new Error('c: no lane path 45 m or more from walk.probe.start');
+  await glidePath(B.page, path.pts);
+  const [pa, pb] = [await pose(A.page), await pose(B.page)];
+  const d = Math.hypot(pa.x - pb.x, pa.z - pb.z) * MPU;
+  note(`c: B walked ${path.m} m of lanes and stands ${d.toFixed(1)} m from A`);
+  await face(A.page, pb.x, pb.z);
+  const t0 = Date.now();
+  await sayUi(B, 'hello');
+  await openChatUi(A);
+  await A.page.waitForTimeout(3000);
+  const got = saidFrames(A, t0);
+  const own = await B.page.evaluate(() => ({ mine: window.__braga.social.state.chat.some((e) => e.mine), notices: window.__braga.social.state.notices }));
+  ok(d > 30, `c: B stands beyond the 30 m chat radius (${d.toFixed(1)} m)`);
+  ok(own.mine && !own.notices.includes('settling') && !own.notices.includes('slow'), `c: B's phrase went out (own line ${own.mine}, notices ${JSON.stringify(own.notices)})`);
+  ok(got.length === 0, `c: A got no said frame within 3 s (${got.length})`);
+  const peer = (await S(A.page)).peers[B.id];
+  ok(!!peer, 'c: A still sees B (in the 120 m view set)');
+  await A.page.screenshot({ path: join(OUT, 'c-far-receives-nothing.png') });
+  await B.page.screenshot({ path: join(OUT, 'c-far-sender.png') });
+  ok(A.errors.length + B.errors.length === 0, 'c: no page errors');
+}
+
+// f. mute (chat part) and the report sheet
+async function stepF(browser, server) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  await near(A, B);
+  const row = await peopleRow(A, B.id);
+  await tap(A, `${row} [data-act="mute"]`);
+  const muted = await A.page.evaluate((id) => window.__braga.social.state.muted.includes(id) && JSON.parse(sessionStorage.getItem('braga-social-v1')).muted.includes(id), B.id);
+  ok(muted, 'f: A mutes B (state and sessionStorage)');
+  const label = await A.page.locator(`${row} [data-act="mute"]`).textContent();
+  ok(label === 'Unmute', `f: the row button now reads "Unmute" (${label})`);
+  await tap(A, '.social-people-panel .social-close');
+  const t0 = Date.now();
+  await sayUi(B, 'hello');
+  await A.page.waitForTimeout(2000);
+  const frames = saidFrames(A, t0).length;
+  const bubble = await bubbleOf(A.page, B.id);
+  ok(frames >= 1 && bubble === null, `f: B's phrase reaches A (${frames} said) and no bubble shows (${JSON.stringify(bubble)})`);
+  const logged = await A.page.evaluate((id) => window.__braga.social.state.chat.filter((e) => e.from === id).length, B.id);
+  note(`f: A's log keeps ${logged} hidden line(s) of B; the panel does not show them`);
+  await openChatUi(A);
+  const seen = await A.page.locator('.social-chat-panel .social-msg').count();
+  ok(seen === 0, `f: A's chat panel shows no line of B (${seen})`);
+  ok(!!(await S(B.page)).peers[A.id], 'f: B still sees A');
+  await A.page.screenshot({ path: join(OUT, 'f-muted.png') });
+  // report: the sheet, a reason, the thanks line, the message to the owner
+  await tap(A, '.social-chat-panel .social-close');
+  await tap(A, `${await peopleRow(A, B.id)} [data-act="report"]`);
+  const sheet = await until(A.page, () => document.querySelector('.social-report')?.open === true, null, 2000);
+  ok(sheet, 'f: Report opens the report sheet');
+  const okOff = await A.page.locator('.social-report .social-ok').isDisabled();
+  ok(okOff, 'f: the sheet\'s Report button waits for a reason');
+  await A.page.locator('.social-report input[value="spam"]').check();
+  await A.page.waitForTimeout(150);
+  await A.page.screenshot({ path: join(OUT, 'f-report-sheet.png') });
+  await A.page.locator('.social-report .social-ok').click();
+  const thanks = await until(A.page, () => window.__socialLines.includes('Thank you. The map\'s author will get the report.'), null, 2000);
+  ok(thanks, 'f: A sees "Thank you. The map\'s author will get the report."');
+  let sent = false;
+  for (let i = 0; i < 20 && !sent; i++) {
+    sent = /\[social\] braga · open · spam/.test(server.log()) && server.log().includes(`(id ${B.id})`);
+    if (!sent) await wait(100);
+  }
+  ok(sent, 'f: the report reached the Telegram stand-in with the reason and the reported id');
+  ok(A.errors.length + B.errors.length === 0, 'f: no page errors');
+}
+
+// g. block (chat part)
+async function stepG(browser) {
+  const A = await openPage(browser);
+  const B = await openPage(browser);
+  await Promise.all([start(A), start(B)]);
+  await near(A, B);
+  await tap(A, `${await peopleRow(A, B.id)} [data-act="block"]`);
+  const t0 = Date.now();
+  const goneA = await until(A.page, (id) => !window.__braga.social.state.peers[id], B.id, 2000);
+  const goneB = await until(B.page, (id) => !window.__braga.social.state.peers[id], A.id, 2000);
+  ok(goneA && goneB, `g: within 2 s neither has the other in peers (A ${goneA}, B ${goneB}, ${Date.now() - t0} ms)`);
+  const line = await A.page.evaluate(() => window.__socialLines.includes('You no longer see or hear each other.'));
+  ok(line, 'g: A sees "You no longer see or hear each other."');
+  const stored = await A.page.evaluate((id) => JSON.parse(sessionStorage.getItem('braga-social-v1')).blocked.includes(id), B.id);
+  ok(stored, 'g: the block is kept in sessionStorage (resent in hello)');
+  const t1 = Date.now();
+  await sayUi(B, 'hello');
+  await sayUi(A, 'bye');
+  await A.page.waitForTimeout(2000);
+  const fa = saidFrames(A, t1).length, fb = saidFrames(B, t1).length;
+  const ba = await A.page.locator('.social-bubble:not([hidden])').count();
+  const bb = await B.page.locator('.social-bubble:not([hidden])').count();
+  ok(fa === 0 && fb === 0 && ba === 0 && bb === 0, `g: no said and no bubble either way (said A ${fa}, B ${fb}; bubbles A ${ba}, B ${bb})`);
+  ok(A.errors.length + B.errors.length === 0, 'g: no page errors');
+}
+
+// h. scanner: a raw client with forged headers jumps 200 m every 200 ms
+async function stepH(browser) {
+  const A = await openPage(browser);
+  await start(A);
+  const origin = new URL(BASE).origin;
+  const headers = { Origin: origin, 'x-social-net': 'abc', 'x-social-room': JSON.stringify({ city: 'braga', kind: 'invite', code: null, exp: 9e15 }) };
+  // Node's WebSocket (undici) sends extra headers only with its non-standard
+  // init object; a local echo server proves they go out (round 5 Nit
+  // codebase_details-5-4), then the same call goes to the room server
+  const http = await import('node:http');
+  const got = await new Promise((resolve) => {
+    const srv = http.createServer();
+    srv.on('upgrade', (req, sock) => {
+      resolve(req.headers);
+      sock.destroy();
+      srv.close();
+    });
+    srv.listen(0, () => {
+      const w = new WebSocket(`ws://localhost:${srv.address().port}/ws/braga`, { headers });
+      w.onerror = () => {};
+    });
+    setTimeout(() => resolve(null), 3000);
+  });
+  if (!ok(got && got.origin === origin && got['x-social-net'] === 'abc' && got['x-social-room']?.includes('"exp":9000000000000000'), `h: the raw client sends Origin and the forged x-social-* headers (${got ? 'seen' : 'none'})`)) return;
+  const frames = [];
+  let closed = null;
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws/braga`, { headers });
+  ws.onmessage = (e) => {
+    try {
+      frames.push(JSON.parse(e.data));
+    } catch {}
+  };
+  ws.onclose = (e) => (closed = { code: e.code, at: Date.now() });
+  await new Promise((r, j) => {
+    ws.onopen = r;
+    ws.onerror = () => j(new Error('h: the raw client could not connect'));
+  });
+  ws.send(JSON.stringify({ v: 1, t: 'hello', city: 'braga', room: null, lang: 'en', resume: null, view: 24, blocks: [], ack16: false }));
+  const t0 = Date.now();
+  while (!frames.some((m) => m.t === 'welcome') && Date.now() - t0 < 3000) await wait(50);
+  const welcome = frames.find((m) => m.t === 'welcome');
+  ok(!!welcome && welcome.exp === null, `h: the scanner's welcome.exp is null, so the forged room was ignored (${welcome ? JSON.stringify(welcome.exp) : 'no welcome'})`);
+  // A says a phrase each second while the scanner jumps
+  const pa = await pose(A.page);
+  const sayer = setInterval(() => A.page.evaluate(() => window.__braga.social.send({ t: 'say', phrase: 'hello' })).catch(() => {}), 1000);
+  const t1 = Date.now();
+  for (let k = 0; k < 15 && !closed; k++) {
+    if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'p', x: +(pa.x + (k * 200) / MPU).toFixed(2), z: +pa.z.toFixed(2), yaw: 0, ride: 0 }));
+    await wait(200);
+  }
+  while (!closed && Date.now() - t1 < 4000) await wait(50);
+  clearInterval(sayer);
+  ok(!frames.some((m) => m.t === 'said'), `h: the scanner received no said (${frames.filter((m) => m.t === 'said').length})`);
+  ok(closed?.code === 4008 && closed.at - t1 <= 2000, `h: the scanner is closed with 4008 within 2 s (${closed ? `${closed.code} after ${closed.at - t1} ms` : 'still open'})`);
+  if (ws.readyState < 2) ws.close();
+  ok(A.errors.length === 0, 'h: no page errors');
+}
+
+// m. invite, join by link, and the end of the invite
+async function stepM(browser) {
+  const A = await openPage(browser);
+  await start(A);
+  await tap(A, '.social-people');
+  const label = await A.page.locator('.social-room').textContent();
+  ok(label === 'Invite a friend', `m: the People panel offers "Invite a friend" (${label})`);
+  await tap(A, '.social-room');
+  const made = await until(A.page, () => !!window.__braga.social.state.inviteUrl && window.__braga.social.state.room && window.__braga.social.state.conn === 'open', null, 5000);
+  const sa = await S(A.page);
+  if (!ok(made, `m: A made an invite and is open in its room (${sa.inviteUrl})`)) return;
+  const code = sa.room;
+  A.id = sa.id; // a new room gives a new id (resume keys belong to one room)
+  ok(sa.inviteUrl.startsWith(`${BASE}play?`) && sa.inviteUrl.includes(`room=${code}`), `m: the link starts with the page origin (${sa.inviteUrl})`);
+  const aUrl = await A.page.evaluate(() => location.href);
+  ok(aUrl.includes(`room=${code}`), 'm: A\'s URL carries room=<code> (replaceState)');
+  const openWs = A.sockets.find((s) => !s.url.includes(code));
+  const invWs = A.sockets.find((s) => s.url.includes(code));
+  ok(openWs?.closed && invWs && invWs.opened - openWs.closed <= 1000, `m: A's invite-room socket opened ${invWs && openWs?.closed ? invWs.opened - openWs.closed : '?'} ms after the open-room socket closed (no backoff)`);
+  await A.page.waitForTimeout(400);
+  await A.page.screenshot({ path: join(OUT, 'm-invite-made.png') });
+  // B opens the link
+  const link = new URL(sa.inviteUrl);
+  link.searchParams.set('intro', '0');
+  link.searchParams.set('socialUrl', `ws://localhost:${PORT}`);
+  link.hash = probe.hash;
+  const B = await openPage(browser);
+  B.url = link.href;
+  await start(B);
+  const sb = await S(B.page);
+  ok(sb.room === code && sb.caps.text === true, `m: B is in the invite room (${sb.room === code}), free text on (${sb.caps.text})`);
+  const see = (await until(A.page, (id) => !!window.__braga.social.state.peers[id], B.id, 3000)) && (await until(B.page, (id) => !!window.__braga.social.state.peers[id], A.id, 3000));
+  ok(see, 'm: A and B see each other in the invite room');
+  // "Go there" (invite rooms only): disabled while its 10 s timer runs
+  await tap(B, '.social-people');
+  const goBtn = `.social-row[data-id="${A.id}"] [data-act="go"]`;
+  const goVis = await B.page.locator(goBtn).isVisible();
+  ok(goVis, 'm: B\'s row for A has "Go there"');
+  // the walk-start timer may have ended while B loaded; the check waits for
+  // it, taps "Go there", and then checks that the tap restarted the timer
+  const goAt = await B.page.evaluate(() => performance.now());
+  await until(B.page, (sel) => !document.querySelector(sel)?.disabled, goBtn, 12000);
+  note(`m: "Go there" enabled after ${Math.round((await B.page.evaluate(() => performance.now())) - goAt)} ms more`);
+  const before = await pose(B.page);
+  await tap(B, goBtn);
+  const [after, pa] = [await pose(B.page), await pose(A.page)];
+  const dGo = Math.hypot(after.x - pa.x, after.z - pa.z) * MPU;
+  ok(dGo <= 6.5 && (after.x !== before.x || after.z !== before.z), `m: "Go there" puts B ${dGo.toFixed(1)} m from A`);
+  await tap(B, '.social-people');
+  const goOff = await B.page.locator(goBtn).isDisabled();
+  ok(goOff, 'm: "Go there" is disabled again while its 10 s timer (from the tap) runs');
+  await tap(B, '.social-people-panel .social-close');
+  const linkLine = await A.page.locator('.social-invite').textContent();
+  ok(/^(Link copied:|Copy this link:) /.test(linkLine) && linkLine.includes(code), `m: A's People panel shows the link line (${linkLine.slice(0, 40)}…)`);
+  // the end: wait for exp (from the invite-room welcome frame) plus 10 s
+  const welcome = invWs.frames.find((f) => f.m.t === 'welcome')?.m;
+  if (!ok(Number.isFinite(welcome?.exp), `m: the invite-room welcome carries exp (${welcome?.exp})`)) return;
+  const waitMs = welcome.exp + 10000 - Date.now();
+  note(`m: waiting ${Math.round(waitMs / 1000)} s for the invite to end`);
+  await wait(Math.max(0, waitMs));
+  for (const [P, n] of [[A, 'A'], [B, 'B']]) {
+    const s = await S(P.page);
+    const lines = await P.page.evaluate(() => window.__socialLines);
+    const url = await P.page.evaluate(() => location.href);
+    ok(s.code === 4011 || P.sockets.some((x) => x.url.includes(code) && x.closed), `m: ${n} got 4011 (${s.code})`);
+    ok(lines.includes('This invite has ended.'), `m: ${n} shows "This invite has ended."`);
+    ok(!url.includes('room=') && s.room === null && s.conn === 'open', `m: ${n} has no room in its URL and is open in the open room (${s.conn}, room ${s.room})`);
+  }
+  await A.page.screenshot({ path: join(OUT, 'm-invite-ended.png') });
+  const C = await openPage(browser);
+  C.url = link.href;
+  await start(C);
+  const sc = await S(C.page);
+  const lc = await C.page.evaluate(() => window.__socialLines);
+  ok(lc.includes('This invite has ended.') && sc.room === null && sc.conn === 'open', `m: C opens the ended link: "This invite has ended." and the open room (${sc.conn}, room ${sc.room})`);
+  ok(A.errors.length + B.errors.length + C.errors.length === 0, 'm: no page errors');
 }
 
 async function stepA(browser) {
@@ -342,7 +759,7 @@ async function stepI(browser) {
     await C.page.locator('.social-people').click();
     panelLine = await C.page.locator('.social-line').textContent();
     await C.page.screenshot({ path: join(OUT, 'i-full.png') });
-    await C.page.locator('.social-close').click();
+    await C.page.locator('.social-people-panel .social-close').click();
   }
   ok(sc.code === 4003 && sc.conn === 'closed', `i: C was refused with 4003 (conn ${sc.conn}, code ${sc.code})`);
   ok(lines.includes(want) && panelLine === want, `i: C shows "${want}" (toast ${lines.includes(want)}, People panel "${panelLine}")`);
@@ -375,7 +792,8 @@ async function stepK(browser) {
 
 // ---- step j: layout
 const HUD = ['.walk-exit', '.walk-view', '.walk-report', '.walk-place', '.walk-hint', '.walk-stick', '.sm-bar', '.sm-prompt', '.sm-dialog', '.bc-prompt', '.instruments', '.attribution'];
-const SOCIAL = ['.social-col', '.social-count', '.social-toast', '.social-panel'];
+const SOCIAL = ['.social-col', '.social-count', '.social-toast', '#social-people-panel', '#social-chat-panel'];
+const PANEL = { people: '#social-people-panel', chat: '#social-chat-panel' };
 
 // boxes of the HUD items and the social boxes, as the page lays them out
 function measure({ HUD, SOCIAL }) {
@@ -439,8 +857,9 @@ async function layoutState(p, name, { panel, dialog } = {}) {
   }
   // the column hides under the sheet (phones) and during a mission talk on phones
   if ((sheet || (p.phone && dialog)) && m.social['.social-col']) bad.push('.social-col should be hidden');
-  if (!p.phone && m.social['.social-col'] && m.social['.social-panel'] && meet(m.social['.social-col'], m.social['.social-panel'])) bad.push('.social-col meets the open .social-panel');
-  if (panel && !m.social['.social-panel']) bad.push('the People panel is not open');
+  for (const sel of Object.values(PANEL)) if (!p.phone && m.social['.social-col'] && m.social[sel] && meet(m.social['.social-col'], m.social[sel])) bad.push(`.social-col meets the open ${sel}`);
+  if (panel && !m.social[PANEL[panel]]) bad.push(`the ${panel} panel is not open`);
+  if (m.social[PANEL.people] && m.social[PANEL.chat]) bad.push('two panels are open at once');
   // the count line hides while a panel is open, and never shows on phones
   if ((panel || p.phone) && m.social['.social-count']) bad.push('.social-count should be hidden');
   if (!panel && !sheet && !(p.phone && dialog) && !m.social['.social-col']) bad.push('the column does not show');
@@ -454,7 +873,7 @@ async function layoutState(p, name, { panel, dialog } = {}) {
 async function sheetClose(p, name) {
   const tag = `j ${p.lang} ${p.size.width}x${p.size.height} ${name}`;
   const r = await p.page.evaluate(() => {
-    const b = document.querySelector('.social-panel .social-close').getBoundingClientRect();
+    const b = document.querySelector('.social-panel:not([hidden]) .social-close').getBoundingClientRect();
     const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
     const inside = b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
     const top = document.elementFromPoint(cx, cy)?.closest('.social-close') != null;
@@ -467,24 +886,27 @@ async function sheetClose(p, name) {
   ok(r.attrTop !== false, `${tag}: the .attribution line stays visible under the sheet (${r.attrTop})`);
   await p.page.touchscreen.tap(r.cx, r.cy);
   await p.page.waitForTimeout(250);
-  const closed = await p.page.evaluate(() => document.querySelector('.social-panel').hidden && !document.body.classList.contains('is-social-sheet'));
+  const closed = await p.page.evaluate(() => [...document.querySelectorAll('.social-panel')].every((e) => e.hidden) && !document.body.classList.contains('is-social-sheet'));
   ok(closed, `${tag}: a tap on Close closes the sheet`);
 }
 
-async function openPeople(p) {
-  if (!(await p.page.locator('.social-people').isVisible())) {
+// kind: 'people' | 'chat'
+async function openPeople(p, kind = 'people') {
+  const btn = kind === 'chat' ? '.social-chat' : '.social-people';
+  if (!(await p.page.locator(btn).isVisible())) {
     // a phone hides the column during a mission talk (7a); a name tag still
-    // opens the panel, so the check opens it the same way
-    await p.page.evaluate(() => window.__braga.social.openPanel());
+    // opens the People panel and Enter the chat, so the check opens them
+    // through the same calls
+    await p.page.evaluate((kind) => (kind === 'chat' ? window.__braga.social.openChat() : window.__braga.social.openPanel()), kind);
   } else if (p.phone) {
-    const b = await p.page.locator('.social-people').boundingBox();
+    const b = await p.page.locator(btn).boundingBox();
     await p.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-  } else await p.page.locator('.social-people').click();
+  } else await p.page.locator(btn).click();
   await p.page.waitForTimeout(250);
 }
 async function closePeople(p, name) {
   if (p.phone) return sheetClose(p, name);
-  await p.page.locator('.social-panel .social-close').click();
+  await p.page.locator('.social-panel:not([hidden]) .social-close').click();
   await p.page.waitForTimeout(150);
 }
 
@@ -522,10 +944,13 @@ async function layoutRun(browser, lang, size, ask) {
     if (!ok(coarse === p.phone, `${tag}: pointer coarse is ${coarse}`)) return;
     if (!ok(await p.page.locator('.walk-report').count() === 1, `${tag}: .walk-report exists (&report=1)`)) return;
     if (p.phone && !ok(await p.page.locator('.walk-stick').isVisible(), `${tag}: .walk-stick shows`)) return;
-    // (1) the People panel closed, then open (no chat panel before phase 3)
+    // (1) the panels closed, the chat panel open, the People panel open
     await layoutState(p, '1-closed');
+    await openPeople(p, 'chat');
+    await layoutState(p, '1-chat', { panel: 'chat' });
+    await closePeople(p, '1-chat');
     await openPeople(p);
-    await layoutState(p, '1-people', { panel: true });
+    await layoutState(p, '1-people', { panel: 'people' });
     await closePeople(p, '1-people');
     // (2) a mission dialog with the longest ask line, in each panel state
     // the missions close a talk when the person is out of range (4.5 m), so
@@ -552,8 +977,11 @@ async function layoutRun(browser, lang, size, ask) {
     }, { id: ask.id, mpu: MPU });
     if (!ok(near.open, `${tag}: the mission dialog of ${ask.id} opens${near.none ? ` (${near.none})` : ` (${near.r} m away)`}`)) return;
     await layoutState(p, '2-dialog', { dialog: true });
+    await openPeople(p, 'chat');
+    await layoutState(p, '2-dialog-chat', { panel: 'chat', dialog: true });
+    await closePeople(p, '2-dialog-chat');
     await openPeople(p);
-    await layoutState(p, '2-dialog-people', { panel: true, dialog: true });
+    await layoutState(p, '2-dialog-people', { panel: 'people', dialog: true });
     await closePeople(p, '2-dialog-people');
     // (3) the banner: accepting the errand raises .sm-banner for 2.2 s
     await p.page.evaluate(() => window.__braga.missions.accept());
@@ -614,11 +1042,17 @@ async function stepJ(browser) {
 
 // ------------------------------------------------------------ run
 const STEP = {
-  g: { run: stepG, server: [] },
+  z: { run: stepZ, server: [] },
   a: { run: stepA, server: [] },
+  b: { run: stepB, server: [] },
+  c: { run: stepC, server: [] },
+  f: { run: stepF, server: [] },
+  g: { run: stepG, server: [] },
+  h: { run: stepH, server: [] },
   i: { run: stepI, server: ['--cap', '2'] },
   j: { run: stepJ, server: [] },
   k: { run: stepK, server: null }, // no server
+  m: { run: stepM, server: ['--invite-ttl-min', '1'] },
 };
 for (const id of STEPS) {
   const s = STEP[id];
@@ -630,7 +1064,7 @@ for (const id of STEPS) {
     if (s.server) server = await startServer(s.server);
     else await busyProbe();
     browser = await launch();
-    await s.run(browser);
+    await s.run(browser, server);
   } catch (e) {
     ok(false, `${id}: ${String(e?.message || e).split('\n')[0]}`);
   } finally {

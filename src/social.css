@@ -62,7 +62,7 @@
   text-align: right;
   transform: translateY(-50%);
 }
-.social-toast { right: 16px; z-index: 1; color: var(--text); background: var(--glass-strong); border: 1px solid var(--line); max-width: min(320px, calc(100vw - 32px)); }
+.social-toast { right: 16px; z-index: 1; color: var(--text); background: var(--glass-strong); border: 1px solid var(--line); max-width: min(320px, calc(100vw - 32px)); overflow-wrap: anywhere; }
 
 .social-panel {
   position: absolute;
@@ -114,6 +114,128 @@
 .social-line { margin: 0 0 10px; font: 500 14px/1.4 var(--sans); }
 .social-privacy { margin: 0; font: 400 11.5px/1.45 var(--sans); color: var(--text-3); }
 
+/* phase 3: the Chat button and panel, People row actions, the room button,
+   bubbles, and the consent and report sheets */
+.social-chat[hidden], .social-dot[hidden], .social-note[hidden], .social-form[hidden], .social-room[hidden], .social-invite[hidden], .social-go[hidden], .social-bubble[hidden], .social-bubble-sub[hidden] { display: none; }
+.social-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  border: 2px solid var(--ink-0);
+  border-radius: 50%;
+}
+.social-chat svg path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.social-chat-panel > .social-log, .social-chat-panel > .social-note, .social-chat-panel > .social-phrases, .social-chat-panel > .social-form { margin-left: 14px; margin-right: 14px; }
+.social-log {
+  flex: 1 1 110px;
+  min-height: 64px;
+  margin-top: 8px;
+  margin-bottom: 6px;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.social-msg { padding: 3px 0; font: 400 14px/1.35 var(--sans); overflow-wrap: anywhere; }
+.social-msg b { font-weight: 600; color: var(--gold); }
+.social-msg.is-mine b { color: var(--text-2); }
+.social-msg-sub { display: block; font-size: 12.5px; color: var(--text-3); }
+.social-note { flex: none; margin-top: 0; margin-bottom: 6px; font: 500 13px/1.35 var(--sans); color: var(--gold); }
+.social-phrases { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; min-height: 0; margin-bottom: 10px; overflow-y: auto; }
+.social-chip, .social-act, .social-room, .social-sheet button {
+  min-height: 32px;
+  padding: 0 11px;
+  font: 500 13px/1 var(--sans);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.social-react { padding: 0 9px; font-size: 16px; }
+.social-chip:hover, .social-act:hover:not(:disabled), .social-room:hover, .social-sheet button:hover:not(:disabled) { border-color: var(--gold); }
+.social-act:disabled, .social-sheet button:disabled, .social-send:disabled { opacity: 0.45; cursor: default; }
+.social-act[aria-pressed='true'] { color: var(--gold); border-color: var(--gold); }
+.social-chip:focus-visible, .social-act:focus-visible, .social-room:focus-visible, .social-input:focus-visible, .social-send:focus-visible, .social-sheet button:focus-visible, .social-sheet input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.social-form { display: flex; flex: none; gap: 6px; height: 48px; margin-bottom: 10px; }
+.social-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  font: 400 14px/1 var(--sans);
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.social-input[readonly] { cursor: pointer; }
+.social-send { height: 40px; padding: 0 14px; font: 600 13px/1 var(--sans); color: var(--ink-0); background: var(--gold); border: 1px solid var(--gold); border-radius: 999px; cursor: pointer; }
+.social-row { flex-direction: column; gap: 6px; }
+.social-row-top { display: flex; justify-content: space-between; gap: 10px; }
+.social-row-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.social-row.is-muted .social-row-name { color: var(--text-3); }
+.social-room { align-self: flex-start; margin: 0 0 10px; min-height: 36px; font-weight: 600; }
+.social-invite { margin: 0 0 10px; font: 500 12.5px/1.4 var(--sans); color: var(--text-2); overflow-wrap: anywhere; user-select: all; }
+
+.social-sheet {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 18px 14px;
+  color: var(--text);
+  background: var(--glass-strong, #1d1812);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(10, 8, 5, 0.55);
+  pointer-events: auto;
+  font-family: var(--sans);
+  overflow-y: auto;
+}
+.social-sheet::backdrop { background: rgba(10, 8, 5, 0.5); }
+.social-sheet h2 { margin: 0 0 10px; font: 600 17px/1.25 var(--sans); }
+.social-sheet .social-privacy { margin-bottom: 12px; }
+.social-check, .social-reason { display: flex; align-items: center; gap: 10px; min-height: 40px; font: 500 14px/1.3 var(--sans); cursor: pointer; }
+.social-check input, .social-reason input { width: 20px; height: 20px; margin: 0; accent-color: var(--gold); }
+.social-report-who { margin: -4px 0 8px; color: var(--gold); font: 600 14px/1.3 var(--sans); }
+.social-reasons { display: flex; flex-direction: column; margin-bottom: 8px; }
+.social-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.social-sheet-actions button { min-height: 40px; padding: 0 16px; font-weight: 600; }
+.social-sheet .social-ok { color: var(--ink-0); background: var(--gold); border-color: var(--gold); }
+
+/* bubbles: over the speaker's name tag, two lines at most */
+.social-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  display: block;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  color: var(--ink-0);
+  text-align: center;
+  white-space: normal;
+  background: #f3e7cf;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(10, 8, 5, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.social-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  border: 6px solid transparent;
+  border-top-color: #f3e7cf;
+  transform: translateX(-50%);
+}
+.social-bubble-main { display: -webkit-box; font: 600 14px/1.3 var(--sans); -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.social-bubble-sub { display: block; margin-top: 1px; font: 500 12px/1.25 var(--sans); color: #6b5638; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* name tags: world labels under every HUD button */
 .social-tags { position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; }
 .social-tag {
@@ -160,6 +282,14 @@
     margin: 0 8px;
   }
   .social-close { min-height: 40px; }
+  /* the sheet keeps its header (44 px) and the field (48 px); the phrases
+     take one scrolling row; the log takes the rest, down to 64 px */
+  .social-phrases { flex-wrap: nowrap; flex: none; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; scrollbar-width: none; }
+  .social-root.is-short .social-log { display: none; }
+  .social-root.is-tiny .social-phrases { display: none; }
+  .social-chip { min-height: 36px; }
+  .social-act { min-height: 36px; }
+  .social-bubble { max-width: 180px; }
   body.is-social-sheet .social-col,
   body.is-social-sheet .walk-stick,
   body.is-social-sheet .walk-hint,
