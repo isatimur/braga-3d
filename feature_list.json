@@ -1128,6 +1128,29 @@
         "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 281 calls / 3.00 M, phone 163 / 1.45 M (unchanged)"
       ],
       "notes": "Local part only; no wrangler login, deploy or secret was run. Passing locally; the feature passes in full after the owner's live deploy and the phase 6 live TURN test."
+    },
+    {
+      "id": "braga-057",
+      "priority": 57,
+      "area": "map",
+      "title": "Building fidelity: the empty block by Fonte do Ídolo, big real Microsoft buildings back in the centre, stable MS facade seeds, open footprint and height sources checked",
+      "user_visible_behavior": "In the historic centre, 9 large real buildings OSM lacks now stand on the map (the long wing behind Rua do Raio by the Congregados, a sports hall south of the Sé, two L-shaped blocks west of it, rows north of the centre). Squares and whole-block outlines stay out. Every Microsoft house that was there before keeps its facade. 272 more Microsoft houses fill OSM gaps in the ring.",
+      "status": "passing",
+      "verification": [
+        "node scripts/fetch-ms-buildings.mjs --build --why",
+        "node scripts/check-land.mjs",
+        "npm test",
+        "npm run verify",
+        "PLAYWRIGHT_CORE=… node scripts/check-walk.mjs --base <served build> --budget only"
+      ],
+      "evidence": [
+        "2026-11-29: npm test 241/241; npm run verify OK (1 check skipped, data not produced yet); check:models 536565 / 600000",
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 281 calls / 3.00 M, phone 163 / 1.45 M (unchanged)",
+        "check-land: MS drawn 82601 -> 82882; centre MS floor area 7.9 -> 8.9 ha; OSM coverage 99.6 % (unchanged); real OSM heights 20.0 % of OSM outlines, 5.6 % of all drawn floor area (unchanged)",
+        "Seeds: 0 of 15777 core and 0 of 66824 ring MS buildings change index",
+        "Before/after pairs /tmp/bld/ba-raio.jpg, ba-sw.jpg, ba-north.jpg, ba-south.jpg; recovered outlines on imagery /tmp/bld/recovered.jpg"
+      ],
+      "notes": "No third footprint source and no height source added: Overture 2026-11-18.0 is OSM + Microsoft here; 3D-GloBFP (CC BY 4.0) reuses the Microsoft outlines and its heights miss OSM tags by 9.8 m MAE (defaults 4.9 m); GHSL ANBH (CC BY 4.0) is no better than the defaults except in the outskirts; GlobalBuildingAtlas extras are CC BY-NC; Urban Atlas building height and DGT CartTop need a login. The Avenida Central row of the owner's block is in neither OSM nor Microsoft (MS has one 27 000 m² outline for the whole block). See claude-progress.md."
     }
   ]
 }

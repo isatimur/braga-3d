@@ -30,6 +30,8 @@
 //                     outline's centroid lies in the OSM outline
 //   real h            share of the drawn OSM buildings whose height comes
 //                     from an OSM height or building:levels tag
+//   height sources    every drawn outline (OSM, MS, landmark) by floor area:
+//                     real (OSM tag), OSM default, MS area class, landmark
 //   new tag           drawn buildings whose OSM outline now has a height
 //                     tag the map does not use (an edit after the fetch)
 // Structures: OSM man_made, walls, towers and bridges the map has no
@@ -283,7 +285,10 @@ function buildingTable(elements, map) {
       if (d.src !== 'osm' || matchedDrawn.has(hit)) continue;
       matchedDrawn.add(hit);
       row.matched++;
-      if (th && Math.abs(th.h - d.h) <= 0.6) row.real++;
+      if (th && Math.abs(th.h - d.h) <= 0.6) {
+        row.real++;
+        d.realH = true;
+      }
       else if (th) row.newTag++;
       else row.def++;
     }
@@ -305,6 +310,15 @@ function buildingTable(elements, map) {
     all.missBig.push(...r.missBig);
   }
   z.all = all;
+  // where each drawn outline's height comes from, by floor area: an OSM
+  // height or levels tag (real), an OSM outline without one (the kind
+  // default), a Microsoft outline (area class and OSM neighbours, never
+  // measured), a landmark outline or part (modelled from sourced dimensions)
+  for (const k of [...ZONES.map((q) => q.id), 'all']) z[k].hsrc = { tag: 0, osmDefault: 0, ms: 0, landmark: 0 };
+  for (const d of map) {
+    const cls = d.src === 'osm' ? (d.realH ? 'tag' : 'osmDefault') : d.src;
+    for (const k of [zoneOf(d.c), 'all']) z[k].hsrc[cls] += d.area;
+  }
   return z;
 }
 
@@ -450,6 +464,17 @@ if (bTable) {
   for (const k of [...ZONES.map((q) => q.id), 'all']) {
     const r = bTable[k];
     const cells = [k, r.osmN, fmt(r.osmA / 1e4, 1), r.drawn.osm, r.drawn.ms, r.drawn.landmark, `${fmt(r.drawnA.osm / 1e4, 1)} / ${fmt(r.drawnA.ms / 1e4, 1)}`, pct(r.covA, r.osmA), `${r.missN} (${fmt(r.missA / 1e4, 1)})`, pct(r.real, r.matched), pct(r.def, r.matched), r.newTag];
+    say(`| ${(k === 'all' ? cells.map((c) => `**${c}**`) : cells).join(' | ')} |`);
+  }
+  say();
+  say('Height sources of every drawn outline, share of drawn floor area (real = an OSM height or building:levels tag):');
+  say();
+  say('| zone | drawn ha | real (OSM tag) | OSM default | Microsoft (area class) | landmark (modelled) |');
+  say('| --- | ---: | ---: | ---: | ---: | ---: |');
+  for (const k of [...ZONES.map((q) => q.id), 'all']) {
+    const h = bTable[k].hsrc;
+    const tot = h.tag + h.osmDefault + h.ms + h.landmark;
+    const cells = [k, fmt(tot / 1e4, 1), pct(h.tag, tot), pct(h.osmDefault, tot), pct(h.ms, tot), pct(h.landmark, tot)];
     say(`| ${(k === 'all' ? cells.map((c) => `**${c}**`) : cells).join(' | ')} |`);
   }
   say();

@@ -13,11 +13,14 @@
 //          every polygon that overlaps an OSM building (data/buildings.json,
 //          data/tiles/*.json) or a landmark outline/part (data/footprints.json)
 //          by >= 15 % of either polygon's area, drop MS duplicates (quadkey
-//          seams), set heights, and write
+//          seams), drop big centre polygons that cover a block or an open
+//          space (see centreBlob), set heights, and write
 //            data/buildings-ms.json          the core bbox, buildings.json format, k "ms"
 //            data/tiles-ms/<x>_<y>.json      the ring, the data/tiles grid and format
 //            data/tiles-ms/index.json
 //          Re-run --build after buildings.json, the tiles or footprints change.
+//          Buildings already in these files keep their index (their facade
+//          seed); new ones go last.
 //
 // Heights: MS `height` when > 0; otherwise the area class (<= 80 m² 4 m,
 // <= 200 m² 7 m, <= 600 m² 10 m, larger 12 m). Above 80 m², when at least 3
@@ -303,6 +306,25 @@ function loadOsm() {
   return { osm, marks };
 }
 
+// OSM open spaces for the centre-blob test: parks, gardens, grass, water
+// (data/nature.json areas, outer rings) and pedestrian areas and squares
+// (data/streetscape.json areas). Missing files give no open spaces.
+const OPEN_KINDS = new Set(['park', 'garden', 'grass', 'water', 'forest', 'scrub', 'farmland', 'orchard', 'vineyard']);
+function loadOpenSpaces() {
+  const out = [];
+  const nat = dataPath('nature.json');
+  if (existsSync(nat)) {
+    for (const a of JSON.parse(readFileSync(nat, 'utf8')).areas || []) {
+      if (!OPEN_KINDS.has(a.k)) continue;
+      const ring = Array.isArray(a.r?.[0]?.[0]) ? a.r[0] : a.r;
+      if (Array.isArray(ring) && ring.length >= 3) out.push(polyOf(ring, { k: a.k }));
+    }
+  }
+  const st = dataPath('streetscape.json');
+  if (existsSync(st)) for (const a of JSON.parse(readFileSync(st, 'utf8')).areas || []) if (Array.isArray(a.r) && a.r.length >= 3) out.push(polyOf(a.r, { k: a.k }));
+  return out;
+}
+
 // ------------------------------------------------------------ build
 function heightOf(P, near) {
   if (P.msH > 0) return Math.min(60, Math.max(3, Math.round(P.msH * 2) / 2));
@@ -508,18 +530,59 @@ function build() {
     return elongated(P) && hitAny / n >= 0.5;
   };
   c.roadCorridor = 0;
-  // ---- big ML blobs in the historic centre: OSM coverage there is complete,
-  // so a large polygon with no OSM building under it is a square, a car park
-  // or a garden that the model mistook for a roof (Campo da Vinha, 3 000 m²).
+  // ---- big ML blobs in the historic centre: a large polygon with no OSM
+  // building under it may be a square or a garden the model mistook for a
+  // roof (Campo da Vinha, 3 000 m²), or one outline over a whole block of
+  // houses and yards (Rua do Raio to the Avenida Central, 27 000 m²). It may
+  // also be a real hall or wing OSM lacks (the 1 900 m² wing behind Rua do
+  // Raio). So a big centre polygon goes only when it is block-sized, or when
+  // a quarter of it lies on an OSM open space (park, garden, grass, water,
+  // pedestrian area or square: data/nature.json, data/streetscape.json).
   const CENTRE_R = 700; // m around the Sé
   const CENTRE_MAX_M2 = 1200;
-  const centreBlob = (P) => Math.hypot(P.c[0] - CENTRE[0], P.c[1] - CENTRE[1]) <= CENTRE_R && P.area > CENTRE_MAX_M2;
+  const CENTRE_BLOCK_M2 = 6000;
+  const OPEN_SHARE = 0.25;
+  const openIdx = makeIndex(100);
+  for (const P of loadOpenSpaces()) openIdx.add(P);
+  const centreBlob = (P) => {
+    if (Math.hypot(P.c[0] - CENTRE[0], P.c[1] - CENTRE[1]) > CENTRE_R || P.area <= CENTRE_MAX_M2) return false;
+    if (P.area > CENTRE_BLOCK_M2) return true;
+    const open = openIdx.query(P.box);
+    return open.length > 0 && shareIn(P, open) >= OPEN_SHARE;
+  };
   c.centreBlob = 0;
+  c.centreKept = 0; // big centre polygons the open-space test keeps
+
+  // ---- stable order: the facade seed of an MS building is its index in its
+  // file (src/buildings-ms.js J.seed + i), so a building already written
+  // keeps its index and a new one goes last; a re-run does not re-roll the
+  // facades of the houses that were there before. Written buildings also go
+  // first through the duplicate test, so a new outline never displaces one.
+  const keyOf = (ll) => ll.map(([la, lo]) => `${q5(la)},${q5(lo)}`).join(';');
+  const prevOrder = (list) => new Map(list.map((rec, i) => [rec, i]));
+  const prevCore = existsSync(OUT_CORE) ? prevOrder(JSON.parse(readFileSync(OUT_CORE, 'utf8')).buildings.map((b) => keyOf(b.p))) : new Map();
+  const prevTiles = new Map();
+  if (existsSync(OUT_DIR)) {
+    for (const f of readdirSync(OUT_DIR)) {
+      if (!/^\d+_\d+\.json$/.test(f)) continue;
+      const t = JSON.parse(readFileSync(join(OUT_DIR, f), 'utf8'));
+      prevTiles.set(f.replace('.json', ''), prevOrder(t.b.map((rec) => keyOf(decodeTile({ o: t.o, b: [rec] })[0]?.p || []))));
+    }
+  }
+  const prevTile = (x, y) => prevTiles.get(`${x}_${y}`) || new Map();
+  const written = new Set([...prevCore.keys(), ...[...prevTiles.values()].flatMap((m) => [...m.keys()])]);
+  const stable = (list, prev) => {
+    const at = (P) => prev.get(keyOf(P.ll)) ?? Infinity;
+    return list.map((P, i) => ({ P, i, at: at(P) })).sort((a, b) => a.at - b.at || a.i - b.i).map((e) => e.P);
+  };
+  c.newCore = 0;
+  c.newRing = 0;
 
   const kept = [];
   const msIdx = makeIndex(50);
-  // larger first, so a seam duplicate keeps its larger copy
-  cand.sort((a, b) => b.area - a.area);
+  // written first, then larger first, so a seam duplicate keeps its larger copy
+  for (const P of cand) P.was = written.has(keyOf(P.ll));
+  cand.sort((a, b) => b.was - a.was || b.area - a.area);
   for (const P of cand) {
     if (inCorridor(P)) {
       c.roadCorridor++;
@@ -527,6 +590,7 @@ function build() {
     }
     if (centreBlob(P)) {
       c.centreBlob++;
+      if (args.includes('--why')) console.log(`centre blob ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2${P.area > CENTRE_BLOCK_M2 ? ' (block)' : ' (open space)'}`);
       continue;
     }
     if (overlaps(P, markIdx.query(P.box))) {
@@ -541,12 +605,13 @@ function build() {
       c.dupMs++;
       continue;
     }
+    if (Math.hypot(P.c[0] - CENTRE[0], P.c[1] - CENTRE[1]) <= CENTRE_R && P.area > CENTRE_MAX_M2) c.centreKept++;
     msIdx.add(P);
     kept.push(P);
   }
 
   // heights, split core / ring
-  const coreList = [];
+  const coreP = [];
   const ringTiles = new Map();
   const hist = {};
   for (const P of kept) {
@@ -555,7 +620,7 @@ function build() {
     hist[h] = (hist[h] || 0) + 1;
     P.hOut = h;
     if (inCore(P.cLL)) {
-      coreList.push({ p: P.ll, h, k: 'ms' });
+      coreP.push(P);
       c.core++;
       continue;
     }
@@ -570,6 +635,10 @@ function build() {
   }
 
   // ---- write the core
+  const coreList = stable(coreP, prevCore).map((P) => {
+    if (!prevCore.has(keyOf(P.ll))) c.newCore++;
+    return { p: P.ll, h: P.hOut, k: 'ms' };
+  });
   const coreDoc = {
     origin: ORIGIN,
     bbox: CORE_BBOX,
@@ -589,7 +658,11 @@ function build() {
     const box = tileBox(T.x, T.y);
     const o = [q5(box.s), q5(box.w)];
     const out = { v: 1, x: T.x, y: T.y, bbox: [box.s, box.w, box.n, box.e].map((v) => +v.toFixed(6)), o, b: [], r: [], w: [], a: [] };
-    for (const P of T.list) out.b.push([Math.round(P.hOut * 10), 0, ...enc(P.ll, o)]);
+    const prev = prevTile(T.x, T.y);
+    for (const P of stable(T.list, prev)) {
+      if (!prev.has(keyOf(P.ll))) c.newRing++;
+      out.b.push([Math.round(P.hOut * 10), 0, ...enc(P.ll, o)]);
+    }
     const json = JSON.stringify(out);
     const key = `${T.x}_${T.y}`;
     writeFileSync(join(OUT_DIR, `${key}.json`), json);
