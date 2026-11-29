@@ -1,0 +1,1469 @@
+{
+ "phone-portrait-map-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "",
+  "targets": [
+   {
+    "el": ".search-input[Pesquisa]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Agora\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Ambiente]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": "button \"Descobrir\"",
+    "x": 0,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Locais\"",
+    "x": 130,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Percursos\"",
+    "x": 260,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": ".chip \"Templos\"",
+    "x": 14,
+    "y": 596,
+    "w": 68,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Cidade\"",
+    "x": 88,
+    "y": 596,
+    "w": 60,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Jardins\"",
+    "x": 155,
+    "y": 596,
+    "w": 62,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Museus\"",
+    "x": 223,
+    "y": 596,
+    "w": 65,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Desporto\"",
+    "x": 294,
+    "y": 596,
+    "w": 72,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Arqueologia\"",
+    "x": 14,
+    "y": 628,
+    "w": 88,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Ruas\"",
+    "x": 108,
+    "y": 628,
+    "w": 49,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Educação\"",
+    "x": 163,
+    "y": 628,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Época romana\"",
+    "x": 14,
+    "y": 680,
+    "w": 101,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Idade Média\"",
+    "x": 121,
+    "y": 680,
+    "w": 89,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Séculos XVI–XVIII\"",
+    "x": 216,
+    "y": 680,
+    "w": 116,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Século XIX até hoje\"",
+    "x": 14,
+    "y": 712,
+    "w": 126,
+    "h": 26
+   },
+   {
+    "el": ".place \"Santuário do Bom Jesus do Mo\"",
+    "x": 0,
+    "y": 757,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Santuário de Nossa Senhora d\"",
+    "x": 0,
+    "y": 791,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Sé de BragaTemplos\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 478,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 528,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 528,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Camadas\"",
+    "x": 253,
+    "y": 64,
+    "w": 84,
+    "h": 36
+   }
+  ],
+  "small": [
+   {
+    "el": ".search-input[Pesquisa]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Agora\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Ambiente]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": "button \"Descobrir\"",
+    "x": 0,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Locais\"",
+    "x": 130,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Percursos\"",
+    "x": 260,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": ".chip \"Templos\"",
+    "x": 14,
+    "y": 596,
+    "w": 68,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Cidade\"",
+    "x": 88,
+    "y": 596,
+    "w": 60,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Jardins\"",
+    "x": 155,
+    "y": 596,
+    "w": 62,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Museus\"",
+    "x": 223,
+    "y": 596,
+    "w": 65,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Desporto\"",
+    "x": 294,
+    "y": 596,
+    "w": 72,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Arqueologia\"",
+    "x": 14,
+    "y": 628,
+    "w": 88,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Ruas\"",
+    "x": 108,
+    "y": 628,
+    "w": 49,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Educação\"",
+    "x": 163,
+    "y": 628,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Época romana\"",
+    "x": 14,
+    "y": 680,
+    "w": 101,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Idade Média\"",
+    "x": 121,
+    "y": 680,
+    "w": 89,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Séculos XVI–XVIII\"",
+    "x": 216,
+    "y": 680,
+    "w": 116,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Século XIX até hoje\"",
+    "x": 14,
+    "y": 712,
+    "w": 126,
+    "h": 26
+   },
+   {
+    "el": ".place \"Santuário do Bom Jesus do Mo\"",
+    "x": 0,
+    "y": 757,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Santuário de Nossa Senhora d\"",
+    "x": 0,
+    "y": 791,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Sé de BragaTemplos\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 528,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 528,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Camadas\"",
+    "x": 253,
+    "y": 64,
+    "w": 84,
+    "h": 36
+   }
+  ],
+  "over": [],
+  "tiny": [
+   {
+    "el": ".hbtn-label \"Agora\"",
+    "fs": 10.5,
+    "text": "Agora"
+   },
+   {
+    "el": ".hbtn-label \"Cinema\"",
+    "fs": 10.5,
+    "text": "Cinema"
+   },
+   {
+    "el": ".place-tag \"Templos\"",
+    "fs": 10.5,
+    "text": "Templos"
+   },
+   {
+    "el": ".place-tag \"Templos\"",
+    "fs": 10.5,
+    "text": "Templos"
+   },
+   {
+    "el": ".place-tag \"Templos\"",
+    "fs": 10.5,
+    "text": "Templos"
+   },
+   {
+    "el": ".scalebar-label \"200 m\"",
+    "fs": 11.5,
+    "text": "200 m"
+   }
+  ],
+  "offscreen": [
+   {
+    "el": ".place \"Sé de BragaTemplos\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   }
+  ],
+  "panels": [
+   {
+    "el": ".side.glass[Locais e percursos] \"Descobrir Locais Percursos ",
+    "x": 0,
+    "y": 540,
+    "w": 390,
+    "h": 304
+   },
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 527,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".load-status \"A carregar esta zona… 0 de 1\"",
+    "x": 49,
+    "y": 60,
+    "w": 292,
+    "h": 44
+   }
+  ],
+  "covered": 43,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 13550
+ },
+ "phone-portrait-place-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-callout",
+  "targets": [
+   {
+    "el": ".search-input[Pesquisa]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Agora\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Ambiente]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": ".btn-primary \"Mais detalhes\"",
+    "x": 142,
+    "y": 773,
+    "w": 102,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"360°\"",
+    "x": 250,
+    "y": 773,
+    "w": 48,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"Ir a pé\"",
+    "x": 304,
+    "y": 773,
+    "w": 58,
+    "h": 36
+   },
+   {
+    "el": ".discover-button.discover-icon[Guardar local] \"☆\"",
+    "x": 24,
+    "y": 770,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".discover-button.discover-icon[Partilhar local]",
+    "x": 74,
+    "y": 770,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".callout-close[Fechar] \"×\"",
+    "x": 340,
+    "y": 670,
+    "w": 28,
+    "h": 28
+   },
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 614,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Camadas\"",
+    "x": 253,
+    "y": 64,
+    "w": 84,
+    "h": 36
+   }
+  ],
+  "small": [
+   {
+    "el": ".search-input[Pesquisa]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Agora\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Ambiente]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": ".btn-primary \"Mais detalhes\"",
+    "x": 142,
+    "y": 773,
+    "w": 102,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"360°\"",
+    "x": 250,
+    "y": 773,
+    "w": 48,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"Ir a pé\"",
+    "x": 304,
+    "y": 773,
+    "w": 58,
+    "h": 36
+   },
+   {
+    "el": ".callout-close[Fechar] \"×\"",
+    "x": 340,
+    "y": 670,
+    "w": 28,
+    "h": 28
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Camadas\"",
+    "x": 253,
+    "y": 64,
+    "w": 84,
+    "h": 36
+   }
+  ],
+  "over": [],
+  "tiny": [
+   {
+    "el": ".hbtn-label \"Agora\"",
+    "fs": 10.5,
+    "text": "Agora"
+   },
+   {
+    "el": ".hbtn-label \"Cinema\"",
+    "fs": 10.5,
+    "text": "Cinema"
+   },
+   {
+    "el": ".callout-meta \"Templos · séc. XI\"",
+    "fs": 11,
+    "text": "Templos · séc. XI"
+   },
+   {
+    "el": ".scalebar-label \"20 m\"",
+    "fs": 11.5,
+    "text": "20 m"
+   }
+  ],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".load-status \"A carregar esta zona… 0 de 1\"",
+    "x": 49,
+    "y": 60,
+    "w": 292,
+    "h": 44
+   }
+  ],
+  "covered": 6,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 12962
+ },
+ "phone-portrait-game-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-game",
+  "targets": [
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".game-go \"Ao fragmento\"",
+    "x": 24,
+    "y": 785,
+    "w": 342,
+    "h": 31
+   },
+   {
+    "el": "button[Subir] \"↑\"",
+    "x": 140,
+    "y": 552,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "button[Descer] \"↓\"",
+    "x": 140,
+    "y": 604,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".game-act \"ÓrbitaC\"",
+    "x": 275,
+    "y": 333,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"Visão geralV\"",
+    "x": 275,
+    "y": 371,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"EcoX\"",
+    "x": 275,
+    "y": 409,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act.game-act-mute \"♪\"",
+    "x": 275,
+    "y": 447,
+    "w": 107,
+    "h": 28
+   },
+   {
+    "el": ".game-act.game-act-help \"?\"",
+    "x": 275,
+    "y": 483,
+    "w": 107,
+    "h": 28
+   },
+   {
+    "el": ".game-help-close \"Entendido\"",
+    "x": 38,
+    "y": 564,
+    "w": 315,
+    "h": 36
+   },
+   {
+    "el": ".game-exit \"Sair\"",
+    "x": 340,
+    "y": 8,
+    "w": 42,
+    "h": 24
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".game-go \"Ao fragmento\"",
+    "x": 24,
+    "y": 785,
+    "w": 342,
+    "h": 31
+   },
+   {
+    "el": ".game-act \"ÓrbitaC\"",
+    "x": 275,
+    "y": 333,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"Visão geralV\"",
+    "x": 275,
+    "y": 371,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"EcoX\"",
+    "x": 275,
+    "y": 409,
+    "w": 107,
+    "h": 30
+   },
+   {
+    "el": ".game-act.game-act-mute \"♪\"",
+    "x": 275,
+    "y": 447,
+    "w": 107,
+    "h": 28
+   },
+   {
+    "el": ".game-act.game-act-help \"?\"",
+    "x": 275,
+    "y": 483,
+    "w": 107,
+    "h": 28
+   },
+   {
+    "el": ".game-help-close \"Entendido\"",
+    "x": 38,
+    "y": 564,
+    "w": 315,
+    "h": 36
+   },
+   {
+    "el": ".game-exit \"Sair\"",
+    "x": 340,
+    "y": 8,
+    "w": 42,
+    "h": 24
+   }
+  ],
+  "over": [
+   {
+    "a": ".compass[Orientar o mapa para nor] \"N\"",
+    "b": ".game-act.game-act-help \"?\"",
+    "area": 1180
+   },
+   {
+    "a": "button[Subir] \"↑\"",
+    "b": ".game-help-close \"Entendido\"",
+    "area": 1419
+   }
+  ],
+  "tiny": [
+   {
+    "el": ".scalebar-label \"20 m\"",
+    "fs": 11.5,
+    "text": "20 m"
+   },
+   {
+    "el": ".game-score-label \"pontos\"",
+    "fs": 10,
+    "text": "pontos"
+   },
+   {
+    "el": ".game-discovery \"0%\"",
+    "fs": 10,
+    "text": "0%"
+   },
+   {
+    "el": ".game-combo-word \"série\"",
+    "fs": 10,
+    "text": "série"
+   },
+   {
+    "el": ".game-clue-label \"Pista · Fragmento 1/6\"",
+    "fs": 10,
+    "text": "Pista · Fragmento 1/6"
+   },
+   {
+    "el": ".game-unit \"km/h\"",
+    "fs": 10,
+    "text": "km/h"
+   }
+  ],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".game-mission \"Pista · Fragmento 1/6 Duas t\"",
+    "x": 12,
+    "y": 701,
+    "w": 366,
+    "h": 125
+   },
+   {
+    "el": ".game-stick-knob",
+    "x": 50,
+    "y": 570,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".game-flight \"0 km/h · 102 m RASANTE\"",
+    "x": 8,
+    "y": 8,
+    "w": 108,
+    "h": 22
+   }
+  ],
+  "covered": 18,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 12497
+ },
+ "phone-portrait-walk-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Manípulo para andar, deslize\"",
+    "x": 64,
+    "y": 795,
+    "w": 262,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Direção do passo]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "covered": 16,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 14213
+ },
+ "phone-portrait-mission-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Manípulo para andar, deslize\"",
+    "x": 64,
+    "y": 795,
+    "w": 262,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Direção do passo]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   },
+   {
+    "el": ".sm-bar \"Pastéis quentesLeva os pasté\"",
+    "x": 55,
+    "y": 74,
+    "w": 280,
+    "h": 93
+   }
+  ],
+  "covered": 24,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 14018
+ },
+ "phone-portrait-talk-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Aceitar\"",
+    "x": 119,
+    "y": 640,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Agora não\"",
+    "x": 202,
+    "y": 640,
+    "w": 96,
+    "h": 39
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Aceitar\"",
+    "x": 119,
+    "y": 640,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Agora não\"",
+    "x": 202,
+    "y": 640,
+    "w": 96,
+    "h": 39
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Manípulo para andar, deslize\"",
+    "x": 64,
+    "y": 795,
+    "w": 262,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Direção do passo]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   },
+   {
+    "el": ".sm-dialog \"Dona Rosapastelaria do Souto\"",
+    "x": 12,
+    "y": 475,
+    "w": 366,
+    "h": 219
+   }
+  ],
+  "covered": 37,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 16978
+ },
+ "phone-portrait-chat-pt": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Orientar o mapa para nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© colaboradores do OpenStree\"",
+    "x": 122,
+    "y": 832,
+    "w": 167,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© colaboradores do OpenStree\"",
+    "x": 117,
+    "y": 831,
+    "w": 273,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Subir\"",
+    "x": 16,
+    "y": 14,
+    "w": 72,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"Na primeira pessoa\"",
+    "x": 215,
+    "y": 14,
+    "w": 159,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Manípulo para andar, deslize\"",
+    "x": 64,
+    "y": 795,
+    "w": 262,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Direção do passo]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "covered": 16,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 14422
+ }
+}

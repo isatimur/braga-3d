@@ -758,3 +758,24 @@ A loop over five open items for the walking-height look. One item per iteration;
 - `scripts/check-walk.mjs`: a walker 9 m out walks at 4 parts (Sé chapel w953084304, Igreja dos Jesuítas, Casa dos Coimbras, São Marcos) and must stop at the wall. It fails on the main build (walker inside, centre free) and passes here (0.3 m from the wall). The first version gave up after 6 s, before the walker (1.4 m/s) reached the wall: now 10 s.
 - Proof: npm test 250/250; npm run verify OK; check-walk full all passed (89 ok); budget desktop 284 / 3.03 M, phone 164 / 1.47 M (unchanged); check:models 536565. Sheets viewed: /tmp/solid/shots/schools-sheet-1.jpg, schools-sheet-2.jpg, parts-sheet-1..3.jpg, walk-before/after-ucp-braga.jpg, walk-before/after-sao-marcos.jpg.
 - Not done: the Bom Jesus chapels (inside a walk_open landmark: their outline is not a wall); Escola Condução A Minhota is a driving school OSM tags building=school, so it takes the school front.
+
+### 2026-11-29 — HUD v2 phase 0: check-hud report, baseline (branch feat/hud-v2, feature braga-060)
+
+- braga-056 (social v1 phase 6): parked: local part done and merged in 1e8be1f; live launch waits on owner account steps (Workers Paid, wrangler login, secrets). Status stays in_progress.
+- Spec: `docs/specs/play-mobile-v1.md` Rev. 5.1 (accepted at the EGM cap), committed with `git add -f` (docs/ is gitignored); the review files stay untracked. Owner defaults taken for every decision of section 10.
+- `scripts/check-hud.mjs` (new, `npm run check:hud`): `--report` runs map, map-place, walk, walk-menu, walk-place, talk, mission, ride, game, chat at 390×844, 844×390 (touch, DPR 2), 820×1180 (touch), 1440×900 in en, pt and ru, with the iPhone insets of spec 3.8 and Europe/Lisbon; one row per state, size and language; JSON to `docs/evidence/play-mobile-v1/baseline.json`. The chat state starts the local social server on port 8790. Exit 77 without PLAYWRIGHT_CORE.
+- Evidence archive (`docs/evidence/play-mobile-v1/`, forced into git like the spec): the four fault JSON files and the 12 screenshots spec 1.2 names, copied from /tmp/play-spec with the same names.
+- Roadmap: row 6 of `docs/plan-next-program-2026-11-27.md` (in the main checkout; untracked, docs/ is gitignored) now points to this spec and braga-060; new row 12 "Festas" (Part B, play-mobile-v2.md).
+- Baseline (base build f498a15, `node scripts/check-hud.mjs --base http://localhost:5481/ --report`): 120 rows, 0 failed to load. Means per state and size (targets under 44 px / overlaps / text under 12 px / coverage):
+
+  | State | phone-p | phone-l | tablet | desktop |
+  |---|---|---|---|---|
+  | map | 24 / 0 / 6 / 42 % | 21 / 0 / 3 / 43 % | 29 / 0 / 11 / 38 % | 0 / 0 / 15.7 / 22 % |
+  | map-place | 10 / 0 / 4 / 5 % | 13 / 0 / 4 / 5 % (3 off screen) | 10 / 0 / 4 / 2 % | 0 / 0 / 15.7 / 21 % |
+  | game | 7.3 / 1.3 / 6 / 18 % | 7.3 / 2.3 / 6 / 23 % | 7.3 / 0 / 6 / 7 % | 0 / 0 / 6 / 4 % |
+  | talk | 2 / 0 / 0 / 37 % | 2 / 0 / 0 / 47 % | 2 / 0 / 0 / 16 % | 0 / 0 / 0 / 11 % |
+  | mission | 0 / 0 / 0 / 27 % | 0 / 0 / 0 / 24 % | 0 / 0 / 0 / 9 % | 0 / 0 / 0 / 6 % |
+  | ride | 1 / 0 / 0 / 16 % | 1 / 0 / 0 / 16 % | 1 / 0 / 0 / 5 % | 0 / 0 / 0 / 3 % |
+  | walk, chat | 0 / 0 / 0 / 16 % | 0 / 0 / 0 / 16 % | 0 / 0 / 0 / 5 % | 0 / 0 / 0 / 4 % |
+
+  The chat row loads `?social=1` but opens no panel. Top faults match spec 1.2: map-mode targets (F5), the landscape place card (F6), the game HUD (F4), the talk dialogue on a landscape phone (F2, 47 % covered), the ride prompt (F3).

@@ -1,0 +1,292 @@
+{
+ "phone-portrait-talk": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Accept\"",
+    "x": 119,
+    "y": 640,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Not now\"",
+    "x": 202,
+    "y": 640,
+    "w": 84,
+    "h": 39
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Accept\"",
+    "x": 119,
+    "y": 640,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Not now\"",
+    "x": 202,
+    "y": 640,
+    "w": 84,
+    "h": 39
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Stick to walk, drag to look\"",
+    "x": 105,
+    "y": 795,
+    "w": 181,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Walking direction]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   },
+   {
+    "el": ".sm-dialog \"Dona Rosapastry shop ownerSr\"",
+    "x": 12,
+    "y": 475,
+    "w": 366,
+    "h": 219
+   }
+  ],
+  "covered": 36,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 19699
+ },
+ "phone-landscape-talk": {
+  "vw": 844,
+  "vh": 390,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 788,
+    "y": 194,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 600,
+    "y": 378,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 751,
+    "y": 378,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 717,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Accept\"",
+    "x": 253,
+    "y": 226,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Not now\"",
+    "x": 336,
+    "y": 226,
+    "w": 84,
+    "h": 39
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 600,
+    "y": 378,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 751,
+    "y": 378,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".sm-btn.sm-primary \"Accept\"",
+    "x": 253,
+    "y": 226,
+    "w": 75,
+    "h": 39
+   },
+   {
+    "el": ".sm-btn \"Not now\"",
+    "x": 336,
+    "y": 226,
+    "w": 84,
+    "h": 39
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 595,
+    "y": 377,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 717,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Stick to walk, drag to look\"",
+    "x": 332,
+    "y": 341,
+    "w": 181,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Walking direction]",
+    "x": 20,
+    "y": 210,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 245,
+    "w": 46,
+    "h": 46
+   },
+   {
+    "el": ".sm-dialog \"Dona Rosapastry shop ownerSr\"",
+    "x": 112,
+    "y": 104,
+    "w": 620,
+    "h": 176
+   }
+  ],
+  "covered": 45,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 16121
+ }
+}

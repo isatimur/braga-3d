@@ -1,0 +1,1324 @@
+{
+ "phone-portrait-map": {
+  "vw": 390,
+  "vh": 844,
+  "body": "",
+  "targets": [
+   {
+    "el": ".search-input[Search]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Now\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Atmosphere]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": "button \"Discover\"",
+    "x": 0,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Places\"",
+    "x": 130,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Routes\"",
+    "x": 260,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": ".chip \"Religious sites\"",
+    "x": 14,
+    "y": 596,
+    "w": 100,
+    "h": 26
+   },
+   {
+    "el": ".chip \"City\"",
+    "x": 120,
+    "y": 596,
+    "w": 43,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Gardens\"",
+    "x": 169,
+    "y": 596,
+    "w": 67,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Museums\"",
+    "x": 242,
+    "y": 596,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Sport\"",
+    "x": 324,
+    "y": 596,
+    "w": 52,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Archaeology\"",
+    "x": 14,
+    "y": 628,
+    "w": 90,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Streets\"",
+    "x": 110,
+    "y": 628,
+    "w": 60,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Education\"",
+    "x": 176,
+    "y": 628,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Roman era\"",
+    "x": 14,
+    "y": 680,
+    "w": 81,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Middle Ages\"",
+    "x": 101,
+    "y": 680,
+    "w": 89,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"16th–18th centuries\"",
+    "x": 196,
+    "y": 680,
+    "w": 130,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"19th century to today\"",
+    "x": 14,
+    "y": 712,
+    "w": 136,
+    "h": 26
+   },
+   {
+    "el": ".place \"Bom Jesus do Monte Sanctuary\"",
+    "x": 0,
+    "y": 757,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Our Lady of Sameiro Sanctuar\"",
+    "x": 0,
+    "y": 791,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Braga CathedralReligious sit\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 478,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 528,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 528,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Layers\"",
+    "x": 251,
+    "y": 64,
+    "w": 66,
+    "h": 36
+   }
+  ],
+  "small": [
+   {
+    "el": ".search-input[Search]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Now\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Atmosphere]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": "button \"Discover\"",
+    "x": 0,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Places\"",
+    "x": 130,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": "button \"Routes\"",
+    "x": 260,
+    "y": 540,
+    "w": 130,
+    "h": 42
+   },
+   {
+    "el": ".chip \"Religious sites\"",
+    "x": 14,
+    "y": 596,
+    "w": 100,
+    "h": 26
+   },
+   {
+    "el": ".chip \"City\"",
+    "x": 120,
+    "y": 596,
+    "w": 43,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Gardens\"",
+    "x": 169,
+    "y": 596,
+    "w": 67,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Museums\"",
+    "x": 242,
+    "y": 596,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Sport\"",
+    "x": 324,
+    "y": 596,
+    "w": 52,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Archaeology\"",
+    "x": 14,
+    "y": 628,
+    "w": 90,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Streets\"",
+    "x": 110,
+    "y": 628,
+    "w": 60,
+    "h": 26
+   },
+   {
+    "el": ".chip \"Education\"",
+    "x": 176,
+    "y": 628,
+    "w": 76,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Roman era\"",
+    "x": 14,
+    "y": 680,
+    "w": 81,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"Middle Ages\"",
+    "x": 101,
+    "y": 680,
+    "w": 89,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"16th–18th centuries\"",
+    "x": 196,
+    "y": 680,
+    "w": 130,
+    "h": 26
+   },
+   {
+    "el": ".chip.chip-era \"19th century to today\"",
+    "x": 14,
+    "y": 712,
+    "w": 136,
+    "h": 26
+   },
+   {
+    "el": ".place \"Bom Jesus do Monte Sanctuary\"",
+    "x": 0,
+    "y": 757,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Our Lady of Sameiro Sanctuar\"",
+    "x": 0,
+    "y": 791,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": ".place \"Braga CathedralReligious sit\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 528,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 528,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Layers\"",
+    "x": 251,
+    "y": 64,
+    "w": 66,
+    "h": 36
+   }
+  ],
+  "over": [],
+  "tiny": [
+   {
+    "el": ".hbtn-label \"Now\"",
+    "fs": 10.5,
+    "text": "Now"
+   },
+   {
+    "el": ".hbtn-label \"Cinema\"",
+    "fs": 10.5,
+    "text": "Cinema"
+   },
+   {
+    "el": ".place-tag \"Religious sites\"",
+    "fs": 10.5,
+    "text": "Religious sites"
+   },
+   {
+    "el": ".place-tag \"Religious sites\"",
+    "fs": 10.5,
+    "text": "Religious sites"
+   },
+   {
+    "el": ".place-tag \"Religious sites\"",
+    "fs": 10.5,
+    "text": "Religious sites"
+   },
+   {
+    "el": ".scalebar-label \"200 m\"",
+    "fs": 11.5,
+    "text": "200 m"
+   }
+  ],
+  "offscreen": [
+   {
+    "el": ".place \"Braga CathedralReligious sit\"",
+    "x": 0,
+    "y": 826,
+    "w": 390,
+    "h": 35
+   }
+  ],
+  "panels": [
+   {
+    "el": ".side.glass[Places and routes] \"Discover Places Routes Make ",
+    "x": 0,
+    "y": 540,
+    "w": 390,
+    "h": 304
+   },
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 527,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".load-status \"Loading this area… 0 of 1 Re\"",
+    "x": 69,
+    "y": 60,
+    "w": 253,
+    "h": 44
+   }
+  ],
+  "covered": 42,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 13509
+ },
+ "phone-portrait-place": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-callout",
+  "targets": [
+   {
+    "el": ".search-input[Search]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Now\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Atmosphere]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": ".btn-primary \"More details\"",
+    "x": 142,
+    "y": 773,
+    "w": 93,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"360°\"",
+    "x": 241,
+    "y": 773,
+    "w": 48,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"Walk there\"",
+    "x": 295,
+    "y": 773,
+    "w": 84,
+    "h": 36
+   },
+   {
+    "el": ".discover-button.discover-icon[Save place] \"☆\"",
+    "x": 24,
+    "y": 770,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".discover-button.discover-icon[Share place]",
+    "x": 74,
+    "y": 770,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".callout-close[Close] \"×\"",
+    "x": 340,
+    "y": 670,
+    "w": 28,
+    "h": 28
+   },
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 614,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Layers\"",
+    "x": 251,
+    "y": 64,
+    "w": 66,
+    "h": 36
+   }
+  ],
+  "small": [
+   {
+    "el": ".search-input[Search]",
+    "x": 85,
+    "y": 10,
+    "w": 112,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.now-btn \"Now\"",
+    "x": 213,
+    "y": 10,
+    "w": 48,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.atmo-btn[Atmosphere]",
+    "x": 261,
+    "y": 10,
+    "w": 24,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.mode-btn \"Cinema\"",
+    "x": 291,
+    "y": 10,
+    "w": 50,
+    "h": 42
+   },
+   {
+    "el": ".hbtn.tools-toggle[Menu] \"⋯\"",
+    "x": 347,
+    "y": 10,
+    "w": 33,
+    "h": 42
+   },
+   {
+    "el": ".btn-primary \"More details\"",
+    "x": 142,
+    "y": 773,
+    "w": 93,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"360°\"",
+    "x": 241,
+    "y": 773,
+    "w": 48,
+    "h": 36
+   },
+   {
+    "el": ".btn-ghost \"Walk there\"",
+    "x": 295,
+    "y": 773,
+    "w": 84,
+    "h": 36
+   },
+   {
+    "el": ".callout-close[Close] \"×\"",
+    "x": 340,
+    "y": 670,
+    "w": 28,
+    "h": 28
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".ls-open \"Layers\"",
+    "x": 251,
+    "y": 64,
+    "w": 66,
+    "h": 36
+   }
+  ],
+  "over": [],
+  "tiny": [
+   {
+    "el": ".hbtn-label \"Now\"",
+    "fs": 10.5,
+    "text": "Now"
+   },
+   {
+    "el": ".hbtn-label \"Cinema\"",
+    "fs": 10.5,
+    "text": "Cinema"
+   },
+   {
+    "el": ".callout-meta \"Religious sites · 11th centu\"",
+    "fs": 11,
+    "text": "Religious sites · 11th century"
+   },
+   {
+    "el": ".scalebar-label \"20 m\"",
+    "fs": 11.5,
+    "text": "20 m"
+   }
+  ],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".load-status \"Loading this area… 0 of 1 Re\"",
+    "x": 69,
+    "y": 60,
+    "w": 253,
+    "h": 44
+   }
+  ],
+  "covered": 6,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 12467
+ },
+ "phone-portrait-game": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-game",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".game-go \"To the shard\"",
+    "x": 24,
+    "y": 785,
+    "w": 342,
+    "h": 31
+   },
+   {
+    "el": "button[Fly up] \"↑\"",
+    "x": 140,
+    "y": 552,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "button[Fly down] \"↓\"",
+    "x": 140,
+    "y": 604,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".game-act \"OrbitC\"",
+    "x": 287,
+    "y": 333,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"OverviewV\"",
+    "x": 287,
+    "y": 371,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"EchoX\"",
+    "x": 287,
+    "y": 409,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act.game-act-mute \"♪\"",
+    "x": 287,
+    "y": 447,
+    "w": 95,
+    "h": 28
+   },
+   {
+    "el": ".game-act.game-act-help \"?\"",
+    "x": 287,
+    "y": 483,
+    "w": 95,
+    "h": 28
+   },
+   {
+    "el": ".game-help-close \"Got it\"",
+    "x": 38,
+    "y": 564,
+    "w": 315,
+    "h": 36
+   },
+   {
+    "el": ".game-exit \"Exit\"",
+    "x": 341,
+    "y": 8,
+    "w": 41,
+    "h": 24
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".game-go \"To the shard\"",
+    "x": 24,
+    "y": 785,
+    "w": 342,
+    "h": 31
+   },
+   {
+    "el": ".game-act \"OrbitC\"",
+    "x": 287,
+    "y": 333,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"OverviewV\"",
+    "x": 287,
+    "y": 371,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act \"EchoX\"",
+    "x": 287,
+    "y": 409,
+    "w": 95,
+    "h": 30
+   },
+   {
+    "el": ".game-act.game-act-mute \"♪\"",
+    "x": 287,
+    "y": 447,
+    "w": 95,
+    "h": 28
+   },
+   {
+    "el": ".game-act.game-act-help \"?\"",
+    "x": 287,
+    "y": 483,
+    "w": 95,
+    "h": 28
+   },
+   {
+    "el": ".game-help-close \"Got it\"",
+    "x": 38,
+    "y": 564,
+    "w": 315,
+    "h": 36
+   },
+   {
+    "el": ".game-exit \"Exit\"",
+    "x": 341,
+    "y": 8,
+    "w": 41,
+    "h": 24
+   }
+  ],
+  "over": [
+   {
+    "a": ".compass[Turn the map to face nor] \"N\"",
+    "b": ".game-act.game-act-help \"?\"",
+    "area": 1180
+   },
+   {
+    "a": "button[Fly up] \"↑\"",
+    "b": ".game-help-close \"Got it\"",
+    "area": 1419
+   }
+  ],
+  "tiny": [
+   {
+    "el": ".scalebar-label \"20 m\"",
+    "fs": 11.5,
+    "text": "20 m"
+   },
+   {
+    "el": ".game-score-label \"points\"",
+    "fs": 10,
+    "text": "points"
+   },
+   {
+    "el": ".game-discovery \"0%\"",
+    "fs": 10,
+    "text": "0%"
+   },
+   {
+    "el": ".game-combo-word \"streak\"",
+    "fs": 10,
+    "text": "streak"
+   },
+   {
+    "el": ".game-clue-label \"Clue · Shard 1/6\"",
+    "fs": 10,
+    "text": "Clue · Shard 1/6"
+   },
+   {
+    "el": ".game-unit \"km/h\"",
+    "fs": 10,
+    "text": "km/h"
+   }
+  ],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".game-mission \"Clue · Shard 1/6 Two towers \"",
+    "x": 12,
+    "y": 701,
+    "w": 366,
+    "h": 125
+   },
+   {
+    "el": ".game-stick-knob",
+    "x": 50,
+    "y": 570,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": ".game-flight \"0 km/h · 102 m LOW PASS\"",
+    "x": 8,
+    "y": 8,
+    "w": 108,
+    "h": 22
+   }
+  ],
+  "covered": 18,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 12371
+ },
+ "phone-portrait-walk": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Stick to walk, drag to look\"",
+    "x": 105,
+    "y": 795,
+    "w": 181,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Walking direction]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "covered": 14,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 14111
+ },
+ "phone-portrait-mission": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Stick to walk, drag to look\"",
+    "x": 105,
+    "y": 795,
+    "w": 181,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Walking direction]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   },
+   {
+    "el": ".sm-bar \"Hot pastéisTake the pastéis \"",
+    "x": 55,
+    "y": 74,
+    "w": 280,
+    "h": 93
+   }
+  ],
+  "covered": 23,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 14343
+ },
+ "phone-portrait-chat": {
+  "vw": 390,
+  "vh": 844,
+  "body": "is-walk",
+  "targets": [
+   {
+    "el": ".compass[Turn the map to face nor] \"N\"",
+    "x": 334,
+    "y": 484,
+    "w": 44,
+    "h": 44
+   },
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   }
+  ],
+  "small": [
+   {
+    "el": "a \"© OpenStreetMap contributors\"",
+    "x": 146,
+    "y": 832,
+    "w": 143,
+    "h": 11
+   },
+   {
+    "el": "a \"© Copernicus DEM\"",
+    "x": 297,
+    "y": 832,
+    "w": 88,
+    "h": 11
+   }
+  ],
+  "over": [],
+  "tiny": [],
+  "offscreen": [],
+  "panels": [
+   {
+    "el": ".attribution \"© OpenStreetMap contributors\"",
+    "x": 141,
+    "y": 831,
+    "w": 249,
+    "h": 14
+   },
+   {
+    "el": ".walk-exit \"Go up\"",
+    "x": 16,
+    "y": 14,
+    "w": 76,
+    "h": 44
+   },
+   {
+    "el": ".walk-view \"First person\"",
+    "x": 263,
+    "y": 14,
+    "w": 111,
+    "h": 44
+   },
+   {
+    "el": ".walk-place \"Arco da Porta Nova ›\"",
+    "x": 112,
+    "y": 600,
+    "w": 166,
+    "h": 44
+   },
+   {
+    "el": ".walk-hint.walk-hint-touch \"Stick to walk, drag to look\"",
+    "x": 105,
+    "y": 795,
+    "w": 181,
+    "h": 31
+   },
+   {
+    "el": ".walk-stick[Walking direction]",
+    "x": 20,
+    "y": 664,
+    "w": 116,
+    "h": 116
+   },
+   {
+    "el": ".walk-stick-knob",
+    "x": 55,
+    "y": 699,
+    "w": 46,
+    "h": 46
+   }
+  ],
+  "covered": 14,
+  "safeArea": null,
+  "viewportMeta": "width=device-width, initial-scale=1.0",
+  "errors": [],
+  "ms": 13781
+ }
+}
