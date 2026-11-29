@@ -294,6 +294,52 @@ async function run(profile) {
       ok(pass.centre && pass.through && pass.inside === 0, `${profile}: the walker goes through the Norton de Matos passage (${pass.bestM} of ${pass.goalM} m, inside ${pass.inside})`);
       ok(!pass.wall, `${profile}: the house beside the passage still blocks (both sides 4 m out free: ${pass.wall})`);
     }
+    // landmark parts outside the landmark outline that the model draws
+    // (cities/braga.json walk_solid_parts, braga-059): a walker 9 m out
+    // heads for the part's centre and stops at its wall.
+    const SOLID_PARTS = [['se-braga', 'w953084304'], ['ucp-braga', 'w118358119'], ['coimbras', 'w146342996'], ['sao-marcos', 'w146343003']];
+    const fp = JSON.parse(readFileSync(join(ROOT, 'data/footprints.json'), 'utf8'));
+    for (const [id, osm] of SOLID_PARTS) {
+      const pts = fp[id]?.parts?.find((p) => p.osm === osm)?.pts;
+      if (!pts) { ok(false, `${profile}: ${id} part ${osm} not in footprints.json`); continue; }
+      const r = await page.evaluate(async (pts) => {
+        const P = window.__braga;
+        const xy = pts.map(([a, b]) => P.project(a, b));
+        const pin = (x, z) => { let k = false; for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) { const a = xy[i], b = xy[j]; if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) k = !k; } return k; };
+        const edgeD = (x, z) => { let d = Infinity; for (let i = 0; i < xy.length; i++) { const a = xy[i], b = xy[(i + 1) % xy.length]; const ex = b.x - a.x, ez = b.z - a.z, L2 = ex * ex + ez * ez || 1e-9; const t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / L2)); d = Math.min(d, Math.hypot(a.x + ex * t - x, a.z + ez * t - z)); } return d; };
+        let cx = 0, cz = 0;
+        for (const q of xy) { cx += q.x / xy.length; cz += q.z / xy.length; }
+        // a start 9 m (2.25 units) outside the wall, in one of 16 directions,
+        // with the way free up to 1 m from the wall: only the part can stop him
+        let start = null;
+        for (let k = 0; k < 16 && !start; k++) {
+          const ux = Math.cos((k * Math.PI) / 8), uz = Math.sin((k * Math.PI) / 8);
+          let d = 0;
+          while (d < 60 && pin(cx + ux * d, cz + uz * d)) d += 0.1;
+          let clear = true;
+          for (let e = d + 0.25; e <= d + 2.25 && clear; e += 0.125) clear = P.walk.free(cx + ux * e, cz + uz * e);
+          const s = { x: cx + ux * (d + 2.25), z: cz + uz * (d + 2.25) };
+          if (clear && P.walk.teleport(s.x, s.z)) start = s;
+        }
+        if (!start) return { none: 'no free start' };
+        let inside = 0, closest = Infinity;
+        const t0 = performance.now();
+        // 9 m at a walk (about 1.4 m/s), then 3 s pressing on the wall
+        while (performance.now() - t0 < 10000 && !inside) {
+          const st = P.walk.state;
+          P.walk.turn(Math.atan2(cx - st.x, -(cz - st.z)), 0);
+          P.walk.setInput(0, 1);
+          await new Promise((res) => setTimeout(res, 100));
+          const s2 = P.walk.state;
+          if (pin(s2.x, s2.z)) inside++;
+          closest = Math.min(closest, edgeD(s2.x, s2.z));
+        }
+        P.walk.setInput(0, 0);
+        return { inside, closestM: +(closest * 4).toFixed(1), centre: P.walk.free(cx, cz) };
+      }, pts);
+      if (r.none) ok(false, `${profile}: ${id} ${osm}: ${r.none}`);
+      else ok(r.inside === 0 && !r.centre && r.closestM < 2, `${profile}: the walker stops at the wall of the ${id} part ${osm} (closest ${r.closestM} m, inside ${r.inside}, centre free ${r.centre})`);
+    }
   }
   await page.evaluate(({ lat, lon }) => {
     const P = window.__braga;

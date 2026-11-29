@@ -402,8 +402,10 @@ export function createBuildingMaterial({ fade = false } = {}) {
 // null. b.s lists shop-front edges by index into b.p (edge i: p[i] ->
 // p[i + 1]); pts carry their b.p index (i) and may have been reversed.
 export function attrsOf(b, pts, reversed) {
-  if (!b.r && !b.rc && !b.wc && !b.m && !b.ro && !b.s && b.f == null && !b.tw) return null;
+  if (!b.r && !b.rc && !b.wc && !b.m && !b.ro && !b.s && b.f == null && !b.tw && !b.sc) return null;
   const a = { r: b.r, rc: b.rc, wc: b.wc, m: b.m, ro: b.ro };
+  // a school building OSM tags as one, outside a school site (braga-059)
+  if (b.sc) a.sc = 1;
   // a church: its front edge (b.f, an index into b.p) in pts order; a tower beside it
   if (b.tw) a.tw = b.tw;
   if (b.f != null) {

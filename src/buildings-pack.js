@@ -8,7 +8,8 @@
 // block starts on a 4-byte boundary:
 //   header   JSON: { origin, bbox, hist, gaps?, count, points, kinds[], heights[], extras[], firstBytes, stepBytes }
 //            gaps: the facade seeds no building takes (src/buildings.js seedOf)
-//            extras: [[building index, { r, rc, wc, m, ro, s, lv, rh, f, tw }], ...]
+//            extras: [[building index, { r, rc, wc, m, ro, s, lv, rh, f, tw, sc }], ...]
+//            (sc: a lone school building, src/facades.js STYLE.SCHOOL)
 //            (f: a church's front edge, tw: a church with a bell tower,
 //            in: the courtyards, inner rings of [lat, lon])
 //   counts   Uint8   points per building
@@ -71,7 +72,7 @@ export function packBuildings(data) {
       po = o;
     }
     const ex = {};
-    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh', 'f', 'tw', 'in']) if (b[k] != null) ex[k] = b[k];
+    for (const k of ['r', 'rc', 'wc', 'm', 'ro', 's', 'lv', 'rh', 'f', 'tw', 'in', 'sc']) if (b[k] != null) ex[k] = b[k];
     if (Object.keys(ex).length) extras.push([i, ex]);
   });
   if (heights.length > 255 || kinds.length > 255) throw new Error('too many distinct heights or kinds');

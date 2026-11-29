@@ -110,8 +110,9 @@ export function facadeStyle(x, z, k, areaM2, hM, a, h1, hOwn = hM) {
   if (k === 'civic' && m !== 'glass' && m !== 'metal' && Math.min(hM, hOwn) <= 30) return STYLE.CIVIC;
   if (k === 'industrial' || m === 'metal') return STYLE.IND;
   // a school outside the historic centre (in it, an old house turned school
-  // keeps the centre's facade)
-  if (k === 'school' && m !== 'glass' && d > HIST_M) return STYLE.SCHOOL;
+  // keeps the centre's facade); a building OSM tags building=school,
+  // kindergarten, college or university outside a site (a.sc) everywhere
+  if (k === 'school' && m !== 'glass' && (d > HIST_M || a?.sc)) return STYLE.SCHOOL;
   if (k === 'commercial' && areaM2 > 1500 && hM <= 14) return STYLE.IND;
   if (m === 'glass') return STYLE.MODERN;
   if (d <= HIST_M) {

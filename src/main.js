@@ -269,8 +269,11 @@ async function start() {
   // the buildings a landmark model draws outside its outline (the second
   // site of a school): solid for the walker too. Only the parts traced for
   // the model (`synth`, no OSM building behind them), which the model draws
-  // by construction; OSM parts outside an outline are left as they were.
+  // by construction; an OSM part outside an outline only when
+  // cities/<id>.json walk_solid_parts lists it (checked: the model draws a
+  // mass there, braga-059); the others stay walkable.
   const SOLID_PART = new Set(['building', 'church', 'tower']);
+  const solidOsm = CITY.walk_solid_parts || {};
   const inOutline = (x, z, poly) => {
     let inside = false;
     for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -284,7 +287,7 @@ async function start() {
     const o = outlines[i];
     if (!o) return [];
     return (footprints?.[l.id]?.parts || [])
-      .filter((p) => SOLID_PART.has(p.tag) && p.synth && !p.osm && p.closed !== false && p.pts?.length > 2)
+      .filter((p) => SOLID_PART.has(p.tag) && ((p.synth && !p.osm) || solidOsm[l.id]?.includes(p.osm)) && p.closed !== false && p.pts?.length > 2)
       .map((p) => p.pts.map((q) => project(q[0], q[1])))
       .filter((poly) => {
         let cx = 0;

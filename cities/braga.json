@@ -22,6 +22,16 @@
   "timezone": "Europe/Lisbon",
   "default_live": true,
   "walk_open_landmarks": ["praca-republica", "avenida-central", "santa-barbara", "parque-ponte", "bom-jesus", "termas-romanas"],
+  "walk_solid_parts": {
+    "se-braga": ["w953084301", "w1363722399", "w953084304", "w953084305", "w953084310"],
+    "tibaes": ["w170604958"],
+    "populo": ["w149489952"],
+    "ucp-braga": ["w423244424", "w170673316", "w538358050", "w538358153", "w538358614", "w538358617", "w538358618", "w118358119"],
+    "sao-frutuoso": ["w131049722", "w159104084"],
+    "coimbras": ["w146342996", "w1343853590", "w1343853591"],
+    "congregados": ["w121590125"],
+    "sao-marcos": ["r8340055", "w146343003", "r17978905"]
+  },
   "model_water": ["w132951673"],
   "not_water": ["w132951676"],
   "monuments": [

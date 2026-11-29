@@ -4,6 +4,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { schoolLevel, schoolHeight, LEVEL_H } from './school-heights.mjs';
 import { minRect, pitchColor } from '../src/schools.js';
+import { setFacadeConfig, facadeStyle, STYLE } from '../src/facades.js';
+import { packBuildings, unpackBuildings } from '../src/buildings-pack.js';
+import { attrsOf } from '../src/buildings.js';
+
+test('a lone school building (sc) takes the school front, also in the historic centre (braga-059)', () => {
+  setFacadeConfig({ centre: { x: 0, z: 0 }, lite: false, off: false });
+  // 100 units from the centre: inside HIST_M
+  assert.notEqual(facadeStyle(10, 10, 'school', 600, 7.5, null, 0.5), STYLE.SCHOOL);
+  assert.equal(facadeStyle(10, 10, 'school', 600, 7.5, { sc: 1 }, 0.5), STYLE.SCHOOL);
+  // sc goes through the pack and into the facade attributes
+  const ring = [[41.55, -8.42], [41.55, -8.4199], [41.5501, -8.4199], [41.5501, -8.42]];
+  const data = { origin: { lat: 41.55, lon: -8.42 }, bbox: [41.5, -8.5, 41.6, -8.3], hist: [41.55, -8.42], gaps: [], buildings: [{ p: ring, h: 7.5, k: 'school', sc: 1 }, { p: ring, h: 7, k: 'other' }] };
+  const bin = packBuildings(data);
+  const back = unpackBuildings(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  assert.equal(back.buildings.at(0).sc, 1);
+  assert.equal(back.buildings.at(1).sc, undefined);
+  assert.equal(attrsOf(back.buildings.at(0), [], false).sc, 1);
+  assert.equal(attrsOf(back.buildings.at(1), [], false), null);
+});
 
 test('schoolLevel reads the Portuguese school types from the name', () => {
   assert.equal(schoolLevel({ amenity: 'school', name: 'Escola Secundária Sá de Miranda' }), 'secondary');

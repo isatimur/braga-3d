@@ -6,7 +6,7 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { osmExtras, HIST_M } from '../src/facades.js';
-import { schoolHeight, SCHOOL_OVERRIDES } from './school-heights.mjs';
+import { schoolHeight, schoolLevel, SCHOOL_OVERRIDES } from './school-heights.mjs';
 
 const OUT = dataPath('buildings.json');
 const FOOT = dataPath('footprints.json');
@@ -185,11 +185,14 @@ if (existsSync(SCHOOLS)) {
 } else {
   console.warn(`${dataRel('schools.json')} missing: no school kind (run fetch-schools.mjs first)`);
 }
+// a school building value outside a site: its school level for the default
+// height ('name': from the name, scripts/school-heights.mjs schoolLevel)
+const SCHOOL_BVAL = { school: 'name', kindergarten: 'kg', college: 'higher', university: 'higher' };
 const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
 
 const R_CENTRE = CENTRAL_R_M;
 const all = [];
-let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
+let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolLone = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
 // seq: each building's facade seed (src/buildings.js: colour, azulejo or
 // plaster, windows). It counts the outlines a left-out wayside outline would
 // have taken too, so leaving one out (or a new tower part, added last) does
@@ -232,6 +235,13 @@ for (const [key, el] of byKey) {
       if (sh) h = sh;
       if (k0 !== 'residential' && k0 !== 'industrial') k = 'school';
       schoolBuildings++;
+    } else if (k0 === 'public' && SCHOOL_BVAL[bval]) {
+      // a school, kindergarten or university building with no OSM school
+      // site round it: the school front too, not the public one (braga-059)
+      const sh = th ? null : schoolHeight(tags, SCHOOL_BVAL[bval] === 'name' ? schoolLevel(tags) : SCHOOL_BVAL[bval], m2);
+      if (sh) h = sh;
+      k = 'school';
+      schoolLone++;
     }
     // what a civic building in a street row of the centre goes back to (3a)
     // (none for a church: a convent block keeps the civic front)
@@ -265,8 +275,9 @@ for (const [key, el] of byKey) {
     // roof:shape, roof:colour, building:colour, building:material,
     // roof:orientation, normalised (src/facades.js osmExtras)
     const ex = osmExtras(ov?.wc && !tags['building:colour'] ? { ...tags, 'building:colour': ov.wc } : tags);
-    const rec = { b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site, sd: seq++, key, kPre, hPre, th: !!th, byPoint };
+    const rec = { b: ex ? { p: pts, h, k, ...ex } : { p: pts, h, k }, area, dist: Math.hypot(cxy[0], cxy[1]), school: !!site || k === 'school', sd: seq++, key, kPre, hPre, th: !!th, byPoint };
     if (k === 'church' && frontModelled.has(key)) rec.b.tw = 2;
+    if (k === 'school' && !site) rec.b.sc = 1;
     const courts = innersOf(el, ring);
     if (courts.length) {
       rec.b.in = courts;
@@ -544,7 +555,7 @@ const kinds = {};
 for (const x of kept) kinds[x.b.k] = (kinds[x.b.k] || 0) + 1;
 console.log(`Wrote ${OUT}: ${kept.length} buildings, ${(json.length / 1024 / 1024).toFixed(2)} MB`);
 console.log(`excluded landmark ids ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
-console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js`);
+console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js; ${schoolLone} school buildings outside a site`);
 console.log(`civic in a street row of the centre, back to the centre facade: ${civicInRow}; facade seed gaps ${JSON.parse(json).gaps.length}; courtyards ${courtyards} on ${kept.filter((x) => x.b.in).length} buildings`);
 console.log(`churches: ${fronts} fronts, ${withTower} with a tower; ${civicByPoint} civic by a museum/theatre point; ${waysideSkipped} wayside outlines left to src/wayside.js`);
 console.log('kinds', kinds);
