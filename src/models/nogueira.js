@@ -249,6 +249,11 @@ function nogueira(k, { footprint }) {
 nogueira.metric = true;
 nogueira.rule = {
   extent: [/Jardim/],
+  // the level pad over house and garden, declared before the build so
+  // footprint.ground is the padded ground: with the default pad (after the
+  // build) the garden followed the raw DEM, up to 5.7 m over the pad, a
+  // raised slab with hedge walls (braga-061, as the Pópulo square)
+  pad: { parts: [/Casa Nogueira da Silva/, /Jardim/] },
   view: 0.5,
   note: 'house on its OSM outline (main, 14 m to the roof rail), garden on its OSM part (lawn, parterres, fountain, statues, pergola); mask = house + garden',
 };
