@@ -1,0 +1,171 @@
+/* Walk together (src/social.js, docs/specs/social-v1.md 7a), phase 2: the
+   column with the People button, the count line, the toast, the minimal
+   People panel (a bottom sheet on phones) and the name tags. Every rule
+   needs a .social-* element or body.is-social, so a page without ?social=1
+   draws as before. */
+.social-root { position: fixed; inset: 0; z-index: 30; pointer-events: none; font-family: var(--sans); }
+.social-col {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-50%);
+}
+.social-col[hidden], .social-count[hidden], .social-toast[hidden], .social-panel[hidden], .social-tag[hidden], .social-tags[hidden] { display: none; }
+.social-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.social-btn svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.social-btn svg circle { fill: currentColor; stroke: none; }
+.social-btn:hover, .social-btn[aria-expanded='true'] { border-color: var(--gold); }
+.social-btn:focus-visible, .social-close:focus-visible, .social-retry:focus-visible, .social-tag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.social-root.is-failed .social-btn { color: var(--text-3); }
+.social-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font: 700 11px/18px var(--sans);
+  color: var(--ink-0);
+  background: var(--gold);
+  border-radius: 9px;
+}
+.social-badge[hidden] { display: none; }
+/* desktop: to the left of the People button, hidden while a panel is open
+   (social.js); phones: inside the People panel only */
+.social-count, .social-toast {
+  position: absolute;
+  right: 72px;
+  top: 50%;
+  max-width: 320px;
+  margin: 0;
+  padding: 7px 12px;
+  font: 500 13px/1.35 var(--sans);
+  color: var(--text-2);
+  background: var(--glass);
+  border-radius: 12px;
+  text-align: right;
+  transform: translateY(-50%);
+}
+.social-toast { right: 16px; z-index: 1; color: var(--text); background: var(--glass-strong); border: 1px solid var(--line); max-width: min(320px, calc(100vw - 32px)); }
+
+.social-panel {
+  position: absolute;
+  right: 72px;
+  top: 168px;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-height: max(220px, min(44vh, calc(100vh - 468px)));
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(10, 8, 5, 0.45);
+  pointer-events: auto;
+  overflow: hidden;
+}
+.social-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.social-panel-head h2 { margin: 0; font: 600 15px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-close, .social-retry {
+  min-height: 36px;
+  padding: 0 14px;
+  font: 600 13px/1 var(--sans);
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.social-close:hover, .social-retry:hover { border-color: var(--gold); }
+.social-retry { align-self: flex-start; margin: 0 0 10px; color: var(--ink-0); background: var(--gold); border-color: var(--gold); }
+.social-retry[hidden], .social-line[hidden], .social-list[hidden], .social-panel-count[hidden] { display: none; }
+.social-panel-body { display: flex; flex-direction: column; min-height: 0; padding: 10px 14px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.social-panel-count { margin: 0 0 8px; font: 500 13px/1.4 var(--sans); color: var(--text-2); }
+.social-list { margin: 0 0 10px; padding: 0; list-style: none; }
+.social-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; font: 500 14px/1.3 var(--sans); border-top: 1px solid var(--line); }
+.social-row:first-child { border-top: 0; }
+.social-row.is-focus .social-row-name { color: var(--gold); }
+.social-row-d { color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.social-line { margin: 0 0 10px; font: 500 14px/1.4 var(--sans); }
+.social-privacy { margin: 0; font: 400 11.5px/1.45 var(--sans); color: var(--text-3); }
+
+/* name tags: world labels under every HUD button */
+.social-tags { position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; }
+.social-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font: 600 13px/1.2 var(--sans);
+  color: var(--text);
+  white-space: nowrap;
+  background: rgba(26, 21, 16, 0.72);
+  border: 1px solid rgba(224, 169, 72, 0.55);
+  border-radius: 999px;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+}
+.social-tag-mic[hidden] { display: none; }
+
+/* the compass moves to the right edge at 900 px or less (style.css) and
+   would cover the column: it hides while social is on (7a) */
+@media (max-width: 900px) {
+  body.is-walk.is-social .instruments { display: none; }
+}
+
+@media (pointer: coarse), (max-width: 600px) {
+  .social-col { right: 12px; }
+  .social-count { display: none !important; }
+  .social-toast { right: 12px; max-width: calc(100vw - 24px); }
+  .social-tag { font-size: 12px; }
+  /* the full-width mission dialog can reach the column's height */
+  body:has(.sm-dialog:not([hidden])) .social-col { display: none; }
+  .social-panel {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-height: min(60dvh, calc(var(--vvh, 100dvh) - 186px));
+    border-radius: 16px;
+    margin: 0 8px;
+  }
+  .social-close { min-height: 40px; }
+  body.is-social-sheet .social-col,
+  body.is-social-sheet .walk-stick,
+  body.is-social-sheet .walk-hint,
+  body.is-social-sheet .walk-place,
+  body.is-social-sheet .sm-prompt,
+  body.is-social-sheet .sm-dialog,
+  body.is-social-sheet .bc-prompt,
+  body.is-social-sheet .guide-fab { display: none !important; }
+}

@@ -23,6 +23,7 @@
     "check:land": "node scripts/check-land.mjs",
     "check:models": "node scripts/count-tris.mjs",
     "check:report": "node scripts/check-report.mjs",
+    "check:social": "node scripts/check-social.mjs",
     "city": "node scripts/city.mjs",
     "social:dev": "node scripts/social-dev-server.mjs"
   },

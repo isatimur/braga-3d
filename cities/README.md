@@ -35,6 +35,7 @@ One JSON per city. `src/` and `scripts/` read every place-specific constant from
 | `ms_centre` | `fetch-ms-buildings` centre bump (Braga: the Sé; default: origin) |
 | `description {pt,en,ru}` (optional), `country {pt,en,ru}` (optional) | meta description, postcard subtitle (defaults: the Braga templates, "Португалия") |
 | `landmark_candidates` | the landmark agents |
+| `social {url}` (optional) | "Walk together" (`src/social.js`, `docs/specs/social-v1.md`): the `wss://` address of the `p3d-social` Worker, pasted after its first deploy (phase 6). Without it a page off `localhost` has no social server, so `?social=1` does nothing there; a `localhost` page uses `ws://localhost:8787` (`npm run social:dev`) or `?socialUrl=ws://localhost:<port>`, and `?socialUrl=prod` picks this address. |
 
 ## Pipeline
 
