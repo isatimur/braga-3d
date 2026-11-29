@@ -85,7 +85,7 @@ into `k`. Each builder function also carries `builder.metric = true` and
 | `fonteidolo.js` | `fonte-idolo` | yes |
 | `forum.js` | `forum-braga` | yes |
 | `frutuoso.js` | `sao-frutuoso` | no |
-| `leonardo.js` | `leonardo-da-vinci` | yes |
+| `leonardo.js` | `leonardo-da-vinci` | no |
 | `maio.js` | `estadio-1-maio` | yes |
 | `nogueira.js` | `nogueira-silva` | no |
 | `parque.js` | `parque-ponte` | no |
@@ -105,7 +105,7 @@ into `k`. Each builder function also carries `builder.metric = true` and
 | `ucp.js` | `ucp-braga` | yes |
 | `uminho.js` | `uminho-gualtar` | no |
 
-- `leonardo.js` also has a named export: `buildLeonardo(k, { footprint, dims })`.
+- `leonardo.js` also has a named export: `buildLeonardo(k, { footprint })`.
 - `footprint` fields the builders read: `outline`, `box` (`w`, `d`, `z1`),
   `ground(x, z)`, `rawGround`, `drawn(x, z)` (the drawn ground mesh, for
   small objects such as fountain basins), `parts`, `part(matcher)`,

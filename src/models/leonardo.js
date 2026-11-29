@@ -9,18 +9,25 @@
 // about 50 m behind the sede, local -z) and its outbuilding. Two flat parts
 // are sketched: the yard between the sede and the polo, and the polo garden
 // east of the house (up to the Colégio Dom Diogo de Sousa boundary).
-// No free photos exist. From the school's own photos (reference only) and
-// aerial imagery: the sede is an older rendered house with tiled hip roofs
-// on the street, with lower school wings behind it (white flat roofs) and a
-// hall under long white roofs; the yard has a red rubber floor, a blue shade
-// sail and a small green court under nets. The polo house has three tall
-// storeys of five bays, faced with lilac-and-white azulejos between granite
-// pilasters, string courses and a deep eave cornice, white sash windows,
-// iron balconettes, a hip roof; its front (assumed east) opens on a walled
-// garden of clipped box balls and cones, with a lamp post, a big broadleaf
-// tree and a conifer; beyond it the orchard and vegetable beds of the polo.
-// Heights (data/dimensions.json, estimates): sede 10.5 m, hall 10.5 m,
-// polo eaves 12 m, ridge 14.5 m (the 'height' group).
+// No free photos exist. From the school's own photos (reference only:
+// colegioldvinci.com/index.php/sobre-nos, "Fachada da Sede", "Fachada do
+// Polo", "Recreio com relvado sintético, campo de jogos azul e escorrega";
+// checked 2026-11-28) and aerial imagery: on the street the school's own
+// front, a narrow tall block faced in cream square tiles (tallFront), beside
+// an older rendered house with tiled hip roofs; lower school wings behind
+// (white flat roofs) and a hall under long white roofs; the yard is in
+// synthetic turf, with a blue court under nets and a covered half with a
+// red slide. The polo house (the former Colégio de S. Geraldo of the Irmãs
+// Adoradoras, opened as the polo in September 2016, Correio do Minho
+// 2016-09-16) has three tall storeys of five bays (the school's text says
+// "dois pisos"; its photo shows a third row of windows), faced in small
+// pale mauve-and-white tiles between warm granite pilasters, string courses
+// and a deep eave cornice, white sash windows, iron balconettes, a hip roof;
+// its front (assumed east) opens on a walled garden of clipped box balls and
+// cones, with a lamp post, a big broadleaf tree and a conifer; beyond it
+// the orchard and vegetable beds of the polo.
+// Heights (data/dimensions.json, estimates): street front 14.5 m, house and
+// wings 10.5 m, polo eaves 12 m, ridge 14.5 m (the 'height' group).
 // Registry: the type 'school-ldv' is wired in src/models.js at merge time.
 import * as THREE from 'three';
 import { corniceProfile, MAT } from './kit.js';
@@ -31,11 +38,14 @@ import { drapePoly, clipRect, lowTree, lowConifer } from './drape.js';
 
 const RENDER = 'plaster'; // white render of the sede
 const TRIM = 'ochre'; // ochre plinth band and cornice of the sede
-const BLUE = 0x2f6fb5; // school blue: the shade sail, the name board
+const COURT_BLUE = 0x2e62a6; // the blue court of the yard
 const FRAME = 0x3a3d42; // dark window frames of the school wings
-const AZUL = 0xc3bbd8; // lilac-and-white azulejo face of the polo house
-const RUBBER = 0xb04a3e; // red rubber floor of the yard
-const TURF = 0x4f8a45; // synthetic turf
+// pale mauve-pink face of the polo house (school photo): small pink-and-white
+// tiles that read as one colour from a few metres; the azulejo detail map
+// (landmarks.js, MAT.azulejo) is blue and white, so the face is drawn smooth
+const AZUL = 0xc9aaa8;
+const TURF = 0x4a7a3a; // synthetic turf
+const SLIDE = 0xc23a2e; // the red slide
 const STOREY = 3.2;
 
 // Flat pane on a wall face (2 triangles), facing +z of the current push.
@@ -132,40 +142,116 @@ function ribs(k, pts, y0, y1, pitch = 0.9) {
 }
 
 // ------------------------------------------------------------ the sede
+// The school's front on the street (photo "Fachada da Sede", colegioldvinci.com
+// sobre-nos): a narrow block about 8.5 m wide and 14.5 m high, faced in small
+// cream square tiles; a framed door and a framed window on the ground floor;
+// a balcony on three stone corbels with an iron railing on the first floor;
+// the black "CLV" banner hung across the second; a four-light window band;
+// the raised letters LEONARDO DA VINCI; a glazed top storey with white
+// mullions under a thin flat roof. Its tall shadow falls north-west on the
+// aerial imagery, so it stands at the west end of the street edge.
+const TALL_W = 8.5;
+const TALL_D = 12;
+const TALL_H = 14.5;
+const TILE = 0xe4dccb; // cream square tiles
+const CLV = 0x1d2128; // the black banner
+
+function tallFront(k, P) {
+  const ATTIC = 12.6;
+  k.prism(P, -1.5, ATTIC + 1.5, TILE, { mat: MAT.smooth });
+  k.prism(offset(P, -0.08), ATTIC, TALL_H - 0.3 - ATTIC, 0x55636e, { emit: 0.12, mat: MAT.metal }); // the glazed storey
+  k.prism(offset(P, 0.1), TALL_H - 0.3, 0.3, 'white'); // the flat roof's edge
+  k.prism(offset(P, 0.06), -1.5, 1.85, 'graniteLight', { mat: MAT.smooth }); // a low granite plinth
+  const fe = edges(P).reduce((b, e) => (!b || e.nz * Math.min(1, e.len / 4) > b.nz * Math.min(1, b.len / 4) ? e : b), null);
+  if (!fe) return;
+  const W = fe.len;
+  k.push({ x: fe.mx + fe.nx * 0.03, z: fe.mz + fe.nz * 0.03, ry: fe.ry });
+  const s = Math.min(1, W / TALL_W); // narrower plans scale the openings
+  // glazed storey: white mullions every 1.5 m
+  for (let u = -W / 2 + 0.2; u <= W / 2 - 0.1; u += W / Math.round(W / 1.5)) k.box(0.1, TALL_H - 0.3 - ATTIC, 0.08, 'white', u, ATTIC, 0.04);
+  k.box(W, 0.1, 0.1, 'white', 0, ATTIC + 0.9, 0.04);
+  // the letters: one small raised block per letter of LEONARDO DA VINCI
+  const word = 'LEONARDO DA VINCI';
+  const step = (W - 1.2) / word.length;
+  [...word].forEach((ch, i) => {
+    if (ch === ' ') return;
+    k.box(step * 0.62, 0.62, 0.06, 'white', -W / 2 + 0.6 + (i + 0.5) * step, 11.5, 0.06);
+  });
+  // the four-light window band of the third storey
+  pane(k, 0, 9.5, 6.6 * s, 1.6, 0.02, FRAME);
+  pane(k, 0, 9.58, 6.4 * s, 1.44, 0.05, 'glass', 0.35);
+  for (let i = 1; i < 4; i++) k.box(0.08, 1.44, 0.06, FRAME, -3.2 * s + i * 1.6 * s, 9.58, 0.06);
+  // the black CLV banner on its frame, across the second storey
+  k.box(7.6 * s, 2.5, 0.08, CLV, 0, 6.7, 0.35);
+  // the letters C, L, V, about 1.1 m high
+  const lt = 0.2;
+  const ly = 7.6;
+  const lh = 1.1;
+  const L3 = (x) => x * s;
+  k.box(lt, lh, 0.04, 'white', L3(-1.75), ly, 0.41); // C
+  k.box(0.8 * s, lt, 0.04, 'white', L3(-1.35), ly + lh - lt, 0.41);
+  k.box(0.8 * s, lt, 0.04, 'white', L3(-1.35), ly, 0.41);
+  k.box(lt, lh, 0.04, 'white', L3(-0.35), ly, 0.41); // L
+  k.box(0.75 * s, lt, 0.04, 'white', L3(0.0), ly, 0.41);
+  k.segment([L3(0.85), ly + lh, 0.41], [L3(1.3), ly, 0.41], lt, 0.04, 'white'); // V
+  k.segment([L3(1.75), ly + lh, 0.41], [L3(1.3), ly, 0.41], lt, 0.04, 'white');
+  k.box(5.2 * s, 0.22, 0.04, 'white', 0, 7.2, 0.41); // COLÉGIO LEONARDO DA VINCI
+  k.box(3.2 * s, 0.14, 0.04, 'white', 0, 6.92, 0.41);
+  for (const sx of [-1, 1]) k.segment([sx * 3.9 * s, 9.3, 0.05], [sx * 3.9 * s, 6.6, 0.4], 0.05, 0.05, 'steel');
+  // the first floor: a window behind the balcony on three corbels
+  const bx = -W / 2 + 2.3 * s;
+  pane(k, bx, 4.0, 3.0 * s, 2.0, 0.02, FRAME);
+  pane(k, bx, 4.08, 2.8 * s, 1.84, 0.05, 'glass', 0.3);
+  k.box(3.7 * s, 0.24, 0.95, 'graniteLight', bx, 3.6, 0.47, { mat: MAT.smooth });
+  for (const c of [-1, 0, 1]) k.box(0.32, 0.55, 0.6, 'graniteLight', bx + c * 1.4 * s, 3.05, 0.3, { mat: MAT.smooth });
+  k.box(3.6 * s, 0.05, 0.05, 'iron', bx, 4.85, 0.92);
+  for (let i = 0; i <= 9; i++) k.box(0.04, 1.0, 0.04, 'iron', bx - 1.75 * s + (i * 3.5 * s) / 9, 3.84, 0.92);
+  pane(k, W / 2 - 2.3 * s, 4.0, 2.6 * s, 1.8, 0.02, FRAME); // the window on the right, behind the street tree
+  pane(k, W / 2 - 2.3 * s, 4.08, 2.4 * s, 1.64, 0.05, 'glass', 0.25);
+  // ground floor: the door and the window, each in a stone frame
+  k.surround({ x: bx, y: 0.1, w: 2.8 * s, h: 2.6 }, 0.28, 0.12, 'graniteLight', 0);
+  pane(k, bx, 0.1, 2.8 * s, 2.6, 0.04, 'glass', 0.3);
+  for (let i = 1; i < 3; i++) k.box(0.07, 2.6, 0.05, FRAME, bx - 1.4 * s + i * 0.93 * s, 0.1, 0.07);
+  k.surround({ x: W / 2 - 2.3 * s, y: 0.9, w: 2.4 * s, h: 1.3 }, 0.24, 0.12, 'graniteLight', 0);
+  pane(k, W / 2 - 2.3 * s, 0.9, 2.4 * s, 1.3, 0.04, 'glass', 0.2);
+  k.box(2.8 * s, 0.14, 0.3, 'graniteLight', W / 2 - 2.3 * s, 0.76, 0.12);
+  k.pop();
+}
+
 function sede(k, O) {
   const b = bbox(O);
   const zc = b.z1 - 15; // the old house on the street is about 15 m deep
   const front = clean(clipRect(O, b.x0 - 1, zc, b.x1 + 1, b.z1 + 1), 0.3);
   const rear = clean(clipRect(O, b.x0 - 1, b.z0 - 1, b.x1 + 1, zc), 0.3);
   const cut = (e) => Math.abs(e.mz - zc) < 0.3 && e.nz < -0.9; // edge against the wings
+  // the street front splits in two: the school's own narrow, tall front at
+  // the west end (local +x) and the older house under the tiled hip roof
+  const fb0 = bbox(front);
+  const xt = fb0.x1 - TALL_W;
+  const tall = clean(clipRect(front, xt, fb0.z1 - TALL_D, fb0.x1 + 1, fb0.z1 + 1), 0.3);
+  const link = clean(clipRect(front, xt, zc, fb0.x1 + 1, fb0.z1 - TALL_D), 0.3);
+  const house = clean(clipRect(front, fb0.x0 - 1, zc, xt, fb0.z1 + 1), 0.3);
+  if (tall.length >= 3) tallFront(k, tall);
+  if (link.length >= 3) {
+    k.prism(link, -1.5, 8.4 + 1.5, RENDER);
+    k.prism(offset(link, -0.3), 8.3, 0.3, 'white');
+  }
   // --- the house: three storeys, ochre plinth and eave cornice, tiled hip roof
   const EAVE = 8.4;
-  k.prism(front, -1.5, EAVE + 1.5, RENDER);
-  k.prism(offset(front, 0.12), -1.5, 2.2, TRIM);
-  polyCornice(k, front, EAVE - 0.5, corniceProfile('eave', 0.5), TRIM);
-  roofOver(k, front, EAVE, 2.1, 'terracotta', 'hip', { over: 0.55 });
-  const fb = bbox(front);
+  const hb = house.length >= 3 ? house : front;
+  const atWest = (e) => Math.abs(e.mx - xt) < 0.3 && e.nx > 0.9; // the wall against the tall front
+  k.prism(hb, -1.5, EAVE + 1.5, RENDER);
+  k.prism(offset(hb, 0.12), -1.5, 2.2, TRIM);
+  polyCornice(k, hb, EAVE - 0.5, corniceProfile('eave', 0.5), TRIM);
+  roofOver(k, hb, EAVE, 2.1, 'terracotta', 'hip', { over: 0.55 });
+  const fb = bbox(hb);
   for (const [x, z] of [[fb.cx - fb.w * 0.28, fb.cz + 1], [fb.cx + fb.w * 0.3, fb.cz - 2]]) k.box(0.8, 2.2, 0.8, RENDER, x, EAVE + 0.2, z);
-  const fe = edges(front).find((e) => e.nz > 0.9 && e.len > 10);
-  const ex = fe ? fe.mx : fb.cx;
-  gridWindows(k, front, [1.2, 4.1, 6.8], {
+  gridWindows(k, hb, [1.2, 4.1, 6.8], {
     bay: 3.1,
     w: 1.25,
     h: 1.75,
-    skip: cut,
-    gap: (e, u, s) => e === fe && s === 0 && Math.abs(u) < 3.2,
+    skip: (e) => cut(e) || atWest(e),
   });
-  // entrance on the street: glazed doors, a flat canopy on two posts, the
-  // blue name board, three steps
-  const zf = fb.z1;
-  pane(k, ex, 0.35, 3.0, 2.6, zf + 0.04, 'glass', 0.35);
-  k.box(3.4, 0.14, 0.12, FRAME, ex, 2.95, zf + 0.06);
-  k.box(0.12, 2.7, 0.12, FRAME, ex, 0.35, zf + 0.06);
-  k.box(6.4, 0.3, 2.6, 'white', ex, 3.25, zf + 1.3);
-  for (const s of [-1, 1]) k.box(0.18, 3.25, 0.18, 'steel', ex + s * 2.9, 0, zf + 2.4);
-  k.box(6.4, 0.6, 0.1, BLUE, ex, 3.3, zf + 2.62, { emit: 0.05 });
-  for (let i = 0; i < 9; i++) k.box(0.34, 0.26, 0.04, 'white', ex - 2.4 + i * 0.6, 3.46, zf + 2.69);
-  for (let i = 0; i < 3; i++) k.box(5 - i * 0.4, 0.12, 1.6 - i * 0.4, 'graniteLight', ex, i * 0.12, zf + 0.8 - i * 0.2, { mat: MAT.smooth });
 
   // --- the wings behind: the hall under long white roofs on the east side
   // (local -x), two-storey classroom wings with flat white roofs on the west
@@ -202,14 +288,16 @@ function sede(k, O) {
 function yard(k, P, ground) {
   const y = ground(...centroid(P));
   const b = bbox(P);
-  // west half (+x): red rubber floor under the blue shade sail and the
-  // climbing frame; east half (-x): the small green court under nets
+  // (school photo "Recreio com relvado sintético, campo de jogos azul e
+  // escorrega", and the blue court on the aerial imagery): the whole yard in
+  // synthetic turf; west half (+x): the blue court under nets; east half
+  // (-x): the covered turf on steel trusses, the climbing frame and the slide
   const west = clean(clipRect(P, b.cx, b.z0 - 1, b.x1 + 1, b.z1 + 1), 0.2);
   const east = clean(clipRect(P, b.x0 - 1, b.z0 - 1, b.cx, b.z1 + 1), 0.2);
-  k.prism(P, y - 0.3, 0.36, RUBBER, { mat: MAT.smooth });
-  if (east.length >= 3) {
-    const t = offset(east, -0.6);
-    k.prism(t, y + 0.06, 0.03, TURF, { mat: MAT.leaf });
+  k.prism(P, y - 0.3, 0.36, TURF, { mat: MAT.leaf });
+  if (west.length >= 3) {
+    const t = offset(west, -0.6);
+    k.prism(t, y + 0.06, 0.03, COURT_BLUE, { mat: MAT.smooth });
     const tb = bbox(t);
     // lines and the two small goals at the ends (along z)
     k.box(tb.w - 1.2, 0.02, 0.1, 'white', tb.cx, y + 0.1, tb.cz);
@@ -222,30 +310,29 @@ function yard(k, P, ground) {
     }
     // net posts and the cable ring over the court
     const tops = [];
-    for (const [x, z] of offset(east, -0.3)) {
+    for (const [x, z] of offset(west, -0.3)) {
       k.cyl(0.06, 0.07, 5, 4, 'lampGreen', x, y, z);
       tops.push([x, y + 5, z]);
     }
     for (let i = 0; i < tops.length; i++) k.segment(tops[i], tops[(i + 1) % tops.length], 0.04, 0.04, 'lampGreen');
   }
-  if (west.length >= 3) {
-    const wb = bbox(west);
-    // blue shade sail on four masts, tilted
-    const c = [[wb.x0 + 0.6, wb.z0 + 0.8, 3.4], [wb.x1 - 0.6, wb.z0 + 0.8, 4.2], [wb.x1 - 0.6, wb.z1 - 0.8, 3.4], [wb.x0 + 0.6, wb.z1 - 0.8, 4.2]];
-    for (const [x, z, h] of c) {
-      if (!inside(offset(P, 0.5), x, z)) continue;
-      k.cyl(0.07, 0.09, h, 4, 'steel', x, y, z);
+  if (east.length >= 3) {
+    const wb = bbox(east);
+    // the covered half: a light roof on steel trusses (the photo's shade)
+    const R = offset(east, -0.4);
+    const roofY = y + 3.6;
+    k.prism(R, roofY, 0.18, 'white', { mat: MAT.metal });
+    for (const [x, z] of R) k.cyl(0.08, 0.08, 3.6, 5, 'steel', x, y, z);
+    for (let x = wb.x0 + 2; x < wb.x1 - 1; x += 3) {
+      if (!inside(R, x, wb.cz)) continue;
+      k.box(0.12, 0.35, wb.d - 1, 'steel', x, roofY - 0.35, wb.cz);
     }
-    const g = new THREE.BufferGeometry();
-    const p = c.map(([x, z, h]) => [x, y + h, z]);
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([...p[0], ...p[2], ...p[1], ...p[0], ...p[3], ...p[2], ...p[0], ...p[1], ...p[2], ...p[0], ...p[2], ...p[3]]), 3));
-    k.add(g, BLUE, { flat: true, mat: MAT.smooth });
-    // climbing frame: a small tower with a roof and a slide
-    const [fx, fz] = [wb.cx + 0.6, wb.cz];
+    // climbing frame: a small tower with a roof and the red slide
+    const [fx, fz] = [wb.cx - 0.6, wb.cz];
     k.box(1.6, 0.12, 1.6, 'wood', fx, y + 1.2, fz);
     for (const [dx, dz] of [[-0.75, -0.75], [0.75, -0.75], [0.75, 0.75], [-0.75, 0.75]]) k.box(0.1, 2.4, 0.1, 'wood', fx + dx, y, fz + dz);
-    k.frustum(1.9, 1.9, 0.1, 0.1, 0.8, 0xd8b43a, fx, y + 2.4, fz);
-    k.segment([fx, y + 1.3, fz - 0.8], [fx, y + 0.3, fz - 3.2], 0.6, 0.08, 0xd8b43a);
+    k.frustum(1.9, 1.9, 0.1, 0.1, 0.8, SLIDE, fx, y + 2.4, fz);
+    k.segment([fx, y + 1.3, fz - 0.8], [fx, y + 0.3, fz - 3.2], 0.6, 0.08, SLIDE);
   }
 }
 
@@ -257,12 +344,12 @@ function poloHouse(k, P, ground) {
   const D = F.D;
   const y0 = ground(F.cx, F.cz);
   const EAVE = 12;
-  const G = 'graniteLight';
+  const G = 'graniteWarm'; // the warm granite of the school photo
   k.push({ x: F.cx, y: y0, z: F.cz, ry: F.ry });
   // body: azulejo faces, granite plinth, corner pilasters, string courses
   // sunk 0.6 m below the floor (the site is padded flat): a deeper skirt would
   // add to the measured height of the house group (ridge 14.5 m above the floor)
-  k.box(W, EAVE + 0.6, D, AZUL, 0, -0.6, 0, { mat: MAT.azulejo });
+  k.box(W, EAVE + 0.6, D, AZUL, 0, -0.6, 0, { mat: MAT.smooth });
   k.box(W + 0.2, 1.5, D + 0.2, G, 0, -0.6, 0);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(0.85, EAVE - 0.9, 0.85, G, sx * (W / 2 - 0.35), 0.9, sz * (D / 2 - 0.35));
   k.corniceRing(W, D, corniceProfile('band', 0.4), G, 0, 4.3, 0);
@@ -412,10 +499,9 @@ function annex(k, P, ground, h) {
   gridWindows(k, pts, [1.0], { bay: 3.2, w: 1.2, h: 1.3, y0 });
 }
 
-export function buildLeonardo(k, { footprint, dims }) {
+export function buildLeonardo(k, { footprint }) {
   const ground = footprint.ground;
   const O = footprint.outline;
-  const hTot = dims?.height_m?.total ?? 14.5;
   k.groundLine = (x, z) => ground(x, z);
 
   k.begin('mask');
@@ -439,9 +525,6 @@ export function buildLeonardo(k, { footprint, dims }) {
   }
   const pa = footprint.part(/Anexo do polo/);
   if (pa) annex(k, pa, ground, 3.5);
-  // a flagpole by the street door (outside 'main': the sede is 10.5 m)
-  const fb = bbox(O);
-  k.cyl(0.05, 0.08, Math.min(9, hTot * 0.6), 5, 'steel', fb.x1 - 2, 0, fb.z1 + 1.2);
 }
 buildLeonardo.metric = true;
 buildLeonardo.rule = {

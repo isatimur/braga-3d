@@ -199,6 +199,8 @@ Since 2026-11-28 the terrain heights more than 1 km from the centre also use the
 
 `data/walls.json`: the free-standing walls (barrier=wall, city_wall, retaining_wall), © OpenStreetMap contributors, ODbL 1.0, fetched through the Overpass API with `scripts/fetch-walls.mjs`. Where OSM has no height, the height is the kind's default (1.6 m for a wall).
 
+`data/schools.json`: the school sites (amenity=school, college, kindergarten, university) of the core and the pitches, playgrounds, fences and covered yards (building=roof) inside them, © OpenStreetMap contributors, ODbL 1.0, fetched through the Overpass API with `scripts/fetch-schools.mjs` (OSM of 2026-11-28). `scripts/fetch-buildings.mjs` gives a building on a school site the kind `school` and, without a height tag, a default height by school type (`scripts/school-heights.mjs`: 4 m kindergarten, 6.5 m primary, 7.5 m basic, 10.5 m secondary and higher, 9 m sports hall). Pitch colours follow the OSM surface and sport tags; lines and goals are drawn on the pitch rectangle, not mapped.
+
 ## Landmark dimensions
 
 `data/dimensions.json` holds real-world sizes for all the landmarks, so the models can be built at 1:1 metres. Each number names its source in `sources[]`. A published number carries the URL and the quoted value. Few heights are published, so many numbers are estimates: we measured them from the OSM outlines above, the EU-DEM terrain, and the Wikimedia Commons photos listed in this file, and each estimate states its reasoning. `node scripts/check-dimensions.mjs` validates the file.
@@ -233,7 +235,7 @@ Published figures come from these pages (facts only; no text or images copied):
 | congregados | https://pt.wikipedia.org/wiki/Bas%C3%ADlica_dos_Congregados |
 | nogueira-silva | No published dimensions found; all numbers are estimates. |
 | sao-marcos | https://pt.wikipedia.org/wiki/Igreja_de_S%C3%A3o_Marcos_(Braga), https://pt.wikipedia.org/wiki/Hospital_de_S%C3%A3o_Marcos, https://www.vilagale.com/en/hotels-portugal/hotels-porto-and-north/vila-gale-collection-braga/ |
-| leonardo-da-vinci | https://colegioldvinci.com/index.php/noticias/1-ciclo-2/item/299-colegio-aposta-no-2-ciclo-com-novas-instalacoes |
+| leonardo-da-vinci | https://colegioldvinci.com/index.php/noticias/1-ciclo-2/item/299-colegio-aposta-no-2-ciclo-com-novas-instalacoes, https://colegioldvinci.com/index.php/sobre-nos (the school's photos of the street front, the polo and the yard; reference only, not copied), https://correiodominho.pt/noticias/novo-edificio-permite-triplicar-numero-de-alunos-no-colegio-leonardo-da-vinci/97150 |
 
 The school blocks of `dmaria-ii` and `leonardo-da-vinci` that OSM does not map come from the Microsoft Global ML Building Footprints (ODbL 1.0, https://github.com/microsoft/GlobalMLBuildingFootprints); in `data/footprints.json` they are parts with `osm: null` and a `synth` id `ms:<n>`.
 

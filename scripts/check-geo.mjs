@@ -68,7 +68,7 @@ if (extra.length) warn(`footprints: unknown ids ${extra.join(', ')}`);
 if (bld) {
   const size = statSync(P('buildings.json')).size;
   const B = bld.buildings || [];
-  const KINDS = new Set(['residential', 'commercial', 'industrial', 'church', 'public', 'other']);
+  const KINDS = new Set(['residential', 'commercial', 'industrial', 'church', 'public', 'school', 'other']);
   let bad = 0, outside = 0;
   const kinds = {};
   const box = { s: CORE_BBOX.s - 0.005, w: CORE_BBOX.w - 0.005, n: CORE_BBOX.n + 0.005, e: CORE_BBOX.e + 0.005 };

@@ -5,7 +5,7 @@
 //   node scripts/city.mjs --city guimaraes
 //
 // Steps, in order (each is `node scripts/<step>.mjs --city <id>`):
-//   terrain, buildings, ms-buildings, roads, nature, tiles, traffic-axes, gtfs
+//   terrain, schools, buildings, ms-buildings, roads, nature, tiles, traffic-axes, gtfs
 //
 // Resume: a step whose main output already exists is skipped.
 //   --force        run every selected step again (and allow the Braga run)
@@ -36,6 +36,8 @@ const { CITY, ROOT, dataPath, dataRel, listCities } = await import('./city-lib.m
 const stepName = (s) => (s ? s.replace(/^fetch-/, '') : s);
 const STEPS = [
   { name: 'terrain', script: 'fetch-terrain.mjs', out: 'terrain.json' },
+  // the school sites first: fetch-buildings reads them (kind 'school', heights)
+  { name: 'schools', script: 'fetch-schools.mjs', out: 'schools.json' },
   { name: 'buildings', script: 'fetch-buildings.mjs', out: 'buildings.json' },
   { name: 'ms-buildings', script: 'fetch-ms-buildings.mjs', out: 'buildings-ms.json' },
   { name: 'roads', script: 'fetch-roads.mjs', out: 'roads.json' },
