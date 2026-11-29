@@ -1,33 +1,54 @@
 // Colégio Leonardo da Vinci (private school, licence n.º 259 of 1990), metric
 // builder (1:1 metres).
 //
+// Two sites, about 110 m apart (colegioldvinci.com home and contactos,
+// checked 2026-11-29: "Dois edifícios no centro de Braga, a poucos passos um
+// do outro, junto à Escola Secundária Sá de Miranda"):
+//   - the sede, Rua Conselheiro Bento Miguel 10 (pre-school), at the south-
+//     east corner of the Largo de Infías roundabout (OSM node n2806164031,
+//     roundabout ways w239598122, w1465795018 and others);
+//   - the polo, Rua de Santa Margarida 75 (1st to 3rd cycle), on the east
+//     side of the street, across from Escola Secundária Sá de Miranda (OSM
+//     w108315658, buildings w276002401 and w384335094). It is the former
+//     Colégio de S. Geraldo of the Irmãs Adoradoras (their house is next
+//     door at no. 77, Anuário Católico), opened as the polo in September
+//     2016 (Correio do Minho 2016-09-16, "Novo edifício permite triplicar
+//     número de alunos no Colégio Leonardo Da Vinci").
+// braga-048 had put the polo 50 m behind the sede, on a footprint that is
+// not the school's, with one yard joining the two; braga-053 moved it.
+//
 // Frame (fit.js): +z = the street front of the sede on Rua Conselheiro Bento
-// Miguel (347 deg, the north edge of the outline), origin at the centre of
-// the sede outline. OSM maps only the school node, so the outline and the
-// buildings are Microsoft ML footprints (ODbL): the sede (50.8 x 31.4 m),
-// a small annex, the polo house on the Santa Margarida side (16.5 x 14.6 m,
-// about 50 m behind the sede, local -z) and its outbuilding. Two flat parts
-// are sketched: the yard between the sede and the polo, and the polo garden
-// east of the house (up to the Colégio Dom Diogo de Sousa boundary).
+// Miguel (347 deg, the north edge of the outline), +x about west, origin at
+// the centre of the sede outline. OSM maps only the school node, so the sede
+// outline and its annex are Microsoft ML footprints (ODbL); the sede yard and
+// every part of the polo site are traced from aerial imagery (ESRI World
+// Imagery z19, reference only; scripts/leonardo-parts.mjs): the polo house
+// (19 x 25 m under a hip roof), its box garden between the house and the
+// street, the synthetic-turf pitch north of the house, the white block east
+// of the pitch and a small wing south of the house. The polo site stands
+// about 110 m south of the sede (local -z), across the Microsoft and OSM
+// buildings of Rua de Santa Margarida, which stay as they are.
 // No free photos exist. From the school's own photos (reference only:
-// colegioldvinci.com/index.php/sobre-nos, "Fachada da Sede", "Fachada do
-// Polo", "Recreio com relvado sintético, campo de jogos azul e escorrega";
-// checked 2026-11-28) and aerial imagery: on the street the school's own
-// front, a narrow tall block faced in cream square tiles (tallFront), beside
-// an older rendered house with tiled hip roofs; lower school wings behind
-// (white flat roofs) and a hall under long white roofs; the yard is in
+// colegioldvinci.com, "Fachada da Sede", "Fachada do Polo", "polo-lateral",
+// "Recreio com relvado sintético, campo de jogos azul e escorrega",
+// "campus-campo-vista") and aerial imagery. The sede: on the street the
+// school's own front, a narrow tall block faced in cream square tiles
+// (tallFront), beside an older rendered house with tiled hip roofs; lower
+// school wings behind (white flat roofs) and a hall under long white roofs;
+// its yard (the blue patch on the imagery, south-west of the sede) is in
 // synthetic turf, with a blue court under nets and a covered half with a
-// red slide. The polo house (the former Colégio de S. Geraldo of the Irmãs
-// Adoradoras, opened as the polo in September 2016, Correio do Minho
-// 2016-09-16) has three tall storeys of five bays (the school's text says
-// "dois pisos"; its photo shows a third row of windows), faced in small
-// pale mauve-and-white tiles between warm granite pilasters, string courses
-// and a deep eave cornice, white sash windows, iron balconettes, a hip roof;
-// its front (assumed east) opens on a walled garden of clipped box balls and
-// cones, with a lamp post, a big broadleaf tree and a conifer; beyond it
-// the orchard and vegetable beds of the polo.
+// red slide. The polo house has three tall storeys of five bays (the
+// school's text says "dois pisos"; its photo shows a third row of windows),
+// faced in small pale mauve-and-white tiles between warm granite pilasters,
+// string courses and a deep eave cornice, white sash windows, iron
+// balconettes, a hip roof; its front faces west, to the street and Sá de
+// Miranda, over a walled garden of clipped box balls and cones, with a lamp
+// post, a big broadleaf tree and a conifer (the parterre shows on the
+// imagery). North of the house the turf pitch with futsal goals, seen from
+// the roof of the white block in "campus-campo-vista".
 // Heights (data/dimensions.json, estimates): street front 14.5 m, house and
-// wings 10.5 m, polo eaves 12 m, ridge 14.5 m (the 'height' group).
+// wings 10.5 m, polo eaves 12 m, ridge 14.5 m (the 'height' group), polo
+// block 9.5 m, polo wing 6 m.
 // Registry: the type 'school-ldv' is wired in src/models.js at merge time.
 import * as THREE from 'three';
 import { corniceProfile, MAT } from './kit.js';
@@ -338,8 +359,8 @@ function yard(k, P, ground) {
 
 // ------------------------------------------------------------ the polo house
 function poloHouse(k, P, ground) {
-  // the front (with the garden) faces east: local -x of the site
-  const F = rectFrame(clean(P, 0.5), -1, 0);
+  // the front (with the garden) faces west, to the street: local +x of the site
+  const F = rectFrame(clean(P, 0.5), 1, 0);
   const W = F.W;
   const D = F.D;
   const y0 = ground(F.cx, F.cz);
@@ -398,10 +419,10 @@ function poloHouse(k, P, ground) {
     k.box(0.06, 0.9, 1.8, 'iron', s * 2.25, 0.9, zf + 0.95);
     k.box(1.2, 0.9, 0.06, 'iron', s * 1.65, 0.9, zf + 1.87);
   }
-  // sides and back: three bays, the same storeys
+  // sides and back: bays about 4.5 m apart, the same storeys
   for (const [ry, len, off] of [[Math.PI / 2, D, W / 2], [-Math.PI / 2, D, W / 2], [Math.PI, W, D / 2]]) {
     k.push({ x: Math.sin(ry) * off, z: Math.cos(ry) * off, ry });
-    const n = ry === Math.PI ? 5 : 3;
+    const n = ry === Math.PI ? 5 : Math.max(3, Math.round(len / 4.5));
     const q = (len - 2) / n;
     for (let i = 0; i < n; i++) {
       const u = -((n - 1) * q) / 2 + i * q;
@@ -417,14 +438,19 @@ function poloHouse(k, P, ground) {
 }
 
 // ------------------------------------------------------------ the polo garden
+// Between the house front and Rua de Santa Margarida: a lawn, and the walled
+// box garden on the door's axis, as wide as the plot allows on both sides.
 function poloGarden(k, Gp, house, ground) {
-  const rnd = k.rnd;
   const { F, y0, zf } = house;
   const g = clean(Gp, 0.4);
   drapePoly(k, g, ground, 0.06, 'grass', { cell: 8, mat: MAT.leaf });
-  // the walled box garden in front of the door (house frame)
-  const L = 13;
-  const Wg = Math.min(F.W + 1.5, 17);
+  // the plot in the house frame: u across the front, v out of it
+  const c = Math.cos(F.ry);
+  const s0 = Math.sin(F.ry);
+  const uv = g.map(([x, z]) => [(x - F.cx) * c - (z - F.cz) * s0, (x - F.cx) * s0 + (z - F.cz) * c]);
+  const half = Math.min(Math.max(...uv.map(([u]) => u)), -Math.min(...uv.map(([u]) => u)), 8.5);
+  const L = 11; // the walls stop short of the street-side corner of the plot
+  const Wg = Math.max(6, Math.min(F.W + 1.5, 2 * half - 0.6));
   k.push({ x: F.cx, y: y0, z: F.cz, ry: F.ry });
   k.box(2.2, 0.1, L, 'graniteLight', 0, 0.02, zf + 2.6 + L / 2, { mat: MAT.smooth });
   for (const s of [-1, 1]) {
@@ -445,58 +471,54 @@ function poloGarden(k, Gp, house, ground) {
   lowTree(k, Wg / 2 - 2.2, 0.4, zf + 12, 13, { spread: 0.34 });
   lowConifer(k, -Wg / 2 + 2, 0.4, zf + 10.5, 12, { spread: 0.22 });
   k.pop();
-  // orchard trees and vegetable beds in the rest of the plot (the polo's
-  // pomar and horta), clear of the walled garden and the house
-  const b = bbox(g);
-  const inHouseFrame = (x, z) => {
-    const dx = x - F.cx;
-    const dz = z - F.cz;
-    const c = Math.cos(F.ry);
-    const s = Math.sin(F.ry);
-    const u = dx * c - dz * s;
-    const v = dx * s + dz * c;
-    return Math.abs(u) < Wg / 2 + 1.2 && v < zf + L + 3.5;
-  };
-  let n = 0;
-  for (let t = 0; t < 300 && n < 9; t++) {
-    const x = b.x0 + rnd() * b.w;
-    const z = b.z0 + rnd() * b.d;
-    if (!inside(offset(g, -2.5), x, z) || inHouseFrame(x, z)) continue;
-    lowTree(k, x, ground(x, z), z, 4.5 + rnd() * 2, { spread: 0.36, lobes: 1, color: rnd() > 0.5 ? 'foliage' : 'foliageDark' });
-    n++;
+}
+
+// ------------------------------------------------------------ the polo pitch
+// North of the house: synthetic turf with white lines, a futsal goal at each
+// short end and a mesh fence on posts round it (school photo
+// "campus-campo-vista").
+function poloPitch(k, P, ground) {
+  const g = clean(P, 0.3);
+  const y = ground(...centroid(g));
+  k.prism(g, y - 0.3, 0.36, TURF, { mat: MAT.leaf });
+  const F = rectFrame(g, 1, 0); // local x: along the pitch (west-east)
+  k.push({ x: F.cx, y: y + 0.07, z: F.cz, ry: F.ry });
+  // in this frame +z points west: the pitch runs along z (F.D), across x (F.W)
+  const W = F.W - 1.2;
+  const D = F.D - 1.2;
+  for (const s of [-1, 1]) {
+    k.box(W, 0.02, 0.1, 'white', 0, 0, s * (D / 2)); // the end lines
+    k.box(0.1, 0.02, D, 'white', s * (W / 2), 0, 0); // the side lines
+    // the goal: two posts, the bar and the frame of its net behind
+    const gz = s * (D / 2);
+    for (const d of [-1, 1]) {
+      k.box(0.08, 2, 0.08, 'white', d * 1.5, 0, gz);
+      k.segment([d * 1.5, 2, gz], [d * 1.5, 0, gz + s * 1], 0.05, 0.05, 'white');
+    }
+    k.box(3.1, 0.08, 0.08, 'white', 0, 2, gz);
   }
-  let m = 0;
-  for (let t = 0; t < 200 && m < 4; t++) {
-    const x = b.x0 + rnd() * b.w;
-    const z = b.z0 + rnd() * b.d;
-    if (!inside(offset(g, -2), x, z) || inHouseFrame(x, z)) continue;
-    k.box(1.2, 0.3, 4, 'earth', x, ground(x, z), z, { ry: F.ry, mat: MAT.smooth });
-    k.box(0.9, 0.35, 3.6, 'foliage', x, ground(x, z) + 0.3, z, { ry: F.ry, mat: MAT.leaf, jit: 0.1 });
-    m++;
-  }
-  // the boundary with Colégio Dom Diogo de Sousa: granite base, mesh fence
-  for (const e of edges(g)) {
-    if (e.nx > -0.5) continue; // only the east side (local -x)
-    const a = [e.a[0], ground(e.a[0], e.a[1]), e.a[1]];
-    const c = [e.b[0], ground(e.b[0], e.b[1]), e.b[1]];
-    k.segment([a[0], a[1] + 0.3, a[2]], [c[0], c[1] + 0.3, c[2]], 0.35, 0.6, 'graniteGrey', { ext: 0.3 });
-    k.segment([a[0], a[1] + 2.2, a[2]], [c[0], c[1] + 2.2, c[2]], 0.05, 0.05, 'lampGreen');
+  k.box(W, 0.02, 0.1, 'white', 0, 0, 0); // the half-way line
+  k.pop();
+  // the mesh fence: green posts every 3 m and two rails
+  for (const e of edges(offset(g, -0.15))) {
     const np = Math.max(1, Math.floor(e.len / 3));
     for (let i = 0; i <= np; i++) {
       const t = i / np;
-      k.box(0.07, 1.9, 0.07, 'lampGreen', a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t + 0.6, a[2] + (c[2] - a[2]) * t);
+      k.box(0.07, 3.5, 0.07, 'lampGreen', e.a[0] + (e.b[0] - e.a[0]) * t, y, e.a[1] + (e.b[1] - e.a[1]) * t);
     }
+    for (const h of [1.1, 3.5]) k.segment([e.a[0], y + h, e.a[1]], [e.b[0], y + h, e.b[1]], 0.05, 0.05, 'lampGreen');
   }
 }
 
-// A plain low annex on its footprint: white render, a door and windows.
-function annex(k, P, ground, h) {
+// A plain flat-roofed block on its footprint: white render, a lead roof
+// behind a parapet, one row of windows per storey.
+function annex(k, P, ground, h, rows = [1.0]) {
   const pts = clean(P.pts, 0.4);
   const y0 = ground(...centroid(pts));
   k.prism(pts, y0 - 1.2, h + 1.2, RENDER);
   k.prism(offset(pts, -0.2), y0 + h, 0.15, 'lead');
   k.prism(pts, y0 + h, 0.45, RENDER, { holes: [offset(pts, -0.2)] });
-  gridWindows(k, pts, [1.0], { bay: 3.2, w: 1.2, h: 1.3, y0 });
+  gridWindows(k, pts, rows, { bay: 3.2, w: 1.2, h: 1.3, y0 });
 }
 
 export function buildLeonardo(k, { footprint }) {
@@ -515,23 +537,33 @@ export function buildLeonardo(k, { footprint }) {
   const yd = footprint.part(/Recreio/);
   if (yd) yard(k, yd.pts, ground);
 
+  // the polo, Rua de Santa Margarida 75, across from Sá de Miranda
   const polo = footprint.part(/^Polo/);
   if (polo) {
     k.begin('height');
     const house = poloHouse(k, polo.pts, ground);
     k.end('height');
-    const gd = footprint.part(/Jardim/);
+    const gd = footprint.part(/^Jardim do polo$/);
     if (gd) poloGarden(k, gd.pts, house, ground);
   }
-  const pa = footprint.part(/Anexo do polo/);
-  if (pa) annex(k, pa, ground, 3.5);
+  const pc = footprint.part(/^Campo do polo$/);
+  if (pc) poloPitch(k, pc.pts, ground);
+  const pb = footprint.part(/^Bloco nascente do polo$/);
+  if (pb) annex(k, pb, ground, 9.5, [1.0, 4.2, 7.2]);
+  const pw = footprint.part(/^Ala sul do polo$/);
+  if (pw) annex(k, pw, ground, 6, [1.0, 3.9]);
 }
 buildLeonardo.metric = true;
 buildLeonardo.rule = {
-  extent: ['building', 'other', 'garden'],
+  extent: ['building', 'other', 'garden', 'pitch'],
   view: 0.6,
   heightRel: true, // the polo house stands on a slope: measure its ridge above its own floor
-  note: 'sede (main, Microsoft footprint) on Rua Conselheiro Bento Miguel; the polo house 50 m behind it is the height group (ridge 14.5 m); yard and polo garden sketched; the whole campus padded',
+  // level ground under the sede site only: the polo stands 110 m south on
+  // its own ground, with the street and its houses in between
+  pad: { parts: [/^Sede /, /^Recreio$/, /^Anexo do recreio$/] },
+  // the label, the pin and the card's camera point at the main building
+  frame: { parts: [/^Sede /, /^Recreio$/, /^Anexo do recreio$/], margin: 6 },
+  note: 'two sites: the sede (main, Microsoft footprint) on Rua Conselheiro Bento Miguel by the Largo de Infías roundabout, padded with its yard; the polo on Rua de Santa Margarida 75 across from Sá de Miranda, 110 m south, draped on its own ground: the house is the height group (ridge 14.5 m); polo parts traced from aerial imagery',
 };
 
 export default { 'leonardo-da-vinci': buildLeonardo };

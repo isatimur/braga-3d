@@ -2234,7 +2234,7 @@
       "length": 50.8,
       "width": 31.4,
       "matches_osm": false,
-      "note": "OSM maps only the school node (n2806164031). The outline is the Microsoft ML footprint of the sede at Rua Conselheiro Bento Miguel 10 (1210 m²). Parts: a small annex, the polo house (16.5 x 14.6 m) and its outbuilding (Microsoft footprints), plus two sketched flat parts, the yard and the polo garden. The whole campus spans about 81 x 36 m (minimum rectangle, bearing 167). The green court east of the sede lies on the Colégio Dom Diogo de Sousa side of its OSM boundary (w109262693) and is left out."
+      "note": "OSM maps only the school node (n2806164031). The school has two sites about 110 m apart. The sede at Rua Conselheiro Bento Miguel 10, by the Largo de Infías roundabout: the outline is its Microsoft ML footprint (1210 m²), with a small annex (Microsoft) and the sketched yard. The polo at Rua de Santa Margarida 75, across the street from Escola Secundária Sá de Miranda (w108315658): the house (25 x 18.8 m), its garden, the pitch, a block and a wing, all traced from aerial imagery (scripts/leonardo-parts.mjs). The green court east of the sede lies on the Colégio Dom Diogo de Sousa side of its OSM boundary (w109262693) and is left out."
     },
     "height_m": {
       "total": 14.5,
@@ -2242,6 +2242,8 @@
       "street_front": 14.5,
       "polo_eaves": 12,
       "polo_ridge": 14.5,
+      "polo_block": 9.5,
+      "polo_wing": 6,
       "annex": 4
     },
     "elements": {
@@ -2249,14 +2251,15 @@
       "polo_bays": 5,
       "polo_site_m2": 5000,
       "auditorium_seats": 250,
-      "campus_length_m": 80.7,
-      "campus_width_m": 36.3,
+      "polo_house_length_m": 25,
+      "polo_house_width_m": 18.8,
+      "sites_apart_m": 111,
       "street_front_width_m": 8.5
     },
     "facade_faces": "N",
     "facade_azimuth_deg": 347,
     "facade_axis_rel": "bearing_deg + 180 (long axis 164.4; the front is the short north end of the sede on Rua Conselheiro Bento Miguel)",
-    "facade_note": "The school's registered address and the OSM node are on Rua Conselheiro Bento Miguel, north of the sede; its north edge (24.8 m, normal 347 deg) faces the street. The polo house stands about 50 m south, behind the sede, and its own front with the walled box garden faces east (estimate from the school photo and the trees on aerial imagery). The polo is reached from Rua de Santa Margarida 75 on the west.",
+    "facade_note": "The school's registered address and the OSM node are on Rua Conselheiro Bento Miguel, north of the sede; its north edge (24.8 m, normal 347 deg) faces the street, by the Largo de Infías roundabout. The polo house stands on its own site about 110 m south, at Rua de Santa Margarida 75, across the street from Escola Secundária Sá de Miranda; its front with the walled box garden faces west, to the street (the box parterre between the house and the street shows on aerial imagery; the school's photo 'polo-fachada-jardim').",
     "sources": [
       {
         "paths": [
@@ -2269,13 +2272,23 @@
       {
         "paths": [
           "footprint_m.length",
-          "footprint_m.width",
-          "elements.campus_length_m",
-          "elements.campus_width_m"
+          "footprint_m.width"
         ],
         "source": "estimate",
         "fact": "Microsoft footprint geometry",
-        "reasoning": "minAreaRect (scripts/geo-lib.mjs) of the sede footprint: 50.8 x 31.4 m, bearing 164.4; of all campus parts together: 80.7 x 36.3 m, bearing 167."
+        "reasoning": "minAreaRect (scripts/geo-lib.mjs) of the sede footprint: 50.8 x 31.4 m, bearing 164.4."
+      },
+      {
+        "paths": [
+          "elements.polo_house_length_m",
+          "elements.polo_house_width_m",
+          "elements.sites_apart_m",
+          "height_m.polo_block",
+          "height_m.polo_wing"
+        ],
+        "source": "estimate",
+        "fact": "polo site geometry",
+        "reasoning": "The polo parts traced from ESRI World Imagery z19 (reference only, 2026-11-29; scripts/leonardo-parts.mjs): the hip roof of the house 25 m east-west by 18.8 m along its west front; its centre 111 m south of the sede centroid. The white block east of the pitch is about three storeys (the school's photo 'campus-campo-vista' looks down on the pitch from its roof): 9.5 m; the small wing south of the house two storeys: 6 m."
       },
       {
         "paths": [
@@ -2305,7 +2318,7 @@
         ],
         "source": "estimate",
         "fact": "polo house",
-        "reasoning": "The school's photo of the polo (colegioldvinci.com/images/polo1420.png) shows three tall storeys of five bays under a low hip roof. Five bays over the 16.5 m footprint side; the eaves stand about 0.75 of the facade width high, about 12 m; a low Portuguese hip roof adds about 2.5 m, so the ridge is about 14.5 m, the tallest point of the campus."
+        "reasoning": "The school's photo of the polo (colegioldvinci.com/images/polo1420.png) shows three tall storeys of five bays under a low hip roof. Five bays over the 18.8 m front; three tall storeys of about 4 m put the eaves at about 12 m; a low Portuguese hip roof adds about 2.5 m, so the ridge is about 14.5 m, the tallest point of the campus."
       },
       {
         "paths": [
