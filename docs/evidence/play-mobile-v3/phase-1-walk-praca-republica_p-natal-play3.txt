@@ -1,6 +1,7 @@
-ok   budget desktop: calls p50 207 p95 209 max 209 (limit 329, 64 %); triangles p50 2.22 M p95 2.23 M max 2.23 M (limit 3.36 M, 67 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
-info desktop: play3 draw 4 calls, 5360 triangles
-ok   budget phone: calls p50 110 p95 110 max 110 (limit 191, 58 %); triangles p50 1.26 M p95 1.26 M max 1.26 M (limit 1.59 M, 79 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
-info phone: play3 draw 2 calls, 1492 triangles
+ok   budget desktop: calls p50 188 p95 188 max 188 (limit 329, 57 %); triangles p50 1.91 M p95 1.91 M max 1.91 M (limit 3.36 M, 57 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+info desktop: play3 draw 4 calls, 5620 triangles
+ok   budget phone: calls p50 98 p95 98 max 98 (limit 191, 51 %); triangles p50 0.91 M p95 0.91 M max 0.91 M (limit 1.59 M, 57 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+info phone: play3 draw 2 calls, 1632 triangles
 
 all passed
+(braga-070 polish, 2026-11-30: the new praca-republica pose, 30 m from the tree; --budget only --query play3=dress --expect-play3 --date 2026-12-10T18:30+00:00 --time night --site praca-republica)

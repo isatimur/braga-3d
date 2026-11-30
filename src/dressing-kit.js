@@ -24,18 +24,36 @@ const NO = { emit: 0 }; // gold and glass body parts: no daytime glow
 // landmarks' material adds min(colour * emit * 0.5, 0.8) as light, so the
 // palette `window` (about 0.45 after the 0.5) reads dim; the colour is scaled
 // 1.9 times so that the glow reaches the 0.8 clamp. Radius: a 0.06 m bulb is a
-// pixel at 60 m, so the bulb is 0.2 m (0.28 m on `lite`, which draws half of
-// them) and the strings read as lights from the street.
+// pixel at 60 m, so the bulb is 0.2 m (0.22 m on `lite`, which draws half of
+// them) and the strings read as lights from the street. Bigger than that, a
+// bulb on a phone is a chunk (the 0.28 m of rev. 5.1 was).
 const HOT = new THREE.Color(PALETTE.window).multiplyScalar(1.9);
-const bulbR = (lite) => (lite ? 0.28 : 0.2);
+// the lit green of the tree's night skin: the palette greens, scaled so that the
+// landmarks' glow (colour * emit * 0.5) reads as a green tree and stays under
+// the bulbs' own glow
+const LIT = new THREE.Color(PALETTE.foliage).multiplyScalar(1.5);
+const LIT_DARK = new THREE.Color(PALETTE.foliageDark).multiplyScalar(1.4);
+// the rink: pale blue ice (the palette water, lightened), and a lit film by night
+const ICE = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.55);
+const ICE_LIT = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.35).multiplyScalar(0.9);
+const bulbR = (lite) => (lite ? 0.22 : 0.2);
 // a lit surface of the stalls, in the hour-gated lights mesh: a warm panel
 // behind the bulbs, so a stall reads as lit from 60 m (the row of the kit
 // table counts it: banca body 204 + 96 bulb triangles + 36 here, under 396)
 function glow(k, w, h, d, x, y, z) {
   k.box(w, h, d, HOT, x, y, z, { emit: 0.7, mat: MAT.flat, jit: 0 });
 }
-function bulb(k, x, y, z, r) {
-  k.add(new THREE.OctahedronGeometry(r, 0), HOT, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
+// An octahedron seen along a face normal is a regular hexagon, seen along a
+// vertex a diamond. So each bulb is turned to face the viewer with a face
+// normal: `dir` is where the bulb's front points (the prop's +z by default,
+// the outward radius on the round props). Same 8 triangles, a round light.
+const FACE = new THREE.Vector3(1, 1, 1).normalize();
+const _q = new THREE.Quaternion();
+const _d = new THREE.Vector3();
+function bulb(k, x, y, z, r, dx = 0, dz = 1) {
+  const g = new THREE.OctahedronGeometry(r, 0);
+  g.applyQuaternion(_q.setFromUnitVectors(FACE, _d.set(dx, 0, dz).normalize()));
+  k.add(g, HOT, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
 }
 // the j-th bulb of n is kept: all on desktop, every second one on lite
 const keep = (j, lite) => !lite || j % 2 === 0;
@@ -52,12 +70,19 @@ function arvoreNatal(k, b, prop, { lite }) {
   const seg = lite ? 12 : 24;
   k.cyl(3.4, 3.4, SKIRT, seg, 'wood', 0, -SKIRT, 0);
   k.cyl(0.5, 0.5, 2.5, 12, 'wood', 0, 0, 0);
-  TIERS.forEach(([rb, rt, h, y0], i) => k.cyl(rt, rb, h, seg, i % 2 ? 'foliage' : 'foliageDark', 0, y0, 0, { smooth: true }));
+  TIERS.forEach(([rb, rt, h, y0], i) => {
+    k.cyl(rt, rb, h, seg, i % 2 ? 'foliage' : 'foliageDark', 0, y0, 0, { smooth: true });
+    // the night skin: the same tier 0.07 m wider, open at both ends, in the
+    // lights mesh (drawn only while the lights are on), so by night the tree is
+    // a lit green tree and not a black cone with bulbs on it
+    b.cyl(rt + 0.07, rb + 0.07, h, seg, i % 2 ? LIT : LIT_DARK, 0, y0, 0, { open: true, smooth: true, emit: 1, mat: MAT.flat, jit: 0.04 });
+  });
   k.ico(0.4, 0, 'gold', 0, 17.6, 0, NO); // the star: top 18.0 (TREE_H, a look choice)
-  const r = bulbR(lite) * 1.2;
+  b.ico(0.5, 0, HOT, 0, 17.6, 0, { emit: 1, mat: MAT.flat, jit: 0 }); // the star by night (20 triangles)
+  const r = bulbR(lite) * (lite ? 1.0 : 1.2);
   for (let j = 0; j < 240; j++) {
     const t = j / 239, y = 2.3 + 14.7 * t, a = t * 10 * TAU, R = treeR(y) + 0.1;
-    if (keep(j, lite)) bulb(b, Math.cos(a) * R, y, Math.sin(a) * R, r);
+    if (keep(j, lite)) bulb(b, Math.cos(a) * R, y, Math.sin(a) * R, r, Math.cos(a), Math.sin(a));
     // 20 ornaments (10 on lite) at every 12th bulb position, 0.15 m further out
     if (j % 12 === 0 && keep(j / 12, lite)) k.ico(0.2, 0, (j / 12) % 2 ? 'gold' : 'flowerRed', Math.cos(a) * (R + 0.15), y, Math.sin(a) * (R + 0.15), (j / 12) % 2 ? NO : {});
   }
@@ -127,7 +152,7 @@ function carrossel(k, b, prop, { lite }) {
   for (let j = 0; j < 48; j++) {
     if (!keep(j, lite)) continue;
     const hi = j < 24, a = ((hi ? j : j - 24) * 15 + (hi ? 0 : 7.5)) * (Math.PI / 180), R = hi ? 4.6 : 4.55;
-    bulb(b, Math.cos(a) * R, hi ? 3.75 : 0.45, Math.sin(a) * R, bulbR(lite));
+    bulb(b, Math.cos(a) * R, hi ? 3.75 : 0.45, Math.sin(a) * R, bulbR(lite), Math.cos(a), Math.sin(a));
   }
 }
 
@@ -161,7 +186,8 @@ function rodaGigante(k, b, prop, { lite }) {
 
 // ---- pista-gelo: rectangle 12 x 20. A slab, a rail, 16 posts, a hut with a maroon roof.
 function pistaGelo(k, b, prop, { lite }) {
-  k.box(12, 0.7, 20, 'white', 0, -SKIRT, 0);
+  k.box(12, 0.7, 20, ICE, 0, -SKIRT, 0, { mat: MAT.smooth });
+  b.box(11.6, 0.02, 19.6, ICE_LIT, 0, 0.14, 0, { emit: 0.5, mat: MAT.flat, jit: 0 }); // the lit ice by night, 0.04 m over the slab
   for (const x of [-6, 6]) k.box(0.1, 0.08, 20, 'wood', x, 1.0, 0);
   for (const z of [-10, 10]) k.box(12, 0.08, 0.1, 'wood', 0, 1.0, z);
   const posts = [];
