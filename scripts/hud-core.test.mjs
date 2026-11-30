@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset } from '../src/hud-core.js';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes } from '../src/hud-core.js';
 
 const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
 
@@ -136,4 +136,42 @@ test('sheetInset: phone-p peek and full, a phone-l panel, no sheet', () => {
   assert.deepEqual(sheetInset('phone-l', 'peek', { top: 0, left: 497, vw: 844, vh: 390 }), { right: 347, bottom: 0 });
   assert.deepEqual(sheetInset('desktop', 'full', { top: 0, left: 1100, vw: 1440, vh: 900 }), { right: 340, bottom: 0 });
   assert.deepEqual(sheetInset('phone-p', null, { top: 0, left: 0, vw: 390, vh: 844 }), { right: 0, bottom: 0 });
+});
+
+test('chipFor: with a key, without a key, no action (hud-one-v1 F2)', () => {
+  assert.deepEqual(chipFor({ id: 'festa-pick', label: 'Pick up', kbd: 'G' }), { hidden: false, text: 'G · Pick up' });
+  assert.deepEqual(chipFor({ id: 'x', label: 'Look', kbd: null }), { hidden: false, text: 'Look' });
+  assert.deepEqual(chipFor({ id: 'x', label: 'Look' }), { hidden: false, text: 'Look' });
+  assert.deepEqual(chipFor(null), { hidden: true, text: '' });
+});
+
+// the Keys table of docs/specs/hud-one-v1.md (walk mode under hud): test
+// data, not shell code. HUD rows are action.set({ kbd }) pairs.
+const KEYS_HUD = [
+  { id: 'mission-talk', kbd: 'E' },
+  { id: 'mission-ride', kbd: 'F' },
+  { id: 'mission-off', kbd: 'F' },
+  { id: 'festa-pick', kbd: 'G' },
+  { id: 'festa-stamp', kbd: 'G' },
+  { id: 'learn-look', kbd: 'L' },
+  { id: 'coder-chat', kbd: 'T' },
+];
+// keys other listeners own (walk view, movement, social mic)
+const NON_HUD = ['V', 'M', 'W', 'A', 'S', 'D'];
+
+test('keyClashes: the Keys table has no clash', () => {
+  assert.deepEqual(keyClashes(KEYS_HUD), []);
+});
+
+test('keyClashes: festa-pick and guide-x on G clash', () => {
+  assert.deepEqual(keyClashes([...KEYS_HUD, { id: 'guide-x', kbd: 'G' }]), [{ kbd: 'G', owners: ['festa', 'guide'] }]);
+});
+
+test('keyClashes: mission-off and mission-ride on F are one owner', () => {
+  assert.deepEqual(keyClashes([{ id: 'mission-off', kbd: 'F' }, { id: 'mission-ride', kbd: 'F' }]), []);
+  assert.deepEqual(keyClashes([{ id: 'a-1', kbd: null }, { id: 'b-1', kbd: null }]), [], 'no key, no clash');
+});
+
+test('Keys table: no HUD row uses a non-HUD key', () => {
+  assert.deepEqual(KEYS_HUD.filter((r) => NON_HUD.includes(r.kbd)), []);
 });

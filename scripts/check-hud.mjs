@@ -10,6 +10,13 @@
 // targets, coverage), writes docs/evidence/play-mobile-v1/baseline.json
 // (or --json) and exits 0. Without --query it measures today's HUD (no
 // flag); --query hud=2 measures the new one.
+// The -all states (docs/specs/hud-one-v1.md, Phase 0: walk-all,
+// walk-menu-all, guide-all, map-guide-all, calendar-all, map-calendar-all)
+// load with every flag (ALL_QUERY, not --query) in their own seeded, clocked
+// context; walk rows add the column `outside` (targets in no HUD root).
+// --zero a,b: after the JSON is written, exit 1 when a row of a listed state
+// has small, over, tiny, offscreen or outside entries, fails or is skipped;
+// map states are refused (exit 2).
 //
 // Gate mode (the default, from phase 1): runs the states of --states (default:
 // every built state; learn is skipped while src/learn.js does not exist;
@@ -62,8 +69,18 @@ const INSETS = {
   tablet: { t: 0, r: 0, b: 0, l: 0 },
   desktop: { t: 0, r: 0, b: 0, l: 0 },
 };
-const REPORT_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'ride', 'game', 'chat'];
+// hud-one-v1 (docs/specs/hud-one-v1.md, Phase 0): the all-flags states. Their
+// names end in -all; they run in report mode only, load with ALL_QUERY in
+// place of --query and count as hud on.
+const ALL_QUERY = 'hud=2&learn=1&festas=1&unreviewed=1&social=1&guide=1&socialUrl=ws://localhost:8790';
+const ALL_STATES = ['walk-all', 'walk-menu-all', 'guide-all', 'map-guide-all', 'calendar-all', 'map-calendar-all'];
+const isAll = (s) => s.endsWith('-all');
+const REPORT_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'ride', 'game', 'chat', ...ALL_STATES];
 const STATES = (arg('states', '') || REPORT_STATES.join(',')).split(',').filter(Boolean);
+// --zero a,b (report mode): exit 1 when a row of a listed state has a fault
+const ZERO = (arg('zero', '') || '').split(',').filter(Boolean);
+// a target outside the HUD roots that G1 allows: the data credit and the labels
+const OUTSIDE_EXEMPT = '.attribution, #labels';
 const SIZE_IDS = (arg('sizes', '') || Object.keys(SIZES).join(',')).split(',').filter(Boolean);
 const LANGS = (arg('langs', '') || 'en,pt,ru').split(',').filter(Boolean);
 
@@ -77,6 +94,10 @@ mkdirSync(SHOTS, { recursive: true });
 
 const HASH = 'time=day&weather=clear&live=0';
 const urlFor = (state, lang) => {
+  if (isAll(state)) {
+    const q = `?intro=0&lang=${lang}&${ALL_QUERY}`;
+    return state.startsWith('map') ? `${BASE}${q}#place=se-braga&${HASH}` : `${BASE}play${q}#walk&${HASH}`;
+  }
   const extra = [QUERY, state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
   const q = `?intro=0&lang=${lang}${extra ? '&' + extra : ''}`;
   if (state === 'map') return `${BASE}${q}#${HASH}`;
@@ -84,10 +105,11 @@ const urlFor = (state, lang) => {
   if (state === 'game') return `${BASE}${q}#game&${HASH}`;
   return `${BASE}play${q}#walk&${HASH}`;
 };
-const isWalkState = (s) => !['map', 'map-place', 'game', 'map-caderneta'].includes(s);
+const isWalkState = (s) => !s.startsWith('map') && s !== 'game';
 
-// runs in the page: the fault measure of spec 1.1
-export const measure = (touch) => {
+// runs in the page: the fault measure of spec 1.1. outside (hud-one-v1 G1,
+// walk rows): the targets that sit in none of the HUD roots or a dialog
+export const measure = ({ touch, outside: wantOutside, exemptSel = '.attribution, #labels' }) => {
   const vw = innerWidth, vh = innerHeight;
   const vis = (el) => {
     const cs = getComputedStyle(el);
@@ -100,7 +122,7 @@ export const measure = (touch) => {
   const name = (el) => (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : el.tagName.toLowerCase()) + (el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label').slice(0, 24)}]` : '') + (el.textContent?.trim() ? ` "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 28)}"` : '');
   const box = (r) => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
   const inter = [...document.querySelectorAll('button, a[href], [role=button], input, select, textarea, summary, [tabindex="0"]')].filter((el) => !el.closest('#labels') && vis(el) && getComputedStyle(el).pointerEvents !== 'none');
-  const exempt = (el) => !!el.closest('.attribution');
+  const exempt = (el) => !!el.closest(exemptSel);
   const small = touch ? inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })).filter((b) => b.w < 44 || b.h < 44) : [];
   const over = [];
   for (let i = 0; i < inter.length; i++) for (let j = i + 1; j < inter.length; j++) {
@@ -136,11 +158,29 @@ export const measure = (touch) => {
   const cell = 10, cols = Math.ceil(vw / cell), rows = Math.ceil(vh / cell), g = new Uint8Array(cols * rows);
   for (const el of panels) { const r = el.getBoundingClientRect(); for (let y = Math.max(0, Math.floor(r.top / cell)); y < Math.min(rows, Math.ceil(r.bottom / cell)); y++) for (let x = Math.max(0, Math.floor(r.left / cell)); x < Math.min(cols, Math.ceil(r.right / cell)); x++) g[y * cols + x] = 1; }
   const covered = g.reduce((a, b) => a + b, 0) / g.length;
-  const offscreen = inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })).filter((b) => b.x < 0 || b.y < 0 || b.x + b.w > vw || b.y + b.h > vh);
+  // a target inside a scrolling container is scrolled into view first, as the
+  // gate's [4] does (hud-one-v1 Phase 2: the guide's sideways question row);
+  // the scroll positions are put back afterwards
+  const saved = new Map();
+  const scrolledBox = (el) => {
+    let sc = false;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) {
+        if (!saved.has(p)) saved.set(p, [p.scrollLeft, p.scrollTop]);
+        sc = true;
+      }
+    }
+    if (sc) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return box(el.getBoundingClientRect());
+  };
+  const offscreen = inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...scrolledBox(el) })).filter((b) => b.x < 0 || b.y < 0 || b.x + b.w > vw || b.y + b.h > vh);
+  for (const [p, [l, t]] of saved) { p.scrollLeft = l; p.scrollTop = t; }
+  const outside = wantOutside ? inter.filter((el) => !exempt(el) && !el.closest('#hud, #hud-sheets, #hud-menu, dialog')).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })) : null;
   return {
     vw, vh,
     targets: inter.map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })),
-    small, over, tiny: tiny.slice(0, 40), offscreen,
+    small, over, tiny: tiny.slice(0, 40), offscreen, outside,
     panels: panels.map((el) => ({ el: name(el).slice(0, 60), ...box(el.getBoundingClientRect()) })).slice(0, 40),
     covered: Math.round(covered * 100),
     viewportMeta: document.querySelector('meta[name=viewport]')?.content,
@@ -155,10 +195,84 @@ async function waitPage(page, state) {
   await page.waitForTimeout(isWalkState(state) ? 4000 : 3000);
   if (['mission', 'talk', 'ride'].includes(state)) await page.waitForFunction(() => window.__braga?.missions, null, { timeout: 30000 });
 }
+// hud-one-v1: menu item texts the all-flags states look for
+const ASK_GUIDE = { en: 'Ask the guide', pt: 'Perguntar ao guia', ru: 'Спросить гида' };
+const IN_CITY = { en: 'In the city', pt: 'Na cidade', ru: 'В городе' };
+const SHOW_ON_MAP = { en: 'Show on the map', pt: 'Mostrar no mapa', ru: 'Показать на карте' };
+const GUIDE_Q = 'O que é isto?';
+// the /api/guide stub (the reply shape of api/guide.js), before goto
+const stubGuide = (page) => page.route('**/api/guide', (r) => r.fulfill({
+  status: 200,
+  contentType: 'application/json',
+  body: JSON.stringify({ answer: 'A Sé de Braga é a catedral mais antiga de Portugal.', actions: [{ type: 'fly_to', placeId: 'se-braga', name: 'Sé de Braga', lat: 41.5503, lon: -8.4270 }], sources: [{ title: 'Sé de Braga', url: 'https://example.org/se' }] }),
+}));
+// a press on a node by script (a report row measures faults, so a node under
+// another one must still be reachable)
+const pressBy = (page, sel) => page.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return false; el.click(); return true; }, sel);
+// the HUD menu item with this text; false when the menu does not hold it
+async function pressMenuItem(page, text) {
+  if (!(await pressBy(page, '#hud .hud-menu-btn'))) return false;
+  await page.waitForTimeout(250);
+  const hit = await page.evaluate((text) => {
+    const b = [...document.querySelectorAll('#hud-menu [role^=menuitem]')].find((x) => x.textContent.trim() === text);
+    if (!b) return false;
+    b.click();
+    return true;
+  }, text);
+  if (!hit) await page.keyboard.press('Escape');
+  return hit;
+}
+// a map Menu tool on every size: #tools-toggle when it is visible (phones:
+// the tools sit in the Menu sheet), then the tool
+async function pressMapTool(page, id) {
+  if (!(await until(page, (id) => !!document.getElementById(id), id, 15000))) return false;
+  if (!(await page.locator(`#${id}`).isVisible()) && (await page.locator('#tools-toggle').isVisible())) {
+    await pressBy(page, '#tools-toggle');
+    await page.waitForTimeout(300);
+  }
+  await pressBy(page, `#${id}`);
+  await page.waitForTimeout(400);
+  return true;
+}
+// the stub question, then n answers in the log
+async function askGuide(page, n = 1) {
+  await page.fill('.guide-input', GUIDE_Q);
+  await page.press('.guide-input', 'Enter');
+  return until(page, (n) => document.querySelectorAll('.guide-a').length >= n, n, 8000);
+}
+
 // put the page in a state; returns false when the state does not exist here
-async function enter(page, state, hud) {
+async function enter(page, state, hud, lang = 'en') {
   if (state === 'walk-menu' || state === 'walk-place') {
     if (!hud) return false;
+  }
+  if (state === 'walk-menu-all') {
+    if (!(await pressBy(page, '#hud .hud-menu-btn'))) return false;
+    await page.waitForTimeout(300);
+  }
+  if (state === 'guide-all') {
+    if (await page.evaluate(() => !!document.querySelector('.guide-fab'))) await pressBy(page, '.guide-fab');
+    else if (!(await pressMenuItem(page, ASK_GUIDE[lang]))) return false;
+    await page.waitForTimeout(400);
+    if (!(await askGuide(page))) return false;
+    await page.waitForTimeout(400);
+  }
+  if (state === 'calendar-all') {
+    if (!(await pressMenuItem(page, IN_CITY[lang]))) return false;
+    await page.waitForTimeout(600);
+  }
+  if (state === 'map-guide-all' || state === 'map-calendar-all') {
+    if (!(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000))) return false;
+    await page.waitForTimeout(300);
+    if (state === 'map-guide-all') {
+      if (!(await pressMapTool(page, 'guide-toggle'))) return false;
+      if (!(await askGuide(page))) return false;
+    } else {
+      if (!(await pressMapTool(page, 'calendar-toggle'))) return false;
+      if (!(await until(page, () => !!document.querySelector('.calendar-item'), null, 8000))) return false;
+      await pressBy(page, '.calendar-item');
+    }
+    await page.waitForTimeout(600);
   }
   if (state === 'mission') {
     await page.evaluate(() => { const m = window.__braga.missions; m.talk('pasteleira'); m.accept(); });
@@ -227,55 +341,93 @@ const rows = {};
 const fails = [];
 let passed = 0;
 const pad = (s, n) => String(s).padEnd(n);
-if (REPORT && STATES.includes('chat')) {
-  const err = await startSocial();
-  if (err) { console.log(`note chat skipped: ${err}`); STATES.splice(STATES.indexOf('chat'), 1); }
-}
-if (REPORT) console.log(`${pad('state', 12)}${pad('size', 9)}${pad('lang', 5)}${pad('small', 6)}${pad('over', 6)}${pad('tiny', 6)}${pad('off', 5)}covered`);
-for (const sizeId of REPORT ? SIZE_IDS : []) {
-  const v = SIZES[sizeId];
-  const ctx = await newCtx(browser, sizeId);
-  for (const lang of LANGS) {
-    for (const state of STATES) {
-      const key = `${state}.${sizeId}.${lang}`;
-      if (!hudOn && (state === 'walk-menu' || state === 'walk-place')) {
-        rows[key] = { skipped: 'needs ?hud=2' };
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}skip (needs ?hud=2)`);
-        continue;
-      }
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-      try {
-        await page.goto(urlFor(state, lang), { waitUntil: 'load', timeout: 90000 });
-        await waitPage(page, state);
-        if (!(await enter(page, state, hudOn))) {
-          rows[key] = { skipped: hudOn ? 'state not reached' : 'needs ?hud=2' };
-          console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}skip (${rows[key].skipped})`);
-          await page.close();
-          continue;
-        }
-        const m = await page.evaluate(measure, !!v.hasTouch);
-        await page.screenshot({ path: join(SHOTS, `${key}.png`) });
-        rows[key] = { ...m, errors };
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}${pad(m.small.length, 6)}${pad(m.over.length, 6)}${pad(m.tiny.length, 6)}${pad(m.offscreen.length, 5)}${m.covered}%${errors.length ? `  errors ${errors.length}` : ''}`);
-      } catch (e) {
-        rows[key] = { fail: String(e).slice(0, 200), errors };
-        fails.push(key);
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}FAIL ${String(e).slice(0, 100)}`);
-        try { await page.screenshot({ path: join(SHOTS, `${key}-fail.png`) }); } catch { /* gone */ }
-      }
-      await page.close();
+// report mode; runs at the end of the file, after every helper exists
+async function runReport() {
+  if (ZERO.some((s) => s.startsWith('map'))) {
+    console.log(`--zero refuses map states (report-only, G8): ${ZERO.filter((s) => s.startsWith('map')).join(', ')}`);
+    process.exit(2);
+  }
+  if (STATES.includes('chat') || STATES.some(isAll)) {
+    const err = await startSocial();
+    if (err) {
+      console.log(`note chat and -all states skipped: ${err}`);
+      for (const s of STATES.filter((s) => s === 'chat' || isAll(s))) STATES.splice(STATES.indexOf(s), 1);
     }
   }
-  await ctx.close();
-}
-if (REPORT) {
+  console.log(`${pad('state', 17)}${pad('size', 9)}${pad('lang', 5)}${pad('small', 6)}${pad('over', 6)}${pad('tiny', 6)}${pad('off', 5)}${pad('out', 5)}covered`);
+  for (const sizeId of SIZE_IDS) {
+    const v = SIZES[sizeId];
+    const ctx = await newCtx(browser, sizeId);
+    for (const lang of LANGS) {
+      for (const state of STATES) {
+        const key = `${state}.${sizeId}.${lang}`;
+        const on = hudOn || isAll(state);
+        if (!on && (state === 'walk-menu' || state === 'walk-place')) {
+          rows[key] = { skipped: 'needs ?hud=2' };
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}skip (needs ?hud=2)`);
+          continue;
+        }
+        // an -all state opens its own context, seeded and clocked as runFestas does
+        let own = null;
+        if (isAll(state)) {
+          own = await newCtx(browser, sizeId);
+          await own.addInitScript((seed) => {
+            for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
+            window.__festasEv = [];
+            window.addEventListener('p3d:event', (e) => window.__festasEv.push(e.detail));
+          }, FESTAS_SEED);
+        }
+        const page = await (own || ctx).newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+        try {
+          if (own) await page.clock.setFixedTime(new Date(FESTAS_CLOCK['festas-daily']));
+          if (state === 'guide-all' || state === 'map-guide-all') await stubGuide(page);
+          await page.goto(urlFor(state, lang), { waitUntil: 'load', timeout: 90000 });
+          await waitPage(page, state);
+          if (!(await enter(page, state, on, lang))) {
+            rows[key] = { skipped: on ? 'state not reached' : 'needs ?hud=2' };
+            console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}skip (${rows[key].skipped})`);
+            await page.close();
+            await own?.close();
+            continue;
+          }
+          const m = await page.evaluate(measure, { touch: !!v.hasTouch, outside: !state.startsWith('map'), exemptSel: OUTSIDE_EXEMPT });
+          await page.screenshot({ path: join(SHOTS, `${key}.png`) });
+          rows[key] = { ...m, errors };
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}${pad(m.small.length, 6)}${pad(m.over.length, 6)}${pad(m.tiny.length, 6)}${pad(m.offscreen.length, 5)}${pad(m.outside ? m.outside.length : '-', 5)}${m.covered}%${errors.length ? `  errors ${errors.length}` : ''}`);
+        } catch (e) {
+          rows[key] = { fail: String(e).slice(0, 200), errors };
+          fails.push(key);
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}FAIL ${String(e).slice(0, 100)}`);
+          try { await page.screenshot({ path: join(SHOTS, `${key}-fail.png`) }); } catch { /* gone */ }
+        }
+        await page.close();
+        await own?.close();
+      }
+    }
+    await ctx.close();
+  }
   await browser.close();
   stopSocial();
   mkdirSync(dirname(JSON_OUT), { recursive: true });
   writeFileSync(JSON_OUT, JSON.stringify({ base: BASE, query: QUERY, date: new Date().toISOString().slice(0, 10), rows }, null, 1) + '\n');
   console.log(`report: ${Object.keys(rows).length} rows, ${fails.length} failed to load; written ${JSON_OUT}`);
+  if (ZERO.length) {
+    const bad = [];
+    for (const s of ZERO) for (const sizeId of SIZE_IDS) for (const lang of LANGS) {
+      const key = `${s}.${sizeId}.${lang}`;
+      const r = rows[key];
+      if (!r) { bad.push(`${key}: no row`); continue; }
+      if (r.fail) { bad.push(`${key}: fail ${r.fail}`); continue; }
+      if (r.skipped) { bad.push(`${key}: skipped (${r.skipped})`); continue; }
+      const cols = ['small', 'over', 'tiny', 'offscreen', 'outside'].filter((c) => r[c]?.length);
+      if (cols.length) bad.push(`${key}: ${cols.map((c) => `${c} ${JSON.stringify(r[c].map((x) => x.el || `${x.a} × ${x.b}`))}`).join('; ')}`);
+    }
+    for (const b of bad) console.log(`ZERO ${b}`);
+    console.log(bad.length ? `--zero: ${bad.length} rows with a fault` : `--zero: ${ZERO.join(', ')} clean`);
+    process.exit(bad.length ? 1 : 0);
+  }
   process.exit(0);
 }
 
@@ -292,13 +444,27 @@ if (REPORT) {
 // map-caderneta. Each runs in its own context (seeded saves, a pinned clock).
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily'];
-const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES];
+// hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
+// hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide'];
+// hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
+const STATE_FLAGS = {
+  'festas-find-guide': 'guide=1',
+  guide: 'guide=1',
+  'map-guide': 'guide=1',
+  'walk-menu-learn': 'learn=1&festas=1&unreviewed=1',
+  calendar: 'now=2026-11-27T12:00',
+  'map-calendar': 'now=2026-11-27T12:00',
+  'festas-find-learn': 'learn=1',
+  'caderneta-learn': 'learn=1',
+  'mission-daily': '',
+};
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
-  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas].filter(Boolean).join('&');
+  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas, STATE_FLAGS[state] || ''].filter(Boolean).join('&');
   if (state === 'map' || state === 'map-caderneta') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
-  if (state === 'map-place') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
+  if (state === 'map-place' || state === 'map-guide' || state === 'map-calendar') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
   return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
 };
@@ -331,11 +497,13 @@ async function runGate() {
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
         try {
+          if (state === 'guide' || state === 'map-guide') await stubGuide(page);
           await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
           const G = { page, tag, sizeId, touch, lang, errors };
           if (!isWalkState(state)) {
             await waitPage(page, state);
             if (state === 'game') await gateGame(G);
+            else if (state === 'map-guide') await gateMapGuide(G);
             else await gateMap(G, state);
             ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
             await page.close();
@@ -355,6 +523,7 @@ async function runGate() {
           if (state === 'ride') await gateRide(G);
           if (state === 'chat') await gateChat(G);
           if (state === 'learn') await gateLearn(G);
+          if (state === 'guide') await gateGuideSheet(G, false);
           ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
         } catch (e) {
           ok(false, `${tag}: ${String(e).slice(0, 160)}`);
@@ -747,6 +916,13 @@ async function tapSel(G, sel) {
   if (G.touch) await G.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   else await G.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await G.page.waitForTimeout(250);
+}
+// the phone Menu sheet (#tools-toggle): wait out its 0.28 s slide-in, so a
+// tap on a tool reads the tool's final box (a tap mid-slide missed it)
+async function openToolsSheet(G) {
+  await tapSel(G, '#tools-toggle');
+  await until(G.page, () => !!document.querySelector('.tools-sheet.is-open'), null, 2000);
+  await G.page.waitForTimeout(350);
 }
 // the context button on touch; its key on a fine pointer
 async function pressAction(G, kbd) {
@@ -1317,6 +1493,7 @@ const FESTAS_CLOCK = {
   'festas-off': '2026-10-14T12:00:00+01:00', caderneta: '2026-10-14T12:00:00+01:00', 'map-caderneta': '2026-10-14T12:00:00+01:00',
   'festas-find': '2026-10-14T12:00:00+01:00', 'festas-quiz': '2026-10-14T12:00:00+01:00', 'festas-stamp': '2026-06-20T12:00:00+01:00', 'festas-quiet': '2027-03-20T22:00:00+00:00',
   'festas-daily': '2026-10-13T12:00:00+01:00',
+  'festas-find-guide': '2026-10-14T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
 const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
@@ -1355,7 +1532,7 @@ async function runFestas(sizeId, lang, state, tag) {
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
-    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {},
+    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {},
     caderneta: FESTAS_SEED,
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
@@ -1392,6 +1569,7 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-stamp') await gateFestasStamp(G);
     if (state === 'festas-quiet') await gateFestasQuiet(G);
     if (state === 'festas-daily') await gateFestasDaily(G);
+    if (state === 'festas-find-guide') await gateFestasFindGuide(G);
     release();
     ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
   } catch (e) {
@@ -1446,9 +1624,14 @@ async function gateCaderneta(G) {
 async function gateMapCaderneta(G) {
   const { page, tag, sizeId, touch, lang } = G;
   if (!ok(await until(page, () => !!window.__braga.caderneta && !!document.getElementById('caderneta-toggle'), null, 20000), `${tag}: __braga.caderneta and the tools button exist`)) return;
-  if (!(await page.locator('#caderneta-toggle').isVisible())) await tapSel(G, '#tools-toggle');
+  // hud-one-v1 G4: the Sé place card is open first; the Caderneta closes it
+  await page.evaluate(() => { location.hash = 'place=se-braga'; });
+  ok(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000), `${tag}: the Sé place card is open first`);
+  if (!(await page.locator('#caderneta-toggle').isVisible())) await openToolsSheet(G);
   await tapSel(G, '#caderneta-toggle');
   if (!ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && window.__braga.hud.state.mode === 'map' && !!document.querySelector('.cad'), null, 8000), `${tag}: the tools button opens the Caderneta in map mode`)) return;
+  const legacy = await page.evaluate((sel) => document.querySelector(sel)?.id ?? null, LEGACY_PANELS);
+  ok(legacy === null, `${tag}: [G4] no legacy map panel while the Caderneta is open (${legacy})`);
   await tapIn(G, '.cad-row[data-id="bracara"]');
   const q = await page.evaluate(() => ({ expanded: document.querySelector('.cad-row[data-id="bracara"]').getAttribute('aria-expanded'), tokens: [...document.querySelectorAll('.cad-quiz button[data-token]')].map((b) => b.dataset.token) }));
   ok(q.expanded === 'true' && q.tokens.length === 3 && q.tokens.includes('fim-seculo-i-ac'), `${tag}: the bracara row (5/5) holds the quiz (${q.tokens.join(', ')})`);
@@ -1691,7 +1874,168 @@ async function gateFestasDaily(G) {
   ok(v.visit && !v.open.includes('braga-e-natal') && v.ymd === 20261013 && JSON.stringify(v.days) === '[20261013]', `${tag}: during the visit open ${JSON.stringify(v.open)}, today.ymd ${v.ymd}, days ${JSON.stringify(v.days)}`);
 }
 
+// ---- hud-one-v1 Phase 1 (F2, keys): festas and the guide together
+async function gateFestasFindGuide(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  await until(page, () => !!window.__braga.missions, null, 30000);
+  ok(await until(page, () => !!window.__braga.guide, null, 30000), `${tag}: the guide is loaded (guide=1)`);
+  if (!ok(await until(page, () => window.__braga.festas?.state.tokens > 0, null, 30000), `${tag}: festas draw tokens`)) return;
+  ok(await teleportTo(page, FIND_AT['bracara/cidade']), `${tag}: teleport to bracara/cidade`);
+  if (!ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick`)) return;
+  const a = await page.evaluate(() => {
+    const k = document.querySelector('#hud .hud-key'), b = document.querySelector('#hud .hud-act');
+    const shown = (el) => !!el && !el.hidden && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+    return { chip: k?.textContent ?? '', chipShown: shown(k), act: shown(b), label: b?.querySelector('.hud-act-label')?.textContent ?? '' };
+  });
+  if (touch) {
+    ok(a.act && a.label === PICK_LABEL[lang], `${tag}: br shows "${a.label}"`);
+    await shot(page, `festas-find-guide.${sizeId}.${lang}`);
+  } else {
+    ok(a.chipShown && a.chip === `G · ${PICK_LABEL[lang]}`, `${tag}: the key chip reads "${a.chip}"`);
+    await shot(page, `festas-find-guide.${sizeId}.${lang}`);
+    // a mouse click on the chip picks the token up
+    const b = await page.locator('#hud .hud-key').boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    ok(await until(page, () => Number.isInteger(JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').finds?.['bracara/cidade']), null, 3000), `${tag}: a mouse click on the chip writes the find to braga-festas-v1`);
+    // a second token: G does the same, and the guide stays shut
+    const termas = FESTAS_DOC.sets.find((s) => s.id === 'bracara').finds.find((f) => f.id === 'termas').at;
+    const next = (await teleportTo(page, termas)) ? 'bracara/termas' : null;
+    if (ok(!!next, `${tag}: teleport to a second token (${next})`)) {
+      ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick at ${next}`);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('KeyG');
+      ok(await until(page, (k) => Number.isInteger(JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').finds?.[k]), next, 3000), `${tag}: G writes ${next} to braga-festas-v1`);
+      await page.waitForTimeout(300);
+      ok(await page.evaluate(() => window.__braga.guide.open === false), `${tag}: __braga.guide.open stays false after G`);
+    }
+  }
+  const kc = await page.evaluate(() => window.__braga.hud.state.keyClashes);
+  ok(Array.isArray(kc) && kc.length === 0, `${tag}: [11] hud.state.keyClashes is empty (${JSON.stringify(kc)})`);
+}
+
+// ---- hud-one-v1 Phase 2 (F1, F3, F4): the guide as a HUD sheet
+const LEGACY_PANELS = '#callout.is-open, #detail.is-open, #route-panel.is-open, #search.is-open';
+// the guide panel nodes in the document, where the one sheet sits, and the tool's aria-controls
+const guideDom = (page) => page.evaluate(() => {
+  const nodes = [...document.querySelectorAll('.guide-sheet, .guide-input, .guide-log')];
+  const sheets = [...document.querySelectorAll('.guide-sheet')];
+  const tool = document.getElementById('guide-toggle');
+  return { n: nodes.length, sheets: sheets.length, inHud: sheets.length === 1 && !!sheets[0].closest('#hud-sheets'), controls: tool ? tool.hasAttribute('aria-controls') : null, fab: !!document.querySelector('.guide-fab') };
+});
+const guideSt = (page) => page.evaluate(() => ({
+  openId: window.__braga.hud.state.openId,
+  open: window.__braga.guide.open,
+  hash: location.hash,
+  card: !!document.querySelector('.callout.is-open'),
+  legacy: document.querySelector('#callout.is-open, #detail.is-open, #route-panel.is-open, #search.is-open')?.id ?? null,
+}));
+// the entry: "⋯" › Ask the guide in walk, the map Menu tool in map mode
+async function openGuide(G, map) {
+  if (map) {
+    if (!(await G.page.locator('#guide-toggle').isVisible())) await openToolsSheet(G);
+    await tapSel(G, '#guide-toggle');
+  } else {
+    await tapSel(G, '#hud .hud-menu-btn');
+    const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
+    const i = items.indexOf(ASK_GUIDE[G.lang]);
+    if (!ok(i >= 0, `${G.tag}: the HUD menu holds "${ASK_GUIDE[G.lang]}" (${items.join(', ')})`)) return false;
+    await tapSel(G, `#hud-menu [role^=menuitem]:nth-child(${i + 1})`);
+  }
+  return until(G.page, () => window.__braga.hud.state.openId === 'guide' && window.__braga.guide.open, null, 4000);
+}
+async function gateGuideSheet(G, map) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const name = map ? 'map-guide' : 'guide';
+  if (!ok(await until(page, () => !!window.__braga.guide, null, 30000), `${tag}: the guide is loaded (guide=1)`)) return;
+  let d = await guideDom(page);
+  ok(d.n === 0, `${tag}: after load no guide panel node is in the document (${d.n})`);
+  ok(d.controls === false, `${tag}: #guide-toggle has no aria-controls (${d.controls})`);
+  if (map) ok(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000), `${tag}: the Sé place card is open first`);
+  if (!ok(await openGuide(G, map), `${tag}: the ${map ? 'map Menu tool' : 'menu item'} opens the guide sheet (openId ${(await hudSt(page)).openId})`)) return;
+  d = await guideDom(page);
+  ok(d.sheets === 1 && d.inHud, `${tag}: one .guide-sheet, inside #hud-sheets (${d.sheets}, ${d.inHud})`);
+  ok(!d.fab, `${tag}: no .guide-fab`);
+  let s = await guideSt(page);
+  if (map) ok(!s.card && s.legacy === null, `${tag}: [G4] the place card is closed and no legacy panel shows (${s.legacy})`);
+  await sheetPass(G, name);
+  // one stub question: the sheet stays, the map does not move
+  ok(await askGuide(page, 1), `${tag}: the stub answer shows`);
+  await page.waitForTimeout(400);
+  s = await guideSt(page);
+  ok(s.openId === 'guide' && s.open && !/place=/.test(s.hash) && !s.card, `${tag}: after the answer the sheet stays (openId ${s.openId}), no place= in the link, #callout hidden (${s.card})`);
+  if (map) ok(s.legacy === null, `${tag}: [G4] no legacy panel while the guide is open (${s.legacy})`);
+  else {
+    const m = await page.evaluate(measure, { touch, outside: true, exemptSel: OUTSIDE_EXEMPT });
+    ok(m.outside.length === 0, `${tag}: [G1] no target outside the HUD roots${m.outside.length ? ' — ' + m.outside.map((x) => x.el).join('; ') : ''}`);
+    const show = await page.evaluate((p) => [...document.querySelectorAll('.guide-sheet button')].filter((b) => b.textContent.startsWith(p)).length, SHOW_ON_MAP[lang]);
+    ok(show === 0, `${tag}: no "${SHOW_ON_MAP[lang]}" button in walk (${show})`);
+    const c = await page.evaluate(() => {
+      const ctx = window.__braga.guide.last?.payload?.context || {};
+      const w = window.__braga.walk.state;
+      return { ctx, at: window.__braga.guide.unproject(w.x, w.z) };
+    });
+    const dv = c.ctx.viewCentre ? Math.max(Math.abs(c.ctx.viewCentre.lat - c.at.lat), Math.abs(c.ctx.viewCentre.lon - c.at.lon)) : Infinity;
+    ok(!('placeId' in c.ctx) && dv <= 0.0005, `${tag}: the context has no placeId and viewCentre is the walker (${JSON.stringify(c.ctx.viewCentre)} vs ${JSON.stringify(c.at)})`);
+  }
+  // one scroller, at the open height
+  ok(await askGuide(page, 2), `${tag}: a second answer shows`);
+  await page.waitForTimeout(400);
+  const sc = await page.evaluate(() => {
+    const log = document.querySelector('.guide-sheet .guide-log');
+    const as = [...log.querySelectorAll('.guide-a')];
+    const r = (el) => el.getBoundingClientRect();
+    const lb = r(log), ab = r(as[as.length - 1]), ib = r(document.querySelector('.guide-sheet .guide-input')), bb = r(document.querySelector('#hud-sheets .hud-sheet-body'));
+    return {
+      oy: getComputedStyle(log).overflowY,
+      meets: ab.bottom > lb.top && ab.top < lb.bottom,
+      inside: ib.left >= bb.left - 1 && ib.right <= bb.right + 1 && ib.top >= bb.top - 1 && ib.bottom <= bb.bottom + 1,
+      height: window.__braga.hud.state.height,
+    };
+  });
+  ok(sc.oy === 'auto' && sc.meets && sc.inside, `${tag}: one scroller at ${sc.height}: .guide-log overflow-y ${sc.oy}, the newest answer in view ${sc.meets}, the input inside the sheet body ${sc.inside}`);
+  await shot(page, `${name}-answer.${sizeId}.${lang}`);
+  if (map) {
+    // arrows: with focus in the sheet they do not step the map
+    const h0 = await page.evaluate(() => location.hash);
+    await page.evaluate(() => (document.querySelector('.guide-sheet .guide-voice:not([hidden])') || document.querySelector('.guide-sheet .guide-sugg button')).focus());
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(400);
+    const ar = await guideSt(page);
+    ok(ar.openId === 'guide' && ar.hash === h0, `${tag}: ArrowRight in the sheet leaves openId ${ar.openId} and the link unchanged`);
+  }
+  // Esc closes; the next entry opens it again; × closes too
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  s = await guideSt(page);
+  d = await guideDom(page);
+  ok(s.openId === null && s.open === false && d.n === 0, `${tag}: Escape closes the sheet (openId ${s.openId}, guide.open ${s.open}); no panel node left (${d.n})`);
+  if (!ok(await openGuide(G, map), `${tag}: the next entry opens the sheet again (R13)`)) return;
+  await tapSel(G, '#hud-sheets .hud-sheet-close');
+  await page.waitForTimeout(300);
+  s = await guideSt(page);
+  d = await guideDom(page);
+  ok(s.openId === null && s.open === false && d.n === 0, `${tag}: × closes the sheet; no panel node left (${d.n})`);
+  if (!map) return;
+  // "Show on the map": the guide closes and the place card takes over
+  await openGuide(G, map);
+  const hit = await page.evaluate((p) => {
+    const b = [...document.querySelectorAll('.guide-sheet .guide-acts button')].find((x) => x.textContent.startsWith(p));
+    b?.scrollIntoView({ block: 'nearest' });
+    return !!b;
+  }, SHOW_ON_MAP[lang]);
+  if (!ok(hit, `${tag}: a "${SHOW_ON_MAP[lang]}" button is in the sheet`)) return;
+  await tapIn(G, `.guide-sheet .guide-acts button`);
+  ok(await until(page, () => window.__braga.hud.state.openId === null && !!document.querySelector('.callout.is-open') && /place=se-braga/.test(location.hash), null, 4000), `${tag}: "${SHOW_ON_MAP[lang]}" closes the guide and shows the place card (${JSON.stringify(await guideSt(page))})`);
+}
+async function gateMapGuide(G) {
+  const { page, tag, sizeId } = G;
+  const st = await page.evaluate(() => ({ hud: !!window.__braga.hud, mode: window.__braga.hud?.state.mode, cls: document.documentElement.dataset.hud }));
+  ok(st.hud && st.mode === 'map' && st.cls === sizeId, `${tag}: the HUD is on, mode map, html[data-hud=${st.cls}]`);
+  await gateGuideSheet(G, true);
+}
+
 // gate mode runs here, after every helper above exists
+if (REPORT) await runReport();
 await runGate();
 await browser.close();
 console.log(fails.length ? `check-hud: ${fails.length} FAILED` : `check-hud: OK (${passed} assertions)`);

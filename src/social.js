@@ -1569,7 +1569,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     const el = document.activeElement;
     if (el && (el.matches?.('input, textarea, select') || el.isContentEditable)) return;
     if (!getWalk()?.active) return;
-    if ((e.key === 'm' || e.key === 'M') && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // by e.code: KeyM on every layout (ru gives "ь"), the HUD key rule
+    if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (state.conn !== 'open' || !state.caps.voice || !root) return;
       e.preventDefault();
       toggleMic();

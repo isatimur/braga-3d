@@ -137,7 +137,6 @@ async function start() {
   // under the HUD v2 shell, Braga only. Without it nothing loads.
   const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || (CITY.festas_default === true && params.get('festas') !== '0'));
   let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
-  const festasKeyG = params.get('guide') !== '1'; // under the parked guide G stays the guide's (6.7)
   const festasEmit = (name, d) => emit(name, { city: CITY.id, route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: language });
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
@@ -927,6 +926,7 @@ async function start() {
       select(i);
     },
     onRoute: (id) => openRoute(id),
+    onOpen: closeSheet,
     toast: (msg, ms) => ui.toast(msg, ms),
     isBlocked: () => !!(cinema?.active || story?.active || intro?.active || game?.active || quest?.active || walk?.active),
   });
@@ -1091,6 +1091,7 @@ async function start() {
   function select(i) {
     if (i == null || i < 0) return;
     cal?.close();
+    closeSheet();
     cancelModeLoad();
     if (tour) stopTour();
     if (i !== active) emit('landmark_selected', { city: CITY.id, stop: landmarks[i].id, lang: language });
@@ -1180,6 +1181,7 @@ async function start() {
     const r = routeById.get(id);
     if (!r) return;
     cal?.close();
+    closeSheet();
     cancelModeLoad();
     if (tour) stopTour();
     ui.callout.hide();
@@ -1302,8 +1304,19 @@ async function start() {
     if (active >= 0) close();
     if (route) exitRoute();
     search.close();
-    guide?.setOpen(false, { focus: false });
+    if (!hud) guide?.setOpen(false, { focus: false }); // under the HUD the one-sheet rule closes it
   }
+  // the map exclusion rule (docs/specs/hud-one-v1.md, Map mode, G4): a HUD
+  // sheet and a legacy map panel never show at once. A sheet that opens in
+  // map mode closes the place card, the route and the search; one of those
+  // that opens closes the sheet. A declaration, so it is hoisted: the search
+  // reads it before this line.
+  function closeSheet() {
+    if (hud?.mode === 'map' && hud.openId) hud.close(hud.openId);
+  }
+  hud?.onSheet((id) => {
+    if (id && hud.mode === 'map') closeOthers();
+  });
   const modeCtx = {
     camera,
     rig,
@@ -1532,7 +1545,7 @@ async function start() {
               }).catch(() => { missionsLoad = null; });
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
-            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, keyG: festasKeyG, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
+            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -1755,7 +1768,7 @@ async function start() {
     const t = e.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLSelectElement && e.key !== 'Escape') || t?.isContentEditable) return;
     // Header panels own their keys; Escape still dismisses the top panel.
-    if (e.key !== 'Escape' && (ui.tools.open || ui.atmo.isOpen || t.closest?.('.search, .share-pop'))) return;
+    if (e.key !== 'Escape' && (ui.tools.open || ui.atmo.isOpen || t.closest?.('.search, .share-pop, #hud-sheets'))) return;
     // cinema and story own every key while they play
     if (game?.active && game.onKey(e)) return;
     if (walk?.active) return void walk.onKey(e); // walk owns the keys; Esc goes up
@@ -2536,7 +2549,7 @@ async function start() {
   // the talking guide (guide.js, api/guide.js) is parked until later; ?guide=1 turns it on for testing
   if (new URLSearchParams(location.search).get('guide') === '1') {
     import('./guide.js').then(({ createGuide }) => {
-      guide = createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug });
+      guide = createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug, hud, getMode: () => hud?.mode ?? 'map', getWalkPos: () => (walk?.active ? walk.position : null) });
     }).catch(() => ui.toast(t('Не удалось загрузить гида'), 4000));
   }
 }

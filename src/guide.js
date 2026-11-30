@@ -8,6 +8,9 @@
 // above the places sheet) and a «Гид» tool in the header's modes group
 // (mountTool; on phones it sits in the Menu sheet). G opens the guide and
 // focuses the question; Esc closes it.
+// Under the HUD v2 shell (?hud=2, docs/specs/hud-one-v1.md): no floating
+// button; the walk menu item and the map tool open a HUD sheet; G only in map
+// mode; an answer never moves the map by itself.
 // Voice: Web Speech API. SpeechRecognition (push-to-talk: hold the mic; a
 // keyboard press toggles) where the browser has it; answers read aloud with
 // speechSynthesis when «Озвучка» is on, or when the question came by voice.
@@ -80,6 +83,26 @@ body.is-intro .guide, body.is-cinema .guide, body.is-story .guide { display: non
 @media (prefers-reduced-motion: reduce) {
   .guide, .guide-fab { transition: none; }
 }
+/* the guide as a HUD sheet (docs/specs/hud-one-v1.md, The guide): opaque, as
+   the Caderneta; targets 44 px, sheet-body text 14 px+; the log is the one scroller */
+.hud-sheet:has(.guide-sheet) { background: #1a1510; }
+.hud-sheet-body:has(> .guide-sheet) { display: flex; flex-direction: column; }
+.guide-sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
+.guide-sheet .guide-voice { flex: none; align-self: flex-end; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
+.guide-sheet .guide-log { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding: 0; }
+.guide-sheet .guide-intro, .guide-sheet .guide-wait, .guide-sheet .guide-a.is-note,
+.guide-sheet .guide-a .guide-dev, .guide-sheet .guide-a code, .guide-sheet .guide-src { font-size: 14px; }
+.guide-sheet .guide-msg { font-size: 15px; }
+.guide-sheet .guide-acts button, .guide-sheet .guide-acts a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
+.guide-sheet .guide-src a { display: inline-block; min-height: 44px; line-height: 44px; }
+.guide-sheet .guide-sugg { padding: 0; gap: 8px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; }
+/* max-width + normal: a chip wider than the sheet (phone-l panel, a long en
+   question) wraps inside it, so the row can scroll it fully into view */
+.guide-sheet .guide-sugg button { flex: none; max-width: 100%; white-space: normal; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
+.guide-sheet .guide-form { padding: 0; gap: 8px; }
+.guide-sheet .guide-input { height: 44px; font-size: 16px; border-radius: 22px; }
+.guide-sheet .guide-mic, .guide-sheet .guide-send { width: 44px; height: 44px; }
+.guide-sheet .guide-foot { padding: 0; font-size: 14px; color: var(--text-2); }
 `;
 
 function h(tag, attrs = {}, text) {
@@ -95,7 +118,9 @@ function h(tag, attrs = {}, text) {
 // ctx (main.js): landmarks (localized, same order as the map), select(i),
 // getActive() -> index or -1, project(lat, lon) -> { x, z }, rig (its
 // controls.target is the view centre), reducedMotion, debug (window.__braga).
-export function createGuide({ landmarks, select, getActive, project, rig, reducedMotion = false, debug = {} }) {
+// Under the HUD v2 shell (docs/specs/hud-one-v1.md, The guide): hud,
+// getMode() -> 'map' | 'walk' | 'game', getWalkPos() -> { x, z, yaw } | null.
+export function createGuide({ landmarks, select, getActive, project, rig, reducedMotion = false, debug = {}, hud = null, getMode = () => 'map', getWalkPos = () => null }) {
   if (!document.getElementById('braga-guide-css')) document.head.append(h('style', { id: 'braga-guide-css' }, CSS));
   const narrow = window.matchMedia(NARROW);
   const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -110,17 +135,23 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   const unproject = (x, z) => ({ lat: +(o.lat + (z - p0.z) / kz).toFixed(5), lon: +(o.lon + (x - p0.x) / kx).toFixed(5) });
 
   // ---------------------------------------------------------------- DOM
-  const fab = h('button', { type: 'button', class: 'guide-fab', 'aria-controls': 'guide', 'aria-expanded': 'false', title: t('Гид (G)'), html: MIC });
-  fab.append(h('span', {}, t('Спросить гида')));
-  document.body.append(fab);
+  // under the HUD: no floating button; the panel is a HUD sheet body, never in
+  // <body> (hud.open moves it in, hud.close removes it); the sheet head holds
+  // the title and the close button
+  let fab = null;
+  if (!hud) {
+    fab = h('button', { type: 'button', class: 'guide-fab', 'aria-controls': 'guide', 'aria-expanded': 'false', title: t('Гид (G)'), html: MIC });
+    fab.append(h('span', {}, t('Спросить гида')));
+    document.body.append(fab);
+  }
 
-  const tool = h('button', { type: 'button', class: 'tool mode-btn guide-tool', id: 'guide-toggle', 'aria-controls': 'guide', 'aria-expanded': 'false', title: t('Гид (G)'), html: MIC });
+  const tool = h('button', { type: 'button', class: 'tool mode-btn guide-tool', id: 'guide-toggle', 'aria-controls': hud ? null : 'guide', 'aria-expanded': 'false', title: t('Гид (G)'), html: MIC });
   tool.append(h('span', { class: 'mode-label' }, t('Гид')));
   mountTool(tool, 'modes', { closes: true });
 
-  const panel = h('section', { class: 'guide glass', id: 'guide', role: 'region', 'aria-labelledby': 'guide-title', hidden: true });
-  const head = h('div', { class: 'guide-head' });
-  const title = h('h2', { class: 'guide-title', id: 'guide-title' }, t('Гид'));
+  const panel = hud
+    ? h('section', { class: 'guide-sheet', id: 'guide' })
+    : h('section', { class: 'guide glass', id: 'guide', role: 'region', 'aria-labelledby': 'guide-title', hidden: true });
   const canSpeak = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
   let voiceOn = false;
   try {
@@ -129,8 +160,14 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     voiceOn = false;
   }
   const voiceBtn = h('button', { type: 'button', class: 'guide-voice', 'aria-pressed': String(voiceOn), hidden: !canSpeak }, t('Озвучка'));
-  const closeBtn = h('button', { type: 'button', class: 'guide-close', 'aria-label': t('Закрыть гида (Esc)'), title: t('Закрыть гида (Esc)') }, '×');
-  head.append(title, voiceBtn, closeBtn);
+  let closeBtn = null;
+  let head = null;
+  if (!hud) {
+    head = h('div', { class: 'guide-head' });
+    const title = h('h2', { class: 'guide-title', id: 'guide-title' }, t('Гид'));
+    closeBtn = h('button', { type: 'button', class: 'guide-close', 'aria-label': t('Закрыть гида (Esc)'), title: t('Закрыть гида (Esc)') }, '×');
+    head.append(title, voiceBtn, closeBtn);
+  }
 
   const log = h('div', { class: 'guide-log', role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions' });
   log.append(h('p', { class: 'guide-intro' }, t('Спросите гида: что это за место, как дойти, что рядом.')));
@@ -142,8 +179,11 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   const send = h('button', { type: 'submit', class: 'guide-send', 'aria-label': t('Отправить'), title: t('Отправить'), html: SEND });
   form.append(input, mic, send);
   const foot = h('p', { class: 'guide-foot' }, t('Ответы гида — по данным этой карты. Проверяйте часы работы на месте.'));
-  panel.append(head, log, sugg, form, foot);
-  document.body.append(panel);
+  if (hud) panel.append(voiceBtn, log, sugg, form, foot);
+  else {
+    panel.append(head, log, sugg, form, foot);
+    document.body.append(panel);
+  }
 
   // ---------------------------------------------------------------- open / close
   let open = false;
@@ -152,23 +192,37 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     if (on === open) return;
     open = on;
     document.body.classList.toggle('is-guide-open', on);
-    for (const b of [fab, tool]) b.setAttribute('aria-expanded', String(on));
+    for (const b of [fab, tool]) b?.setAttribute('aria-expanded', String(on));
     if (on) {
-      panel.hidden = false;
       refreshSuggestions(true);
-      requestAnimationFrame(() => panel.classList.add('is-open'));
-      if (focus) input.focus({ preventScroll: true });
+      if (hud) {
+        hud.open('guide', panel, {
+          height: 'full',
+          title: t('Гид'),
+          focus: focus && !coarse ? input : false,
+          onClose: () => setOpen(false, { focus: false }),
+        });
+      } else {
+        panel.hidden = false;
+        requestAnimationFrame(() => panel.classList.add('is-open'));
+        if (focus) input.focus({ preventScroll: true });
+      }
     } else {
-      panel.classList.remove('is-open');
-      panel.hidden = true;
       stopListening(true);
       if (canSpeak) speechSynthesis.cancel();
-      if (focus && (panel.contains(document.activeElement) || document.activeElement === document.body)) fab.focus({ preventScroll: true });
+      if (hud) hud.close('guide'); // the shell gives focus back to its opener
+      else {
+        panel.classList.remove('is-open');
+        panel.hidden = true;
+        if (focus && (panel.contains(document.activeElement) || document.activeElement === document.body)) fab.focus({ preventScroll: true });
+      }
     }
   }
-  fab.addEventListener('click', () => setOpen(true, { focus: !coarse }));
+  fab?.addEventListener('click', () => setOpen(true, { focus: !coarse }));
   tool.addEventListener('click', () => setOpen(!open, { focus: !coarse }));
-  closeBtn.addEventListener('click', () => setOpen(false));
+  closeBtn?.addEventListener('click', () => setOpen(false));
+  // the walk menu item (D2, D10: walk only, no game item)
+  hud?.menu.add({ id: 'guide', group: 'city', order: 20, label: t('Спросить гида'), icon: MIC, modes: ['walk'], onPress: () => setOpen(true) });
   voiceBtn.addEventListener('click', () => {
     voiceOn = !voiceOn;
     voiceBtn.setAttribute('aria-pressed', String(voiceOn));
@@ -189,12 +243,15 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     (e) => {
       if (document.querySelector('dialog[open]')) return;
       // in cinema / story the guide is hidden: their Esc goes through
-      if (e.key === 'Escape' && open && !busyMode()) {
+      // under the HUD the shell's Esc closes the sheet (onClose runs setOpen)
+      if (e.key === 'Escape' && open && !hud && !busyMode()) {
         e.preventDefault();
         e.stopImmediatePropagation();
         setOpen(false);
         return;
       }
+      // under the HUD, G is the guide's in map mode only (walk: festas own it)
+      if (hud && (getMode() !== 'map' || e.defaultPrevented)) return;
       if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !typing(e.target) && !busyMode()) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -207,8 +264,10 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
 
   // ---------------------------------------------------------------- suggestions
   let suggFor = null;
+  // under the HUD in walk mode there is no place: the walker is the context
+  const walking = () => !!hud && getMode() === 'walk';
   function refreshSuggestions(force = false) {
-    const i = getActive();
+    const i = walking() ? -1 : getActive();
     const key = i >= 0 ? landmarks[i]?.id : '';
     if (!force && key === suggFor) return;
     suggFor = key;
@@ -229,10 +288,15 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   // ---------------------------------------------------------------- context
   function context() {
     const c = {};
-    const i = getActive();
-    if (i >= 0 && landmarks[i]?.id) c.placeId = landmarks[i].id;
-    const tg = rig?.controls?.target;
-    if (tg && Number.isFinite(tg.x) && Number.isFinite(tg.z)) c.viewCentre = unproject(tg.x, tg.z);
+    if (walking()) {
+      const p = getWalkPos();
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.z)) c.viewCentre = unproject(p.x, p.z);
+    } else {
+      const i = getActive();
+      if (i >= 0 && landmarks[i]?.id) c.placeId = landmarks[i].id;
+      const tg = rig?.controls?.target;
+      if (tg && Number.isFinite(tg.x) && Number.isFinite(tg.z)) c.viewCentre = unproject(tg.x, tg.z);
+    }
     try {
       c.time = new Intl.DateTimeFormat('en-GB', { timeZone: CITY.timezone || 'Europe/Lisbon', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
     } catch {
@@ -251,6 +315,8 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   // ---------------------------------------------------------------- messages
   function scrollDown() {
     log.scrollTop = log.scrollHeight;
+    const sb = panel.parentElement;
+    if (hud && sb) sb.scrollTop = sb.scrollHeight;
   }
   function addQuestion(q) {
     const p = h('p', { class: 'guide-msg guide-q' });
@@ -272,6 +338,9 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   function showOnMap(placeId) {
     const i = indexById.get(placeId);
     if (i == null || busyMode()) return false;
+    // under the HUD only the map has places to show (a button drawn in map mode
+    // does nothing after a switch to walk)
+    if (hud && getMode() !== 'map') return false;
     select(i);
     // phones: the place card (64vh) takes the bottom; fold the chat to its button
     if (narrow.matches) setOpen(false, { focus: false });
@@ -283,9 +352,12 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     const acts = h('div', { class: 'guide-acts' });
     for (const a of data.actions || []) {
       if (!indexById.has(a.placeId)) continue;
-      const b = h('button', { type: 'button' }, `${t('Показать на карте')}: ${landmarks[indexById.get(a.placeId)].name}`);
-      b.addEventListener('click', () => showOnMap(a.placeId));
-      acts.append(b);
+      // "Show on map" in map mode only; the Google Maps link in every mode
+      if (getMode() === 'map') {
+        const b = h('button', { type: 'button' }, `${t('Показать на карте')}: ${landmarks[indexById.get(a.placeId)].name}`);
+        b.addEventListener('click', () => showOnMap(a.placeId));
+        acts.append(b);
+      }
       if (a.type === 'route_to' && Number.isFinite(a.lat) && Number.isFinite(a.lon)) {
         acts.append(h('a', { href: `https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lon}&travelmode=walking`, target: '_blank', rel: 'noopener noreferrer' }, t('Пешком в Google Картах ↗')));
       }
@@ -370,8 +442,9 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     debug.guide.last = last;
     if (res.kind === 'ok') {
       addAnswer(res.data);
+      // under the HUD the answer never moves the map or closes the sheet (D12)
       const a = (res.data.actions || [])[0];
-      if (a) showOnMap(a.placeId);
+      if (a && !hud) showOnMap(a.placeId);
       if (voiceOn || voice) speak(res.data.answer);
     } else if (res.kind === 'not_configured') {
       addNote(t('Гид пока не подключён. Загляните в карточку места или спросите в туристическом офисе.'), import.meta.env.DEV);
@@ -463,6 +536,7 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
     },
     setOpen,
     ask,
+    unproject,
     last: null,
     get pending() {
       return pending;

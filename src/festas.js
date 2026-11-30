@@ -36,7 +36,7 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-export async function createFestas({ scene, walk, hud, project, landmarks = [], now = () => new Date(), docLoad, calendar, play = false, keyG = true, reducedMotion = false, onEvent = () => {}, openCaderneta = () => {}, debug = null }) {
+export async function createFestas({ scene, walk, hud, project, landmarks = [], now = () => new Date(), docLoad, calendar, play = false, reducedMotion = false, onEvent = () => {}, openCaderneta = () => {}, debug = null }) {
   const { doc, mark } = (await docLoad) || { doc: null, mark: false };
   if (!doc || !hud) return null;
   let entries = null; // until the calendar resolves, update does nothing (3.5)
@@ -259,7 +259,7 @@ export async function createFestas({ scene, walk, hud, project, landmarks = [], 
       const d = Math.hypot(p.x - pos.x, p.z - pos.z);
       if (d <= PICK_M && d < bd) { best = p; bd = d; }
     }
-    const kbd = keyG ? 'G' : null;
+    const kbd = 'G';
     const found = best && Number.isInteger(save.finds[`${best.set}/${best.find}`]);
     if (best && !found) {
       hud.action.clear('festa-stamp');

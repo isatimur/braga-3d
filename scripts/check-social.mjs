@@ -690,6 +690,24 @@ async function stepD(browser) {
   const lin = (d) => Math.max(0, Math.min(1, 1 - (Math.max(d, 2) - 2) / 23));
   note(`d: level after A's panner: ${L1.level.toFixed(4)} at ${L1.d} m (linear model ${lin(L1.d).toFixed(2)}), ${L2.level.toFixed(4)} at ${L2.d} m (model ${lin(L2.d).toFixed(2)}); RMS before the gain ${L1.rms.toFixed(4)} and ${L2.rms.toFixed(4)}`);
   ok(L2.n > 0 && L1.level > 0 && L2.level < L1.level, `d: the level drops with distance (${L1.level.toFixed(4)} at ${L1.d} m, ${L2.level.toFixed(4)} at ${L2.d} m)`);
+  // M by e.code (hud-one-v1 Keys): a ru-layout M ("ь" on KeyM) reaches the
+  // mic toggle; an "m" on another key does not. A second KeyM undoes the first.
+  const mKey = await A.page.evaluate(() => {
+    document.activeElement?.blur?.();
+    const fire = (code, key) => {
+      const e = new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const dialog = !!document.querySelector('dialog[open]');
+    const body = document.activeElement === document.body;
+    const ru = fire('KeyM', 'ь');
+    const undo = fire('KeyM', 'ь');
+    const other = fire('KeyN', 'm');
+    return { dialog, body, ru, undo, other };
+  });
+  ok(!mKey.dialog && mKey.body && mKey.ru && mKey.undo, `d: KeyM with key "ь" (ru layout) toggles the mic: defaultPrevented ${mKey.ru}, undone by a second KeyM (${mKey.undo})`);
+  ok(!mKey.other, `d: KeyN with key "m" does not toggle the mic: defaultPrevented ${mKey.other}`);
   ok(A.errors.length + B.errors.length === 0, `d: no page errors${A.errors.length + B.errors.length ? ': ' + [...A.errors, ...B.errors][0] : ''}`);
   return { near: L1, mid: L2 };
 }
