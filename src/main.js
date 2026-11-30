@@ -1300,7 +1300,13 @@ async function start() {
           city: CITY.id || 'braga',
           onTouchFlight: (input) => flyKeys?.setPadInput(input),
           setTime: (name) => modeTime(name),
-          onEnter: () => document.body.classList.add('is-game'),
+          // HUD v2 (?hud=2): the game HUD mounts into the shell's slots (3.4)
+          shell: hud,
+          onEnter: () => {
+            document.body.classList.add('is-game');
+            // before the game HUD's show(), which sets the objective (3.3)
+            hud?.setMode('game');
+          },
           onExit: () => {
             document.body.classList.remove('is-game');
             hud?.setMode('map');

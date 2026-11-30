@@ -21,10 +21,11 @@ export const messages = {
   'Другие действия': ['Mais ações', 'More actions'],
   'Для левши': ['Modo canhoto', 'Left-handed'],
   'Стик — идти, за кольцо — бегом, проведите по экрану — смотреть': ['Joystick para andar, arraste para lá do anel para correr, deslize para olhar', 'Stick to walk, drag past the ring to run, swipe to look'],
-  // context button labels (phase 2); 8 characters at most
+  // context button labels (phase 2) and the game menu (phase 3); 8 characters at most
   'Говорить': ['Falar', 'Talk'],
   'Сойти': ['Descer', 'Off'],
   'Сесть': ['Montar', 'Ride'],
+  'Звук': ['Som', 'Sound'],
   'Здесь нет улицы рядом. Выберите другое место.': ['Não há rua aqui perto. Escolha outro local.', 'No street near this point. Choose another place.'],
   'Не удалось загрузить прогулку': ['Não foi possível carregar o passeio', 'The walk could not load'],
   // Azulejo game mode (game.js)

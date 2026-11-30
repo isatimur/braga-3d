@@ -69,7 +69,7 @@ export function createGame(ctx) {
   const cityId = ctx.city || 'braga';
   const byId = new Map(items.map((it) => [it.data.id, it]));
 
-  const hud = createGameHud({ onExit: () => stop(), onGo: () => goToTarget(), onAction: (act) => action(act), onFlight: (input) => ctx.onTouchFlight?.(input) });
+  const hud = createGameHud({ onExit: () => stop(), onGo: () => goToTarget(), onAction: (act) => action(act), onFlight: (input) => ctx.onTouchFlight?.(input), shell: ctx.shell ?? null });
   const audio = createGameAudio();
   const vfx = createGameVfx({ scene });
   const progress = createGameProgress(cityId);
@@ -1031,6 +1031,10 @@ export function createGame(ctx) {
     },
     get helpOpen() {
       return hud.helpOpen;
+    },
+    // tests: the game HUD (check-hud drives the finale sheet through it)
+    get hud() {
+      return hud;
     },
     // tests: the current clue target and a scripted flight to it
     get targetPos() {

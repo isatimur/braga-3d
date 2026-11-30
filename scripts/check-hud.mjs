@@ -12,7 +12,8 @@
 // flag); --query hud=2 measures the new one.
 //
 // Gate mode (the default, from phase 1): runs the states of --states (default:
-// the phase 1 set walk, walk-menu, walk-place) with ?hud=2 and exits 1 on any
+// every built state; learn is skipped while src/learn*.js does not exist;
+// map and map-place measure the page's own targets) with ?hud=2 and exits 1 on any
 // failed assertion of spec 6.3 that the state reaches: [1] tap size, [2]
 // overlaps, [3] text size and nested dialogs, [4] targets inside the insets,
 // [5] coverage, [6] the walker visible, [7] the banner, [8] no key letter on
@@ -284,9 +285,13 @@ if (REPORT) {
 // yet is refused (exit 2) rather than skipped.
 // phase 1: walk, walk-menu, walk-place; phase 2: talk, mission, mission-pass,
 // ride, chat (learn is skipped with a note: src/learn*.js does not exist)
-const GATE_STATES = ['walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'chat', 'learn'];
+// phase 3: map, map-place (F5, F6: the page's own targets) and game
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn'];
 const gateUrl = (state, lang) => {
-  const q = ['hud=2', QUERY, state === 'talk' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
+  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
+  if (state === 'map') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
+  if (state === 'map-place') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
+  if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
   return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
 };
 async function runGate() {
@@ -316,6 +321,14 @@ async function runGate() {
         try {
           await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
           const G = { page, tag, sizeId, touch, lang, errors };
+          if (!isWalkState(state)) {
+            await waitPage(page, state);
+            if (state === 'game') await gateGame(G);
+            else await gateMap(G, state);
+            ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
+            await page.close();
+            continue;
+          }
           await waitPage(page, ['talk', 'mission', 'mission-pass', 'ride'].includes(state) ? 'talk' : 'walk');
           ok(await page.evaluate(() => !!window.__braga.hud && window.__braga.hud.state.mode === 'walk'), `${tag}: the HUD is on, mode walk`);
           ok(await page.evaluate((l) => window.__braga.hud.layout === l, sizeId), `${tag}: layout class ${sizeId}`);
@@ -1028,6 +1041,160 @@ async function gateChat(G) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   ok((await hudSt(page)).openId === null, `${tag}: Escape closes it`);
+}
+
+// ------------------------------------------------------------ phase 3 states
+// map mode (F5, F6): assertions 1-4 over the page's own targets; no #hud
+async function gateMap(G, state) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const st = await page.evaluate(() => ({ hud: !!window.__braga.hud, mode: window.__braga.hud?.state.mode, cls: document.documentElement.dataset.hud }));
+  ok(st.hud && st.mode === 'map' && st.cls === sizeId, `${tag}: the HUD is on, mode map, html[data-hud=${st.cls}]`);
+  if (state === 'map-place') {
+    ok(await until(page, () => document.body.classList.contains('is-callout') && !!document.querySelector('.callout.is-open'), null, 8000), `${tag}: the place card is open`);
+    await page.waitForTimeout(500);
+  }
+  await common(page, tag, sizeId, touch, ` (${state})`, { page: true });
+  if (state === 'map-place' && sizeId === 'phone-l') {
+    // F6: a right panel min(340px, 40vw) wide, and the list tabs stay on screen
+    const g = await page.evaluate(() => {
+      const c = document.querySelector('.callout-inner').getBoundingClientRect();
+      const tabs = [...document.querySelectorAll('.side-switch [role=tab]')].map((b) => b.getBoundingClientRect());
+      return { w: Math.round(c.width), r: Math.round(innerWidth - c.right), tabs: tabs.length && tabs.every((r) => r.bottom <= innerHeight && r.top >= 0) };
+    });
+    ok(g.w <= Math.min(340, 0.4 * 844) + 1 && g.r <= 80 && g.tabs, `${tag}: [F6] the place card is a right panel ${g.w} px wide, ${g.r} px from the right; the tabs stay on screen: ${g.tabs}`);
+  }
+  await shot(page, `${state}.${sizeId}.${lang}`);
+}
+
+// the game (3.4): every piece in its slot, the sheets, keys and lifecycle
+async function gateGame(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const phones = sizeId === 'phone-p' || sizeId === 'phone-l';
+  // the load writes its own hash before the game chunk is in: ask again
+  await page.evaluate(() => { if (!window.__braga.game?.active) location.hash = 'game'; });
+  if (!ok(await until(page, () => window.__braga.game?.active && window.__braga.hud?.state.mode === 'game', null, 30000), `${tag}: the game runs, HUD mode game ${await page.evaluate(() => JSON.stringify({ game: !!window.__braga.game, active: window.__braga.game?.active, mode: window.__braga.hud?.state.mode, hash: location.hash.slice(0, 20) }))}`)) return;
+  // the first-visit help opens after 1.1 s: let it, then close it
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => window.__braga.game.helpOpen && window.__braga.game.hud.hideHelp());
+  await page.waitForTimeout(300);
+  const place = await page.evaluate(() => {
+    const at = (sel) => document.querySelector(sel)?.closest('[data-slot]')?.dataset.slot ?? null;
+    const shown = (sel) => { const el = document.querySelector(sel); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && getComputedStyle(el).display !== 'none'; };
+    const st = window.__braga.hud.state;
+    return {
+      exit: at('.game-exit'), chip: at('.game-chip'), mission: at('.game-mission'), orbit: at('.game-act[data-act="orbit"]'), go: at('.game-go'),
+      stick: at('.game-stick'), lift: at('.game-lift'), flight: at('.game-flight'), objective: st.objective?.kind, status: st.status,
+      top: shown('.game-top'), actions: shown('.game > .game-actions'), panel: shown('#hud .game-panel'), tcButton: document.querySelector('#hud [data-slot=tc]').getAttribute('role') === 'button',
+      chipBox: (() => { const r = document.querySelector('.game-chip').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
+    };
+  });
+  const want = { exit: 'tl', chip: 'tr', mission: 'tc', orbit: 'br', go: phones ? 'br' : 'tc', stick: 'bl', lift: phones ? 'br' : 'bl', flight: 'bc' };
+  const wrong = Object.entries(want).filter(([k, v]) => place[k] !== v).map(([k]) => `${k} in ${place[k]}`);
+  ok(wrong.length === 0 && !place.top && !place.actions, `${tag}: [3.4] every game piece sits in its slot${wrong.length ? ' — ' + wrong.join(', ') : ''}${place.top || place.actions ? ' — a game wrapper shows' : ''}`);
+  ok(place.objective === 'game' && place.tcButton === phones && place.panel === !phones, `${tag}: [3.4] tc holds the clue (a button on phones: ${place.tcButton}); the tiles show on tablet and desktop only (${place.panel})`);
+  ok(place.chipBox[0] <= 120 && place.chipBox[1] <= 48, `${tag}: [3.4] the score chip is ${place.chipBox.join(' x ')} px (max 120 x 48)`);
+  const r = await common(page, tag, sizeId, touch, ' (game)');
+  ok(r.centre.length === 0, `${tag}: [9] no opaque HUD element in the centre third${r.centre.length ? ' — ' + r.centre.join('; ') : ''}`);
+  await shot(page, `game.${sizeId}.${lang}`);
+  // the banner (assertion 7): the game's banner is the HUD's
+  await page.evaluate(() => window.__braga.game.hud.banner('Azulejo!'));
+  await page.waitForTimeout(350);
+  const b = await page.evaluate(probe, { touch, ins: INSETS[sizeId] });
+  ok(!!b.banBox && b.meets.length === 0, `${tag}: [7] the game banner meets no slot${b.meets.length ? ' — ' + b.meets.join(', ') : ''}${b.banBox ? '' : ' — no banner'}`);
+  // the scan wins the status line, the flight returns after it
+  const scan = await page.evaluate(async () => {
+    const g = window.__braga.game.hud;
+    g.setScan(0.5);
+    const on = !!document.querySelector('#hud .hud-status .game-scan');
+    g.setScan(null);
+    return { on, back: !!document.querySelector('#hud .hud-status .game-flight') };
+  });
+  ok(scan.on && scan.back, `${tag}: [3.4] the scan takes the status line, the flight comes back (${JSON.stringify(scan)})`);
+  // help: the menu item opens the game-help sheet
+  await page.waitForTimeout(2700); // the banner ends
+  await tapSel(G, '#hud .hud-menu-btn');
+  const items = await page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent));
+  ok(items.length === 3 && !items.some((i) => /Fix the map|Corrigir|Исправить/.test(i)), `${tag}: the game menu holds Left-handed, Sound, Help and no Report (${items.join(', ')})`);
+  await page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].pop().click());
+  await page.waitForTimeout(400);
+  const help = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.hud-sheet-body .game-help-list li')].filter((li) => getComputedStyle(li).display !== 'none');
+    return { open: window.__braga.hud.state.openId, helpOpen: window.__braga.game.helpOpen, touchRows: rows.filter((li) => li.classList.contains('game-touch-help')).length, keyRows: rows.filter((li) => li.classList.contains('game-key-help')).length };
+  });
+  ok(help.open === 'game-help' && help.helpOpen, `${tag}: the Help item opens the game-help sheet`);
+  ok(touch ? help.touchRows >= 2 && help.keyRows === 0 : help.touchRows === 0 && help.keyRows >= 5, `${tag}: [3.4] help shows ${touch ? 'touch' : 'key'} rows only (touch ${help.touchRows}, keys ${help.keyRows})`);
+  await sheetPass(G, 'game-help');
+  ok(await page.evaluate(() => { const v = window.__braga.camera?.view; return !v || !v.enabled; }), `${tag}: [6] with game-help open camera.view is null or off`);
+  if (lang === 'en') {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    const esc = await page.evaluate(() => ({ help: window.__braga.game.helpOpen, open: window.__braga.hud.state.openId, active: window.__braga.game.active }));
+    ok(!esc.help && esc.open === null && esc.active, `${tag}: [12] Escape on game-help gives helpOpen false, openId null, the game goes on (${JSON.stringify(esc)})`);
+    await page.evaluate(() => window.__braga.game.hud.showHelp());
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(() => document.querySelector('.hud-sheet-body .game-help-close').scrollIntoView({ block: 'nearest' }));
+  await tapSel(G, '.hud-sheet-body .game-help-close');
+  const got = await page.evaluate(() => ({ help: window.__braga.game.helpOpen, open: window.__braga.hud.state.openId }));
+  ok(!got.help && got.open === null, `${tag}: [12] "Got it" gives helpOpen false and openId null (${JSON.stringify(got)})`);
+  // phones: a tap on tc opens the clue sheet; the drone flies with it open
+  if (phones) {
+    await tapSel(G, '#hud [data-slot=tc]');
+    const clue = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, text: document.querySelector('.hud-sheet-body .game-clue-sheet-text')?.textContent, clue: document.querySelector('.game-clue')?.textContent }));
+    ok(clue.open === 'game-clue' && !!clue.text && clue.text === clue.clue, `${tag}: a tap on tc opens the clue sheet with the clue "${(clue.text || '').slice(0, 40)}"`);
+    await sheetPass(G, 'game-clue');
+    if (lang === 'en') {
+      await page.evaluate(() => document.activeElement?.blur());
+      const p0 = await page.evaluate(() => window.__braga.camera ? window.__braga.camera.position.toArray() : null);
+      await page.keyboard.down('KeyW');
+      await page.waitForTimeout(900);
+      await page.keyboard.up('KeyW');
+      const p1 = await page.evaluate(() => window.__braga.camera ? window.__braga.camera.position.toArray() : null);
+      const moved = p0 && p1 ? Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) : 0;
+      ok(moved > 0.5 && (await hudSt(page)).openId === 'game-clue', `${tag}: [11] with game-clue open and focus outside, W moves the drone (${moved.toFixed(1)} units)`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    ok((await hudSt(page)).openId === null && (await page.evaluate(() => window.__braga.game.active)), `${tag}: Escape closes the clue sheet; the game goes on`);
+  }
+  if (lang !== 'en') return;
+  // [12] the finale sheet closes itself about 7.5 s after it opens
+  await page.evaluate(() => window.__braga.game.hud.finale('assets/game/mural.jpg', 1234));
+  await page.waitForTimeout(400);
+  const fin = await hudSt(page);
+  ok(fin.openId === 'game-finale' && (sizeId !== 'phone-p' || fin.height === 'full'), `${tag}: the finale opens the game-finale sheet (${fin.height})`);
+  await common(page, tag, sizeId, touch, ' (finale sheet)');
+  await shot(page, `game-finale.${sizeId}.${lang}`);
+  await page.waitForTimeout(7300);
+  ok((await hudSt(page)).openId === null, `${tag}: [12] openId is null about 7.5 s after the finale`);
+  // [12] lifecycle: game → walk → game
+  const cycle = await page.evaluate(async () => {
+    const B = window.__braga;
+    const wait = async (fn, ms = 30000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (fn()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+    const seen = (mode) => [...document.querySelectorAll(`#hud [data-hud-mode="${mode}"]`)].filter((n) => n.getBoundingClientRect().width > 0).length;
+    B.game.stop();
+    await wait(() => B.hud.state.mode === 'map');
+    location.hash = 'walk';
+    const walked = await wait(() => B.walk?.active && B.hud.state.mode === 'walk');
+    await new Promise((r) => setTimeout(r, 600));
+    const gameInWalk = seen('game');
+    B.walk.stop();
+    await wait(() => B.hud.state.mode === 'map');
+    location.hash = 'game';
+    const again = await wait(() => B.game.active && B.hud.state.mode === 'game');
+    await new Promise((r) => setTimeout(r, 1500));
+    if (B.game.helpOpen) B.game.hud.hideHelp();
+    const walkInGame = seen('walk');
+    const btn = document.querySelector('#hud .hud-menu-btn');
+    btn.click();
+    await new Promise((r) => setTimeout(r, 200));
+    const report = [...document.querySelectorAll('#hud-menu [role^=menuitem]')].some((b) => /Fix the map/.test(b.textContent));
+    btn.click();
+    return { walked, gameInWalk, again, objective: B.hud.state.objective?.kind, walkInGame, report };
+  });
+  ok(cycle.walked && cycle.gameInWalk === 0, `${tag}: [12] walk after a game shows no data-hud-mode="game" node (${cycle.gameInWalk})`);
+  ok(cycle.again && cycle.objective === 'game', `${tag}: [12] after a second game entry the objective kind is "${cycle.objective}"`);
+  ok(cycle.walkInGame === 0 && !cycle.report, `${tag}: [12] game after a walk shows no "walk" node (${cycle.walkInGame}) and no Report item (${cycle.report})`);
 }
 
 // gate mode runs here, after every helper above exists
