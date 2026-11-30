@@ -35,12 +35,14 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { join } from 'node:path';
 import { cityArg } from './city-lib.mjs';
-import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing, toXY, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing, toXY, toLL, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { remainderRings } from './remainder.mjs';
 
 const RAW = cachePath('ms-raw');
 const BBOX_FILE = join(RAW, 'bbox.json');
 const OUT_CORE = dataPath('buildings-ms.json');
 const OUT_DIR = dataPath('tiles-ms');
+const TRACED = dataPath('buildings-traced.json'); // authored input, see data/CREDITS.md
 const LINKS = 'https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv';
 const COUNTRY = CITY.country || 'Portugal'; // the country column of dataset-links.csv
 const WIDE = WIDE_BBOX;
@@ -300,7 +302,8 @@ function loadOsm() {
   for (const [id, v] of Object.entries(fp)) {
     if (!v || typeof v !== 'object') continue;
     if (Array.isArray(v.outline) && v.outline.length >= 3) marks.push(polyOf(v.outline, { id }));
-    for (const p of v.parts || []) if (Array.isArray(p.pts) && p.pts.length >= 3) marks.push(polyOf(p.pts, { id, tag: p.tag }));
+    // a street, a path or a flight of stairs is a line (closed: false), not an area
+    for (const p of v.parts || []) if (Array.isArray(p.pts) && p.pts.length >= 3 && p.closed !== false) marks.push(polyOf(p.pts, { id, tag: p.tag }));
   }
   console.log(`build: OSM ${nCore} core + ${osm.length - nCore} tile buildings, ${marks.length} landmark outlines/parts`);
   return { osm, marks };
@@ -578,11 +581,43 @@ function build() {
   c.newCore = 0;
   c.newRing = 0;
 
+  // ---- traced outlines (data/buildings-traced.json): buildings neither OSM
+  // nor a usable Microsoft outline has, drawn by hand over the open DGT
+  // orthophotos. OSM and the landmarks win over them; they win over Microsoft.
+  const traced = [];
+  const tracedIdx = makeIndex(50);
+  c.traced = 0;
+  c.tracedDup = 0;
+  if (existsSync(TRACED)) {
+    for (const b of JSON.parse(readFileSync(TRACED, 'utf8')).buildings || []) {
+      let ll = (b.p || []).map(([la, lo]) => [r5(la), r5(lo)]);
+      ll = ll.filter((p, i) => {
+        const n = ll[(i + 1) % ll.length];
+        return p[0] !== n[0] || p[1] !== n[1];
+      });
+      if (ll.length < 3 || !(b.h > 0)) throw new Error(`${dataRel('buildings-traced.json')}: a building needs p (3+ points) and h > 0: ${JSON.stringify(b).slice(0, 120)}`);
+      const P = polyOf(ll, { ll, msH: -1, traced: true, h: b.h });
+      P.c = centroidXY(P.xy);
+      P.cLL = toLL(P.c);
+      P.area = Math.abs(area(P.xy));
+      if (overlaps(P, markIdx.query(P.box)) || overlaps(P, osmIdx.query(P.box))) {
+        c.tracedDup++;
+        if (args.includes('--why')) console.log(`traced outline under OSM or a landmark now, dropped: ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2`);
+        continue;
+      }
+      tracedIdx.add(P);
+      traced.push(P);
+      c.traced++;
+    }
+  }
+
   const kept = [];
+  const dups = []; // dropped as a duplicate: the remainder pass looks at them again
   const msIdx = makeIndex(50);
   // written first, then larger first, so a seam duplicate keeps its larger copy
   for (const P of cand) P.was = written.has(keyOf(P.ll));
   cand.sort((a, b) => b.was - a.was || b.area - a.area);
+  c.dupTraced = 0;
   for (const P of cand) {
     if (inCorridor(P)) {
       c.roadCorridor++;
@@ -595,14 +630,22 @@ function build() {
     }
     if (overlaps(P, markIdx.query(P.box))) {
       c.dupLandmark++;
+      dups.push(P);
       continue;
     }
     if (overlaps(P, osmIdx.query(P.box))) {
       c.dupOsm++;
+      dups.push(P);
+      continue;
+    }
+    if (overlaps(P, tracedIdx.query(P.box))) {
+      c.dupTraced++;
+      dups.push(P);
       continue;
     }
     if (overlaps(P, msIdx.query(P.box))) {
       c.dupMs++;
+      dups.push(P);
       continue;
     }
     if (Math.hypot(P.c[0] - CENTRE[0], P.c[1] - CENTRE[1]) <= CENTRE_R && P.area > CENTRE_MAX_M2) c.centreKept++;
@@ -610,12 +653,70 @@ function build() {
     kept.push(P);
   }
 
+  // ---- remainders: an outline dropped as a duplicate often covers more
+  // than the building it doubles: a whole row where OSM maps two houses. The
+  // part of it that stands clear of every drawn building comes back as its
+  // own outlines (scripts/remainder.mjs). Block-sized outlines stay out: they
+  // hold yards and gardens. This pass runs after the main one and in a fixed
+  // order (larger first, then by position), so a re-run cuts the same pieces
+  // and every written building keeps its index.
+  const REMAINDER_MAX_M2 = CENTRE_BLOCK_M2;
+  const REMAINDER_MIN_M2 = 80;
+  const REMAINDER_SHARE = 0.25;
+  const TWIN_AREA = 0.4;
+  c.remainderTwin = 0;
+  c.remainder = 0;
+  c.remainderFrom = 0;
+  c.remainderHa = 0;
+  if (!args.includes('--no-remainder')) {
+    dups.sort((a, b) => b.area - a.area || a.c[0] - b.c[0] || a.c[1] - b.c[1]);
+    for (const P of dups) {
+      if (P.area > REMAINDER_MAX_M2 || P.area < REMAINDER_MIN_M2 * 2) continue;
+      const box = { x0: P.box.x0 - 4, y0: P.box.y0 - 4, x1: P.box.x1 + 4, y1: P.box.y1 + 4 };
+      const blockers = [...markIdx.query(box), ...osmIdx.query(box), ...tracedIdx.query(box), ...msIdx.query(box)];
+      // the twin of one drawn building (as large, and mostly under this
+      // outline) is that building seen a few metres off: a tall house leans
+      // in the aerial image and its outline takes in the wall and the shadow
+      if (blockers.some((B) => Math.abs(area(B.xy)) >= TWIN_AREA * P.area && shareIn(B, [P]) >= 0.5)) {
+        c.remainderTwin++;
+        continue;
+      }
+      const cut = remainderRings(P.xy, blockers.map((B) => B.xy), { minArea: REMAINDER_MIN_M2, open: 3 });
+      // a small leftover of a large outline is the misfit round its buildings
+      const rings = cut.reduce((s, r) => s + Math.abs(area(r)), 0) >= REMAINDER_SHARE * P.area ? cut : [];
+      let any = false;
+      for (const ring of rings) {
+        let ll = ring.map((p) => toLL(p).map(r5));
+        ll = ll.filter((p, i) => {
+          const n = ll[(i + 1) % ll.length];
+          return p[0] !== n[0] || p[1] !== n[1];
+        });
+        if (ll.length < 3) continue;
+        const Q = polyOf(ll, { ll, msH: P.msH, rem: true });
+        Q.area = Math.abs(area(Q.xy));
+        if (Q.area < REMAINDER_MIN_M2) continue;
+        Q.c = centroidXY(Q.xy);
+        Q.cLL = toLL(Q.c);
+        // the same tests an outline of its own would meet
+        if (inCorridor(Q) || centreBlob(Q) || overlaps(Q, blockers)) continue;
+        msIdx.add(Q);
+        kept.push(Q);
+        c.remainder++;
+        c.remainderHa += Q.area / 1e4;
+        any = true;
+      }
+      if (any) c.remainderFrom++;
+    }
+    c.remainderHa = +c.remainderHa.toFixed(1);
+  }
+  for (const P of traced) kept.push(P);
+
   // heights, split core / ring
   const coreP = [];
   const ringTiles = new Map();
   const hist = {};
   for (const P of kept) {
-    const h = heightOf(P, P.msH > 0 ? null : nearOf(P.c));
+    const h = P.traced ? Math.min(60, Math.max(3, Math.round(P.h * 2) / 2)) : heightOf(P, P.msH > 0 ? null : nearOf(P.c));
     if (P.msH > 0) c.msHeight++;
     hist[h] = (hist[h] || 0) + 1;
     P.hOut = h;
@@ -637,12 +738,12 @@ function build() {
   // ---- write the core
   const coreList = stable(coreP, prevCore).map((P) => {
     if (!prevCore.has(keyOf(P.ll))) c.newCore++;
-    return { p: P.ll, h: P.hOut, k: 'ms' };
+    return { p: P.ll, h: P.hOut, k: P.traced ? 'dgt' : 'ms' };
   });
   const coreDoc = {
     origin: ORIGIN,
     bbox: CORE_BBOX,
-    source: 'Microsoft Global ML Building Footprints, ODbL 1.0 (https://github.com/microsoft/GlobalMLBuildingFootprints)',
+    source: 'Microsoft Global ML Building Footprints, ODbL 1.0 (https://github.com/microsoft/GlobalMLBuildingFootprints)' + (traced.length ? '; k "dgt": outlines traced over the DGT orthophotos of 2021, CC BY 4.0 (data/buildings-traced.json)' : ''),
     fetched: raw.fetched,
     buildings: coreList,
   };
