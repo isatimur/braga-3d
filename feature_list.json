@@ -1342,6 +1342,26 @@
         "2026-11-30 end checks on the phase 3 build: check-walk full all passed (91 ok); check-learn all passed (189 ok); check-calendar-ui all passed (134 ok). Phase 4 and G2 not started, so the status stays in-progress."
       ],
       "notes": "braga-065 was the next free id at phase 0 (braga-060, -063 and -064 passing on main 68d3b0c). Branch feat/festas. Festas read the wall clock, never the calendar visit clock. Not public until a native pt-PT reviewer signs data/festas.json (review gate); ru text drafted by the builder (D17)."
+    },
+    {
+      "id": "braga-066",
+      "priority": 66,
+      "area": "play",
+      "title": "One HUD for every feature: guide, calendar, menu groups, keys and markers under ?hud=2 (docs/specs/hud-one-v1.md rev. 5.1)",
+      "user_visible_behavior": "Under ?hud=2, the guide and the calendar open as HUD sheets from the walk menu and the map Menu; in map mode a HUD sheet and a legacy map panel never show at once; a desktop player picks up a festa token with the mouse (the key chip) or G, also under ?guide=1; the walk menu groups Play, City and Settings; one not-reviewed marker per sheet. Without ?hud=2 nothing changes.",
+      "status": "in-progress",
+      "verification": [
+        "npm test (scripts/hud-core.test.mjs)",
+        "npm run verify",
+        "node scripts/check-hud.mjs --base <url> (gate mode, default GATE_STATES, 4 sizes x en,pt,ru)",
+        "node scripts/check-hud.mjs --base <url> --report --states walk-all,walk-menu-all,guide-all,map-guide-all,calendar-all,map-calendar-all --json docs/evidence/hud-one-v1/phase-<n>.json [--zero <rows>]",
+        "node scripts/check-walk.mjs --base <url> --budget only [--query 'hud=2&learn=1&festas=1&unreviewed=1&social=1&guide=1' --social-bots 3]",
+        "node scripts/check-social.mjs --base <url> --port <free port> --steps d"
+      ],
+      "evidence": [
+        "2026-11-30 phase 0 (preview :5561, app = 7e0dc4c): npm test 353/353; npm run verify OK (1 skipped: osm coverage, no cache); report docs/evidence/hud-one-v1/phase-0.json 72 rows, 0 failed, 12 skipped (calendar-all, F5); walk-row outside entries all map to Phase 2 (F1, F3, D12), so no stop; game baseline phase-0-game.json 12 rows, outside empty; regression gate 4140 ok + chat 301 ok, 3 timing fails under load re-run alone OK; check-walk --budget only desktop 282 / phone 167 calls, all flags + 3 bots 285 / 170 (limits 329 / 191); bundle main 415 152 + 21 845 B gzip"
+      ],
+      "notes": "Branch feat/hud-integration. Phase 0 records only; the baseline and the outside mapping are in docs/evidence/hud-one-v1/README.md."
     }
   ]
 }

@@ -10,6 +10,13 @@
 // targets, coverage), writes docs/evidence/play-mobile-v1/baseline.json
 // (or --json) and exits 0. Without --query it measures today's HUD (no
 // flag); --query hud=2 measures the new one.
+// The -all states (docs/specs/hud-one-v1.md, Phase 0: walk-all,
+// walk-menu-all, guide-all, map-guide-all, calendar-all, map-calendar-all)
+// load with every flag (ALL_QUERY, not --query) in their own seeded, clocked
+// context; walk rows add the column `outside` (targets in no HUD root).
+// --zero a,b: after the JSON is written, exit 1 when a row of a listed state
+// has small, over, tiny, offscreen or outside entries, fails or is skipped;
+// map states are refused (exit 2).
 //
 // Gate mode (the default, from phase 1): runs the states of --states (default:
 // every built state; learn is skipped while src/learn.js does not exist;
@@ -62,8 +69,18 @@ const INSETS = {
   tablet: { t: 0, r: 0, b: 0, l: 0 },
   desktop: { t: 0, r: 0, b: 0, l: 0 },
 };
-const REPORT_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'ride', 'game', 'chat'];
+// hud-one-v1 (docs/specs/hud-one-v1.md, Phase 0): the all-flags states. Their
+// names end in -all; they run in report mode only, load with ALL_QUERY in
+// place of --query and count as hud on.
+const ALL_QUERY = 'hud=2&learn=1&festas=1&unreviewed=1&social=1&guide=1&socialUrl=ws://localhost:8790';
+const ALL_STATES = ['walk-all', 'walk-menu-all', 'guide-all', 'map-guide-all', 'calendar-all', 'map-calendar-all'];
+const isAll = (s) => s.endsWith('-all');
+const REPORT_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'ride', 'game', 'chat', ...ALL_STATES];
 const STATES = (arg('states', '') || REPORT_STATES.join(',')).split(',').filter(Boolean);
+// --zero a,b (report mode): exit 1 when a row of a listed state has a fault
+const ZERO = (arg('zero', '') || '').split(',').filter(Boolean);
+// a target outside the HUD roots that G1 allows: the data credit and the labels
+const OUTSIDE_EXEMPT = '.attribution, #labels';
 const SIZE_IDS = (arg('sizes', '') || Object.keys(SIZES).join(',')).split(',').filter(Boolean);
 const LANGS = (arg('langs', '') || 'en,pt,ru').split(',').filter(Boolean);
 
@@ -77,6 +94,10 @@ mkdirSync(SHOTS, { recursive: true });
 
 const HASH = 'time=day&weather=clear&live=0';
 const urlFor = (state, lang) => {
+  if (isAll(state)) {
+    const q = `?intro=0&lang=${lang}&${ALL_QUERY}`;
+    return state.startsWith('map') ? `${BASE}${q}#place=se-braga&${HASH}` : `${BASE}play${q}#walk&${HASH}`;
+  }
   const extra = [QUERY, state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
   const q = `?intro=0&lang=${lang}${extra ? '&' + extra : ''}`;
   if (state === 'map') return `${BASE}${q}#${HASH}`;
@@ -84,10 +105,11 @@ const urlFor = (state, lang) => {
   if (state === 'game') return `${BASE}${q}#game&${HASH}`;
   return `${BASE}play${q}#walk&${HASH}`;
 };
-const isWalkState = (s) => !['map', 'map-place', 'game', 'map-caderneta'].includes(s);
+const isWalkState = (s) => !s.startsWith('map') && s !== 'game';
 
-// runs in the page: the fault measure of spec 1.1
-export const measure = (touch) => {
+// runs in the page: the fault measure of spec 1.1. outside (hud-one-v1 G1,
+// walk rows): the targets that sit in none of the HUD roots or a dialog
+export const measure = ({ touch, outside: wantOutside, exemptSel = '.attribution, #labels' }) => {
   const vw = innerWidth, vh = innerHeight;
   const vis = (el) => {
     const cs = getComputedStyle(el);
@@ -100,7 +122,7 @@ export const measure = (touch) => {
   const name = (el) => (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : el.tagName.toLowerCase()) + (el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label').slice(0, 24)}]` : '') + (el.textContent?.trim() ? ` "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 28)}"` : '');
   const box = (r) => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
   const inter = [...document.querySelectorAll('button, a[href], [role=button], input, select, textarea, summary, [tabindex="0"]')].filter((el) => !el.closest('#labels') && vis(el) && getComputedStyle(el).pointerEvents !== 'none');
-  const exempt = (el) => !!el.closest('.attribution');
+  const exempt = (el) => !!el.closest(exemptSel);
   const small = touch ? inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })).filter((b) => b.w < 44 || b.h < 44) : [];
   const over = [];
   for (let i = 0; i < inter.length; i++) for (let j = i + 1; j < inter.length; j++) {
@@ -137,10 +159,11 @@ export const measure = (touch) => {
   for (const el of panels) { const r = el.getBoundingClientRect(); for (let y = Math.max(0, Math.floor(r.top / cell)); y < Math.min(rows, Math.ceil(r.bottom / cell)); y++) for (let x = Math.max(0, Math.floor(r.left / cell)); x < Math.min(cols, Math.ceil(r.right / cell)); x++) g[y * cols + x] = 1; }
   const covered = g.reduce((a, b) => a + b, 0) / g.length;
   const offscreen = inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })).filter((b) => b.x < 0 || b.y < 0 || b.x + b.w > vw || b.y + b.h > vh);
+  const outside = wantOutside ? inter.filter((el) => !exempt(el) && !el.closest('#hud, #hud-sheets, #hud-menu, dialog')).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })) : null;
   return {
     vw, vh,
     targets: inter.map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })),
-    small, over, tiny: tiny.slice(0, 40), offscreen,
+    small, over, tiny: tiny.slice(0, 40), offscreen, outside,
     panels: panels.map((el) => ({ el: name(el).slice(0, 60), ...box(el.getBoundingClientRect()) })).slice(0, 40),
     covered: Math.round(covered * 100),
     viewportMeta: document.querySelector('meta[name=viewport]')?.content,
@@ -155,10 +178,84 @@ async function waitPage(page, state) {
   await page.waitForTimeout(isWalkState(state) ? 4000 : 3000);
   if (['mission', 'talk', 'ride'].includes(state)) await page.waitForFunction(() => window.__braga?.missions, null, { timeout: 30000 });
 }
+// hud-one-v1: menu item texts the all-flags states look for
+const ASK_GUIDE = { en: 'Ask the guide', pt: 'Perguntar ao guia', ru: 'Спросить гида' };
+const IN_CITY = { en: 'In the city', pt: 'Na cidade', ru: 'В городе' };
+const SHOW_ON_MAP = { en: 'Show on the map', pt: 'Mostrar no mapa', ru: 'Показать на карте' };
+const GUIDE_Q = 'O que é isto?';
+// the /api/guide stub (the reply shape of api/guide.js), before goto
+const stubGuide = (page) => page.route('**/api/guide', (r) => r.fulfill({
+  status: 200,
+  contentType: 'application/json',
+  body: JSON.stringify({ answer: 'A Sé de Braga é a catedral mais antiga de Portugal.', actions: [{ type: 'fly_to', placeId: 'se-braga', name: 'Sé de Braga', lat: 41.5503, lon: -8.4270 }], sources: [{ title: 'Sé de Braga', url: 'https://example.org/se' }] }),
+}));
+// a press on a node by script (a report row measures faults, so a node under
+// another one must still be reachable)
+const pressBy = (page, sel) => page.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return false; el.click(); return true; }, sel);
+// the HUD menu item with this text; false when the menu does not hold it
+async function pressMenuItem(page, text) {
+  if (!(await pressBy(page, '#hud .hud-menu-btn'))) return false;
+  await page.waitForTimeout(250);
+  const hit = await page.evaluate((text) => {
+    const b = [...document.querySelectorAll('#hud-menu [role^=menuitem]')].find((x) => x.textContent.trim() === text);
+    if (!b) return false;
+    b.click();
+    return true;
+  }, text);
+  if (!hit) await page.keyboard.press('Escape');
+  return hit;
+}
+// a map Menu tool on every size: #tools-toggle when it is visible (phones:
+// the tools sit in the Menu sheet), then the tool
+async function pressMapTool(page, id) {
+  if (!(await until(page, (id) => !!document.getElementById(id), id, 15000))) return false;
+  if (!(await page.locator(`#${id}`).isVisible()) && (await page.locator('#tools-toggle').isVisible())) {
+    await pressBy(page, '#tools-toggle');
+    await page.waitForTimeout(300);
+  }
+  await pressBy(page, `#${id}`);
+  await page.waitForTimeout(400);
+  return true;
+}
+// the stub question, then n answers in the log
+async function askGuide(page, n = 1) {
+  await page.fill('.guide-input', GUIDE_Q);
+  await page.press('.guide-input', 'Enter');
+  return until(page, (n) => document.querySelectorAll('.guide-a').length >= n, n, 8000);
+}
+
 // put the page in a state; returns false when the state does not exist here
-async function enter(page, state, hud) {
+async function enter(page, state, hud, lang = 'en') {
   if (state === 'walk-menu' || state === 'walk-place') {
     if (!hud) return false;
+  }
+  if (state === 'walk-menu-all') {
+    if (!(await pressBy(page, '#hud .hud-menu-btn'))) return false;
+    await page.waitForTimeout(300);
+  }
+  if (state === 'guide-all') {
+    if (await page.evaluate(() => !!document.querySelector('.guide-fab'))) await pressBy(page, '.guide-fab');
+    else if (!(await pressMenuItem(page, ASK_GUIDE[lang]))) return false;
+    await page.waitForTimeout(400);
+    if (!(await askGuide(page))) return false;
+    await page.waitForTimeout(400);
+  }
+  if (state === 'calendar-all') {
+    if (!(await pressMenuItem(page, IN_CITY[lang]))) return false;
+    await page.waitForTimeout(600);
+  }
+  if (state === 'map-guide-all' || state === 'map-calendar-all') {
+    if (!(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000))) return false;
+    await page.waitForTimeout(300);
+    if (state === 'map-guide-all') {
+      if (!(await pressMapTool(page, 'guide-toggle'))) return false;
+      if (!(await askGuide(page))) return false;
+    } else {
+      if (!(await pressMapTool(page, 'calendar-toggle'))) return false;
+      if (!(await until(page, () => !!document.querySelector('.calendar-item'), null, 8000))) return false;
+      await pressBy(page, '.calendar-item');
+    }
+    await page.waitForTimeout(600);
   }
   if (state === 'mission') {
     await page.evaluate(() => { const m = window.__braga.missions; m.talk('pasteleira'); m.accept(); });
@@ -227,55 +324,93 @@ const rows = {};
 const fails = [];
 let passed = 0;
 const pad = (s, n) => String(s).padEnd(n);
-if (REPORT && STATES.includes('chat')) {
-  const err = await startSocial();
-  if (err) { console.log(`note chat skipped: ${err}`); STATES.splice(STATES.indexOf('chat'), 1); }
-}
-if (REPORT) console.log(`${pad('state', 12)}${pad('size', 9)}${pad('lang', 5)}${pad('small', 6)}${pad('over', 6)}${pad('tiny', 6)}${pad('off', 5)}covered`);
-for (const sizeId of REPORT ? SIZE_IDS : []) {
-  const v = SIZES[sizeId];
-  const ctx = await newCtx(browser, sizeId);
-  for (const lang of LANGS) {
-    for (const state of STATES) {
-      const key = `${state}.${sizeId}.${lang}`;
-      if (!hudOn && (state === 'walk-menu' || state === 'walk-place')) {
-        rows[key] = { skipped: 'needs ?hud=2' };
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}skip (needs ?hud=2)`);
-        continue;
-      }
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-      try {
-        await page.goto(urlFor(state, lang), { waitUntil: 'load', timeout: 90000 });
-        await waitPage(page, state);
-        if (!(await enter(page, state, hudOn))) {
-          rows[key] = { skipped: hudOn ? 'state not reached' : 'needs ?hud=2' };
-          console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}skip (${rows[key].skipped})`);
-          await page.close();
-          continue;
-        }
-        const m = await page.evaluate(measure, !!v.hasTouch);
-        await page.screenshot({ path: join(SHOTS, `${key}.png`) });
-        rows[key] = { ...m, errors };
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}${pad(m.small.length, 6)}${pad(m.over.length, 6)}${pad(m.tiny.length, 6)}${pad(m.offscreen.length, 5)}${m.covered}%${errors.length ? `  errors ${errors.length}` : ''}`);
-      } catch (e) {
-        rows[key] = { fail: String(e).slice(0, 200), errors };
-        fails.push(key);
-        console.log(`${pad(state, 12)}${pad(sizeId, 9)}${pad(lang, 5)}FAIL ${String(e).slice(0, 100)}`);
-        try { await page.screenshot({ path: join(SHOTS, `${key}-fail.png`) }); } catch { /* gone */ }
-      }
-      await page.close();
+// report mode; runs at the end of the file, after every helper exists
+async function runReport() {
+  if (ZERO.some((s) => s.startsWith('map'))) {
+    console.log(`--zero refuses map states (report-only, G8): ${ZERO.filter((s) => s.startsWith('map')).join(', ')}`);
+    process.exit(2);
+  }
+  if (STATES.includes('chat') || STATES.some(isAll)) {
+    const err = await startSocial();
+    if (err) {
+      console.log(`note chat and -all states skipped: ${err}`);
+      for (const s of STATES.filter((s) => s === 'chat' || isAll(s))) STATES.splice(STATES.indexOf(s), 1);
     }
   }
-  await ctx.close();
-}
-if (REPORT) {
+  console.log(`${pad('state', 17)}${pad('size', 9)}${pad('lang', 5)}${pad('small', 6)}${pad('over', 6)}${pad('tiny', 6)}${pad('off', 5)}${pad('out', 5)}covered`);
+  for (const sizeId of SIZE_IDS) {
+    const v = SIZES[sizeId];
+    const ctx = await newCtx(browser, sizeId);
+    for (const lang of LANGS) {
+      for (const state of STATES) {
+        const key = `${state}.${sizeId}.${lang}`;
+        const on = hudOn || isAll(state);
+        if (!on && (state === 'walk-menu' || state === 'walk-place')) {
+          rows[key] = { skipped: 'needs ?hud=2' };
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}skip (needs ?hud=2)`);
+          continue;
+        }
+        // an -all state opens its own context, seeded and clocked as runFestas does
+        let own = null;
+        if (isAll(state)) {
+          own = await newCtx(browser, sizeId);
+          await own.addInitScript((seed) => {
+            for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
+            window.__festasEv = [];
+            window.addEventListener('p3d:event', (e) => window.__festasEv.push(e.detail));
+          }, FESTAS_SEED);
+        }
+        const page = await (own || ctx).newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+        try {
+          if (own) await page.clock.setFixedTime(new Date(FESTAS_CLOCK['festas-daily']));
+          if (state === 'guide-all' || state === 'map-guide-all') await stubGuide(page);
+          await page.goto(urlFor(state, lang), { waitUntil: 'load', timeout: 90000 });
+          await waitPage(page, state);
+          if (!(await enter(page, state, on, lang))) {
+            rows[key] = { skipped: on ? 'state not reached' : 'needs ?hud=2' };
+            console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}skip (${rows[key].skipped})`);
+            await page.close();
+            await own?.close();
+            continue;
+          }
+          const m = await page.evaluate(measure, { touch: !!v.hasTouch, outside: !state.startsWith('map'), exemptSel: OUTSIDE_EXEMPT });
+          await page.screenshot({ path: join(SHOTS, `${key}.png`) });
+          rows[key] = { ...m, errors };
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}${pad(m.small.length, 6)}${pad(m.over.length, 6)}${pad(m.tiny.length, 6)}${pad(m.offscreen.length, 5)}${pad(m.outside ? m.outside.length : '-', 5)}${m.covered}%${errors.length ? `  errors ${errors.length}` : ''}`);
+        } catch (e) {
+          rows[key] = { fail: String(e).slice(0, 200), errors };
+          fails.push(key);
+          console.log(`${pad(state, 17)}${pad(sizeId, 9)}${pad(lang, 5)}FAIL ${String(e).slice(0, 100)}`);
+          try { await page.screenshot({ path: join(SHOTS, `${key}-fail.png`) }); } catch { /* gone */ }
+        }
+        await page.close();
+        await own?.close();
+      }
+    }
+    await ctx.close();
+  }
   await browser.close();
   stopSocial();
   mkdirSync(dirname(JSON_OUT), { recursive: true });
   writeFileSync(JSON_OUT, JSON.stringify({ base: BASE, query: QUERY, date: new Date().toISOString().slice(0, 10), rows }, null, 1) + '\n');
   console.log(`report: ${Object.keys(rows).length} rows, ${fails.length} failed to load; written ${JSON_OUT}`);
+  if (ZERO.length) {
+    const bad = [];
+    for (const s of ZERO) for (const sizeId of SIZE_IDS) for (const lang of LANGS) {
+      const key = `${s}.${sizeId}.${lang}`;
+      const r = rows[key];
+      if (!r) { bad.push(`${key}: no row`); continue; }
+      if (r.fail) { bad.push(`${key}: fail ${r.fail}`); continue; }
+      if (r.skipped) { bad.push(`${key}: skipped (${r.skipped})`); continue; }
+      const cols = ['small', 'over', 'tiny', 'offscreen', 'outside'].filter((c) => r[c]?.length);
+      if (cols.length) bad.push(`${key}: ${cols.map((c) => `${c} ${JSON.stringify(r[c].map((x) => x.el || `${x.a} × ${x.b}`))}`).join('; ')}`);
+    }
+    for (const b of bad) console.log(`ZERO ${b}`);
+    console.log(bad.length ? `--zero: ${bad.length} rows with a fault` : `--zero: ${ZERO.join(', ')} clean`);
+    process.exit(bad.length ? 1 : 0);
+  }
   process.exit(0);
 }
 
@@ -294,11 +429,23 @@ if (REPORT) {
 // festas-daily.
 const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES];
+// hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
+const STATE_FLAGS = {
+  'festas-find-guide': 'guide=1',
+  guide: 'guide=1',
+  'map-guide': 'guide=1',
+  'walk-menu-learn': 'learn=1&festas=1&unreviewed=1',
+  calendar: 'now=2026-11-27T12:00',
+  'map-calendar': 'now=2026-11-27T12:00',
+  'festas-find-learn': 'learn=1',
+  'caderneta-learn': 'learn=1',
+  'mission-daily': '',
+};
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
-  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas].filter(Boolean).join('&');
+  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas, STATE_FLAGS[state] || ''].filter(Boolean).join('&');
   if (state === 'map' || state === 'map-caderneta') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
-  if (state === 'map-place') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
+  if (state === 'map-place' || state === 'map-guide' || state === 'map-calendar') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
   return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
 };
@@ -1692,6 +1839,7 @@ async function gateFestasDaily(G) {
 }
 
 // gate mode runs here, after every helper above exists
+if (REPORT) await runReport();
 await runGate();
 await browser.close();
 console.log(fails.length ? `check-hud: ${fails.length} FAILED` : `check-hud: OK (${passed} assertions)`);
