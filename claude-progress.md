@@ -985,3 +985,12 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Deviation: the question chips take `max-width: 100%` and wrap; the en chip "Where can I have a coffee in the centre?" was wider than the phone-l sheet body and failed [4].
 - Proof: npm test 358/358; verify OK; the four guide-related states 990 ok; regression tablet/desktop 2300 ok, phones 2657 ok (2 fails fixed above), chat 301 ok; phase-2.json `--zero guide-all` clean; budget 282 / 167, all flags 285 / 170; main +98 B, guide chunk 7 382 B.
 - Next: Phase 3 (F5, F15, F8 pill, F14 menu).
+
+### 2026-11-30 — Street vehicles as models (branch feat/vehicles, braga-067)
+
+- Assets: `assets/vehicles/{hatchback,van,bicycle,ebike,cargo-ebike}.glb`, 121-141 kB each, 2200-2400 triangles, one 512 px WebP colour map. Source: five Higgsfield `tripo_3d` jobs (25 credits; prompts and job ids in `data/CREDITS.md`). `scripts/optimise-vehicle.py` (Blender, `--length --flip --tris --tex --seat`) makes each file from the raw GLB.
+- `src/vehicle-models.js`: `loadVehicle(name)` (cached, world units) and `createBikes(group)` (one instanced draw per bike type, a hue code per bike turns the map's channels).
+- `life.js` `buildTraffic`: within 140 m (60 m in light mode) a car or a van is a model (`traffic-cars-near`, `traffic-vans-near`; at most 40 + 16, light mode 12 + 6), else today's box. `modelMaterial` keeps the night lamps; `iRoof` paints a taxi's roof. The flow and its random sequence did not change.
+- `people.js`: the cyclist's plain bike is part 12; `uPBike` hides it once the bike models are ready; the rider sits `lift` metres higher.
+- Not done: parked bikes (the data has no bike racks); a new mission e-scooter (no model generated); cyclists in light mode.
+- Proof: npm test 369/369; verify OK; check-walk all passed; budget desktop 286 / phone 167 calls (limits 329 / 191), triangles 3.04 M / 1.47 M; screenshots in `/tmp/vehicles-shots/`.

@@ -1364,6 +1364,23 @@
         "2026-11-30 phase 2 (preview :5563): npm test 358/358; npm run verify OK (1 skipped); check-hud guide, map-guide, festas-find-guide, map-caderneta 4 sizes x en,pt,ru 990 ok; regression gate tablet+desktop 2300 ok, phones 2657 ok + 2 fails (en question chip wider than the phone-l sheet, fixed in guide.js CSS and re-run OK), chat 301 ok; report phase-2.json --zero guide-all clean, walk-all outside 0; check-walk 282 / 167, all flags 285 / 170; main entry +98 B gzip, guide chunk 7 382 B; screenshots read: /tmp/hud-p2-final/guide-answer.phone-p.pt.png, guide-answer.phone-l.en.png, map-guide-answer.desktop.ru.png, festas-find-guide.desktop.en.png"
       ],
       "notes": "Branch feat/hud-integration. Phase 0 records only; the baseline and the outside mapping are in docs/evidence/hud-one-v1/README.md."
+    },
+    {
+      "id": "braga-067",
+      "priority": 67,
+      "area": "life",
+      "title": "Street vehicles as models: cars, vans, taxis and three bike types",
+      "user_visible_behavior": "Near the camera the traffic's cars are a textured hatchback and its vans a textured van, painted per vehicle; one black car in three is a taxi with a sea-green roof. Farther cars, and all lorries, stay boxes. Cyclists ride a city bicycle (red, blue or green), an e-bike (teal or mustard) or a cargo e-bike. The models load after the map; until then the boxes and the plain bike show. Light mode (phones): car and van models only, fewer and nearer; it has no cyclists.",
+      "status": "passing",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-walk.mjs --base <url>"
+      ],
+      "evidence": [
+        "2026-11-30 (branch feat/vehicles, preview :5621): npm test 369/369; npm run verify OK (1 skipped); check-walk all passed, budget desktop 286 calls / 3.04 M triangles (limits 329 / 3.36 M; before 282 / 3.03 M), phone 167 / 1.47 M (limits 191 / 1.59 M; before 167 / 1.47 M); screenshots read: /tmp/vehicles-shots/before-desktop-cars.png, before-desktop-bikes.png, before-phone-cars.png, after-desktop-cars.png, after-desktop-cars-close.png, after2-desktop-taxi.png, after-desktop-bikes.png, after-desktop-bikes-3.png, after-phone-cars.png"
+      ],
+      "notes": "Models: assets/vehicles/ (Higgsfield tripo_3d, 5 jobs, data/CREDITS.md), made with scripts/optimise-vehicle.py (Blender). The models face +z, as the traffic and the people do. No bike racks in the data, so no parked bikes. The mission e-scooter is unchanged."
     }
   ]
 }
