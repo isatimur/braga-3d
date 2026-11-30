@@ -1,0 +1,102 @@
+{
+  "_about": "Seasonal dressing of the city (docs/specs/play-mobile-v3.md, Part dress): props that stand at real places while a calendar window is open. Hand-written content, not generated geodata. A claim:true prop puts a named real thing at a real place and names a source with status V; a claim:false prop is plain decoration and rests on its set's sources_for_streets. Model sizes are look choices, not claims. scripts/check-play3.mjs checks the rules (src/dressing-core.js dressingErrors). Quotes and read dates: docs/evidence/play-mobile-v3/sources.md.",
+  "v": 1,
+  "sources": [
+    {
+      "id": "natal-braga",
+      "url": "https://natal.braga.pt/",
+      "status": "V",
+      "read_on": "2026-11-30",
+      "quote": "O Mercado de Natal e a Casa do Pai Natal ficam na Avenida Central, com o carrossel e a roda gigante; a árvore de Natal está na Praça da República e a pista de gelo no Campo da Vinha."
+    }
+  ],
+  "points": [
+    { "id": "campo-da-vinha", "name": "Campo da Vinha", "at": [41.551735, -8.428701], "osm": "way/287120520" },
+    { "id": "praca-municipal", "name": "Praça do Município", "at": [41.551108, -8.427766], "osm": "way/32198178" },
+    { "id": "rua-do-souto", "name": "Rua do Souto", "at": [41.550651, -8.425402], "osm": "way/22745037" }
+  ],
+  "sets": [
+    {
+      "id": "natal",
+      "calendar_id": "braga-e-natal",
+      "quiet": false,
+      "usual_from": "12-01",
+      "lights": { "from": "17:30", "to": "08:00" },
+      "sources_for_streets": "natal-braga",
+      "sites": [
+        {
+          "id": "natal/republica",
+          "anchor": "praca-republica",
+          "at": [41.55131, -8.42297],
+          "heading_deg": 82,
+          "props": [
+            { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 3.5, "claim": true, "source": "natal-braga" }
+          ]
+        },
+        {
+          "id": "natal/avenida",
+          "anchor": "avenida-central",
+          "at": [41.55156, -8.42],
+          "heading_deg": 82,
+          "props": [
+            { "kind": "banca", "dx": -6, "dz": -20, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": 6, "dz": -20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": -6, "dz": -10, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": 6, "dz": -10, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": -6, "dz": 0, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": 6, "dz": 0, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": -6, "dz": 10, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": 6, "dz": 10, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": -6, "dz": 20, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": 6, "dz": 20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "casa-pai-natal", "dx": 0, "dz": -30, "ry": 180, "solid_r": 2.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "carrossel", "dx": 0, "dz": 30, "ry": 0, "solid_r": 4.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "roda-gigante", "dx": 0, "dz": 45, "ry": 0, "solid_r": 6, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } }
+          ]
+        },
+        {
+          "id": "natal/vinha",
+          "anchor": "campo-da-vinha",
+          "at": [41.551735, -8.428701],
+          "heading_deg": 0,
+          "near_ok": [{ "landmark": "populo", "source": "natal-braga" }],
+          "props": [
+            { "kind": "pista-gelo", "dx": 0, "dz": 0, "ry": 0, "solid_wd": [12, 20], "claim": true, "source": "natal-braga" }
+          ]
+        },
+        {
+          "id": "natal/municipal",
+          "anchor": "praca-municipal",
+          "at": [41.551153, -8.427766],
+          "heading_deg": 0,
+          "props": [
+            { "kind": "bolo-rei-gigante", "dx": 0, "dz": 0, "ry": 0, "solid_r": 2, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": "2026-12-12" } }
+          ]
+        },
+        {
+          "id": "natal/souto",
+          "anchor": "rua-do-souto",
+          "at": [41.550651, -8.425402],
+          "heading_deg": 82,
+          "props": [
+            { "kind": "grinalda", "dx": 0, "dz": -90, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -60, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -45, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -30, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -15, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 0, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 15, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 30, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 45, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 60, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": 90, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false }
+          ]
+        }
+      ],
+      "cortejos": [],
+      "sky": []
+    }
+  ]
+}

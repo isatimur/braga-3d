@@ -447,7 +447,11 @@ async function runReport() {
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
 const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1
-const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide'];
+// play-mobile-v3 Phase 1: play3-off (no flag: nothing of play3 loads) and
+// dress-natal (?play3=dress on Natal nights). Their own runner, runPlay3,
+// builds its URL without hud=2 and without the fixed HASH (gateUrl is not used).
+const PLAY3_STATES = ['play3-off', 'dress-natal'];
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', ...PLAY3_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
   'festas-find-guide': 'guide=1',
@@ -491,6 +495,11 @@ async function runGate() {
         const tag = `${state} ${sizeId} ${lang}`;
         if (FESTAS_STATES.includes(state)) {
           await runFestas(sizeId, lang, state, tag);
+          continue;
+        }
+        if (PLAY3_STATES.includes(state)) {
+          // dress shows no text: two sizes (a phone and a desktop), one language, `en`
+          if (['phone-p', 'desktop'].includes(sizeId) && lang === LANGS[0]) await runPlay3(sizeId, 'en', state, `${state} ${sizeId} en`);
           continue;
         }
         const page = await ctx.newPage();
@@ -2032,6 +2041,230 @@ async function gateMapGuide(G) {
   const st = await page.evaluate(() => ({ hud: !!window.__braga.hud, mode: window.__braga.hud?.state.mode, cls: document.documentElement.dataset.hud }));
   ok(st.hud && st.mode === 'map' && st.cls === sizeId, `${tag}: the HUD is on, mode map, html[data-hud=${st.cls}]`);
   await gateGuideSheet(G, true);
+}
+
+// ---- play-mobile-v3 Phase 1: the dressing (docs/specs/play-mobile-v3.md)
+// runPlay3 has its own URL: no hud=2, no fixed HASH. Every step is a page load
+// with its clock pinned before goto. The quality class is pinned (low on the
+// phone sizes, ultra elsewhere) and the runner asserts perfSystem.lite first,
+// so "phone" below means lite: one site at a time, else two. dress shows no
+// text, so no HUD assert runs here.
+const PLAY3_SITES_ROW = { phone: { calls: 2, tris: 12000 }, desktop: { calls: 4, tris: 60000 } }; // Budgets, Caps: `dress` sites
+const PLAY3_SITE_TRIS = { phone: 12000, desktop: 30000 }; // per site (the per-kind table)
+const play3Walk = () => JSON.parse(readFileSync(join(ROOT, 'perf/budgets.json'), 'utf8')).walk;
+const play3Url = (sizeId, lang, extra, time) => `${BASE}play?intro=0&lang=${lang}&quality=${sizeId.startsWith('phone') ? 'low' : 'ultra'}${extra}#walk&time=${time}&weather=clear&live=0`;
+async function play3Open(sizeId, lang, tag, extra, clock, time) {
+  const phone = sizeId.startsWith('phone');
+  const ctx = await newCtx(browser, sizeId);
+  const page = await ctx.newPage();
+  const errors = [], urls = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('request', (r) => urls.push(r.url()));
+  await page.clock.setFixedTime(new Date(clock));
+  await page.goto(play3Url(sizeId, lang, extra, time), { waitUntil: 'load', timeout: 90000 });
+  await page.waitForFunction(() => window.__braga?.walk?.active, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.__braga.walk.state.lanes > 0, null, { timeout: 90000 });
+  const lite = await page.evaluate(() => window.__braga.perfSystem.lite);
+  ok(lite === phone, `${tag}: perfSystem.lite is ${lite} (want ${phone}) at ${clock.slice(0, 16)} ${time}`);
+  return { ctx, page, errors, urls, phone };
+}
+const play3Stand = (page, p) => page.evaluate((p) => { const w = window.__braga.walk; const moved = w.teleport(p.x, p.z); w.turn(p.yaw, 0); return moved; }, p);
+const play3Shown = (page, id, ms = 8000) => until(page, (id) => window.__braga.play3?.dressing?.state.sites.includes(id), id, ms);
+// the dressing's state, the sum, the dressing meshes and the base of every prop against the drawn ground (metres)
+const play3Read = (page) => page.evaluate(() => {
+  const B = window.__braga, d = B.play3.dressing, st = d.state;
+  const meshes = (B.scene.getObjectByName('dressing')?.children || []).map((m) => ({ name: m.name, visible: m.visible, cast: m.castShadow, receive: m.receiveShadow }));
+  const worst = st.props.reduce((a, p) => Math.max(a, Math.abs(p.y - B.walk.standAt(p.x, p.z).y) * 4), 0);
+  return { sets: st.sets, sites: st.sites, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, meshes };
+});
+
+async function runPlay3(sizeId, lang, state, tag) {
+  try {
+    if (state === 'play3-off') await gatePlay3Off(sizeId, lang, tag);
+    else await gateDressNatal(sizeId, lang, tag);
+  } catch (e) {
+    ok(false, `${tag}: ${String(e).slice(0, 200)}`);
+  }
+}
+
+// CUJ 12, dress part: without the flag nothing of play3 loads. Structure only
+// (the absolute limits of the default check-walk run cover the draw count).
+async function gatePlay3Off(sizeId, lang, tag) {
+  const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', '2026-12-10T18:30:00+00:00', 'night');
+  try {
+    await P.page.waitForTimeout(3000);
+    const bad = P.urls.filter((u) => /\/dressing/.test(u));
+    ok(bad.length === 0, `${tag}: no request for dressing.json or a dressing chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
+    ok(await P.page.evaluate(() => window.__braga.play3 === undefined), `${tag}: __braga.play3 is undefined`);
+    ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('dressing') === undefined), `${tag}: the scene has no dressing object`);
+    ok(await P.page.evaluate(() => [0, undefined].includes(window.__braga.walk.state.blockers)), `${tag}: walk.state.blockers is 0 or absent`);
+    ok(P.errors.length === 0, `${tag}: no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`);
+  } finally {
+    await P.ctx.close();
+  }
+}
+
+async function gateDressNatal(sizeId, lang, tag) {
+  const walkB = play3Walk();
+  const poses = walkB.sites;
+  const kind = sizeId.startsWith('phone') ? 'phone' : 'desktop';
+  const row = PLAY3_SITES_ROW[kind], siteCap = PLAY3_SITE_TRIS[kind];
+  const doc = JSON.parse(readFileSync(join(ROOT, 'data/dressing.json'), 'utf8'));
+  const sites = doc.sets.find((s) => s.id === 'natal').sites;
+  const natal = '2026-12-10T18:30:00+00:00';
+  const step = (n, what) => `${tag} step ${n}: ${what}`;
+
+  // ---- 1 and 2: night at the praca-republica pose; the tree is solid
+  let P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'night');
+  try {
+    const { page } = P;
+    ok(await play3Stand(page, poses['praca-republica']), step(1, 'the praca-republica pose is a free cell'));
+    ok(await play3Shown(page, 'natal/republica', 5000), step(1, 'natal/republica is shown within 5 s'));
+    await page.waitForTimeout(2200); // the next site (desktop) builds on a later tick
+    const st = await play3Read(page);
+    ok(st.sets.join() === 'natal', step(1, `state.sets is ['natal'] (${st.sets.join()})`));
+    ok(kind === 'phone' ? st.draw.calls === 2 : st.draw.calls >= 2 && st.draw.calls <= 4, step(1, `draw.calls ${st.draw.calls} (${kind === 'phone' ? '2: one site, body and lights' : 'at most 4'})`));
+    ok(st.siteTris['natal/republica'] > 0 && st.siteTris['natal/republica'] <= siteCap, step(1, `siteTris natal/republica ${st.siteTris['natal/republica']} (limit ${siteCap})`));
+    ok(st.draw.calls <= row.calls && st.draw.tris <= row.tris, step(1, `gate 1: draw ${st.draw.calls} calls / ${st.draw.tris} tris within the dress sites row (${row.calls} / ${row.tris})`));
+    ok(st.sum.calls === st.draw.calls && st.sum.tris === st.draw.tris, step(1, '__braga.play3.draw is the dressing draw'));
+    const names = st.meshes.map((m) => m.name);
+    ok(names.includes('dress-natal/republica') && names.includes('dress-natal/republica-lights'), step(1, `the scene holds dress-natal/republica and its -lights (${names.join(', ')})`));
+    ok(st.meshes.every((m) => !m.cast && !m.receive), step(1, 'no dressing mesh casts or receives a shadow'));
+    ok(!!st.meshes.find((m) => m.name === 'dress-natal/republica-lights')?.visible, step(1, 'the lights mesh is visible at night'));
+    ok(st.worst <= 0.3, step(1, `every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+    console.log(`note ${tag}: buildMs ${st.buildMs} (evidence, not gated); site tris ${JSON.stringify(st.siteTris)}`);
+    // the tree is solid: a teleport into it is refused, and a walk into it stops at r + BODY
+    const solid = await page.evaluate(() => {
+      const B = window.__braga, S = 0.25;
+      const t = B.play3.dressing.placement().find((p) => p.kind === 'arvore-natal');
+      const into = B.walk.teleport(t.x, t.z);
+      for (let b = 0; b < 360; b += 15) {
+        const r = (b * Math.PI) / 180, sx = Math.sin(r), sz = -Math.cos(r);
+        if (![6, 5, 4.2].every((m) => B.walk.free(t.x + sx * m * S, t.z + sz * m * S))) continue;
+        B.walk.teleport(t.x + sx * 6 * S, t.z + sz * 6 * S);
+        B.walk.turn(Math.atan2(-sx, sz), 0);
+        B.walk.setInput(0, 1);
+        return { into, bearing: b, tree: { x: t.x, z: t.z, r: t.r / S } };
+      }
+      return { into, bearing: null, tree: { x: t.x, z: t.z, r: t.r / S } };
+    });
+    ok(solid.into === false, step(2, 'walk.teleport into the tree returns false'));
+    if (ok(solid.bearing !== null, step(2, 'a free run-up 6 m from the tree exists'))) {
+      await page.waitForTimeout(3000);
+      const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
+      ok(d >= 3.5 && d <= 4.5, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (3.5 to 4.5 m)`));
+    }
+    ok(P.errors.length === 0, step(1, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
+  } finally {
+    await P.ctx.close();
+  }
+
+  // ---- 3: the same pose by day: the lights hide, a phone draws one call
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'day');
+  try {
+    const { page } = P;
+    await play3Stand(page, poses['praca-republica']);
+    ok(await play3Shown(page, 'natal/republica', 5000), step(3, 'natal/republica is shown by day'));
+    await page.waitForTimeout(1500);
+    const st = await play3Read(page);
+    ok(!st.meshes.find((m) => /-lights$/.test(m.name))?.visible, step(3, 'the lights mesh is hidden by day'));
+    ok(kind === 'phone' ? st.draw.calls === 1 : st.draw.calls >= 1, step(3, `draw.calls ${st.draw.calls} by day${kind === 'phone' ? ' (1)' : ''}`));
+    ok(P.errors.length === 0, step(3, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
+  } finally {
+    await P.ctx.close();
+  }
+
+  // ---- 4: 12 December night: every site builds once, one teleport each
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', '2026-12-12T18:30:00+00:00', 'night');
+  try {
+    const { page } = P;
+    for (const site of sites) {
+      const moved = await page.evaluate((at) => {
+        const B = window.__braga, c = B.project(at[0], at[1]);
+        const f = B.walk.freeNear(c.x, c.z, 40);
+        if (!f) return false;
+        B.walk.teleport(f.x, f.z);
+        return true;
+      }, site.at);
+      ok(moved, step(4, `${site.id}: a free cell within 40 m of the site origin`));
+      if (!ok(await play3Shown(page, site.id, 8000), step(4, `${site.id} is shown after a teleport`))) continue;
+      await page.waitForTimeout(300);
+      const st = await play3Read(page);
+      const lights = st.meshes.find((m) => m.name === `dress-${site.id}-lights`);
+      if (site.id === 'natal/municipal') ok(!lights, step(4, 'natal/municipal has no lights mesh'));
+      else ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
+      ok(st.siteTris[site.id] > 0 && st.siteTris[site.id] <= siteCap, step(4, `${site.id} siteTris ${st.siteTris[site.id]} (limit ${siteCap})`));
+      ok(st.worst <= 0.3, step(4, `${site.id} every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+      console.log(`note ${tag}: ${site.id} buildMs ${st.buildMs}, ${st.draw.calls} calls, siteTris ${st.siteTris[site.id]}, ${st.props} props shown`);
+      if (site.id === 'natal/souto') {
+        const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda').map((p) => B.walk.free(p.x, p.z)); });
+        ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland centres of natal/souto are walk.free`));
+      }
+    }
+    ok(P.errors.length === 0, step(4, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
+  } finally {
+    await P.ctx.close();
+  }
+
+  // ---- 5: no window (13 May): nothing draws, nothing blocks; then the placement rule
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', '2026-05-13T12:00:00+01:00', 'night');
+  try {
+    const { page } = P;
+    await play3Stand(page, poses['praca-republica']);
+    await page.waitForTimeout(2500);
+    const st = await play3Read(page);
+    ok(st.walkBlockers === 0, step(5, `walk.state.blockers is ${st.walkBlockers} (0)`));
+    ok(st.sets.length === 0 && st.sites.length === 0 && st.draw.calls === 0 && st.draw.tris === 0, step(5, `no set on 2026-05-13: draw ${st.draw.calls} calls / ${st.draw.tris} tris`));
+    const rule = await page.evaluate(() => {
+      const B = window.__braga, S = 0.25;
+      const lanes = B.life?.street?.built?.lanes;
+      const out = [];
+      for (const p of B.play3.dressing.placement()) {
+        const pts = [[0, 0]];
+        if (p.r != null) for (let i = 0; i < 8; i++) pts.push([Math.cos((i * Math.PI) / 4) * p.r, Math.sin((i * Math.PI) / 4) * p.r]);
+        else {
+          const c = Math.cos(p.ry), s = Math.sin(p.ry), hw = p.w / 2, hd = p.d / 2;
+          for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, -hd], [hw, 0], [0, hd], [-hw, 0]]) pts.push([a * c + b * s, -a * s + b * c]);
+        }
+        const bad = pts.filter(([a, b]) => !B.walk.free(p.x + a, p.z + b)).length;
+        let lane = null;
+        if (lanes?.X) {
+          lane = 0;
+          for (let i = 0; i < lanes.X.length; i++) {
+            const dx = lanes.X[i] - p.x, dz = lanes.Z[i] - p.z;
+            const inside = p.r != null ? Math.hypot(dx, dz) < p.r : (() => { const c = Math.cos(p.ry), s = Math.sin(p.ry); return Math.abs(dx * c - dz * s) < p.w / 2 && Math.abs(dx * s + dz * c) < p.d / 2; })();
+            if (inside) lane++;
+          }
+        }
+        out.push({ site: p.site, kind: p.kind, x: +p.x.toFixed(3), z: +p.z.toFixed(3), blockedPoints: bad, lanePoints: lane });
+      }
+      return out;
+    });
+    for (const r of rule) ok(r.blockedPoints === 0, step(5, `placement ${r.site} ${r.kind}: ${r.blockedPoints} of 9 points blocked; ${r.lanePoints ?? 'n/a'} lane points inside`));
+    console.log(`info ${tag} placement ${JSON.stringify(rule)}`);
+  } finally {
+    await P.ctx.close();
+  }
+
+  // ---- 6: screenshots at night: the tree, the market, the garlands of the Rua do Souto
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'night');
+  try {
+    const { page } = P;
+    const shots = [['tree', 'natal/republica', poses['praca-republica']], ['market', 'natal/avenida', poses['avenida-central']]];
+    const souto = sites.find((s) => s.id === 'natal/souto');
+    shots.push(['souto', 'natal/souto', await page.evaluate(([at, h]) => { const B = window.__braga, c = B.project(at[0], at[1]); const f = B.walk.freeNear(c.x - Math.sin((h * Math.PI) / 180) * 50 * 0.25, c.z + Math.cos((h * Math.PI) / 180) * 50 * 0.25, 20) || c; return { x: f.x, z: f.z, yaw: (h * Math.PI) / 180 }; }, [souto.at, souto.heading_deg])]);
+    for (const [name, id, pose] of shots) {
+      await play3Stand(page, pose);
+      ok(await play3Shown(page, id, 8000), step(6, `${id} is shown for the ${name} screenshot`));
+      await page.waitForTimeout(1200);
+      mkdirSync(SHOTS, { recursive: true });
+      await page.screenshot({ path: join(SHOTS, `play3-${name}-night.${sizeId}.png`) });
+    }
+    ok(P.errors.length === 0, step(6, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
+  } finally {
+    await P.ctx.close();
+  }
 }
 
 // gate mode runs here, after every helper above exists

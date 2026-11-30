@@ -3,7 +3,7 @@
 // byte-identical copies.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUALITY_CLASS, stats, angleDiff, spread, judge, computeLimits } from './frame-budget.mjs';
+import { QUALITY_CLASS, stats, angleDiff, spread, judge, computeLimits, probeFor } from './frame-budget.mjs';
 
 const START = { x: 10, z: -5, yaw: 1.5708 };
 const walkOf = (over = {}) => ({
@@ -174,4 +174,40 @@ test('computeLimits: runs that disagree on the start', () => {
   const set = computeLimits(runs.map((x) => ({ ...x, pose: { ...START } })), walkOf({ probe: { start: { x: 0, z: 0, yaw: START.yaw } } }));
   assert.equal(set.start.x, 0);
   assert.match(set.errors[0], /^record: runs disagree on the start \(44\.7 m, 0\.000 rad\)$/);
+});
+
+// ---- the festival probe options (docs/specs/play-mobile-v3.md, Budgets)
+const BASE = { path: 'play', date: '2026-05-13T12:00:00+01:00', hash: '#walk&time=day&weather=clear&live=0', frames: 240, start: START };
+const SITES = { _doc: 'poses', 'praca-republica': { x: -60, z: -28, yaw: 1.2 } };
+
+test('probeFor: no option gives a deep-equal copy', () => {
+  for (const r of [probeFor(BASE), probeFor(BASE, {}, SITES)]) {
+    assert.equal(r.fault, null);
+    assert.deepEqual(r.probe, BASE);
+    assert.notEqual(r.probe, BASE);
+    assert.notEqual(r.probe.start, BASE.start);
+  }
+});
+
+test('probeFor: time replaces time= in the hash; dusk is a fault', () => {
+  const r = probeFor(BASE, { time: 'night' });
+  assert.equal(r.probe.hash, '#walk&time=night&weather=clear&live=0');
+  assert.match(probeFor(BASE, { time: 'dusk' }).fault, /--time must be one of/);
+  assert.equal(probeFor(BASE, { time: 'dusk' }).probe, null);
+});
+
+test('probeFor: a known site sets start; an unknown site is a fault', () => {
+  const r = probeFor(BASE, { site: 'praca-republica' }, SITES);
+  assert.deepEqual(r.probe.start, { x: -60, z: -28, yaw: 1.2 });
+  assert.equal(r.probe.site, 'praca-republica');
+  assert.match(probeFor(BASE, { site: 'nowhere' }, SITES).fault, /no pose "nowhere".*known: praca-republica/);
+  assert.match(probeFor(BASE, { site: '_doc' }, SITES).fault, /no pose/);
+});
+
+test('probeFor: date replaces probe.date; a bad date is a fault; the input stays', () => {
+  const copy = structuredClone(BASE);
+  assert.equal(probeFor(BASE, { date: '2026-12-10T18:30+00:00' }).probe.date, '2026-12-10T18:30+00:00');
+  assert.match(probeFor(BASE, { date: 'tomorrow' }).fault, /not an ISO instant/);
+  probeFor(BASE, { date: '2026-12-10T18:30+00:00', time: 'night', site: 'praca-republica' }, SITES);
+  assert.deepEqual(BASE, copy);
 });

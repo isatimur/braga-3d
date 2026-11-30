@@ -4,6 +4,13 @@
 //   node scripts/check-walk.mjs [--base http://localhost:5471/] [--out dir]
 //        [--budget on|off|only] [--budget-file perf/budgets.json] [--record]
 //        [--query 'k=v&...'] [--social-bots N]
+//        [--date <ISO instant>] [--time morning|day|sunset|night] [--site <id>]
+//
+// Festival probe (docs/specs/play-mobile-v3.md, Budgets): --date is the page
+// clock, --time the scene hour (the time= of the probe hash), --site a pose
+// of walk.sites in the budget file (teleport, turn, start check against it).
+// probeFor (frame-budget.mjs) builds the probe; a fault exits 2. --record
+// refuses all three: the limits stay the walk-start, 13 May, daytime numbers.
 //
 // Social (docs/specs/social-v1.md 12d): --query joins the budget probe URL
 // after quality= (?intro=0&lang=en&quality=…&<query>#walk…). --social-bots N
@@ -36,7 +43,7 @@ import { loadavg } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { QUALITY_CLASS, waitWalk, readPose, freezeGovernor, readGovernor, settle, sampleFrames, judge, computeLimits, angleDiff } from './frame-budget.mjs';
+import { QUALITY_CLASS, waitWalk, readPose, freezeGovernor, readGovernor, settle, sampleFrames, judge, computeLimits, angleDiff, probeFor } from './frame-budget.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const flag = (k) => process.argv.includes('--' + k);
@@ -61,6 +68,15 @@ if (!['on', 'off', 'only'].includes(BUDGET)) { console.log(`--budget must be on,
 if (RECORD && BUDGET === 'off') { console.log('--record needs a budget mode other than off'); process.exit(2); }
 if (RECORD && (QUERY || BOTS != null)) { console.log('--record with --query or --social-bots is refused: social-run limits must not go into the solo baseline'); process.exit(2); }
 if (BOTS != null && (!/^\d+$/.test(BOTS) || new URLSearchParams(QUERY).get('social') !== '1')) { console.log('--social-bots needs a whole number and social=1 in --query'); process.exit(2); }
+const DATE = arg('date', null);
+const TIME = arg('time', null);
+const SITE = arg('site', null);
+if (RECORD && (DATE || TIME || SITE)) { console.log('--record with --date, --time or --site is refused: the limits stay the walk-start, 13 May, daytime numbers'); process.exit(2); }
+{
+  // a bad --date or --time exits 2 before any browser starts; --site needs the budget file (walkBudget)
+  const { fault } = probeFor({ date: '2000-01-01T00:00:00Z', hash: '#walk&time=day' }, { date: DATE, time: TIME });
+  if (fault) { console.log(`budget: ${fault}`); process.exit(2); }
+}
 const CORE = process.env.PLAYWRIGHT_CORE;
 if (!CORE || !existsSync(CORE)) {
   console.log('skip: set PLAYWRIGHT_CORE to playwright-core/index.mjs');
@@ -513,6 +529,16 @@ async function probeRun(profile, walk, tag) {
         return fault('budget: festas drew no token');
       }
     }
+    // --site: stand at the pose of walk.sites, facing it (probe.start is that pose)
+    if (probe.site) {
+      const moved = await page.evaluate(({ x, z, yaw }) => {
+        const A = window.__braga || window.__porto || window.__city;
+        if (A.walk.teleport(x, z) === false) return false;
+        A.walk.turn(yaw, 0);
+        return true;
+      }, probe.start);
+      if (!moved) return fault(`pose ${probe.site} is blocked`);
+    }
     // 2. start check
     const pose = await readPose(page);
     run.pose = { x: pose.x, z: pose.z, yaw: pose.yaw };
@@ -630,6 +656,12 @@ async function walkBudget() {
     ok(false, `budget: no walk budget in ${BUDGET_FILE}`);
     return;
   }
+  const made = probeFor(walk.probe, { date: DATE, time: TIME, site: SITE }, walk.sites);
+  if (made.fault) {
+    console.log(`budget: ${made.fault}`);
+    process.exit(2);
+  }
+  walk = { ...walk, probe: made.probe };
   if (BOTS != null) {
     const fault = await startBots();
     if (fault) {

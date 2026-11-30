@@ -96,7 +96,26 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     }
     return !!wet && wet.inside(x, z) && !pavedAt(x, z);
   };
-  let collider = createCollider(polys, 8, wetAt, open);
+  // Solid things put up at run time (addBlocker, play v3 dressing): circles
+  // { x, z, r } and rectangles { x, z, w, d, ry } (ry: the three.js Y turn;
+  // w along the local x, d along the local z). They join the collider through
+  // the same hook as open water, grown by BODY: `also` is tested at the body
+  // centre only, so the growth stands in for the rim test.
+  const blockers = [];
+  const inBlocker = (x, z) => {
+    for (const b of blockers) {
+      const dx = x - b.x, dz = z - b.z;
+      if (b.r != null) {
+        if (Math.hypot(dx, dz) < b.r + BODY) return true;
+        continue;
+      }
+      const c = Math.cos(b.ry || 0), s = Math.sin(b.ry || 0);
+      if (Math.abs(dx * c - dz * s) < b.w / 2 + BODY && Math.abs(dx * s + dz * c) < b.d / 2 + BODY) return true;
+    }
+    return false;
+  };
+  const also = (x, z) => wetAt(x, z) || inBlocker(x, z);
+  let collider = createCollider(polys, 8, also, open);
   let seatCount = 0;
   let solidCount = 0; // furniture obstacles in the collider
   // The street layer may arrive after this module, or be switched off. At
@@ -342,7 +361,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       }
     }
     solidCount = extra.length - before;
-    collider = createCollider([...polys, ...extra], 8, wetAt, open);
+    collider = createCollider([...polys, ...extra], 8, also, open);
     // a walker who now stands in a new obstacle steps out of it
     if (active && collider.blocked(pos.x, pos.z, BODY)) {
       const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);
@@ -974,7 +993,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         eyeM: +((eyeY - ground(pos.x, pos.z)) * METRES_PER_UNIT).toFixed(2),
         liftM: +((ground(pos.x, pos.z) - heightAt(pos.x, pos.z)) * METRES_PER_UNIT).toFixed(2),
         walkedM: +walked.toFixed(1), inside: collider.inside(pos.x, pos.z), buildings: collider.count,
-        view, near: near ? near.i : null, seats: seatCount, solids: solidCount, bumps, touching, lanes: street()?.lanes?.X?.length || 0,
+        view, near: near ? near.i : null, seats: seatCount, solids: solidCount, blockers: blockers.length, bumps, touching, lanes: street()?.lanes?.X?.length || 0,
         blocked: collider.blocked(pos.x, pos.z, BODY * 0.9),
         camM: +(Math.hypot(camera.position.x - pos.x, camera.position.z - pos.z) * METRES_PER_UNIT).toFixed(2),
         camInside: collider.inside(camera.position.x, camera.position.z),
@@ -1004,6 +1023,21 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     // can a body stand at (x, z), world units
     free(x, z) {
       return !collider.blocked(x, z, BODY);
+    },
+    // a solid circle { x, z, r } or rectangle { x, z, w, d, ry } (scene units)
+    // the walker cannot enter; returns off() (docs/specs/play-mobile-v3.md,
+    // Shell additions). A walker inside steps out by the readStreet() rule.
+    addBlocker(shape) {
+      const b = { ...shape };
+      blockers.push(b);
+      if (active && collider.blocked(pos.x, pos.z, BODY)) {
+        const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);
+        if (free) { pos.x = free.x; pos.z = free.z; }
+      }
+      return () => {
+        const i = blockers.indexOf(b);
+        if (i >= 0) blockers.splice(i, 1);
+      };
     },
     // where a person stands at (x, z) (street-missions.js): the drawn surface
     // a walker from the street reaches, and whether a drawn surface hangs

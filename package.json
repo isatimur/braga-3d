@@ -29,6 +29,7 @@
     "check:pt": "node scripts/check-pt.mjs",
     "check:learn": "node scripts/check-learn.mjs",
     "check:festas": "node scripts/check-festas.mjs",
+    "check:play3": "node scripts/check-play3.mjs",
     "city": "node scripts/city.mjs",
     "social:dev": "node scripts/social-dev-server.mjs"
   },

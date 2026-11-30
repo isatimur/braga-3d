@@ -1,0 +1,28 @@
+{
+  "phase": 0,
+  "spec": "docs/specs/play-mobile-v3.md Rev. 3",
+  "feature": "braga-070",
+  "date": "2026-11-30",
+  "probe": {
+    "frame-budget.mjs": "probeFor(probe, { date, time, site }, sites) -> { probe, fault }, pure; check-walk.mjs has no new export; no test imports check-walk",
+    "refusals": "--record with --date/--time/--site exits 2; --time dusk and a bad --date exit 2 before the PLAYWRIGHT_CORE check; --site nowhere exits 2 before any probe starts",
+    "order": "waitWalk, festas token wait, walk.teleport(pose) (false: fault 'pose <id> is blocked'), walk.turn(pose.yaw, 0), start check (2 m, 0.02 rad)",
+    "no": "baseline.json, --runs, --json, --against, --cap; judge() and computeLimits() unchanged"
+  },
+  "poses": {
+    "rule": "from P walk along B in 1 m steps; first walk.free point at least extent + 1 m from the centre of every solid prop; yaw faces T",
+    "provisional": "Phase 0 records these poses from the spec table of the Natal sites; Phase 1 re-derives them after placement and updates perf/budgets.json walk.sites (review round 3, M1)",
+    "praca-republica": { "P": "natal/republica at [41.55131, -8.42297]", "B": 262, "T": "the tree (the site origin)", "result": { "x": -63.095, "z": -27.746, "yaw": 1.4312 }, "distance_to_tree_m": 5 },
+    "avenida-central": { "P": "natal/avenida at [41.55156, -8.42] moved 55 m along 262 deg", "B": 262, "T": "natal/avenida at", "result": { "x": -13.616, "z": -32.917, "yaw": 1.4312 }, "steps_m": 0 },
+    "se-braga": { "P": "landmark point se-braga", "B": 270, "T": "the landmark point", "result": { "x": -154.915, "z": 8.846, "yaw": 1.5708 }, "steps_m": 24 }
+  },
+  "reference_runs": {
+    "note": "no play3, no --query; one run per profile; output saved by tee",
+    "pair 2026-12-10T18:30+00:00 night": { "file": "phase-0-walk-natal-pair-ref.txt", "desktop": "260 calls / 2.52 M tris (limit 329 / 3.36 M)", "phone": "166 calls / 1.40 M tris (limit 191 / 1.59 M)" },
+    "praca-republica": { "file": "phase-0-walk-praca-republica-ref.txt", "desktop": "209 / 2.22 M", "phone": "108 / 1.26 M" },
+    "avenida-central": { "file": "phase-0-walk-avenida-central-ref.txt", "desktop": "196 / 2.08 M", "phone": "102 / 1.16 M" }
+  },
+  "findings": [],
+  "findings_note": "no reference run is over a limit; the Natal night pair is the highest, 87 % of the phone call limit and 88 % of the phone triangle limit",
+  "sources": "docs/evidence/play-mobile-v3/sources.md (the bolo-rei listing 'Bolo-Rei Gigante, Praça Municipal, 12 dez., 17h' is on natal.braga.pt; the sentence '12 de dezembro, na Praça Municipal' is not, so the data cites the listing; status V)"
+}
