@@ -1,0 +1,374 @@
+{
+  "_about": "Traditions and events in Braga (src/calendar.js). Dates and times are Europe/Lisbon wall time, no offset. One entry per tradition per year: (id, year) is unique. status: verified (official source read), press (only press read), computed (from a rule, e.g. Easter), to-verify (no date yet: start, end and visit are null). A peak window gives the festival-night crowd (src/demand.js). reviewed: a native speaker checked pt and en. scripts/check-calendar.mjs checks this file in npm run verify.",
+  "city": "braga",
+  "entries": [
+    {
+      "id": "semana-santa",
+      "year": 2026,
+      "name": {
+        "pt": "Semana Santa de Braga",
+        "en": "Holy Week in Braga",
+        "ru": "Страстная неделя в Браге",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "A Semana Santa de Braga enche o centro de procissões, da Sé às igrejas da cidade. Na Sexta-feira Santa, a procissão do Enterro do Senhor sai da Sé às 21h30.",
+        "en": "Holy Week in Braga fills the centre with processions, from the cathedral to the city's churches. On Good Friday, the Enterro do Senhor procession leaves the cathedral at 9.30 pm.",
+        "ru": "Страстная неделя в Браге наполняет центр крестными ходами — от собора до городских церквей. В Страстную пятницу в 21:30 из собора выходит процессия Погребения Господня.",
+        "reviewed": false
+      },
+      "status": "verified",
+      "start": "2026-03-29",
+      "end": "2026-04-05",
+      "peak": null,
+      "place": {
+        "landmark": "se-braga",
+        "at": [
+          41.55005,
+          -8.42905
+        ],
+        "heading_deg": 90
+      },
+      "visit": {
+        "at": "2026-04-03T21:30",
+        "season": "spring",
+        "time": "night"
+      },
+      "source_url": "https://semanasantabraga.com/wp-content/uploads/2026/02/Brochura_SemanaSantaBraga2026_Web.pdf",
+      "source_note": "Official brochure cover: \"29 MARÇO A 5 ABRIL 2026\". semanasantabraga.com (programme 2026): the Enterro do Senhor leaves the Sé on Good Friday at 21h30. The first procession (Trasladação do Senhor dos Passos) is on Saturday 28 March, the day before the window.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "semana-santa",
+      "year": 2027,
+      "name": {
+        "pt": "Semana Santa de Braga",
+        "en": "Holy Week in Braga",
+        "ru": "Страстная неделя в Браге",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "A Semana Santa de Braga enche o centro de procissões, da Sé às igrejas da cidade. Na Sexta-feira Santa, a procissão do Enterro do Senhor sai da Sé às 21h30.",
+        "en": "Holy Week in Braga fills the centre with processions, from the cathedral to the city's churches. On Good Friday, the Enterro do Senhor procession leaves the cathedral at 9.30 pm.",
+        "ru": "Страстная неделя в Браге наполняет центр крестными ходами — от собора до городских церквей. В Страстную пятницу в 21:30 из собора выходит процессия Погребения Господня.",
+        "reviewed": false
+      },
+      "status": "computed",
+      "start": "2027-03-21",
+      "end": "2027-03-28",
+      "peak": null,
+      "place": {
+        "landmark": "se-braga",
+        "at": [
+          41.55005,
+          -8.42905
+        ],
+        "heading_deg": 90
+      },
+      "visit": {
+        "at": "2027-03-26T21:30",
+        "season": "spring",
+        "time": "night"
+      },
+      "source_url": "https://semanasantabraga.com/",
+      "source_note": "No 2027 programme on semanasantabraga.com on 2026-11-30. Dates from the liturgical calendar: Palm Sunday 21 March, Easter Sunday 28 March 2027. The visit hour follows the 2026 Good Friday procession.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "semana-santa",
+      "year": 2028,
+      "name": {
+        "pt": "Semana Santa de Braga",
+        "en": "Holy Week in Braga",
+        "ru": "Страстная неделя в Браге",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "A Semana Santa de Braga enche o centro de procissões, da Sé às igrejas da cidade. Na Sexta-feira Santa, a procissão do Enterro do Senhor sai da Sé às 21h30.",
+        "en": "Holy Week in Braga fills the centre with processions, from the cathedral to the city's churches. On Good Friday, the Enterro do Senhor procession leaves the cathedral at 9.30 pm.",
+        "ru": "Страстная неделя в Браге наполняет центр крестными ходами — от собора до городских церквей. В Страстную пятницу в 21:30 из собора выходит процессия Погребения Господня.",
+        "reviewed": false
+      },
+      "status": "computed",
+      "start": "2028-04-09",
+      "end": "2028-04-16",
+      "peak": null,
+      "place": {
+        "landmark": "se-braga",
+        "at": [
+          41.55005,
+          -8.42905
+        ],
+        "heading_deg": 90
+      },
+      "visit": {
+        "at": "2028-04-14T21:30",
+        "season": "spring",
+        "time": "night"
+      },
+      "source_url": "https://semanasantabraga.com/",
+      "source_note": "No 2028 programme on 2026-11-30. Dates from the liturgical calendar: Palm Sunday 9 April, Easter Sunday 16 April 2028. The visit hour follows the 2026 Good Friday procession.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "braga-romana",
+      "year": 2026,
+      "name": {
+        "pt": "Braga Romana",
+        "en": "Braga Romana (Roman Braga)",
+        "ru": "Римская Брага (Braga Romana)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Durante cinco dias, Braga volta a ser Bracara Augusta: mercado romano, cortejos e recriações históricas no centro.",
+        "en": "For five days Braga becomes Bracara Augusta again: a Roman market, parades and historical re-enactments in the centre.",
+        "ru": "Пять дней Брага снова становится Бракарой Августой: римский рынок, шествия и исторические реконструкции в центре.",
+        "reviewed": false
+      },
+      "status": "press",
+      "start": "2026-05-20",
+      "end": "2026-05-24",
+      "peak": null,
+      "place": {
+        "landmark": "se-braga",
+        "at": [
+          41.55005,
+          -8.42905
+        ],
+        "heading_deg": 90
+      },
+      "visit": {
+        "at": "2026-05-22T21:00",
+        "season": "spring",
+        "time": "sunset"
+      },
+      "source_url": "https://bragaromana.cm-braga.pt/",
+      "source_note": "The official site says Braga Romana \"celebra, em 2026, a sua XXII edição\" but gives no days. The days 20 to 24 May come from bragatv.pt (5 May 2026, \"regressa de 20 a 24 de maio\") and publico.pt (5 May 2026).",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "braga-romana",
+      "year": 2027,
+      "name": {
+        "pt": "Braga Romana",
+        "en": "Braga Romana (Roman Braga)",
+        "ru": "Римская Брага (Braga Romana)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Durante cinco dias, Braga volta a ser Bracara Augusta: mercado romano, cortejos e recriações históricas no centro.",
+        "en": "For five days Braga becomes Bracara Augusta again: a Roman market, parades and historical re-enactments in the centre.",
+        "ru": "Пять дней Брага снова становится Бракарой Августой: римский рынок, шествия и исторические реконструкции в центре.",
+        "reviewed": false
+      },
+      "status": "to-verify",
+      "start": null,
+      "end": null,
+      "peak": null,
+      "place": {
+        "landmark": "se-braga",
+        "at": [
+          41.55005,
+          -8.42905
+        ],
+        "heading_deg": 90
+      },
+      "visit": null,
+      "source_url": "https://bragaromana.cm-braga.pt/",
+      "source_note": "No 2027 dates on the official site on 2026-11-30.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "sao-joao",
+      "year": 2026,
+      "name": {
+        "pt": "São João de Braga",
+        "en": "São João de Braga",
+        "ru": "Праздник Сан-Жуан в Браге",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Na noite de 23 para 24 de junho, a cidade sai à rua até de madrugada, com concertos e fogo de artifício no Monte do Picoto. No dia 24, o fogo de artifício na Avenida Central fecha as festas.",
+        "en": "On the night of 23 to 24 June the city stays out until the small hours, with concerts and fireworks on Monte do Picoto. On the 24th, fireworks on the Avenida Central close the festival.",
+        "ru": "В ночь с 23 на 24 июня город гуляет до утра: концерты и фейерверк на холме Пикоту. 24 июня праздник завершает фейерверк на Авенида-Сентрал.",
+        "reviewed": false
+      },
+      "status": "press",
+      "start": "2026-06-17",
+      "end": "2026-06-24",
+      "peak": {
+        "from": "2026-06-23T12:00",
+        "to": "2026-06-24T08:00",
+        "basis": "the night before the feast of São João (24 June)"
+      },
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": {
+        "at": "2026-06-23T23:00",
+        "season": "summer",
+        "time": "night"
+      },
+      "source_url": "https://www.saojoaobraga.pt/programa/todo-o-programa/",
+      "source_note": "Official programme read: closing fireworks on the Avenida Central on 24 June at 23h30; the Monte do Picoto fireworks at 01h00 on 24 June; the Avenida lights (\"Faça-se Luz!\") on 17 June at 22h00. The range 17 to 24 June comes from press (bragatv.pt, webraga.pt) and saojoaobraga.pt/events/2026-06-17/. The brochure PDF returned 404.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "sao-joao",
+      "year": 2027,
+      "name": {
+        "pt": "São João de Braga",
+        "en": "São João de Braga",
+        "ru": "Праздник Сан-Жуан в Браге",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Na noite de 23 para 24 de junho, a cidade sai à rua até de madrugada, com concertos e fogo de artifício no Monte do Picoto. No dia 24, o fogo de artifício na Avenida Central fecha as festas.",
+        "en": "On the night of 23 to 24 June the city stays out until the small hours, with concerts and fireworks on Monte do Picoto. On the 24th, fireworks on the Avenida Central close the festival.",
+        "ru": "В ночь с 23 на 24 июня город гуляет до утра: концерты и фейерверк на холме Пикоту. 24 июня праздник завершает фейерверк на Авенида-Сентрал.",
+        "reviewed": false
+      },
+      "status": "to-verify",
+      "start": null,
+      "end": null,
+      "peak": {
+        "from": "2027-06-23T12:00",
+        "to": "2027-06-24T08:00",
+        "basis": "the night before the feast of São João (24 June), a fixed feast day"
+      },
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": null,
+      "source_url": "https://www.saojoaobraga.pt/programa/todo-o-programa/",
+      "source_note": "The official site says only \"Até 2027!\" on 2026-11-30. The peak follows the feast day, not the programme.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "noite-branca",
+      "year": 2026,
+      "name": {
+        "pt": "Noite Branca",
+        "en": "Noite Branca (White Night)",
+        "ru": "Белая ночь (Noite Branca)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Na Noite Branca, os museus ficam abertos até tarde e há concertos na Praça Municipal e na Avenida Central.",
+        "en": "On Noite Branca the museums stay open late, with concerts on the Praça Municipal and the Avenida Central.",
+        "ru": "В Белую ночь музеи открыты допоздна, а на Праса-Мунисипал и Авенида-Сентрал идут концерты.",
+        "reviewed": false
+      },
+      "status": "verified",
+      "start": "2026-09-04",
+      "end": "2026-09-06",
+      "peak": null,
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": {
+        "at": "2026-09-05T22:00",
+        "season": "summer",
+        "time": "night"
+      },
+      "source_url": "https://noitebranca.braga.pt/sobre/",
+      "source_note": "The event site (braga.pt, council logo) says \"4–6 de setembro\"; observador.pt (1 Sep 2026) confirms \"de 4 a 6 de setembro\". cm-braga.pt refuses automated reads and was not opened.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "noite-branca",
+      "year": 2027,
+      "name": {
+        "pt": "Noite Branca",
+        "en": "Noite Branca (White Night)",
+        "ru": "Белая ночь (Noite Branca)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "Na Noite Branca, os museus ficam abertos até tarde e há concertos na Praça Municipal e na Avenida Central.",
+        "en": "On Noite Branca the museums stay open late, with concerts on the Praça Municipal and the Avenida Central.",
+        "ru": "В Белую ночь музеи открыты допоздна, а на Праса-Мунисипал и Авенида-Сентрал идут концерты.",
+        "reviewed": false
+      },
+      "status": "verified",
+      "start": "2027-09-03",
+      "end": "2027-09-05",
+      "peak": null,
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": {
+        "at": "2027-09-04T22:00",
+        "season": "summer",
+        "time": "night"
+      },
+      "source_url": "https://noitebranca.braga.pt/",
+      "source_note": "The event site title on 2026-11-30: \"Noite Branca de Braga — 3 a 5 de setembro de 2027\" (braga.pt, council logo; the text names no organiser). No programme yet; the visit hour follows 2026.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "braga-e-natal",
+      "year": 2026,
+      "name": {
+        "pt": "Braga é Natal",
+        "en": "Braga é Natal (Christmas in Braga)",
+        "ru": "Рождество в Браге (Braga é Natal)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "No Natal, as luzes acendem-se na Avenida Central e o centro ganha um mercado de Natal, a Casa do Pai Natal e concertos até janeiro.",
+        "en": "At Christmas the lights go on along the Avenida Central, and the centre gets a Christmas market, Santa's House and concerts until January.",
+        "ru": "На Рождество на Авенида-Сентрал зажигают огни, а в центре до января работают рождественский рынок, Дом Деда Мороза и концерты.",
+        "reviewed": false
+      },
+      "status": "verified",
+      "start": "2026-12-01",
+      "end": "2027-01-10",
+      "peak": null,
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": {
+        "at": "2026-12-01T18:30",
+        "season": "winter",
+        "time": "night"
+      },
+      "source_url": "https://natal.braga.pt/",
+      "source_note": "Official site read: \"De 1 de dezembro de 2026 a 10 de janeiro de 2027\". The lights go on on 1 December at 17h30, the Avenida Central the main point. The Christmas market and the Casa do Pai Natal are on the Avenida Central from 1 December to 6 January.",
+      "verified_on": "2026-11-30"
+    },
+    {
+      "id": "braga-e-natal",
+      "year": 2027,
+      "name": {
+        "pt": "Braga é Natal",
+        "en": "Braga é Natal (Christmas in Braga)",
+        "ru": "Рождество в Браге (Braga é Natal)",
+        "reviewed": false
+      },
+      "blurb": {
+        "pt": "No Natal, as luzes acendem-se na Avenida Central e o centro ganha um mercado de Natal, a Casa do Pai Natal e concertos até janeiro.",
+        "en": "At Christmas the lights go on along the Avenida Central, and the centre gets a Christmas market, Santa's House and concerts until January.",
+        "ru": "На Рождество на Авенида-Сентрал зажигают огни, а в центре до января работают рождественский рынок, Дом Деда Мороза и концерты.",
+        "reviewed": false
+      },
+      "status": "to-verify",
+      "start": null,
+      "end": null,
+      "peak": null,
+      "place": {
+        "landmark": "avenida-central",
+        "heading_deg": 257
+      },
+      "visit": null,
+      "source_url": "https://natal.braga.pt/",
+      "source_note": "No 2027 dates on 2026-11-30.",
+      "verified_on": "2026-11-30"
+    }
+  ]
+}

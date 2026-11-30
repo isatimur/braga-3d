@@ -1294,6 +1294,26 @@
         "2026-11-30 phase 4 (preview :5591): npm test 297/297; npm run verify OK (1 skipped); npm run check:learn all passed, 189 ok (desktop 1-9, 11; phone 1-9; small 1, 2, 3, 4, 6, 10); npm run check:pt exit 0 (LanguageTool 6.6 local, 81 texts, 0 unmarked hits, uma galão caught by GENERAL_GENDER_AGREEMENT_ERRORS, one lt-exception for geladaria); check-hud --states learn,mission,talk (hud=2, 4 sizes x en, pt, ru) OK 1179 assertions, learn alone after the badge fix OK 669; check-walk full all passed (91 ok); --budget only desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191), the same with --query hud=2&learn=1; main chunk gzip -9 411259 bytes (baseline 410967, +292), learn chunk dist/static/learn-*.js 5.9 kB gzip"
       ],
       "notes": "The spec expected braga-041; braga-063 is the next free id at phase 0 (no branch claims it). Phases 0-4 on feat/learn-v1. Under ?hud=2 learn goes through the HUD shell: learn-look action (L, 10), learn sheet, a phrase-book menu item, the pill in tr. Deviations in claude-progress.md (phase 4). Not public until a native pt-PT reviewer signs data/learn.json (review gate)."
+    },
+    {
+      "id": "braga-064",
+      "priority": 64,
+      "area": "calendar",
+      "title": "Calendar of traditions and events in Braga: data/calendar.json, the São João crowd from data, an \"In the city\" list with \"Go there\" visits (docs/specs/calendar.md rev. 4)",
+      "user_visible_behavior": "Braga's traditions (Semana Santa, Braga Romana, São João, Noite Branca, Braga é Natal) have dates per year in data/calendar.json with a source and a check date. The São João crowd reads its night from the calendar, not from code. On the map an \"In the city\" tool lists what runs now, what comes soon and what has no date yet; a card shows the dates, the source and a \"Go there\" button that starts a walk at the event's place with its season, time of day and scene date, saves nothing, and puts back the visitor's own state (live mode too) when the walk ends.",
+      "status": "in_progress",
+      "verification": [
+        "npm test (scripts/calendar.test.mjs)",
+        "npm run verify (RUN / PASS calendar)",
+        "node scripts/check-calendar.mjs --today YYYY-MM-DD",
+        "node scripts/check-walk.mjs --base <url> (full) and --budget only",
+        "node scripts/check-calendar-ui.mjs --base <url> --out <dir> (phase 2: step 1; phase 3: steps 1-10, desktop and phone, profiles L and P)",
+        "node scripts/check-hud.mjs --base <url> --states map,map-place --query hud=2"
+      ],
+      "evidence": [
+        "2026-11-30 phase 1 (preview :5577): npm test 310/310; npm run verify OK (RUN calendar, PASS calendar; 1 skipped); check-calendar --today 2026-11-30: 11 entries, 0 warnings; check-walk full all passed, budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191)"
+      ],
+      "notes": "The spec expected braga-042; braga-064 is the next free id. Branch feat/calendar. Dates re-checked on 2026-11-30, so verified_on is 2026-11-30 and check-calendar --today 2026-11-27 reports verified_on after today (correct); the checkpoint runs with --today 2026-11-30."
     }
   ]
 }

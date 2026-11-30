@@ -41,6 +41,8 @@ const checks = [
     cmd: ['node', 'scripts/check-data.mjs', '--city', CITY],
     needs: [`${dataDir}/landmarks.json`, `${dataDir}/routes.json`],
   },
+  // traditions and events: schema errors fail, freshness warnings only print
+  { name: 'calendar', cmd: ['node', 'scripts/check-calendar.mjs', '--city', CITY], needs: [`${dataDir}/calendar.json`, `${dataDir}/landmarks.json`] },
   { name: 'geo', cmd: ['node', 'scripts/check-geo.mjs', '--city', CITY], needs: [] },
   {
     name: 'dimensions',

@@ -28,24 +28,9 @@ const MODEL_NEAR = 35 * S;
 const MODEL_CAM = 40; // the models load once the view comes this close (camDist, world units)
 
 // ------------------------------------------------------------ the hour
-// share of the peak, hour by hour (value at hh:30)
-const WEEKDAY = [0.2, 0.12, 0.06, 0.03, 0.03, 0.04, 0.08, 0.22, 0.42, 0.5, 0.58, 0.72, 0.96, 1, 0.78, 0.6, 0.62, 0.74, 0.86, 0.88, 0.8, 0.66, 0.46, 0.3];
-const WEEKEND = [0.32, 0.22, 0.12, 0.06, 0.03, 0.03, 0.05, 0.1, 0.2, 0.36, 0.55, 0.74, 0.92, 0.96, 0.82, 0.72, 0.74, 0.8, 0.86, 0.92, 0.9, 0.8, 0.64, 0.46];
-// São João (night of 23 to 24 June): the city is out all night
-const SAO_JOAO = [1.25, 1.15, 0.95, 0.7, 0.42, 0.22, 0.12, 0.15, 0.3, 0.45, 0.6, 0.75, 0.95, 1, 0.9, 0.85, 0.95, 1.1, 1.25, 1.35, 1.45, 1.5, 1.5, 1.42];
-const lerpHour = (P, hour) => {
-  const h = (((hour - 0.5) % 24) + 24) % 24;
-  const i = Math.floor(h);
-  return P[i] + (P[(i + 1) % 24] - P[i]) * (h - i);
-};
-// demand 0..1.5 (1: a normal lunch hour); ymd: the Lisbon date (20260623)
-export function pedestrianDemand(hour, weekend, ymd = 0) {
-  const md = ymd % 10000;
-  // the festival: from the afternoon of the 23rd to the morning of the 24th
-  if ((md === 623 && hour >= 12) || (md === 624 && hour < 8)) return lerpHour(SAO_JOAO, hour);
-  return lerpHour(weekend ? WEEKEND : WEEKDAY, hour);
-}
-export const DEMAND_MAX = 1.5;
+// the demand curves live in demand.js (pure, node-importable)
+import { DEMAND_MAX } from './demand.js';
+export { pedestrianDemand, DEMAND_MAX } from './demand.js';
 
 // ------------------------------------------------------------ the figures
 // metres, standing on y = 0, facing +z; rounded, in the style of the
