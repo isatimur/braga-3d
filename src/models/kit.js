@@ -185,6 +185,20 @@ export const PROFILES = {
   obelisk: [[0, 0], [1, 0], [1, 0.14], [0.8, 0.18], [0.62, 0.2], [0.48, 0.88], [0.26, 0.92], [0.34, 0.96], [0, 1]],
 };
 
+// three.js ExtrudeGeometry turns the holes round only when it turns the
+// outline (a counter-clockwise one). A clockwise outline keeps its holes as
+// they are: a clockwise hole then gets walls that face into the solid, and
+// from inside the hole (a courtyard) they are back faces, culled; only the
+// window frames on them stay. Wind such holes against the outline.
+export function solidShape(shape, div = 12) {
+  if (!shape.holes.length) return shape;
+  const { shape: outer, holes } = shape.extractPoints(div);
+  if (!THREE.ShapeUtils.isClockWise(outer) || !holes.some((h) => THREE.ShapeUtils.isClockWise(h))) return shape;
+  const s = new THREE.Shape(outer);
+  for (const h of holes) s.holes.push(new THREE.Path(THREE.ShapeUtils.isClockWise(h) ? h.slice().reverse() : h));
+  return s;
+}
+
 // ------------------------------------------------------------------ Kit
 
 export class Kit {
@@ -325,7 +339,7 @@ export class Kit {
   // Extrude a Shape (XY plane) along z, centred on z. Optional bevel.
   extrude(shape, depth, color, x = 0, y = 0, z = 0, o = {}) {
     const b = o.bevel;
-    const g = new THREE.ExtrudeGeometry(shape, {
+    const g = new THREE.ExtrudeGeometry(solidShape(shape, o.curve ?? 8), {
       depth,
       bevelEnabled: !!b,
       bevelSize: b ? b : 0,
@@ -680,7 +694,7 @@ export class Kit {
     const s = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
     for (const hole of o.holes || []) s.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
     const b = o.bevel || 0;
-    const g = new THREE.ExtrudeGeometry(s, {
+    const g = new THREE.ExtrudeGeometry(solidShape(s, o.curve ?? 8), {
       depth: Math.max(1e-3, h - 2 * b),
       bevelEnabled: b > 0,
       bevelSize: b,
