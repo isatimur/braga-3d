@@ -1,4 +1,4 @@
-// STAND-IN for src/mochila-core.js (Phase 2 spec, Rev. 3). Not shipped.
+// STAND-IN for src/mochila-core.js (Phase 2 spec, Rev. 5). Not shipped.
 // A plain, readable build of the contract in docs/specs/play-mobile-v3-phase-2.md, written
 // only to measure gzip bytes with the project's bundler (rolldown). Names, imports and
 // logic follow the spec; nothing is golfed. The writer rules are in mochila-rules.js.
