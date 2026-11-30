@@ -125,7 +125,10 @@ function saidLines(m, language) {
 
 // city: CITY (cities/<id>.json); scene, camera: three.js; getWalk(): the walk
 // mode or null; language: 'ru' | 'pt' | 'en'; lite: the perf class.
-export function installSocial({ city, scene, camera, getWalk, language, lite }) {
+// hud (HUD v2, ?hud=2; play-mobile-v1 3.6, 4.3): the column mounts in the
+// `rc` slot, the People and Chat panels open as HUD sheets, toasts go to the
+// HUD toast line, and the HUD owns --vvh.
+export function installSocial({ city, scene, camera, getWalk, language, lite, hud = null }) {
   const base = socialUrl(location.search, location.hostname, city);
   if (!base) return null;
   const q = new URLSearchParams(location.search);
@@ -370,6 +373,11 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     report = $('.social-report');
     micBtn = $('.social-mic');
     voiceSheet = $('.social-voice');
+    // HUD: the column lives in the rc slot (after every lookup above)
+    if (hud) {
+      col.dataset.hudMode = 'walk';
+      hud.slot('rc').appendChild(col);
+    }
     micBtn.addEventListener('click', () => toggleMic());
     peopleBtn.addEventListener('click', () => (open === 'people' ? closePanel() : openPanel()));
     chatBtn.addEventListener('click', () => (open === 'chat' ? closePanel() : openChat()));
@@ -459,6 +467,10 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     // rest down to 64 px (78 px with its gaps), below that the log hides,
     // then the phrase chips (48 px with their gap)
     const setVvh = () => {
+      if (hud) {
+        fitSheet();
+        return;
+      }
       const h = Math.round(vv ? vv.height : window.innerHeight);
       document.documentElement.style.setProperty('--vvh', `${h}px`);
       const sheet = Math.min(0.6 * window.innerHeight, h - 186);
@@ -467,6 +479,18 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     };
     setVvh();
     (vv || window).addEventListener('resize', setVvh);
+    hud?.onInset(() => fitSheet());
+  }
+  // HUD: the HUD writes --vvh; .is-short and .is-tiny keep their thresholds
+  // but read the open sheet body's height (3.6). Never in the frame loop.
+  function fitSheet() {
+    const el = open === 'chat' ? chat : open === 'people' ? panel : null;
+    const body = el && hud?.openId === open ? el.parentElement : null;
+    const sheet = body ? body.clientHeight : Infinity;
+    for (const n of [root, panel, chat]) {
+      n.classList.toggle('is-short', sheet < 45 + 58 + 48 + 78);
+      n.classList.toggle('is-tiny', sheet < 45 + 58 + 48);
+    }
   }
 
   const phone = () => matchMedia('(pointer: coarse), (max-width: 600px)').matches;
@@ -478,30 +502,56 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     chat.hidden = kind !== 'chat';
     peopleBtn.setAttribute('aria-expanded', String(kind === 'people'));
     chatBtn.setAttribute('aria-expanded', String(kind === 'chat'));
-    document.body.classList.toggle('is-social-sheet', !!kind && phone());
+    // under the HUD the sheet rules hide the slots; no body class (4.3)
+    if (!hud) document.body.classList.toggle('is-social-sheet', !!kind && phone());
+  }
+  // HUD: hud.open first (a People → Chat switch closes People through its
+  // onClose), then show, then focus (4.3)
+  function openSheet(kind) {
+    const el = kind === 'chat' ? chat : panel;
+    const title = t(kind === 'chat' ? 'Чат' : 'Люди рядом');
+    hud.open(kind, el, { height: kind === 'chat' ? 'full' : 'peek', title, focus: false, onClose: closePanel });
   }
   function openPanel(id = null) {
     if (!root) return;
     focusId = id;
+    if (hud) openSheet('people');
     show('people');
     renderHud();
+    if (hud) {
+      fitSheet();
+      if (getWalk()?.active) panel.querySelector('button:not([hidden]):not([disabled])')?.focus({ preventScroll: true });
+    }
     if (id) listEl.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
   function openChat() {
     if (!root || state.conn !== 'open') return;
     focusId = null;
     unread = false;
+    if (hud) openSheet('chat');
     show('chat');
     renderHud();
     renderChat();
     logEl.scrollTop = logEl.scrollHeight;
+    if (hud) {
+      fitSheet();
+      // the field only after the 16+ consent: focusing it before would open the consent sheet
+      (state.caps.text && store.ack16 ? input : chat.querySelector('.social-chip'))?.focus({ preventScroll: true });
+    }
   }
   function closePanel() {
     if (!root || !open) return;
-    if (document.activeElement && root.contains(document.activeElement)) document.activeElement.blur();
+    const a = document.activeElement;
+    if (a && (root.contains(a) || panel.contains(a) || chat.contains(a))) a.blur();
     focusId = null;
+    if (hud && hud.openId === open) {
+      // the sheet's onClose runs this function again and finishes the close
+      hud.close(open);
+      return;
+    }
     show(null);
     renderHud();
+    if (hud) fitSheet();
   }
 
   function countText() {
@@ -514,6 +564,10 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
 
   function showToast(key, extra = '') {
     if (!root) build();
+    if (hud) {
+      hud.say(t(LINE[key]) + (extra ? ` ${extra}` : ''), { ms: TOAST_MS });
+      return;
+    }
     toast.textContent = t(LINE[key]) + (extra ? ` ${extra}` : '');
     toast.hidden = false;
     clearTimeout(toastT);
@@ -557,11 +611,13 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
     if (!visible && open) closePanel();
     if (!isOpen && open === 'chat') closePanel();
     root.classList.toggle('is-failed', failed);
+    if (hud) col.classList.toggle('is-failed', failed); // the column is in the rc slot
     const others = peers.size;
     badge.hidden = !isOpen || others === 0;
     badge.textContent = String(others);
     dot.hidden = !unread || open === 'chat';
-    countEl.hidden = !visible || !isOpen || !!open;
+    // under the HUD the count line has no slot; the People sheet shows the count
+    countEl.hidden = !!hud || !visible || !isOpen || !!open;
     if (isOpen) countEl.textContent = countText();
     if (open === 'people') renderPanel();
   }
@@ -1597,6 +1653,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite }) 
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVisibility);
       avatars?.dispose();
+      if (hud && open) hud.close(open);
+      col?.remove(); // in the rc slot under the HUD
       root?.remove();
       document.body.classList.remove('is-social', 'is-social-sheet');
     },

@@ -13,7 +13,7 @@
 // starts and calls update(dt) every frame while walking; the walker is read
 // through walk.position and never moved.
 import * as THREE from 'three';
-import { language } from './i18n.js';
+import { language, t } from './i18n.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { RIBBON_LIFT } from './roads.js';
 import { createFigure } from './walk-figure.js';
@@ -151,7 +151,10 @@ function beam(color, radiusM, heightM) {
   return mesh;
 }
 
-export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {} }) {
+// hud (HUD v2, ?hud=2; play-mobile-v1 3.5-3.7, 4.3): the context button takes
+// Talk, Ride and Off, the bar is the objective, the dialogue is the `mission`
+// sheet and the banner is the HUD's; no prompt and no key listener of our own.
+export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null }) {
   const group = new THREE.Group();
   group.name = 'street-missions';
   scene.add(group);
@@ -258,8 +261,8 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   // ---- DOM: prompt, dialogue, mission bar, banner
   const root = document.createElement('div');
   root.className = 'sm-root';
-  root.innerHTML = `
-    <button type="button" class="sm-prompt" hidden></button>
+  root.innerHTML = `${hud ? '' : `
+    <button type="button" class="sm-prompt" hidden></button>`}
     <div class="sm-dialog" role="dialog" aria-live="polite" hidden>
       <img class="sm-face" alt="" width="110" height="146" />
       <div class="sm-body"><div class="sm-name"></div><div class="sm-role"></div><p class="sm-text"></p><div class="sm-actions"></div></div>
@@ -267,8 +270,15 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     <div class="sm-bar" hidden><div class="sm-title"></div><div class="sm-goal"></div><div class="sm-meta"><span class="sm-dist"></span><span class="sm-clock"></span></div></div>
     <div class="sm-banner" hidden><div class="sm-banner-big"></div><div class="sm-banner-small"></div></div>`;
   document.body.appendChild(root);
+  // every inner node is cached here, before the HUD can move the dialogue
+  // and the bar out of the root (4.3): no root lookup after this
   const $ = (s) => root.querySelector(s);
   const promptEl = $('.sm-prompt'), dialog = $('.sm-dialog'), bar = $('.sm-bar'), banner = $('.sm-banner');
+  const N = {
+    face: $('.sm-face'), name: $('.sm-name'), role: $('.sm-role'), text: $('.sm-text'), actions: $('.sm-actions'),
+    title: $('.sm-title'), goal: $('.sm-goal'), dist: $('.sm-dist'), clock: $('.sm-clock'),
+    bannerBig: $('.sm-banner-big'), bannerSmall: $('.sm-banner-small'),
+  };
 
   let near = null; // the person in talk range
   let talking = null;
@@ -279,11 +289,11 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   function say(p, text, actions) {
     talking = p;
     dialog.hidden = false;
-    $('.sm-face').src = portraitUrl(p.id);
-    $('.sm-name').textContent = p.name;
-    $('.sm-role').textContent = L(p.role);
-    $('.sm-text').textContent = text;
-    const box = $('.sm-actions');
+    N.face.src = portraitUrl(p.id);
+    N.name.textContent = p.name;
+    N.role.textContent = L(p.role);
+    N.text.textContent = text;
+    const box = N.actions;
     box.textContent = '';
     for (const [label, fn, primary] of actions) {
       const b = document.createElement('button');
@@ -293,11 +303,18 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       b.addEventListener('click', fn);
       box.appendChild(b);
     }
+    if (hud && hud.openId !== 'mission') {
+      // the sheet focuses the first action (3.9)
+      hud.open('mission', dialog, { title: p.name, onClose: () => { talking = null; dialog.hidden = true; } });
+      return;
+    }
+    if (hud) hud.open('mission', dialog, { title: p.name }); // same sheet: the title follows the speaker
     box.querySelector('button')?.focus({ preventScroll: true });
   }
   function hush() {
     talking = null;
     dialog.hidden = true;
+    hud?.close('mission'); // runs onClose once; no recursion (3.6)
   }
   function talk(p) {
     if (run) {
@@ -322,8 +339,9 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   function start(m) {
     run = { m, stop: 0, left: m.seconds };
     bar.hidden = false;
-    $('.sm-title').textContent = L(m.title);
-    $('.sm-goal').textContent = L(m.goal);
+    N.title.textContent = L(m.title);
+    N.goal.textContent = L(m.goal);
+    if (hud) hud.objective.set({ id: 'mission', kind: 'mission', el: bar });
     showBanner(L(m.title), L(m.goal), 2.2);
     onEvent('mission_start', { id: m.id });
   }
@@ -335,20 +353,26 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       const gain = m.points + Math.round(run.left) * 5;
       saved[m.id] = Math.max(saved[m.id] || 0, gain);
       save();
-      showBanner(L(UI.passed), `+${gain} ${L(UI.points)}`, 3.5, 'ok');
+      // under the HUD pass and fail banners last 2.2 s (3.6)
+      showBanner(L(UI.passed), `+${gain} ${L(UI.points)}`, hud ? 2.2 : 3.5, 'ok');
       const last = stopAt(m, m.stops.length - 1);
       if (last.id) say(last, L(m.done), [[L(UI.close), hush, true]]);
     } else {
-      showBanner(L(UI.failed), L(UI.late), 3, 'fail');
+      showBanner(L(UI.failed), L(UI.late), hud ? 2.2 : 3, 'fail');
     }
     onEvent(ok ? 'mission_pass' : 'mission_fail', { id: m.id });
     run = null;
+    if (hud) hud.objective.clear('mission');
   }
   function showBanner(big, small, s, kind = '') {
+    if (hud) {
+      hud.banner(big, small, { s, kind });
+      return;
+    }
     banner.hidden = false;
     banner.className = `sm-banner ${kind}`;
-    $('.sm-banner-big').textContent = big;
-    $('.sm-banner-small').textContent = small;
+    N.bannerBig.textContent = big;
+    N.bannerSmall.textContent = small;
     bannerT = s;
   }
 
@@ -364,7 +388,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       walk.mount(nearScooter);
     }
   }
-  promptEl.addEventListener('click', () => {
+  promptEl?.addEventListener('click', () => {
     if (walk.riding || (nearScooter && !near)) toggleRide();
     else if (near) talk(near);
   });
@@ -381,7 +405,34 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       hush();
     }
   };
-  window.addEventListener('keydown', onKey);
+  // under the HUD the context button and the HUD key handler fire the actions
+  if (!hud) window.addEventListener('keydown', onKey);
+
+  // HUD: the actions, the ride status and the objective, re-asserted on a
+  // 4 Hz tick (3.5); setMode clears them and the next tick brings them back
+  let tickT = 0;
+  const kmh = () => `${Math.max(0, Math.round(walk.riding?.speedKmh ?? 0))} km/h`;
+  function hudTick() {
+    const w = walk.position;
+    const riding = walk.riding;
+    if (riding) {
+      hud.action.set({ id: 'mission-off', label: t('Сойти'), kbd: 'F', priority: 50, onPress: () => walk.riding && walk.dismount() });
+      hud.status('ride', kmh());
+    } else {
+      hud.action.clear('mission-off');
+      hud.status('ride', null);
+    }
+    if (near && !talking && !riding) {
+      const p = near;
+      hud.action.set({ id: 'mission-talk', label: t('Говорить'), name: p.name, kbd: 'E', priority: 40, dist: Math.round(Math.hypot(p.x - w.x, p.z - w.z) / M * 10) / 10, onPress: () => near && !talking && !walk.riding && talk(near) });
+    } else hud.action.clear('mission-talk');
+    if (nearScooter && !talking && !riding) {
+      const s = nearScooter;
+      hud.action.set({ id: 'mission-ride', label: t('Сесть'), kbd: 'F', priority: 20, dist: Math.round(Math.hypot(s.position.x - w.x, s.position.z - w.z) / M * 10) / 10, onPress: () => nearScooter && !talking && !walk.riding && toggleRide() });
+    } else hud.action.clear('mission-ride');
+    if (run) hud.objective.set({ id: 'mission', kind: 'mission', el: bar });
+    else hud.objective.clear('mission');
+  }
 
   function update(dt) {
     clock += dt;
@@ -428,7 +479,13 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       }
     }
     if (talking && !riding && (!near || near.id !== talking.id)) hush();
-    if (riding) {
+    if (hud) {
+      tickT += dt;
+      if (tickT >= 0.25) {
+        tickT = 0;
+        hudTick();
+      }
+    } else if (riding) {
       promptEl.hidden = false;
       promptEl.textContent = `${Math.max(0, Math.round(riding.speedKmh))} km/h · F · ${L(UI.off)}`;
     } else if (near && !talking) {
@@ -451,10 +508,14 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       const ang = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
       const arrows = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
       const arrow = arrows[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
-      $('.sm-dist').textContent = `${arrow} ${Math.round(dist)} m`;
+      const distText = `${arrow} ${Math.round(dist)} m`;
+      if (N.dist.textContent !== distText) N.dist.textContent = distText;
       const sec = Math.max(0, Math.ceil(run.left));
-      $('.sm-clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-      $('.sm-clock').classList.toggle('sm-hurry', run.left < 15);
+      const hurry = run.left < 15;
+      // the hurry state adds "!" under the HUD: no meaning by colour alone (3.9)
+      const clockText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${hud && hurry ? ' !' : ''}`;
+      if (N.clock.textContent !== clockText) N.clock.textContent = clockText;
+      N.clock.classList.toggle('sm-hurry', hurry);
       if (dist < REACH_M) {
         run.stop++;
         if (run.stop >= run.m.stops.length) end(true);
@@ -480,6 +541,12 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     setLeft: (s) => { if (run) run.left = s; },
     dispose() {
       window.removeEventListener('keydown', onKey);
+      if (hud) {
+        hud.close('mission');
+        for (const id of ['mission-off', 'mission-talk', 'mission-ride']) hud.action.clear(id);
+        hud.status('ride', null);
+        hud.objective.clear('mission');
+      }
       root.remove();
       disposed = true;
       for (const p of people) p.fig.dispose();

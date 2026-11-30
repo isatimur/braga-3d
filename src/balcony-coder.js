@@ -290,7 +290,10 @@ function paint(geo, hex, jitter = 0, seed = 1) {
 // a box from its min and max corners
 const box = (x0, y0, z0, x1, y1, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
-export function createBalconyCoder({ scene, camera, project, heightAt, footprints, config, city = null, getWalk = () => null, getNight = () => 0, isHidden = () => false }) {
+// hud (HUD v2, ?hud=2; play-mobile-v1 3.5, 3.6, 4.3): the context button's
+// coder-chat action (T) replaces the prompt and its key listener, and in walk
+// mode the panel opens as the `coder` sheet.
+export function createBalconyCoder({ scene, camera, project, heightAt, footprints, config, city = null, hud = null, getWalk = () => null, getNight = () => 0, isHidden = () => false }) {
   if (!config?.tower || !config?.corner || !Array.isArray(footprints)) return null;
   const tower = project(config.tower[0], config.tower[1]);
   const poly = footprints.find((p) => inPoly(tower.x, tower.z, p));
@@ -747,7 +750,22 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
 
   // ---- walk mode prompt
   let promptEl = null;
+  let hudShown = false; // HUD: the coder-chat action is registered
+  let hudT = 0;
   function prompt(show) {
+    if (hud) {
+      // re-asserted at most 4 times a second (3.5); a clear runs at once
+      if (!show) {
+        if (hudShown) hud.action.clear('coder-chat');
+        hudShown = false;
+        return;
+      }
+      if (hudShown && hudT > 0) return;
+      hudT = 0.25;
+      hud.action.set({ id: 'coder-chat', label: t('Говорить'), name: t('Кодер у окна'), kbd: 'T', priority: 30, onPress: () => open() });
+      hudShown = true;
+      return;
+    }
     if (!show && !promptEl) return;
     if (!promptEl) {
       promptEl = document.createElement('button');
@@ -759,7 +777,8 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
     }
     promptEl.hidden = !show;
   }
-  window.addEventListener('keydown', (e) => {
+  // under the HUD the HUD key handler fires the coder-chat action
+  if (!hud) window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyT' || e.repeat || !promptEl || promptEl.hidden || isOpen()) return;
     if (document.querySelector('dialog[open]')) return; // a dialog (the report panel) owns the keys
     if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -981,7 +1000,11 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
     document.body.classList.add('bc-open');
     prompt(false);
     if (!panel.querySelector('.bc-him')) say(replier.open());
-    panel.querySelector('.bc-input').focus({ preventScroll: true });
+    // HUD, in walk mode: the coder sheet (the map click keeps today's panel)
+    if (hud && getWalk()?.active) {
+      const title = panel.querySelector('.bc-title').textContent;
+      hud.open('coder', panel, { height: 'full', title, focus: panel.querySelector('.bc-input'), onClose: hide });
+    } else panel.querySelector('.bc-input').focus({ preventScroll: true });
     startPolling(); // back within the window: listen again
   }
   function hide() {
@@ -989,6 +1012,7 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
     stopPolling();
     panel.hidden = true;
     document.body.classList.remove('bc-open');
+    hud?.close('coder'); // runs hide again through onClose: isOpen() is false by then
     if (lastFocus?.focus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
   }
 
@@ -999,9 +1023,10 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
       return state === 'ready';
     },
     get state() {
-      return { load: state, visible: root.visible, open: isOpen(), prompt: !!promptEl && !promptEl.hidden };
+      return { load: state, visible: root.visible, open: isOpen(), prompt: hud ? hudShown : !!promptEl && !promptEl.hidden };
     },
     update(dt) {
+      hudT -= dt;
       const dx = camera.position.x - seat.x, dz = camera.position.z - seat.z;
       const d = Math.hypot(dx, dz) / S; // metres
       if (d > LOAD_M || isHidden()) {

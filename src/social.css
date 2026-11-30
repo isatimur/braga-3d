@@ -294,9 +294,11 @@
   .social-count { display: none !important; }
   .social-toast { right: 12px; max-width: calc(100vw - 24px); }
   .social-tag { font-size: 12px; }
-  /* the full-width mission dialog can reach the column's height */
-  body:has(.sm-dialog:not([hidden])) .social-col { display: none; }
-  .social-panel {
+  /* the full-width mission dialog can reach the column's height. This rule,
+     the phone sheet geometry and the is-social-sheet rules are today's HUD
+     only: under ?hud=2 (html[data-hud]) the HUD sheets own them (play-mobile-v1 4.3) */
+  html:not([data-hud]) body:has(.sm-dialog:not([hidden])) .social-col { display: none; }
+  html:not([data-hud]) .social-panel {
     left: 0;
     right: 0;
     top: auto;
@@ -315,12 +317,12 @@
   .social-chip { min-height: 36px; }
   .social-act { min-height: 36px; }
   .social-bubble { max-width: 180px; }
-  body.is-social-sheet .social-col,
-  body.is-social-sheet .walk-stick,
-  body.is-social-sheet .walk-hint,
-  body.is-social-sheet .walk-place,
-  body.is-social-sheet .sm-prompt,
-  body.is-social-sheet .sm-dialog,
-  body.is-social-sheet .bc-prompt,
-  body.is-social-sheet .guide-fab { display: none !important; }
+  html:not([data-hud]) body.is-social-sheet .social-col,
+  html:not([data-hud]) body.is-social-sheet .walk-stick,
+  html:not([data-hud]) body.is-social-sheet .walk-hint,
+  html:not([data-hud]) body.is-social-sheet .walk-place,
+  html:not([data-hud]) body.is-social-sheet .sm-prompt,
+  html:not([data-hud]) body.is-social-sheet .sm-dialog,
+  html:not([data-hud]) body.is-social-sheet .bc-prompt,
+  html:not([data-hud]) body.is-social-sheet .guide-fab { display: none !important; }
 }

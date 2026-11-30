@@ -855,7 +855,7 @@ async function start() {
   const report = installReport({ cityId: CITY.id, proj, getTarget: () => rig.controls.target, getWalk: () => walk, language });
   debug.report = report;
   // "Walk together" (src/social.js): null unless the URL has ?social=1
-  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE });
+  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud });
   debug.social = social;
 
   const ui = createUI(landmarks, routes, {
@@ -1426,6 +1426,8 @@ async function start() {
           onEnter: () => {
             document.body.classList.add('is-walk');
             hud?.setMode('walk');
+            // walk-mode toasts go to the HUD toast line (4.3)
+            if (hud) ui.setToastSink((msg, o) => hud.say(msg, o));
             emit('walk_start', { city: CITY.id, type: hud?.layout ?? 'legacy', lang: language });
             mapLines(false);
             // at a walk's pace a shadow map every other frame is not seen
@@ -1434,13 +1436,14 @@ async function start() {
             // street missions: people of the walk district give timed errands
             if (PLAY && CITY.walk_districts?.length && !missionsLoad) {
               missionsLoad = import('./street-missions.js').then(({ createStreetMissions }) => {
-                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }) });
+                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud });
                 debug.missions = missions;
               }).catch(() => { missionsLoad = null; });
             }
           },
           onExit: () => {
             walkProfile.revert();
+            if (hud) ui.setToastSink(null);
             hud?.setMode('map');
             document.body.classList.remove('is-walk');
             mapLines(true);
@@ -2288,7 +2291,7 @@ async function start() {
     mark('life');
     if (CITY.balcony_coder) {
       import('./balcony-coder.js').then(({ createBalconyCoder }) => {
-        coder = createBalconyCoder({ scene, camera, project, heightAt, footprints: city.footprints, config: CITY.balcony_coder, city: CITY.id, getWalk: () => walk, getNight: () => atmosphere.night, isHidden: () => !!(game?.active || intro?.active) });
+        coder = createBalconyCoder({ scene, camera, project, heightAt, footprints: city.footprints, config: CITY.balcony_coder, city: CITY.id, hud, getWalk: () => walk, getNight: () => atmosphere.night, isHidden: () => !!(game?.active || intro?.active) });
         debug.coder = coder;
       }).catch((e) => console.warn('[braga] balcony coder failed', e));
     }

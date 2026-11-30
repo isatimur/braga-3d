@@ -289,6 +289,111 @@ html[data-hud='phone-l'] #hud[data-sheet] .hud-slot[data-slot='br'] { display: n
   cursor: pointer;
 }
 
+/* ---- phase 2: missions, social and the coder in slots and sheets ---- */
+/* missions take the HUD font (owner decision 10: Roboto Flex, no IBM Plex) */
+html[data-hud] .sm-root { font-family: var(--sans); }
+/* the mission bar is the objective (tc, 3.7): two lines, one on phone-l */
+#hud .sm-bar {
+  position: static;
+  transform: none;
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'title meta' 'goal goal';
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border-radius: 0;
+}
+#hud .sm-bar[hidden] { display: none; }
+#hud .sm-title { grid-area: title; min-width: 0; font: 700 12px/1.2 var(--sans); letter-spacing: 0.06em; color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .sm-goal { grid-area: goal; min-width: 0; margin: 0; font: 500 14px/1.25 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .sm-meta { grid-area: meta; margin: 0; gap: 12px; font: 700 14px/1.1 var(--sans); }
+html[data-hud='phone-l'] #hud .sm-bar { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'meta goal'; }
+html[data-hud='phone-l'] #hud .sm-title { display: none; }
+/* the mission dialogue is the mission sheet (3.6); the sheet title holds the name */
+#hud-sheets .sm-dialog {
+  position: static;
+  transform: none;
+  width: auto;
+  padding: 0;
+  gap: 12px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--sans);
+}
+#hud-sheets .sm-name { display: none; }
+#hud-sheets .sm-role { font-size: 14px; letter-spacing: 0.04em; }
+#hud-sheets .sm-text { margin: 4px 0 12px; font-size: 15px; }
+#hud-sheets .sm-face { width: 76px; height: 101px; }
+html[data-hud='phone-l'] #hud-sheets .sm-face { width: 64px; height: 85px; }
+#hud-sheets .sm-btn { min-height: var(--tap); padding: 0 16px; font: 600 15px/1 var(--sans); border-radius: 999px; }
+
+/* social: the column in rc, the panels as sheets */
+#hud .social-col { position: static; transform: none; }
+#hud .social-btn { width: var(--tap); height: var(--tap); }
+#hud .social-badge { font-size: 12px; }
+#hud .social-col.is-failed .social-btn { color: var(--text-3); }
+#hud-sheets .social-panel {
+  position: static;
+  width: auto;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+#hud-sheets .social-panel-head { display: none; }
+#hud-sheets .social-panel-body { padding: 0; overflow: visible; }
+#hud-sheets .social-chat-panel > .social-log,
+#hud-sheets .social-chat-panel > .social-note,
+#hud-sheets .social-chat-panel > .social-phrases,
+#hud-sheets .social-chat-panel > .social-form { margin-left: 0; margin-right: 0; }
+#hud-sheets .social-chip,
+#hud-sheets .social-act,
+#hud-sheets .social-room,
+#hud-sheets .social-retry { min-height: var(--tap); padding: 0 14px; font-size: 14px; }
+#hud-sheets .social-form { height: auto; }
+#hud-sheets .social-input,
+#hud-sheets .social-send { height: var(--tap); font-size: 14px; }
+#hud-sheets .social-privacy,
+#hud-sheets .social-msg-sub,
+#hud-sheets .social-note,
+#hud-sheets .social-panel-count,
+#hud-sheets .social-invite { font-size: 14px; }
+#hud-sheets .social-chat-panel.is-short .social-log { display: none; }
+#hud-sheets .social-chat-panel.is-tiny .social-phrases { display: none; }
+
+/* the coder panel is the coder sheet; the sheet header replaces its own */
+#hud-sheets .bc-panel {
+  position: static;
+  width: auto;
+  height: 100%;
+  max-height: none;
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: 14px;
+}
+#hud-sheets .bc-head { display: none; }
+#hud-sheets .bc-note,
+#hud-sheets .bc-sys,
+#hud-sheets .bc-badge { font-size: 14px; }
+#hud-sheets .bc-log { min-height: 96px; }
+#hud-sheets .bc-input { min-height: 44px; }
+#hud-sheets .bc-send { min-height: var(--tap); min-width: 64px; font-size: 14px; }
+
 /* the HUD menu: a popover in the top layer */
 .hud-menu {
   position: fixed;

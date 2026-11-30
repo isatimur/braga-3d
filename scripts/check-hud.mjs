@@ -282,13 +282,27 @@ if (REPORT) {
 // Phase 1 states: walk (objective, toast and banner injected), walk-menu,
 // walk-place. Later phases add theirs; a state this build does not have
 // yet is refused (exit 2) rather than skipped.
+// phase 1: walk, walk-menu, walk-place; phase 2: talk, mission, mission-pass,
+// ride, chat (learn is skipped with a note: src/learn*.js does not exist)
+const GATE_STATES = ['walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'chat', 'learn'];
+const gateUrl = (state, lang) => {
+  const q = ['hud=2', QUERY, state === 'talk' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
+  return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
+};
 async function runGate() {
-  const known = ['walk', 'walk-menu', 'walk-place'];
-  const states = arg('states', '') ? STATES : known;
-  const unknown = states.filter((s) => !known.includes(s));
+  const states = arg('states', '') ? STATES : GATE_STATES;
+  const unknown = states.filter((s) => !GATE_STATES.includes(s));
   if (unknown.length) {
     console.log(`gate states not built yet: ${unknown.join(', ')}`);
     process.exit(2);
+  }
+  if (states.includes('learn')) {
+    console.log('note learn skipped: src/learn*.js does not exist yet (spec 6.3)');
+    states.splice(states.indexOf('learn'), 1);
+  }
+  if (states.includes('chat')) {
+    const err = await startSocial();
+    if (err) { ok(false, `chat: ${err}`); states.splice(states.indexOf('chat'), 1); }
   }
   for (const sizeId of SIZE_IDS) {
     const ctx = await newCtx(browser, sizeId);
@@ -300,9 +314,9 @@ async function runGate() {
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
         try {
-          const q = ['hud=2', QUERY].filter(Boolean).join('&');
-          await page.goto(`${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`, { waitUntil: 'load', timeout: 90000 });
-          await waitPage(page, 'walk');
+          await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
+          const G = { page, tag, sizeId, touch, lang, errors };
+          await waitPage(page, ['talk', 'mission', 'mission-pass', 'ride'].includes(state) ? 'talk' : 'walk');
           ok(await page.evaluate(() => !!window.__braga.hud && window.__braga.hud.state.mode === 'walk'), `${tag}: the HUD is on, mode walk`);
           ok(await page.evaluate((l) => window.__braga.hud.layout === l, sizeId), `${tag}: layout class ${sizeId}`);
           // the first-walk hint is a toast: let it go so the injected one shows
@@ -310,6 +324,11 @@ async function runGate() {
           if (state === 'walk') await gateWalk(page, tag, sizeId, touch, lang);
           if (state === 'walk-menu') await gateMenu(page, tag, sizeId, touch, lang);
           if (state === 'walk-place') await gatePlace(page, tag, sizeId, touch, lang);
+          if (state === 'talk') await gateTalk(G);
+          if (state === 'mission') await gateMission(G);
+          if (state === 'mission-pass') await gatePass(G);
+          if (state === 'ride') await gateRide(G);
+          if (state === 'chat') await gateChat(G);
           ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
         } catch (e) {
           ok(false, `${tag}: ${String(e).slice(0, 160)}`);
@@ -326,10 +345,11 @@ function ok(cond, msg) {
   if (cond) passed++;
   else fails.push(msg);
   console.log(`${cond ? 'ok  ' : 'FAIL'} ${msg}`);
+  return !!cond;
 }
 
 // runs in the page: what the assertions read
-const probe = ({ touch, ins }) => {
+const probe = ({ touch, ins, page = false }) => {
   const vw = innerWidth, vh = innerHeight;
   const vis = (el) => {
     if (!el.isConnected) return false;
@@ -342,25 +362,58 @@ const probe = ({ touch, ins }) => {
   };
   const box = (r) => ({ x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) });
   const name = (el) => (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : el.tagName.toLowerCase()) + (el.getAttribute('aria-label') ? `[${el.getAttribute('aria-label').slice(0, 20)}]` : '') + (el.textContent?.trim() ? ` "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 20)}"` : '');
-  const roots = ['#hud', '#hud-sheets', '#hud-menu'].map((s) => document.querySelector(s)).filter(Boolean);
-  const SEL = 'button, a[href], [role=button], [role=menuitem], [role=menuitemcheckbox], input, select, textarea';
-  const targets = roots.flatMap((r) => [...r.querySelectorAll(SEL)]).filter((el) => vis(el) && getComputedStyle(el).pointerEvents !== 'none' && !el.closest('.attribution'));
-  // a target in a scrolling sheet body is scrolled into view first (assertion 4)
-  const body = document.querySelector('.hud-sheet-body');
-  const tb = targets.map((el) => {
-    if (body?.contains(el)) el.scrollIntoView({ block: 'nearest' });
-    return { el: name(el), ...box(el.getBoundingClientRect()) };
-  });
-  if (body) body.scrollTop = 0;
+  // map mode (phase 3): the page's own targets count too (assertions 1-4)
+  const roots = (page ? [document.body] : ['#hud', '#hud-sheets', '#hud-menu'].map((s) => document.querySelector(s))).filter(Boolean);
+  const SEL = 'button, a[href], [role=button], [role=menuitem], [role=menuitemcheckbox], [role=tab], input, select, textarea';
+  // a node moved wholly off screen on purpose (the list sheet behind a docked
+  // place card) is no target
+  const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh; };
+  const targets = [...new Set(roots.flatMap((r) => [...r.querySelectorAll(SEL)]))].filter((el) => vis(el) && (!page || onScreen(el)) && getComputedStyle(el).pointerEvents !== 'none' && !el.closest('.attribution, #labels') && (el.tagName !== 'INPUT' || el.type !== 'hidden'));
+  // the part of a box its scrolling ancestors show (null: scrolled out of view)
+  const scrollers = (el) => {
+    const out = [];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/(auto|scroll|hidden)/.test(s.overflowX + s.overflowY)) out.push(p);
+    }
+    return out;
+  };
+  const clip = (el) => {
+    let r = el.getBoundingClientRect();
+    let x = r.left, y = r.top, rr = r.right, bb = r.bottom;
+    for (const p of scrollers(el)) {
+      const q = p.getBoundingClientRect();
+      x = Math.max(x, q.left); y = Math.max(y, q.top); rr = Math.min(rr, q.right); bb = Math.min(bb, q.bottom);
+    }
+    return rr - x >= 1 && bb - y >= 1 ? { x: Math.round(x), y: Math.round(y), r: Math.round(rr), b: Math.round(bb) } : null;
+  };
+  const tb = targets.map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()), shown: clip(el) }));
   const small = touch ? tb.filter((b) => b.w < 44 || b.h < 44) : [];
   const over = [];
   for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
     if (targets[i].contains(targets[j]) || targets[j].contains(targets[i])) continue;
-    const a = tb[i], b = tb[j];
+    const a = tb[i].shown, b = tb[j].shown;
+    if (!a || !b) continue;
     const ix = Math.min(a.r, b.r) - Math.max(a.x, b.x), iy = Math.min(a.b, b.b) - Math.max(a.y, b.y);
-    if (ix > 4 && iy > 4) over.push(`${a.el} × ${b.el}`);
+    if (ix > 4 && iy > 4) over.push(`${tb[i].el} × ${tb[j].el}`);
   }
-  const off = tb.filter((b) => b.x < ins.l - 1 || b.y < ins.t - 1 || b.r > vw - ins.r + 1 || b.b > vh - ins.b + 1).map((b) => `${b.el} ${b.x},${b.y},${b.w}x${b.h}`);
+  // assertion 4: a target in a scrolling container is scrolled into view
+  // first; the scroll positions are put back afterwards
+  const saved = new Map();
+  const off = [];
+  targets.forEach((el, i) => {
+    const sc = scrollers(el).filter((p) => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1);
+    let b = tb[i];
+    if (sc.length) {
+      for (const p of sc) if (!saved.has(p)) saved.set(p, [p.scrollLeft, p.scrollTop]);
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      b = { el: tb[i].el, ...box(el.getBoundingClientRect()) };
+      // map mode: a node a container moved wholly off screen on purpose is no target
+      if (page && !onScreen(el)) return;
+    }
+    if (b.x < ins.l - 1 || b.y < ins.t - 1 || b.r > vw - ins.r + 1 || b.b > vh - ins.b + 1) off.push(`${b.el} ${b.x},${b.y},${b.w}x${b.h}`);
+  });
+  for (const [p, [l, t]] of saved) { p.scrollLeft = l; p.scrollTop = t; }
   // text
   const tiny = [];
   const smallBody = [];
@@ -369,7 +422,10 @@ const probe = ({ touch, ins }) => {
     const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const el = n.parentElement;
-      if (!n.textContent.trim() || !el || !vis(el)) continue;
+      if (!n.textContent.trim() || !el || el.closest('#labels, .attribution, script, style, noscript, template') || !vis(el) || (page && (!onScreen(el) || !clip(el)))) continue;
+      // an icon's glyph (text in an aria-hidden svg: the compass letter) is
+      // no text; the phase 0 measure skipped it too
+      if (el.closest('svg[aria-hidden="true"]')) continue;
       const fs = parseFloat(getComputedStyle(el).fontSize);
       if (fs < 12) tiny.push(`${name(el)} ${fs}px`);
       if (el.closest('.hud-sheet-body') && fs < 14) smallBody.push(`${name(el)} ${fs}px`);
@@ -385,7 +441,9 @@ const probe = ({ touch, ins }) => {
   const opaque = [...hud.querySelectorAll('*')].filter((el) => vis(el) && (alpha(getComputedStyle(el).backgroundColor) >= 0.5 || el.classList.contains('walk-stick'))).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) }));
   const sheet = document.querySelector('.hud-sheet');
   const sheetBox = sheet && vis(sheet) ? box(sheet.getBoundingClientRect()) : null;
-  const cell = 5, cols = Math.ceil(vw / cell), rows = Math.ceil(vh / cell);
+  // 1 px cells: the union of the boxes, as the box sums of spec 6.3 [5] count
+  // it (5 px cells rounded each box outward and added up to 1 % on phones)
+  const cell = 1, cols = Math.ceil(vw / cell), rows = Math.ceil(vh / cell);
   const cover = (boxes) => {
     const g = new Uint8Array(cols * rows);
     for (const r of boxes) for (let y = Math.max(0, Math.floor(r.y / cell)); y < Math.min(rows, Math.ceil(r.b / cell)); y++) for (let x = Math.max(0, Math.floor(r.x / cell)); x < Math.min(cols, Math.ceil(r.r / cell)); x++) g[y * cols + x] = 1;
@@ -395,8 +453,9 @@ const probe = ({ touch, ins }) => {
   const cx0 = vw * 0.33, cx1 = vw * 0.67, cy0 = vh * 0.33, cy1 = vh * 0.67;
   const centre = opaque.filter((b) => b.x < cx1 && b.r > cx0 && b.y < cy1 && b.b > cy0).map((b) => b.el);
   // the walker (assertion 6)
-  const p = window.__braga.walk.screenPoint();
-  const under = p ? [...opaque, ...(sheetBox ? [{ el: 'sheet', ...sheetBox }] : [])].filter((b) => p.x >= b.x && p.x <= b.r && p.y >= b.y && p.y <= b.b).map((b) => b.el) : ['no screen point'];
+  const walking = !!window.__braga.walk?.active;
+  const p = walking ? window.__braga.walk.screenPoint() : null;
+  const under = !walking ? [] : p ?[...opaque, ...(sheetBox ? [{ el: 'sheet', ...sheetBox }] : [])].filter((b) => p.x >= b.x && p.x <= b.r && p.y >= b.y && p.y <= b.b).map((b) => b.el) : ['no screen point'];
   // the banner (assertion 7)
   const ban = document.querySelector('.hud-banner');
   const banBox = ban && vis(ban) ? box(ban.getBoundingClientRect()) : null;
@@ -416,13 +475,14 @@ const probe = ({ touch, ins }) => {
 };
 
 const LIMIT = { 'phone-p': 21, 'phone-l': 20, tablet: 10, desktop: 5 };
-async function common(page, tag, sizeId, touch, label) {
-  const r = await page.evaluate(probe, { touch, ins: INSETS[sizeId] });
+const LIMIT_SOCIAL = { 'phone-p': 24, 'phone-l': 23, tablet: 10, desktop: 5 };
+async function common(page, tag, sizeId, touch, label, opts = {}) {
+  const r = await page.evaluate(probe, { touch, ins: INSETS[sizeId], page: !!opts.page });
   ok(r.small.length === 0, `${tag}${label}: [1] targets 44x44 or more${r.small.length ? ' — ' + r.small.map((b) => `${b.el} ${b.w}x${b.h}`).join('; ') : ''}`);
   ok(r.over.length === 0, `${tag}${label}: [2] no overlapping targets${r.over.length ? ' — ' + r.over.join('; ') : ''}`);
   ok(r.tiny.length === 0 && r.smallBody.length === 0 && r.nested === 0, `${tag}${label}: [3] text 12 px+, sheet body 14 px+, no nested dialog${r.tiny.length + r.smallBody.length ? ' — ' + [...r.tiny, ...r.smallBody].join('; ') : ''}${r.nested ? ` — ${r.nested} nested` : ''}`);
   ok(r.off.length === 0, `${tag}${label}: [4] targets inside the viewport minus insets${r.off.length ? ' — ' + r.off.join('; ') : ''}`);
-  if (touch) ok(r.hudText.length === 0 && r.kbd === 0, `${tag}${label}: [8] no key letter on touch${r.hudText.length ? ' — ' + r.hudText.join('; ') : ''}`);
+  if (touch && !opts.page) ok(r.hudText.length === 0 && r.kbd === 0, `${tag}${label}: [8] no key letter on touch${r.hudText.length ? ' — ' + r.hudText.join('; ') : ''}`);
   return r;
 }
 const shot = (page, name) => page.screenshot({ path: join(SHOTS, `${name}.png`) });
@@ -642,6 +702,332 @@ async function ramp(page, tag, setup) {
   ok(Math.abs(speeds[0].speed - 0.7) <= 0.1, `${tag}: [8] half the ring walks at ${speeds[0].speed} m/s (0.7 ± 0.1)`);
   ok(Math.abs(speeds[1].speed - 1.4) <= 0.1 && !speeds[1].run, `${tag}: [8] the ring walks at ${speeds[1].speed} m/s (1.4 ± 0.1)`);
   ok(speeds[2].speed >= 0.8 * 4.2 && speeds[2].run && speeds[2].gold && !speeds[1].gold, `${tag}: [8] 1.5 radii runs at ${speeds[2].speed} m/s (≥ 3.36), border gold: ${speeds[2].gold}`);
+}
+
+// ------------------------------------------------------------ phase 2 states
+async function until(page, fn, a = null, ms = 5000) {
+  try {
+    await page.waitForFunction(fn, a, { timeout: ms, polling: 50 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+const hudSt = (page) => page.evaluate(() => window.__braga.hud.state);
+// a tap on touch sizes, a mouse click elsewhere
+async function tapSel(G, sel) {
+  const b = await G.page.locator(sel).first().boundingBox();
+  if (!b) throw new Error(`${sel} is not on screen`);
+  if (G.touch) await G.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  else await G.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await G.page.waitForTimeout(250);
+}
+// the context button on touch; its key on a fine pointer
+async function pressAction(G, kbd) {
+  if (G.touch) await tapSel(G, '#hud .hud-act');
+  else {
+    await G.page.evaluate(() => document.activeElement?.blur());
+    await G.page.keyboard.press('Key' + kbd);
+    await G.page.waitForTimeout(250);
+  }
+}
+// the phone-p drag handle: up to full, down to peek
+function snap(page, up) {
+  return page.evaluate((up) => {
+    const el = document.querySelector('.hud-sheet-handle');
+    const r = el.getBoundingClientRect();
+    const at = (y) => ({ pointerId: 9, clientX: r.left + r.width / 2, clientY: y, bubbles: true });
+    el.dispatchEvent(new PointerEvent('pointerdown', at(r.top + 5)));
+    el.dispatchEvent(new PointerEvent('pointerup', at(up ? r.top - 80 : r.top + 90)));
+  }, up);
+}
+// the open sheet at each height: phone-p peek and full, a side panel elsewhere
+async function sheetPass(G, name) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const first = (await hudSt(page)).height;
+  const heights = sizeId === 'phone-p' ? [first, first === 'full' ? 'peek' : 'full'] : ['panel'];
+  for (const h of heights) {
+    if (sizeId === 'phone-p' && h !== first) {
+      await snap(page, h === 'full');
+      await page.waitForTimeout(450);
+      ok((await hudSt(page)).height === h, `${tag}: the handle snaps to ${h}`);
+    } else await page.waitForTimeout(400);
+    const r = await common(page, tag, sizeId, touch, ` (${name} sheet ${h})`);
+    if (h !== 'full') {
+      if (sizeId === 'phone-p' || sizeId === 'phone-l') ok(r.covered <= 45, `${tag}: [5] coverage with the ${name} sheet ${h} ${r.covered} % ≤ 45 %`);
+      ok(r.under.length === 0, `${tag}: [6] the walker (${r.point?.x},${r.point?.y}) stays visible with the ${name} sheet ${h}${r.under.length ? ' — under ' + r.under.join('; ') : ''}`);
+    }
+    await shot(page, `${name}-${h}.${sizeId}.${lang}`);
+  }
+  if (heights.length > 1) {
+    await snap(page, first === 'full');
+    await page.waitForTimeout(300);
+  }
+}
+// no sheet: assertions 1-4, 5 (coverage), 6 (the walker) and 9 (centre third)
+async function noSheet(G, name, limit = LIMIT) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const r = await common(page, tag, sizeId, touch, ` (${name})`);
+  ok(r.covered <= limit[sizeId], `${tag}: [5] coverage ${r.covered} % ≤ ${limit[sizeId]} %`);
+  ok(r.under.length === 0, `${tag}: [6] the walker (${r.point?.x},${r.point?.y}) is under no panel${r.under.length ? ' — ' + r.under.join('; ') : ''}`);
+  ok(r.centre.length === 0, `${tag}: [9] no opaque HUD element in the centre third${r.centre.length ? ' — ' + r.centre.join('; ') : ''}`);
+  await shot(page, `${name}.${sizeId}.${lang}`);
+  return r;
+}
+// stand m metres from a mission person, facing them
+function standNear(page, id, m = 2.5) {
+  return page.evaluate(({ id, m }) => {
+    const B = window.__braga;
+    const a = B.project(41.55, -8.427), b = B.project(41.55 + 1 / 111320, -8.427);
+    const M = Math.hypot(a.x - b.x, a.z - b.z);
+    const p = B.missions.state.people.find((q) => q.id === id);
+    if (!p) return false;
+    for (const r of [m, m - 0.8, m + 0.8]) for (let k = 0; k < 16; k++) {
+      const x = p.x + Math.cos((k / 16) * Math.PI * 2) * r * M, z = p.z + Math.sin((k / 16) * Math.PI * 2) * r * M;
+      if (B.walk.free(x, z) && B.walk.teleport(x, z)) {
+        B.walk.turn(Math.atan2(p.x - x, -(p.z - z)));
+        return true;
+      }
+    }
+    return false;
+  }, { id, m });
+}
+const L10N = {
+  talk: { en: 'Talk', pt: 'Falar', ru: 'Говорить' },
+  off: { en: 'Off', pt: 'Descer', ru: 'Сойти' },
+  ride: { en: 'Ride', pt: 'Montar', ru: 'Сесть' },
+};
+
+async function gateTalk(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  ok(await standNear(page, 'pasteleira'), `${tag}: the walker stands by Dona Rosa`);
+  ok(await until(page, () => window.__braga.hud.state.action === 'mission-talk', null, 4000), `${tag}: the Talk action is registered`);
+  const btn = await page.evaluate(() => {
+    const a = document.querySelector('#hud .hud-act'), k = document.querySelector('#hud .hud-key');
+    const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+    return { act: shown(a), label: a?.querySelector('.hud-act-label')?.textContent, aria: a?.getAttribute('aria-label'), key: shown(k) ? k.textContent : null, prompt: !!document.querySelector('.sm-prompt') };
+  });
+  if (touch) ok(btn.act && btn.label === L10N.talk[lang] && /Dona Rosa/.test(btn.aria), `${tag}: the context button reads "${btn.label}" (${btn.aria})`);
+  else ok(btn.key === `E · ${L10N.talk[lang]}`, `${tag}: the key chip reads "${btn.key}"`);
+  ok(!btn.prompt, `${tag}: no .sm-prompt is built under the flag`);
+  await noSheet(G, 'talk-prompt');
+  await pressAction(G, 'E');
+  ok(await until(page, () => window.__braga.hud.state.openId === 'mission' && window.__braga.missions.state.talking === 'pasteleira', null, 3000), `${tag}: the context button opens the mission sheet`);
+  const title = await page.evaluate(() => document.querySelector('.hud-sheet-title')?.textContent);
+  ok(title === 'Dona Rosa', `${tag}: the sheet title is the speaker "${title}"`);
+  await sheetPass(G, 'talk');
+  if (lang !== 'en') return;
+  // [12] a second say() with the sheet open updates the text; [11] focus
+  const again = await page.evaluate(() => {
+    const B = window.__braga;
+    const before = document.querySelector('.hud-sheet-body .sm-text')?.textContent;
+    B.missions.talk('pasteleira');
+    return { open: B.hud.state.openId, same: document.querySelector('.hud-sheet-body .sm-text')?.textContent === before, focus: !!document.activeElement?.closest('.hud-sheet-body') };
+  });
+  ok(again.open === 'mission' && again.same && G.errors.length === 0, `${tag}: [12] a second say() keeps the sheet and its text, no page error`);
+  ok(again.focus, `${tag}: [3.9] the sheet focuses its first action`);
+  // [11] L does nothing while the mission sheet is open
+  await page.keyboard.press('KeyL');
+  ok((await hudSt(page)).openId === 'mission', `${tag}: [11] L with the mission sheet open does nothing`);
+  // [11] Escape closes the mission sheet; the walk goes on
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const esc = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, talking: window.__braga.missions.state.talking, active: window.__braga.walk.active }));
+  ok(esc.open === null && esc.talking === null && esc.active, `${tag}: [11] Escape closes the mission sheet; walk.active stays true (${JSON.stringify(esc)})`);
+  // [11] a sheet and the report open: Escape closes the report, the sheet stays
+  await pressAction(G, 'E');
+  await until(page, () => window.__braga.hud.state.openId === 'mission', null, 2000);
+  if (await page.evaluate(() => !!window.__braga.report)) {
+    await page.evaluate(() => window.__braga.report.open());
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    const rep = await page.evaluate(() => ({ dlg: !!document.querySelector('dialog[open]'), open: window.__braga.hud.state.openId }));
+    ok(!rep.dlg && rep.open === 'mission', `${tag}: [11] with the sheet and the report open, Escape closes the report and the sheet stays`);
+  } else ok(false, `${tag}: [11] the report needs ?report=1 (no __braga.report)`);
+  // [11] Enter on a focused sheet button presses it (Accept) and opens no chat
+  await page.evaluate(() => document.querySelector('.hud-sheet-body .sm-primary')?.focus());
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  const ent = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, run: window.__braga.missions.state.run?.id, chat: window.__braga.social?.state.panel ?? null }));
+  ok(ent.open === null && ent.run === 'pasteis' && ent.chat === null, `${tag}: [11] Enter on the focused Accept presses it and opens no chat (${JSON.stringify(ent)})`);
+  // [12] a walk exit and re-entry during a running mission shows the objective again within 0.5 s
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  const back = await page.evaluate(async () => {
+    const B = window.__braga;
+    const gone = !B.walk.active && B.hud.state.objective === null;
+    const at = B.walk.position;
+    const t0 = performance.now();
+    B.walk.start({ x: at.x, z: at.z });
+    while (performance.now() - t0 < 2000) {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (B.hud.state.objective?.kind === 'mission') return { gone, ms: Math.round(performance.now() - t0) };
+    }
+    return { gone, ms: null };
+  });
+  ok(back.gone && back.ms != null && back.ms <= 500, `${tag}: [12] after a walk exit and re-entry the mission objective is back in ${back.ms} ms (≤ 500)`);
+  if (sizeId === 'desktop' || sizeId === 'phone-p') await coderCheck(G);
+}
+
+// [11] one T press opens the coder once; [12] Escape on coder leaves no bc-open
+async function coderCheck(G) {
+  const { page, tag, sizeId, lang } = G;
+  const spot = await page.evaluate(() => {
+    const B = window.__braga;
+    const a = B.project(41.55, -8.427), b = B.project(41.55 + 1 / 111320, -8.427);
+    const M = Math.hypot(a.x - b.x, a.z - b.z);
+    const seat = B.coder?.seat;
+    if (!seat) return 0;
+    for (const m of [8, 12, 16, 20]) {
+      const x = seat.x + seat.nx * m * M, z = seat.z + seat.nz * m * M;
+      if (B.walk.teleport(x, z)) {
+        B.walk.turn(Math.atan2(seat.x - x, -(seat.z - z)));
+        return m;
+      }
+    }
+    return 0;
+  });
+  if (!ok(spot > 0, `${tag}: the walker stands ${spot} m from the coder window`)) return;
+  if (!ok(await until(page, () => window.__braga.hud.state.action === 'coder-chat', null, 15000), `${tag}: the coder-chat action is registered`)) return;
+  ok(!(await page.evaluate(() => !!document.querySelector('.bc-prompt'))), `${tag}: no .bc-prompt is built under the flag`);
+  await pressAction(G, 'T');
+  await page.waitForTimeout(400);
+  const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, coder: window.__braga.coder.state.open, panels: document.querySelectorAll('.bc-panel').length, h: window.__braga.hud.state.height }));
+  ok(st.open === 'coder' && st.coder && st.panels === 1, `${tag}: [11] one T opens the coder sheet once (${JSON.stringify(st)})`);
+  await common(page, tag, sizeId, G.touch, ' (coder sheet)');
+  await shot(page, `coder.${sizeId}.${lang}`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const esc = await page.evaluate(() => ({ cls: document.body.classList.contains('bc-open'), open: window.__braga.hud.state.openId, active: window.__braga.walk.active }));
+  ok(!esc.cls && esc.open === null && esc.active, `${tag}: [12] Escape on coder leaves no bc-open class, openId null, the walk goes on`);
+}
+
+async function gateMission(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  await page.evaluate(() => { const m = window.__braga.missions; m.talk('pasteleira'); m.accept(); });
+  await page.waitForTimeout(350);
+  const b = await page.evaluate(probe, { touch, ins: INSETS[sizeId] });
+  const st = await hudSt(page);
+  ok(!!b.banBox && b.meets.length === 0 && !!st.banner, `${tag}: [7] the start banner "${st.banner}" meets no slot${b.meets.length ? ' — ' + b.meets.join(', ') : ''}`);
+  ok(st.openId === null && st.objective?.kind === 'mission' && (await page.evaluate(() => !!document.querySelector('#hud [data-slot=tc] .sm-bar'))), `${tag}: the mission bar is the objective in tc; no sheet open`);
+  await shot(page, `mission-banner.${sizeId}.${lang}`);
+  await page.waitForTimeout(2300); // the banner lasts 2.2 s
+  ok((await hudSt(page)).banner === null, `${tag}: the banner has ended after 2.2 s`);
+  await noSheet(G, 'mission');
+  if (lang === 'en') {
+    await page.evaluate(() => window.__braga.missions.setLeft(10));
+    await page.waitForTimeout(300);
+    const clock = await page.evaluate(() => document.querySelector('#hud .sm-clock')?.textContent);
+    ok(/!$/.test(clock || ''), `${tag}: [3.9] the hurry clock adds "!" (${clock})`);
+  }
+}
+
+async function gatePass(G) {
+  const { page, tag, lang } = G;
+  await page.evaluate(() => { const m = window.__braga.missions; m.talk('pasteleira'); m.accept(); });
+  await page.waitForTimeout(400);
+  ok(await standNear(page, 'pescador', 2), `${tag}: the walker reaches Sr. Joaquim`);
+  ok(await until(page, () => window.__braga.hud.state.openId === 'mission' && window.__braga.missions.state.run === null, null, 4000), `${tag}: the pass opens the mission sheet`);
+  const st = await hudSt(page);
+  const passed = { en: 'Mission passed', pt: 'Missão cumprida', ru: 'Миссия выполнена' }[lang];
+  ok(st.banner === null && (st.toast || '').startsWith(passed) && /\+\d+/.test(st.toast || ''), `${tag}: [7] the banner ended when the sheet opened; the toast holds "${st.toast}"`);
+  await sheetPass(G, 'pass');
+}
+
+async function gateRide(G) {
+  const { page, tag, touch, lang } = G;
+  // a point by a scooter, out of talk range of every person (Talk outranks Ride)
+  const okSpot = await page.evaluate(() => {
+    const B = window.__braga;
+    const a = B.project(41.55, -8.427), b = B.project(41.55 + 1 / 111320, -8.427);
+    const M = Math.hypot(a.x - b.x, a.z - b.z);
+    const st = B.missions.state;
+    // the far side of a scooter: mount range 2.5 m, talk range 4.5 m
+    for (const s of st.scooters) for (const r of [1.6, 2.0, 2.3, 2.45]) for (let k = 0; k < 32; k++) {
+      const x = s.x + Math.cos((k / 32) * Math.PI * 2) * r * M, z = s.z + Math.sin((k / 32) * Math.PI * 2) * r * M;
+      if (st.people.some((p) => Math.hypot(p.x - x, p.z - z) / M < 4.6)) continue;
+      if (B.walk.free(x, z) && B.walk.teleport(x, z)) return true;
+    }
+    return false;
+  });
+  if (!ok(okSpot, `${tag}: the walker stands by a scooter, out of talk range`)) return;
+  ok(await until(page, () => window.__braga.hud.state.action === 'mission-ride', null, 3000), `${tag}: the Ride action is registered`);
+  await pressAction(G, 'F');
+  ok(await until(page, () => !!window.__braga.walk.riding && window.__braga.hud.state.action === 'mission-off', null, 3000), `${tag}: the context button mounts the scooter; the action is Off`);
+  // face the open street, so the camera does not sit in a wall for the screenshot
+  const free = await findFree(page);
+  if (free) await page.evaluate((f) => window.__braga.walk.turn(f.yaw), free);
+  await page.waitForTimeout(600);
+  const st = await page.evaluate(() => ({ status: window.__braga.hud.state.status, label: document.querySelector('#hud .hud-act-label')?.textContent, prompt: !!document.querySelector('.sm-prompt') }));
+  ok(/km\/h$/.test(st.status || '') && !st.prompt, `${tag}: the speed "${st.status}" is the status line; no prompt`);
+  if (touch) ok(st.label === L10N.off[lang], `${tag}: the context button reads "${st.label}"`);
+  await noSheet(G, 'ride');
+  await pressAction(G, 'F');
+  ok(await until(page, () => !window.__braga.walk.riding, null, 3000), `${tag}: Off gets off the scooter`);
+}
+
+async function gateChat(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  if (!ok(await until(page, () => window.__braga.social?.state.conn === 'open', null, 20000), `${tag}: the social connection opens`)) return;
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const c = document.querySelector('#hud [data-slot=rc] .social-col'); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; }), `${tag}: the social column sits in rc`);
+  await page.evaluate((lang) => {
+    const h = window.__braga.hud;
+    h.objective.set({ id: 'check', kind: 'mission', text: { en: 'Take the cake to Dona Rosa · 120 m · 1:40', pt: 'Leva o bolo à Dona Rosa · 120 m · 1:40', ru: 'Отнеси торт доне Розе · 120 м · 1:40' }[lang] });
+    h.say({ en: 'A toast line for the check', pt: 'Uma linha de aviso para o teste', ru: 'Строка уведомления для проверки' }[lang], { ms: 60000 });
+  }, lang);
+  await page.waitForTimeout(300);
+  await noSheet(G, 'chat', LIMIT_SOCIAL);
+  await tapSel(G, '#hud .social-chat');
+  ok(await until(page, () => window.__braga.hud.state.openId === 'chat', null, 3000), `${tag}: the Chat button opens the chat sheet`);
+  const st = await page.evaluate(() => {
+    const c = document.querySelector('.social-chat-panel');
+    return { h: window.__braga.hud.state.height, inSheet: !!c.closest('.hud-sheet-body'), shown: !c.hidden, focus: !!document.activeElement?.closest('.social-chat-panel'), title: document.querySelector('.hud-sheet-title')?.textContent };
+  });
+  ok(st.inSheet && st.shown && st.focus && (sizeId !== 'phone-p' || st.h === 'full'), `${tag}: the chat panel is the sheet "${st.title}" (${st.h}), focused`);
+  await sheetPass(G, 'chat');
+  ok(!(await page.evaluate(() => document.body.classList.contains('is-social-sheet'))), `${tag}: [12] is-social-sheet is never set`);
+  if (lang !== 'en') return;
+  // [11] Escape closes the chat sheet; the walk goes on
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  const esc = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, panel: window.__braga.social.state.panel, active: window.__braga.walk.active }));
+  ok(esc.open === null && esc.panel === null && esc.active, `${tag}: [11] Escape closes the chat sheet; walk.active stays true (${JSON.stringify(esc)})`);
+  // People at peek: a touch drag on the stick moves the walker
+  await tapSel(G, '#hud .social-people');
+  ok((await hudSt(page)).openId === 'people', `${tag}: the People button opens the people sheet`);
+  await shot(page, `people.${sizeId}.${lang}`);
+  if (touch) {
+    const free = await findFree(page);
+    if (free) await page.evaluate((f) => window.__braga.walk.turn(f.yaw), free);
+    const moved = await page.evaluate(async () => {
+      const B = window.__braga;
+      const el = document.querySelector('#hud .walk-stick');
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const ev = (type, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 43, pointerType: 'touch', clientX: cx, clientY: y, bubbles: true, cancelable: true }));
+      const w0 = B.walk.state.walkedM;
+      ev('pointerdown', cy);
+      ev('pointermove', cy - r.height * 0.3);
+      await new Promise((res) => setTimeout(res, 1200));
+      ev('pointerup', cy - r.height * 0.3);
+      return { m: B.walk.state.walkedM - w0, open: B.hud.state.openId, h: B.hud.state.height };
+    });
+    ok(moved.m > 0.3 && moved.open === 'people', `${tag}: [11] a touch drag on the stick moves the walker with People open at ${moved.h} (${moved.m.toFixed(1)} m)`);
+  }
+  // [12] a People → Chat switch leaves the chat panel visible and focused
+  await page.evaluate(() => window.__braga.social.openChat());
+  await page.waitForTimeout(300);
+  const sw = await page.evaluate(() => {
+    const c = document.querySelector('.social-chat-panel'), p = document.querySelector('.social-people-panel');
+    return { open: window.__braga.hud.state.openId, chat: !c.hidden && !!c.closest('.hud-sheet-body'), people: !p.hidden, focus: !!document.activeElement?.closest('.social-chat-panel') };
+  });
+  ok(sw.open === 'chat' && sw.chat && !sw.people && sw.focus, `${tag}: [12] a People → Chat switch leaves the chat panel visible and focused (${JSON.stringify(sw)})`);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  ok((await hudSt(page)).openId === null, `${tag}: Escape closes it`);
 }
 
 // gate mode runs here, after every helper above exists

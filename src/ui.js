@@ -530,7 +530,14 @@ export function createUI(landmarks, routes, h) {
 
   const toastEl = $('#toast');
   let toastTimer = 0;
+  // HUD v2 (play-mobile-v1 4.3): while a sink is set (walk mode under
+  // ?hud=2), a toast goes to the HUD's toast line instead
+  let toastSink = null;
   function toast(msg, ms = 2600) {
+    if (toastSink) {
+      toastSink(msg, { ms });
+      return;
+    }
     toastEl.textContent = msg;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
@@ -560,6 +567,9 @@ export function createUI(landmarks, routes, h) {
     setLegend,
     tools,
     toast,
+    setToastSink: (fn) => {
+      toastSink = typeof fn === 'function' ? fn : null;
+    },
     lightbox,
     selectTab,
   };
