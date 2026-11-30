@@ -149,10 +149,17 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   let panelArg = null;
   let session = null; // { keys, i, shown }
   function showPanel(kind, arg, title) {
+    // a new open, or another card or book: the shared sheet body keeps the
+    // scrollTop of the sheet before it, which hid the word (hud-one-v1, Q9);
+    // a redraw of the same card (a voice arrives) keeps the player's scroll
+    const fresh = !hud || hud.openId !== 'learn' || panelKind !== kind || panelArg !== arg;
     panelKind = kind;
     panelArg = arg;
     panel.hidden = false;
-    if (hud) hud.open('learn', panel, { title, onClose: () => { panelKind = null; panel.hidden = true; session = null; } });
+    if (hud) {
+      hud.open('learn', panel, { title, onClose: () => { panelKind = null; panel.hidden = true; session = null; } });
+      if (fresh && panel.parentElement) panel.parentElement.scrollTop = 0;
+    }
   }
   function hidePanel() {
     panelKind = null;
@@ -160,7 +167,8 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     panel.hidden = true;
     hud?.close('learn');
   }
-  const closeBtn = () => btn(U('close'), 'panel-close', hidePanel, 'learn-btn learn-primary');
+  // under the HUD the sheet's × is the one close control (hud-one-v1, F12)
+  const closeBtn = () => (hud ? null : btn(U('close'), 'panel-close', hidePanel, 'learn-btn learn-primary'));
   function openCard(id) {
     const g = entries[id];
     if (!g) return false;
@@ -179,8 +187,11 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       row.append(txt, speakBtn(p.line.pt, 'speak-' + p.id));
       parts.push(row);
     }
-    parts.push(el('div', 'learn-actions'));
-    parts[parts.length - 1].append(closeBtn());
+    const close = closeBtn();
+    if (close) {
+      parts.push(el('div', 'learn-actions'));
+      parts[parts.length - 1].append(close);
+    }
     const f = footer(['g:' + id]);
     if (f) parts.push(f);
     panel.replaceChildren(...parts);
@@ -198,8 +209,9 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     const acts = el('div', 'learn-actions');
     if (n > 0) acts.append(btn(U('review'), 'review', startReview, 'learn-btn learn-primary'));
     else parts.push(el('p', 'learn-note', U('empty')));
-    acts.append(closeBtn());
-    parts.push(acts);
+    const close = closeBtn();
+    if (close) acts.append(close);
+    if (acts.children.length) parts.push(acts);
     const list = el('ul', 'learn-list');
     const items = store.list();
     for (const it of items) {
@@ -226,8 +238,9 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     if (!session) return;
     if (session.i >= session.keys.length) {
       const acts = el('div', 'learn-actions');
-      acts.append(closeBtn());
-      panel.replaceChildren(el('h3', 'learn-title', U('book')), el('p', 'learn-note', U('review_done')), acts);
+      const close = closeBtn();
+      if (close) acts.append(close);
+      panel.replaceChildren(el('h3', 'learn-title', U('book')), el('p', 'learn-note', U('review_done')), ...(close ? [acts] : []));
       const f = footer(session.keys);
       if (f) panel.append(f);
       session = null;
@@ -354,7 +367,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     current = riding ? null : pickNearest(candidates(), walk.position);
     const g = current && entries[current.id];
     if (hud) {
-      if (g) hud.action.set({ id: 'learn-look', label: t('Смотреть'), name: g.line.pt, kbd: 'L', priority: 10, dist: Math.round(current.d * 10) / 10, onPress: () => current && openCard(current.id) });
+      if (g) hud.action.set({ id: 'learn-look', label: t('Смотреть'), name: g.line.pt, kbd: 'L', priority: 10, sheet: 'learn', dist: Math.round(current.d * 10) / 10, onPress: () => current && openCard(current.id) });
       else hud.action.clear('learn-look');
       return;
     }

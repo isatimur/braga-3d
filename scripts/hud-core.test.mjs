@@ -91,6 +91,18 @@ test('pickAction: priority, then dist, then the newest', () => {
   assert.equal(pickAction([]), null);
 });
 
+test('pickAction: an action tied to a sheet drops out while that sheet is open (F12)', () => {
+  const look = { id: 'learn-look', priority: 10, dist: 0, seq: 1, sheet: 'learn' };
+  const other = { id: 'x', priority: 5, dist: 0, seq: 2 };
+  assert.equal(pickAction([look, other]).id, 'learn-look');
+  assert.equal(pickAction([look, other], 'learn').id, 'x', 'Look drops out with sheet learn open');
+  assert.equal(pickAction([look], 'learn'), null);
+  assert.equal(pickAction([look, other], null).id, 'learn-look', 'it comes back on close');
+  assert.equal(pickAction([look, other], 'festa-card').id, 'learn-look', 'another sheet does not hide it');
+  // the mission-sheet rule is unchanged
+  assert.equal(pickAction([look, { id: 'mission-talk', priority: 1, seq: 3 }], 'mission').id, 'mission-talk');
+});
+
 test('pickAction: with the mission sheet open only mission-* ids count', () => {
   const coder = { id: 'coder-chat', priority: 30, dist: 0, seq: 1 };
   const look = { id: 'learn-look', priority: 10, dist: 0, seq: 2 };

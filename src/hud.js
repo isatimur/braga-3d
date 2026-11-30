@@ -273,14 +273,14 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   // every { id, kbd } an action ever set, for the key clash smoke check
   const kbdSeen = new Map();
   const action = {
-    set({ id, label, name = '', kbd, priority = 0, dist = 0, onPress }) {
+    set({ id, label, name = '', kbd, priority = 0, dist = 0, sheet = null, onPress }) {
       kbdSeen.set(id, { id, kbd });
       const old = actions.get(id);
-      if (old && old.label === label && old.name === name && old.kbd === kbd && old.priority === priority && old.dist === dist) {
+      if (old && old.label === label && old.name === name && old.kbd === kbd && old.priority === priority && old.dist === dist && old.sheet === sheet) {
         old.onPress = onPress;
         return;
       }
-      actions.set(id, { id, label, name, kbd, priority, dist, onPress, seq: old ? old.seq : ++actSeq });
+      actions.set(id, { id, label, name, kbd, priority, dist, sheet, onPress, seq: old ? old.seq : ++actSeq });
       renderAction();
     },
     clear(id) {

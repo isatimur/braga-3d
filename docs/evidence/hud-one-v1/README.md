@@ -255,3 +255,38 @@ Build served by `npx vite preview --port 5601 --outDir /tmp/hud-dist-p3`.
   to the shell 7); it now has the one rule of the spec.
 - Screenshots (read): `/tmp/hudint-shots2/phrasebook-fed.phone-p.pt.png`,
   `/tmp/hudint-shots2/caderneta-phrasebook.desktop.ru.png`.
+
+## Phase 5a — Q9 spike (2026-11-30)
+
+No app change. See [`q9.md`](q9.md). Cause: the shared sheet body keeps the
+`scrollTop` of the sheet before it. Spec Rev. 6.
+
+## Phase 6 — F12: the learn card (2026-11-30)
+
+- `phase-6.json`: the Phase 0 report command with `--zero
+  guide-all,walk-menu-all,calendar-all` (exit 0, 72 rows, 0 failed to load).
+- The fix (cause in `q9.md`): `learn.js` `showPanel` sets the sheet body's
+  `scrollTop = 0` on a new open or a new card or book; a same-card redraw
+  keeps the scroll. `action.set({ sheet })` and the `sheet` rule in
+  `pickAction` (Look drops out while sheet `learn` is open); the word and
+  title in `var(--sans)`; no body Close button under `hud` (the sheet × is
+  the one close control).
+- Gate state `learn`: `learnCardF12` right after the card opens (scrollTop 0,
+  the word and Listen inside the visible body, no Cormorant or Georgia
+  font, one `.hud-sheet-close`, no `[data-learn=panel-close]`, action not
+  `learn-look`), and again after a scrolled book was closed (the Q9 repro).
+  The card is closed with the sheet ×.
+- Regression gate, four parallel size runs: phone-p 1 967 ok, phone-l
+  1 608, tablet 1 533, desktop 1 550. Load fails, each re-run alone and OK:
+  `talk` phone-p and phone-l [12] (78 ok), `mission` desktop and tablet [7]
+  banner (29 ok), `walk` tablet [7] and `map-caderneta` tablet (37 ok),
+  `festas-stamp` phone-l ru (11 ok), `dress-natal` desktop en (73 ok); `chat`
+  phone-l, tablet, desktop run alone (209 ok).
+- Bundle gzip -9: main js 419 680 (-1 B on Phase 5), css 22 027; `hud` js
+  6 890 (+18); `learn` js 4 520 (+77), css 1 376 (+10); `caderneta` 3 551 +
+  2 251 = 5 802.
+- Budgets: check-walk `--budget only` desktop 282, phone 167; all flags + 3
+  bots desktop 285, phone 170; both all passed. check-learn all passed.
+- Screenshots (read): before `/tmp/q9-spike/BEFORE-fix-phone-p-en.png` (the
+  word hidden, Listen cut at the top), after
+  `/tmp/q9-spike/AFTER-fix-phone-p-en.png`.

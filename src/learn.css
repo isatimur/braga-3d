@@ -66,6 +66,8 @@
   background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); font-family: var(--sans);
 }
 #hud-sheets .learn-title { display: none; } /* the sheet header holds the title */
+/* the word in the HUD font, no serif (hud-one-v1, F12) */
+#hud-sheets .learn-word-pt, #hud-sheets .learn-title { font-family: var(--sans); }
 #hud-sheets .learn-btn { min-height: var(--tap); padding: 0 16px; font: 600 15px/1 var(--sans); border-radius: 999px; }
 #hud-sheets .learn-footer, #hud-sheets .sm-sub { font-size: 14px; }
 /* two short lines rather than an ellipsis ("Not review…") */

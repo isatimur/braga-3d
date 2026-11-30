@@ -1357,6 +1357,31 @@ async function standLook(page) {
   }
   return null;
 }
+// hud-one-v1 Phase 6 (F12, Q9): the card with its content in view, no serif, one
+// close control, and no Look action while the sheet is open
+async function learnCardF12(G, when) {
+  const { page, tag } = G;
+  const m = await page.evaluate(() => {
+    const b = document.querySelector('.hud-sheet-body');
+    const br = b.getBoundingClientRect();
+    const inView = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return r.height > 0 && r.top >= br.top - 1 && r.bottom <= br.bottom + 1; };
+    const listen = document.querySelector('.hud-sheet-body .learn-word [data-learn=speak]');
+    const fonts = [...document.querySelectorAll('#hud-sheets [class*="learn-"]')].map((n) => getComputedStyle(n).fontFamily).filter((f) => /cormorant|georgia/i.test(f));
+    return {
+      scrollTop: b.scrollTop,
+      word: inView(document.querySelector('.hud-sheet-body .learn-word-pt')),
+      listen: listen && !listen.hidden ? inView(listen) : null,
+      fonts,
+      closes: document.querySelectorAll('#hud-sheets .hud-sheet-close').length,
+      own: document.querySelectorAll('#hud-sheets [data-learn="panel-close"]').length,
+      action: window.__braga.hud.state.action,
+    };
+  });
+  ok(m.scrollTop === 0 && m.word === true && m.listen !== false, `${tag}: [F12] ${when}: scrollTop ${m.scrollTop}, the word in view ${m.word}, Listen in view ${m.listen}`);
+  ok(m.fonts.length === 0, `${tag}: [F12] no serif font on the learn text (${m.fonts.join(' | ')})`);
+  ok(m.closes === 1 && m.own === 0, `${tag}: [F12] one close control: the sheet × (${m.closes}), no body Close (${m.own})`);
+  ok(m.action !== 'learn-look', `${tag}: [F12] the action is not learn-look while the learn sheet is open (${m.action})`);
+}
 async function gateLearn(G) {
   const { page, tag, sizeId, touch, lang } = G;
   if (!ok(await until(page, () => !!window.__braga.learn, null, 30000), `${tag}: learn starts under the HUD`)) return;
@@ -1403,10 +1428,23 @@ async function gateLearn(G) {
     const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, panels: document.querySelectorAll('.learn-panel').length, word: document.querySelector('.hud-sheet-body .learn-word-pt')?.textContent }));
     ok(st.open === 'learn' && st.panels === 1 && !!st.word, `${tag}: [11] one Look press opens the glossary card once (${JSON.stringify(st)})`);
     ok(await page.evaluate(() => document.querySelectorAll('#hud-sheets .hud-foot').length) === 1, `${tag}: [F8] one .hud-foot in the learn card`);
+    await learnCardF12(G, 'right after the card opens');
     await sheetPass(G, 'learn-card');
-    await page.evaluate(() => document.querySelector('.hud-sheet-body [data-learn="panel-close"]')?.click());
+    await tapSel(G, '#hud-sheets .hud-sheet-close');
     await page.waitForTimeout(250);
-    ok((await hudSt(page)).openId === null, `${tag}: the card's Close closes the learn sheet`);
+    ok((await hudSt(page)).openId === null, `${tag}: the sheet × closes the learn card`);
+    // Q9 (Phase 6): a sheet scrolled before must leave no offset on the card
+    await page.evaluate(() => window.__braga.learn.openBook());
+    await page.waitForTimeout(300);
+    const pre = await page.evaluate(() => { const b = document.querySelector('.hud-sheet-body'); b.scrollTop = 9999; return b.scrollTop; });
+    ok(sizeId !== 'phone-p' || pre > 0, `${tag}: [Q9] the book body is scrolled before the card (${pre} px)`);
+    await page.evaluate(() => window.__braga.hud.close('learn'));
+    if (ok(await until(page, () => window.__braga.hud.state.action === 'learn-look', null, 2000), `${tag}: [F12] Look is back after the sheet closes`)) {
+      await pressAction(G, 'L');
+      await until(page, () => window.__braga.hud.state.openId === 'learn' && !!document.querySelector('.hud-sheet-body .learn-word-pt'), null, 2000);
+      await learnCardF12(G, 'after a scrolled sheet');
+      await page.evaluate(() => window.__braga.hud.close('learn'));
+    }
   }
   // the errand in the mission sheet
   await page.evaluate(() => { const m = window.__braga.missions; m.talk('musico'); m.accept(); });
