@@ -132,3 +132,37 @@ Build served by `npx vite preview --port 5562 --outDir /tmp/hud-dist-p1`.
   4 758 + 2 249, caderneta 3 394 + 2 249, guide 6 689, hud 6 386 / 4 603.
 - Screenshot (read): `/tmp/hud-p1/festas-find-guide.desktop.en.png` (the
   chip "G · Pick up" in `bc`).
+
+## Phase 2 — F1, F3, F4: the guide in the HUD (2026-11-30)
+
+Build served by `npx vite preview --port 5563 --outDir /tmp/hud-dist-p2`.
+
+- Gate states `guide` and `map-guide` (+ `festas-find-guide`,
+  `map-caderneta` with the new G4 assertion), 4 sizes × en, pt, ru, on the
+  final build: 990 ok. `guide` 345 ok, `map-guide` 345 ok.
+- Regression gate, default `GATE_STATES` with `guide` and `map-guide`:
+  tablet + desktop 2300 ok; phones 2657 ok and 2 fails, both [4] on
+  phone-l en: the en question chip "Where can I have a coffee in the
+  centre?" (285 px) was wider than the guide sheet body, so no sideways
+  scroll could bring it inside the viewport. Fix: the chip takes
+  `max-width: 100%` and wraps. Re-run on the fixed build: the 990 above.
+  `chat` 301 ok.
+- Report `phase-2.json --zero guide-all`: 72 rows, 0 failed, 12 skipped
+  (`calendar-all`, Phase 4); `--zero: guide-all clean` (exit 0). Totals:
+  `walk-all` 0 faults, outside 0 (the `.guide-fab` is gone); `walk-menu-all`
+  over 15 (F14, Phase 3), outside 0; `guide-all` 0; `map-guide-all` over
+  161, offscreen 2 (report-only, G8: the Places list and header targets
+  under the opaque sheet); `map-calendar-all` small 24, over 73, offscreen
+  2 (Phase 4).
+- The report's `offscreen` column now scrolls a target inside a scrolling
+  container into view first, as the gate's [4] does (the question row
+  scrolls sideways by design). Without it every `guide-all` row listed the
+  second question chip, scrolled out of the row, as off screen.
+- Budgets: check-walk 282 / 167 calls, all flags + 3 bots 285 / 170.
+  Bundle gzip: main `index-*.js` 415 258 B (+98 on Phase 1), css 21 845,
+  festas 4 758 + 2 248, caderneta 3 396 + 2 248, guide 7 382, hud
+  6 415 / 4 603.
+- Screenshots (read): `/tmp/hud-p2-final/guide-answer.phone-p.pt.png`
+  (walk, full sheet), `guide-answer.phone-l.en.png` (walk, right panel),
+  `map-guide-answer.desktop.ru.png` (map, "Показать на карте: Собор
+  Браги"), `festas-find-guide.desktop.en.png` (chip, no floating button).

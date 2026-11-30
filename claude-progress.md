@@ -976,3 +976,12 @@ A loop over five open items for the walking-height look. One item per iteration;
 - `festas.js`: no `keyG`; festas always hold G. `main.js`: `festasKeyG` gone; `createGuide` gets `hud`, `getMode`, `getWalkPos`. `guide.js`: under `hud`, G only in map mode and only when nothing took the key. `social.js`: M by `e.code === 'KeyM'`. `check-social.mjs` step d: KeyM with "ь" toggles, KeyN with "m" does not.
 - check-hud: gate state `festas-find-guide`; `openToolsSheet` waits for the Menu sheet slide before a tool tap (map-caderneta failed on the tablet under load).
 - Proof: npm test 358/358; verify OK; festas-find-guide 99 ok; check-social d all passed; regression phones 2440 + tablet/desktop 1937 + chat 135 ok (load-timing fails OK alone); phase-1.json; budget 282 / 167, all flags 285 / 170; main +8 B.
+
+### 2026-11-30 — One HUD, phase 2: the guide in the HUD (branch feat/hud-integration, braga-066)
+
+- `hud.js`: `onSheet(cb)`. `guide.js` under `hud`: no floating button; the panel is `section.guide-sheet` (no head, no role), never in `<body>`, opened with `hud.open('guide', …, { height: 'full' })`; the walk menu item Ask the guide (group city, order 20, MIC icon); the tool has no `aria-controls`; the shell's Esc closes it; an answer never calls `showOnMap`; "Show on the map" only in map mode; in walk the context is the walker (`getWalkPos`, no `placeId`, the no-place questions); the opaque sheet CSS with one scroller (`.guide-log`); `unproject` in the debug api.
+- `main.js`: the map exclusion rule (`onSheet` → `closeOthers` in map mode; `closeSheet()` in `select`, `openRoute` and the search `onOpen`); `closeOthers` skips the guide under `hud`; the map key guard skips `#hud-sheets`. `search.js`: the `onOpen` option.
+- check-hud: gate states `guide`, `map-guide` (`gateGuideSheet`), the G4 assertion in `map-caderneta`; the report's `offscreen` scrolls a target in a scrolling container into view first, as the gate's [4] does.
+- Deviation: the question chips take `max-width: 100%` and wrap; the en chip "Where can I have a coffee in the centre?" was wider than the phone-l sheet body and failed [4].
+- Proof: npm test 358/358; verify OK; the four guide-related states 990 ok; regression tablet/desktop 2300 ok, phones 2657 ok (2 fails fixed above), chat 301 ok; phase-2.json `--zero guide-all` clean; budget 282 / 167, all flags 285 / 170; main +98 B, guide chunk 7 382 B.
+- Next: Phase 3 (F5, F15, F8 pill, F14 menu).

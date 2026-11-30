@@ -144,6 +144,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   let layout = null;
   const layoutCbs = new Set();
   const insetCbs = new Set();
+  const sheetCbs = new Set(); // onSheet: cb(id) after open, cb(null) after close
   function readLayout() {
     const next = layoutFor({ coarse: mq.coarse.matches, anyCoarse: mq.anyCoarse.matches, portrait: innerHeight >= innerWidth, w: innerWidth, h: innerHeight });
     document.documentElement.dataset.hudAny = mq.anyCoarse.matches ? 'coarse' : 'fine';
@@ -436,6 +437,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     const f = focus === undefined ? mode === 'walk' : focus;
     if (f === true) sheetBody.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
+    for (const cb of sheetCbs) cb(id);
   }
   function close(id) {
     if (!open_ || openId !== id) return;
@@ -457,6 +459,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     o.onClose?.();
     const a = document.activeElement;
     if ((!a || a === document.body || sheet.contains(a)) && o.opener instanceof HTMLElement && o.opener.isConnected) o.opener.focus({ preventScroll: true });
+    for (const cb of sheetCbs) cb(null);
   }
   sheetClose.addEventListener('click', () => openId && close(openId));
   // the drag handle snaps between the two heights (phone-p)
@@ -615,6 +618,11 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     onInset(cb) {
       insetCbs.add(cb);
       return () => insetCbs.delete(cb);
+    },
+    // cb(id) after a sheet opens, cb(null) after it closes
+    onSheet(cb) {
+      sheetCbs.add(cb);
+      return () => sheetCbs.delete(cb);
     },
     say,
     status,

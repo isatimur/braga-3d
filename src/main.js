@@ -926,6 +926,7 @@ async function start() {
       select(i);
     },
     onRoute: (id) => openRoute(id),
+    onOpen: closeSheet,
     toast: (msg, ms) => ui.toast(msg, ms),
     isBlocked: () => !!(cinema?.active || story?.active || intro?.active || game?.active || quest?.active || walk?.active),
   });
@@ -1090,6 +1091,7 @@ async function start() {
   function select(i) {
     if (i == null || i < 0) return;
     cal?.close();
+    closeSheet();
     cancelModeLoad();
     if (tour) stopTour();
     if (i !== active) emit('landmark_selected', { city: CITY.id, stop: landmarks[i].id, lang: language });
@@ -1179,6 +1181,7 @@ async function start() {
     const r = routeById.get(id);
     if (!r) return;
     cal?.close();
+    closeSheet();
     cancelModeLoad();
     if (tour) stopTour();
     ui.callout.hide();
@@ -1301,8 +1304,19 @@ async function start() {
     if (active >= 0) close();
     if (route) exitRoute();
     search.close();
-    guide?.setOpen(false, { focus: false });
+    if (!hud) guide?.setOpen(false, { focus: false }); // under the HUD the one-sheet rule closes it
   }
+  // the map exclusion rule (docs/specs/hud-one-v1.md, Map mode, G4): a HUD
+  // sheet and a legacy map panel never show at once. A sheet that opens in
+  // map mode closes the place card, the route and the search; one of those
+  // that opens closes the sheet. A declaration, so it is hoisted: the search
+  // reads it before this line.
+  function closeSheet() {
+    if (hud?.mode === 'map' && hud.openId) hud.close(hud.openId);
+  }
+  hud?.onSheet((id) => {
+    if (id && hud.mode === 'map') closeOthers();
+  });
   const modeCtx = {
     camera,
     rig,
@@ -1754,7 +1768,7 @@ async function start() {
     const t = e.target;
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLSelectElement && e.key !== 'Escape') || t?.isContentEditable) return;
     // Header panels own their keys; Escape still dismisses the top panel.
-    if (e.key !== 'Escape' && (ui.tools.open || ui.atmo.isOpen || t.closest?.('.search, .share-pop'))) return;
+    if (e.key !== 'Escape' && (ui.tools.open || ui.atmo.isOpen || t.closest?.('.search, .share-pop, #hud-sheets'))) return;
     // cinema and story own every key while they play
     if (game?.active && game.onKey(e)) return;
     if (walk?.active) return void walk.onKey(e); // walk owns the keys; Esc goes up

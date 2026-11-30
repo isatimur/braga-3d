@@ -117,7 +117,7 @@ export const IMPORTANCE = {
   'leonardo-da-vinci': 1,
 };
 
-export function createSearch({ landmarks, routes, roads, project, heightAt, scene, camera, rig, renderer, reducedMotion, onPlace, onRoute, toast, isBlocked }) {
+export function createSearch({ landmarks, routes, roads, project, heightAt, scene, camera, rig, renderer, reducedMotion, onPlace, onRoute, onOpen, toast, isBlocked }) {
   const root = document.getElementById('search');
   const input = document.getElementById('search-input');
   const panel = document.getElementById('search-panel');
@@ -345,6 +345,7 @@ export function createSearch({ landmarks, routes, roads, project, heightAt, scen
   function open() {
     if (isOpen) return;
     isOpen = true;
+    onOpen?.(); // main.js: an open HUD sheet closes in map mode (hud-one-v1 G4)
     loadNames();
     panel.hidden = false;
     root.classList.add('is-open');
