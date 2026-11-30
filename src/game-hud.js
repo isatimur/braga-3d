@@ -5,7 +5,20 @@
 // underneath; this file only reads state and paints.
 import { t } from './i18n.js';
 
-export function createGameHud({ onExit, onGo, onAction, onFlight }) {
+// round icons for the action buttons under the HUD shell (24 px viewBox)
+const ICON = {
+  orbit: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><ellipse cx="12" cy="12" rx="9" ry="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M19 8.5l2-1.5M19 8.5l-.4 2.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  overview: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="2"/></svg>',
+  echo: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.4 10.4 0 0 0 0 14.8M19.4 4.6a10.4 10.4 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  go: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 19 20l-7-4.2L5 20z" fill="currentColor"/></svg>',
+};
+
+// shell (HUD v2, ?hud=2; play-mobile-v1 3.4, 4.3): the HUD shell from
+// hud.js. With it every piece mounts into a slot (Exit tl, the score chip
+// tr, the clue tc, the actions br, the stick bl, flight and scan in the bc
+// status line), Mute and Help become menu items, and help, finale and clue
+// open as sheets. The classes stay, so the game logic does not change.
+export function createGameHud({ onExit, onGo, onAction, onFlight, shell = null }) {
   const root = document.createElement('div');
   root.className = 'game';
   root.id = 'game';
@@ -131,6 +144,116 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
   const finaleScore = el('.game-finale-score');
   const echoBtn = el('.game-act[data-act="echo"]');
   const echoCd = el('.game-act[data-act="echo"] .game-act-cd');
+  const missionEl = el('.game-mission');
+  const flightEl = el('.game-flight');
+  const goBtn = el('.game-go');
+  const exitBtn = el('.game-exit');
+  // cached before the shell moves them out of the root (no root lookup after)
+  const stick = el('.game-stick');
+  const knob = el('.game-stick-knob');
+  const liftBtns = [...root.querySelectorAll('[data-lift]')];
+  const actBtns = [...root.querySelectorAll('.game-act')];
+  const actBtn = (act) => actBtns.find((b) => b.dataset.act === act);
+
+  // ---- the HUD shell (3.4): mount every piece into a slot
+  const phones = () => shell && (shell.layout === 'phone-p' || shell.layout === 'phone-l');
+  let muted = false;
+  let clueSheet = null;
+  let chipCount = null;
+  if (shell) {
+    const game = (n) => {
+      n.dataset.hudMode = 'game';
+      return n;
+    };
+    el('.game-top').hidden = true; // its children mount into slots
+    el('.game-actions').hidden = true; // Mute and Help are menu items
+    el('.game-banner').hidden = true; // the HUD banner instead
+    // the action buttons: round icons, the name in aria-label, the letter
+    // in a kbd that shows only on a fine pointer (hud.css)
+    const names = { orbit: t('Облёт цели'), overview: t('Весь город'), echo: t('Эхо') };
+    for (const [act, name] of Object.entries(names)) {
+      const b = el(`.game-act[data-act="${act}"]`);
+      for (const n of [...b.childNodes]) if (n.nodeType === 3) n.remove();
+      b.insertAdjacentHTML('afterbegin', ICON[act]);
+      b.setAttribute('aria-label', name);
+      b.removeAttribute('title');
+      b.classList.add('game-round');
+    }
+    // Go: an icon in the phones' br grid, the label in tc elsewhere (hud.css)
+    const goText = goBtn.textContent.trim();
+    goBtn.setAttribute('aria-label', goText);
+    goBtn.innerHTML = `${ICON.go}<span class="game-go-label"></span>`;
+    goBtn.querySelector('.game-go-label').textContent = goText;
+    exitBtn.removeAttribute('title');
+    // the score chip in tr, left of the menu button
+    const chipCol = game(document.createElement('div'));
+    chipCol.className = 'game-chipcol';
+    const chip = document.createElement('div');
+    chip.className = 'game-chip';
+    chipCount = document.createElement('span');
+    chipCount.className = 'game-chip-count';
+    chip.append(el('.game-score'), el('.game-level'), chipCount);
+    chipCol.append(chip);
+    const tr = shell.slot('tr');
+    tr.insertBefore(chipCol, tr.firstChild);
+    // tl: Exit, and on tablet and desktop the tiles under it
+    shell.slot('tl').append(game(exitBtn), game(el('.game-panel')));
+    // br: the action grid (phones: Go, Echo / Overview, Orbit beside the lift column)
+    const brBox = game(document.createElement('div'));
+    brBox.className = 'game-br';
+    const grid = document.createElement('div');
+    grid.className = 'game-grid';
+    const lift = el('.game-lift');
+    brBox.append(lift, grid);
+    shell.slot('br').appendChild(brBox);
+    // bl: the stick (and the lift column on tablet and desktop)
+    const blBox = game(document.createElement('div'));
+    blBox.className = 'game-bl';
+    blBox.append(el('.game-stick'));
+    shell.slot('bl').appendChild(blBox);
+    // the clue sheet: the label and a copy of the clue (phones tap tc)
+    clueSheet = document.createElement('div');
+    clueSheet.className = 'game-clue-sheet';
+    clueSheet.hidden = true;
+    clueSheet.innerHTML = '<p class="game-clue-sheet-label"></p><p class="game-clue-sheet-text"></p><p class="game-clue-sheet-dist"></p>';
+    root.append(clueSheet);
+    // the help card: touch rows on a coarse pointer, key rows on a fine one
+    const list = el('.game-help-list');
+    for (const li of list.children) if (!li.classList.contains('game-touch-help')) li.classList.add('game-key-help');
+    const liftRow = document.createElement('li');
+    liftRow.className = 'game-touch-help';
+    liftRow.innerHTML = '<b>↑ ↓</b> <span></span>';
+    liftRow.querySelector('span').textContent = t('вверх / вниз');
+    list.children[1].after(liftRow);
+    // place by layout class: phones and the rest differ (3.4)
+    const place = () => {
+      const ph = phones();
+      if (ph) chip.append(comboBox);
+      else chipCol.append(comboBox);
+      if (ph) grid.append(goBtn, actBtn('echo'), actBtn('overview'), actBtn('orbit'));
+      else {
+        missionEl.append(goBtn);
+        grid.append(actBtn('orbit'), actBtn('overview'), actBtn('echo'));
+      }
+      if (ph) brBox.insertBefore(lift, grid);
+      else blBox.append(lift);
+      root.dataset.phones = String(!!ph);
+    };
+    place();
+    shell.onLayout(() => {
+      place();
+      if (!root.hidden) setObjective();
+    });
+    shell.menu.add({ id: 'game-sound', label: t('Звук'), modes: ['game'], checked: () => !muted, onPress: () => onAction?.('mute') });
+    shell.menu.add({ id: 'game-help', label: t('Управление'), modes: ['game'], onPress: () => onAction?.('help') });
+  }
+  function openClue() {
+    clueSheet.hidden = false;
+    shell.open('game-clue', clueSheet, { title: t('Подсказка'), onClose: () => { clueSheet.hidden = true; } });
+  }
+  function setObjective() {
+    shell.objective.set({ id: 'game', kind: 'game', el: missionEl, onTap: phones() ? openClue : null });
+  }
 
   let tiles = [];
 
@@ -145,13 +268,12 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
       return slot;
     });
     countEl.textContent = `0 / ${tiles.length}`;
+    if (chipCount) chipCount.textContent = countEl.textContent;
   }
 
-  el('.game-exit').addEventListener('click', () => onExit?.());
-  el('.game-go').addEventListener('click', () => onGo?.());
+  exitBtn.addEventListener('click', () => onExit?.());
+  goBtn.addEventListener('click', () => onGo?.());
 
-  const stick = el('.game-stick');
-  const knob = el('.game-stick-knob');
   const stickInput = { x: 0, z: 0 };
   const liftHeld = new Set();
   let stickPointer = null;
@@ -193,7 +315,7 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
   stick.addEventListener('pointerup', releaseStick);
   stick.addEventListener('pointercancel', releaseStick);
   stick.addEventListener('lostpointercapture', releaseStick);
-  for (const button of root.querySelectorAll('[data-lift]')) {
+  for (const button of liftBtns) {
     const direction = button.dataset.lift;
     const release = (event) => {
       if (!liftHeld.delete(direction)) return;
@@ -221,13 +343,14 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
   };
   window.addEventListener('blur', resetTouch);
   document.addEventListener('visibilitychange', () => document.hidden && resetTouch());
-  for (const b of root.querySelectorAll('.game-act')) {
+  for (const b of actBtns) {
     b.addEventListener('click', () => onAction?.(b.dataset.act));
   }
   const helpClose = root.querySelector('.game-help-close');
   const hideHelp = () => {
     helpEl.hidden = true;
     helpEl.classList.remove('is-on');
+    shell?.close('game-help');
   };
   helpClose.addEventListener('click', hideHelp);
   helpEl.addEventListener('click', (e) => {
@@ -240,11 +363,16 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
   let lastMult = 1;
   let bumpTimer = 0;
 
-  return {
+  const api = {
     root,
     setShards,
     show() {
       root.hidden = false;
+      if (shell) {
+        // the game has no tick: objective and flight status are set here (3.3)
+        setObjective();
+        shell.status('game-flight', flightEl);
+      }
     },
     hide() {
       resetTouch();
@@ -253,6 +381,12 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
       finale.classList.remove('is-on');
       helpEl.hidden = true;
       helpEl.classList.remove('is-on');
+      if (shell) {
+        for (const id of ['game-help', 'game-finale', 'game-clue']) shell.close(id);
+        shell.objective.clear('game');
+        shell.status('game-scan', null);
+        shell.status('game-flight', null);
+      }
     },
     get visible() {
       return !root.hidden;
@@ -311,11 +445,17 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
     },
     showHelp() {
       helpEl.hidden = false;
+      if (shell) {
+        helpEl.classList.add('is-on');
+        shell.open('game-help', helpEl, { title: t('Как играть'), onClose: () => api.hideHelp() });
+        return;
+      }
       requestAnimationFrame(() => helpEl.classList.add('is-on'));
     },
     hideHelp() {
       helpEl.hidden = true;
       helpEl.classList.remove('is-on');
+      shell?.close('game-help'); // its onClose runs this again: a no-op by then
     },
     get helpOpen() {
       return !helpEl.hidden;
@@ -325,31 +465,49 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
       echoCd.style.transform = ratio == null ? 'scaleX(0)' : `scaleX(${Math.max(0, Math.min(1, ratio))})`;
     },
     setAbility(act, on) {
-      root.querySelector(`.game-act[data-act="${act}"]`)?.classList.toggle('is-on', !!on);
+      actBtn(act)?.classList.toggle('is-on', !!on);
     },
     setMuted(on) {
-      root.querySelector('.game-act[data-act="mute"]')?.classList.toggle('is-on', !!on);
+      muted = !!on;
+      actBtn('mute')?.classList.toggle('is-on', !!on);
     },
     found(index) {
       tiles[index]?.classList.add('is-found');
       const n = tiles.filter((s) => s.classList.contains('is-found')).length;
       countEl.textContent = `${n} / ${tiles.length}`;
+      if (chipCount) chipCount.textContent = countEl.textContent;
     },
     setClue({ clue, name, distanceM, bearing, step }) {
-      clueEl.textContent = clue;
+      if (clueEl.textContent !== clue) clueEl.textContent = clue;
       if (step) clueLabel.textContent = `${t('Подсказка')} · ${step}`;
-      distEl.textContent = name ? `${name} · ${Math.round(distanceM)} ${t('м')}` : '';
+      const dist = name ? `${name} · ${Math.round(distanceM)} ${t('м')}` : '';
+      if (distEl.textContent !== dist) distEl.textContent = dist;
       if (bearing != null) arrowEl.style.transform = `rotate(${(bearing * 180) / Math.PI}deg)`;
+      if (clueSheet) {
+        // the clue sheet holds a copy (4.3)
+        const [l, c, d] = clueSheet.children;
+        if (l.textContent !== clueLabel.textContent) l.textContent = clueLabel.textContent;
+        if (c.textContent !== clue) c.textContent = clue;
+        if (d.textContent !== dist) d.textContent = dist;
+      }
     },
     setScan(ratio) {
       if (ratio == null) {
+        if (!scanBox.hidden) shell?.status('game-scan', null);
         scanBox.hidden = true;
         return;
       }
-      scanBox.hidden = false;
+      if (scanBox.hidden) {
+        scanBox.hidden = false;
+        shell?.status('game-scan', scanBox); // the scan wins the status line while it runs
+      }
       scanFill.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
     },
     banner(text) {
+      if (shell) {
+        shell.banner(text, '', { s: 2.6 });
+        return;
+      }
       banner.textContent = text;
       banner.hidden = false;
       banner.classList.add('is-on');
@@ -364,10 +522,14 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
       finaleImg.src = src;
       finaleScore.textContent = `${score} ${t('очки')}`;
       finale.hidden = false;
+      if (shell) shell.open('game-finale', finale, { height: 'full', title: t('Панно собрано!'), onClose: () => api.hideFinale() });
       requestAnimationFrame(() => finale.classList.add('is-on'));
       const hide = () => {
         finale.classList.remove('is-on');
-        setTimeout(() => (finale.hidden = true), 500);
+        setTimeout(() => {
+          finale.hidden = true;
+          shell?.close('game-finale');
+        }, 500);
       };
       clearTimeout(bannerTimer);
       bannerTimer = setTimeout(hide, 7000);
@@ -376,6 +538,8 @@ export function createGameHud({ onExit, onGo, onAction, onFlight }) {
     hideFinale() {
       finale.hidden = true;
       finale.classList.remove('is-on');
+      shell?.close('game-finale');
     },
   };
+  return api;
 }

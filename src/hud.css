@@ -394,6 +394,210 @@ html[data-hud='phone-l'] #hud-sheets .sm-face { width: 64px; height: 85px; }
 #hud-sheets .bc-input { min-height: 44px; }
 #hud-sheets .bc-send { min-height: var(--tap); min-width: 64px; font-size: 14px; }
 
+/* ---- phase 3: the game HUD in slots (3.4); its cobalt palette stays ---- */
+/* the emptied wrappers and the game's own banner stay hidden */
+#game[data-phones] > .game-top,
+#game[data-phones] > .game-touch-controls,
+#game[data-phones] > .game-actions,
+#game[data-phones] > .game-banner { display: none !important; }
+/* key letters show only on a fine pointer (3.1, F4) */
+#hud .game-round kbd { display: none; }
+@media (pointer: fine) {
+  #hud .game-round kbd { display: block; }
+}
+/* tl: Exit, the 3.2 size; on tablet and desktop the tiles under it */
+#hud .game-exit {
+  position: static;
+  max-width: 96px;
+  height: var(--tap);
+  padding: 0 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 14px/1 var(--sans);
+  border-radius: 999px;
+}
+#hud .game-panel { position: static; padding: 6px 8px; gap: 8px; }
+#hud .game-tiles { grid-template-columns: repeat(3, 26px); grid-auto-rows: 26px; gap: 4px; }
+#hud .game-tile { width: 26px; height: 26px; }
+#hud .game-count { font-size: 12px; }
+html[data-hud='phone-p'] #hud .game-panel,
+html[data-hud='phone-l'] #hud .game-panel { display: none; }
+/* tr: one chip of at most 120 x 48 px left of the menu */
+#hud .game-chipcol { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+#hud .game-chip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  box-sizing: border-box;
+  max-width: 120px;
+  height: var(--tap);
+  padding: 2px 12px;
+  overflow: hidden;
+  color: var(--ink-c);
+  background: linear-gradient(180deg, rgba(227, 234, 246, 0.96), rgba(214, 224, 242, 0.92));
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px rgba(29, 78, 158, 0.18);
+}
+#hud .game-chip > * { min-width: 0; }
+#hud .game-chip .game-score,
+#hud .game-chip .game-level { all: unset; display: flex; align-items: center; gap: 6px; min-width: 0; }
+#hud .game-chip .game-score-num { font: 800 18px/1 var(--sans); }
+#hud .game-chip .game-score-label { display: none; }
+#hud .game-chip .game-level-num { font: 700 12px/1 var(--sans); white-space: nowrap; }
+#hud .game-chip .game-level-track { display: none; }
+#hud .game-chip .game-discovery,
+#hud .game-chip .game-best { font: 600 12px/1 var(--sans); letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hud .game-chip-count { font: 700 12px/1 var(--sans); color: var(--cob-d); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* phones: score, level number, the shard count and the combo (over 1 only) */
+html[data-hud='phone-p'] #hud .game-chip .game-discovery,
+html[data-hud='phone-p'] #hud .game-chip .game-best,
+html[data-hud='phone-l'] #hud .game-chip .game-discovery,
+html[data-hud='phone-l'] #hud .game-chip .game-best { display: none; }
+html[data-hud='tablet'] #hud .game-chip-count,
+html[data-hud='desktop'] #hud .game-chip-count { display: none; }
+/* tablet, desktop: the level track as a thin bar on its own row */
+html[data-hud='tablet'] #hud .game-chip .game-level,
+html[data-hud='desktop'] #hud .game-chip .game-level { flex-wrap: wrap; row-gap: 3px; column-gap: 6px; }
+html[data-hud='tablet'] #hud .game-chip .game-level-track,
+html[data-hud='desktop'] #hud .game-chip .game-level-track { display: block; flex: 1 0 100%; height: 3px; }
+#hud .game-combo { padding: 4px 10px; min-width: 0; gap: 2px 6px; }
+#hud .game-combo[data-empty='true'] { display: none; }
+#hud .game-combo-x { font-size: 14px; }
+#hud .game-combo-word { font-size: 12px; letter-spacing: 0.04em; }
+#hud .game-chip .game-combo { all: unset; display: flex; }
+#hud .game-chip .game-combo[data-empty='true'] { display: none; }
+#hud .game-chip .game-combo-x { font: 800 12px/1 var(--sans); color: var(--cob); }
+#hud .game-chip .game-combo-word,
+#hud .game-chip .game-combo-track { display: none; }
+/* tc: the clue (3.7 kind game). Phones: arrow and distance, a tap opens
+   the clue sheet; tablet and desktop: arrow, clue and distance */
+#hud .game-mission {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+  gap: 10px;
+  flex-wrap: nowrap;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#hud .game-arrow { width: 30px; height: 30px; }
+#hud .game-mission-text { flex: 1 1 auto; min-width: 0; }
+#hud .game-clue-label { display: none; }
+#hud .game-clue { font-size: 14px; line-height: 1.25; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hud .game-distance { margin-top: 2px; font-size: 12px; }
+html[data-hud='phone-p'] #hud .game-clue,
+html[data-hud='phone-l'] #hud .game-clue { display: none; }
+html[data-hud='phone-p'] #hud .game-distance,
+html[data-hud='phone-l'] #hud .game-distance { margin: 0; font-size: 14px; }
+/* a tc that is a button is a touch target (assertion 1): 44 px on phone-l */
+html[data-hud='phone-l'] #hud[data-mode='game'] .hud-slot[data-slot='tc'][role='button'] { min-height: 44px; }
+/* Go stays in tc on tablet and desktop (touch only, as today), --tap tall */
+#hud .game-mission .game-go { flex: none; min-height: var(--tap); padding: 0 14px; border-radius: 999px; }
+#hud .game-mission .game-go svg { display: none; }
+/* br: the actions as round icons; phones a 2 x 2 grid with Go beside the
+   lift column, tablet and desktop a column of three */
+#hud .game-br { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+#hud .game-grid { display: grid; grid-template-columns: repeat(2, var(--tap)); gap: 8px; }
+html[data-hud='tablet'] #hud .game-grid,
+html[data-hud='desktop'] #hud .game-grid { grid-template-columns: var(--tap); }
+#hud .game-round,
+#hud .game-grid .game-go {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 50%;
+  overflow: visible;
+}
+#hud .game-round svg,
+#hud .game-grid .game-go svg { width: 22px; height: 22px; display: block; }
+#hud .game-round .game-act-cd { border-radius: 50%; overflow: hidden; }
+#hud .game-round kbd { position: absolute; right: -4px; bottom: -4px; font: 700 12px/1 var(--sans); padding: 2px 4px; }
+#hud .game-grid .game-go { display: grid; color: #22304e; }
+#hud .game-grid .game-go-label { display: none; }
+#hud .game-grid .game-go svg { fill: currentColor; }
+/* the lift buttons: 52 px in a column; phones in br, elsewhere in bl */
+#hud .game-lift { display: flex; flex-direction: column; gap: 8px; }
+#hud .game-lift button { width: 52px; height: 52px; border-radius: 14px; font-size: 22px; }
+/* bl: the stick, with any coarse pointer */
+#hud .game-bl { display: none; align-items: flex-end; gap: 12px; }
+@media (any-pointer: coarse) {
+  #hud .game-bl { display: flex; }
+}
+@media (pointer: fine) {
+  /* a touch laptop: the stick and lift take the coarse look of style.css */
+  #hud .game-stick { position: relative; border: 1px solid rgba(227, 234, 246, 0.52); border-radius: 50%; background: radial-gradient(circle, rgba(79, 143, 216, 0.34), rgba(10, 22, 44, 0.56)); touch-action: none; }
+  #hud .game-stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #76afea, #1d4e9e 75%); transform: translate(-50%, -50%); pointer-events: none; }
+}
+#hud .game-stick { width: var(--stick); height: var(--stick); flex: none; }
+/* desktop with a mouse: br holds the game actions (bl stays hidden) */
+html[data-hud='desktop'][data-hud-any='fine'] #hud[data-mode='game'] .hud-slot[data-slot='br'] { display: flex; }
+/* bc: the scan and the flight readout as the status line */
+#hud .hud-status .game-scan,
+#hud .hud-status .game-flight {
+  position: static;
+  transform: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 14px;
+}
+#hud .hud-status .game-scan { flex-direction: row; gap: 10px; }
+#hud .hud-status .game-scan-track { width: 120px; }
+#hud .hud-status .game-scan-text,
+#hud .hud-status .game-flight .game-unit,
+#hud .hud-status .game-rasante,
+#hud .hud-status .game-rings,
+#hud .hud-status .game-frags { font-size: 12px; letter-spacing: 0.04em; }
+html[data-hud='phone-p'] #hud .hud-status .game-rasante,
+html[data-hud='phone-p'] #hud .hud-status .game-rings,
+html[data-hud='phone-p'] #hud .hud-status .game-frags,
+html[data-hud='phone-l'] #hud .hud-status .game-rasante,
+html[data-hud='phone-l'] #hud .hud-status .game-rings,
+html[data-hud='phone-l'] #hud .hud-status .game-frags { display: none !important; }
+/* sheets: help (peek), finale (full), clue (peek) */
+#hud-sheets .game-help,
+#hud-sheets .game-finale {
+  position: static;
+  inset: auto;
+  display: block;
+  opacity: 1;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: none;
+}
+#hud-sheets .game-help-card { width: auto; padding: 0; color: var(--text); background: none; box-shadow: none; border-radius: 0; }
+#hud-sheets .game-help-title { display: none; }
+#hud-sheets .game-help-list li { border-bottom-color: var(--line); }
+#hud-sheets .game-help-list b { min-width: 72px; font-size: 14px; color: var(--gold); }
+#hud-sheets .game-help-list span,
+#hud-sheets .game-help-note { font-size: 14px; color: var(--text-2); }
+#hud-sheets .game-help-close { min-height: var(--tap); font-size: 15px; }
+/* touch rows on a coarse pointer, key rows on a fine one (3.4) */
+#hud-sheets .game-help-list li.game-touch-help { display: none; }
+@media (pointer: coarse) {
+  #hud-sheets .game-help-list li.game-touch-help { display: flex; }
+  #hud-sheets .game-help-list li.game-key-help { display: none; }
+}
+#hud-sheets .game-finale-frame { max-width: 100%; max-height: none; margin: 8px 0 0; }
+#hud-sheets .game-finale-img { max-height: 52dvh; }
+#hud-sheets .game-finale-text p { font-size: clamp(20px, 4vw, 28px); }
+#hud-sheets .game-clue-sheet p { margin: 0 0 8px; font: 400 15px/1.4 var(--sans); }
+#hud-sheets .game-clue-sheet .game-clue-sheet-label { font: 600 14px/1.2 var(--sans); color: var(--text-2); }
+#hud-sheets .game-clue-sheet .game-clue-sheet-dist { font: 700 14px/1.2 var(--sans); color: var(--gold); }
+
 /* the HUD menu: a popover in the top layer */
 .hud-menu {
   position: fixed;
