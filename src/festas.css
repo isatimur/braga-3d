@@ -13,6 +13,6 @@
   background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
 }
 .fc-btn.fc-answer { color: var(--ink-0); background: var(--gold); border-color: var(--gold); }
-.fc .fc-note { margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--gold); }
+.fc .fc-note { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--gold); }
 .fc .fc-note:empty { display: none; }
 .fc .fc-foot { margin: 8px 0 0; font-size: 14px; font-style: italic; color: var(--text-2); }

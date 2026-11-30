@@ -164,6 +164,9 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
 }
 html[data-hud='phone-p'] #hud .hud-toast,
 html[data-hud='tablet'] #hud .hud-toast { min-height: 44px; white-space: normal; }
+/* phone-l, desktop: an open sheet narrows bc; a long toast (the walk hint) wraps, never cut */
+html[data-hud='phone-l'] #hud .hud-toast,
+html[data-hud='desktop'] #hud .hud-toast { white-space: normal; padding-block: 4px; border-radius: 20px; }
 #hud .walk-place { border-color: var(--gold); display: block; line-height: var(--tap); }
 #hud .walk-place[hidden], #hud .hud-toast[hidden], #hud .hud-status[hidden], #hud .hud-key[hidden] { display: none; }
 #hud .hud-key { display: none; color: var(--gold); cursor: pointer; flex: none; }
@@ -178,7 +181,9 @@ html[data-hud='tablet'] #hud .hud-slot[data-slot='tc'],
 html[data-hud='desktop'] #hud .hud-slot[data-slot='tc'] { min-height: 48px; }
 #hud .hud-objective-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 14px/1.3 var(--sans); }
 html[data-hud='phone-l'] #hud .hud-objective-text { -webkit-line-clamp: 1; }
-#hud .hud-slot[data-slot='tc'][role='button'] { cursor: pointer; }
+/* a tappable objective takes the tap over its whole box, not only its text */
+#hud .hud-slot[data-slot='tc'][role='button'] { cursor: pointer; pointer-events: auto; }
+html[data-hud='phone-l'] #hud .hud-slot[data-slot='tc'][role='button'] { min-height: 44px; }
 
 /* the banner (z 45): below tc, never over a button or a sheet (3.6) */
 .hud-banner {

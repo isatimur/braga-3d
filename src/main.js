@@ -1532,7 +1532,7 @@ async function start() {
               }).catch(() => { missionsLoad = null; });
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
-            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, keyG: festasKeyG, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
+            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, keyG: festasKeyG, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk

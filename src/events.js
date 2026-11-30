@@ -20,6 +20,8 @@
 //                                      route = set id, stop = find id, type = 'find' | 'stamp')
 //            'festa_set_done'          a festas set quiz stamped in the Caderneta (?festas=1;
 //                                      route = set id, attempt = tries, type = 'gold' | 'plain')
+//            'daily_done'              the Tarefa do dia done (?festas=1; route = daily id,
+//                                      type = 'visit' | 'mission' | 'word' | 'find')
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
 //   stop     landmark id of the stop, e.g. 'se-braga'; on festa_find the find id

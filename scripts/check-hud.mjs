@@ -290,8 +290,9 @@ if (REPORT) {
 // while src/learn.js does not exist)
 // festas (docs/specs/play-mobile-v2.md 6.9): phase 2 festas-off, caderneta,
 // map-caderneta. Each runs in its own context (seeded saves, a pinned clock).
-// phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet.
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet'];
+// phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
+// festas-daily.
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES];
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
@@ -1315,7 +1316,12 @@ const FESTAS_SEED = {
 const FESTAS_CLOCK = {
   'festas-off': '2026-10-14T12:00:00+01:00', caderneta: '2026-10-14T12:00:00+01:00', 'map-caderneta': '2026-10-14T12:00:00+01:00',
   'festas-find': '2026-10-14T12:00:00+01:00', 'festas-quiz': '2026-10-14T12:00:00+01:00', 'festas-stamp': '2026-06-20T12:00:00+01:00', 'festas-quiet': '2027-03-20T22:00:00+00:00',
+  'festas-daily': '2026-10-13T12:00:00+01:00',
 };
+const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
+const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
+const DAYS_1 = { en: 'Days this week: 1', pt: 'Dias esta semana: 1', ru: 'Дней на этой неделе: 1' };
+const FESTAS_DOC = JSON.parse(readFileSync(join(ROOT, 'data/festas.json'), 'utf8'));
 const FIND_AT = { 'bracara/cidade': [41.55014, -8.42921], 'sao-joao/farnel': [41.54109, -8.42040] };
 const PICK_LABEL = { en: 'Pick up', pt: 'Apanhar', ru: 'Взять' };
 const STAMP_NOTE = { en: 'São João · 2026 stamp', pt: 'São João · Carimbo de 2026', ru: 'Сан-Жуан · Штамп 2026' };
@@ -1349,7 +1355,7 @@ async function runFestas(sizeId, lang, state, tag) {
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
-    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {},
+    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {},
     caderneta: FESTAS_SEED,
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
@@ -1385,6 +1391,7 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-quiz') await gateFestasQuiz(G);
     if (state === 'festas-stamp') await gateFestasStamp(G);
     if (state === 'festas-quiet') await gateFestasQuiet(G);
+    if (state === 'festas-daily') await gateFestasDaily(G);
     release();
     ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
   } catch (e) {
@@ -1421,7 +1428,7 @@ async function gateCaderneta(G) {
     rows: Object.fromEntries([...document.querySelectorAll('.cad-sec')].map((s) => [s.dataset.sec, [...s.querySelectorAll('.cad-row, .cad-line')].map((r) => r.textContent.trim())])),
     height: window.__braga.hud.state.height,
   }));
-  ok(m.secs.join() === 'festas,traditions,missions,routes,azulejo,words', `${tag}: sections in order (${m.secs.join(', ')})`);
+  ok(m.secs.join() === 'festas,traditions,missions,routes,azulejo,words,week', `${tag}: sections in order (${m.secs.join(', ')})`);
   ok(/450/.test(m.rows.missions[0]) && m.rows.missions.slice(1).every((r) => /—$/.test(r)), `${tag}: missions rows equal the save (${m.rows.missions.join(' | ')})`);
   ok(/ 1\/5 /.test(m.rows.routes[0]) && /1$/.test(m.rows.routes[0]) && / 0\/5 /.test(m.rows.routes[1]), `${tag}: routes rows equal the quest save (${m.rows.routes.join(' | ')})`);
   ok(/2/.test(m.rows.azulejo[0]) && /1200/.test(m.rows.azulejo[0]), `${tag}: azulejo row equals the game save (${m.rows.azulejo[0]})`);
@@ -1487,6 +1494,14 @@ function pressFesta(G) {
     return { before, after: F.objects.burst.visible };
   }, G.touch);
 }
+// the card note's text, and whether it is on screen inside the sheet body's
+// visible box (a peek sheet clips what lies below its fold)
+const noteSeen = (page) => page.evaluate(() => {
+  const n = document.querySelector('#hud-sheets .fc-note');
+  const r = n?.getBoundingClientRect();
+  const b = n?.closest('.hud-sheet-body')?.getBoundingClientRect();
+  return { text: n?.textContent.trim() ?? '', shown: !!r && !!b && r.height > 0 && r.top >= Math.max(0, b.top) && r.bottom <= Math.min(innerHeight, b.bottom) };
+});
 const festaSave = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('braga-festas-v1') || '{}'));
 const festaEvents = (page) => page.evaluate(() => window.__festasEv.filter((d) => /^festa_|^daily_done$/.test(d.name)).map((d) => ({ name: d.name, route: d.route, stop: d.stop, attempt: d.attempt, type: d.type })));
 
@@ -1514,6 +1529,13 @@ async function gateFestasFind(G) {
   ok(ev.length === 1 && ev[0].name === 'festa_find' && ev[0].route === 'bracara' && ev[0].stop === 'cidade' && ev[0].type === 'find', `${tag}: festa_find ${JSON.stringify(ev)}`);
   const foot = await page.evaluate(() => document.querySelector('#hud-sheets .fc .fc-foot')?.textContent.trim());
   ok(foot === FESTAS_FOOT[lang], `${tag}: the card footer "${foot}"`);
+  // a toast shown beside the open card (the first-walk hint) is not cut off
+  const toast = await page.evaluate(() => {
+    const n = document.querySelector('#hud .hud-toast');
+    if (!n || n.hidden || getComputedStyle(n).display === 'none') return null;
+    return { text: n.textContent.slice(0, 40), w: n.scrollWidth - n.clientWidth, h: n.scrollHeight - n.clientHeight };
+  });
+  if (toast) ok(toast.w <= 1 && toast.h <= 1, `${tag}: the toast "${toast.text}…" fits (overflow ${toast.w} x ${toast.h} px)`);
   await common(page, tag, sizeId, touch, ' (festa-card peek)');
   await shot(page, `festa-card.${sizeId}.${lang}`);
   const d = await page.evaluate(() => {
@@ -1592,11 +1614,7 @@ async function gateFestasStamp(G) {
   ok(await until(page, () => window.__braga.hud.openId === 'festa-card', null, 3000), `${tag}: the farnel card opens`);
   const s = await festaSave(page);
   ok((s.stamps?.['sao-joao'] || []).includes(2026) && s.finds?.['sao-joao/farnel'] === 20250623, `${tag}: stamps sao-joao ${JSON.stringify(s.stamps?.['sao-joao'])}, the find keeps its date`);
-  const note = await page.evaluate(() => {
-    const n = document.querySelector('#hud-sheets .fc-note');
-    const r = n?.getBoundingClientRect();
-    return { text: n?.textContent.trim(), shown: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight };
-  });
+  const note = await noteSeen(page);
   ok(note.text === STAMP_NOTE[lang] && note.shown, `${tag}: the card note "${note.text}" is on screen: ${note.shown}`);
   const ev = await festaEvents(page);
   ok(ev.length === 1 && ev[0].name === 'festa_find' && ev[0].type === 'stamp' && ev[0].stop === 'farnel', `${tag}: festa_find type stamp ${JSON.stringify(ev)}`);
@@ -1612,6 +1630,65 @@ async function gateFestasQuiet(G) {
   await page.waitForTimeout(800);
   const st = await page.evaluate(() => ({ quiet: window.__braga.festas.state.quiet, tokens: window.__braga.festas.state.tokens, action: window.__braga.hud.state.action }));
   ok(st.quiet === true && st.tokens === 0 && !/^festa-/.test(st.action || ''), `${tag}: quiet ${st.quiet}, tokens ${st.tokens}, action ${st.action}`);
+}
+
+// ---- festas phase 4: the Tarefa do dia, Esta semana, the wall clock
+const tcText = (page) => page.evaluate(() => document.querySelector("#hud .hud-slot[data-slot='tc']")?.textContent.trim() ?? '');
+async function gateFestasDaily(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const line = FESTAS_DOC.daily.find((d) => d.id === 'word-feira').line[lang];
+  if (!ok(await until(page, () => window.__braga.festas?.state.today?.ymd === 20261013 && window.__braga.hud.state.objective?.id === 'festa-daily', null, 30000), `${tag}: objective festa-daily (${await page.evaluate(() => JSON.stringify({ today: window.__braga.festas?.state.today, obj: window.__braga.hud.state.objective }))})`)) return;
+  const st = await page.evaluate(() => ({ today: window.__braga.festas.state.today, mark: window.__braga.festas.state.mark }));
+  ok(st.today.id === 'word-feira' && st.today.done === false && st.mark === true, `${tag}: today is word-feira, not done, mark on (${JSON.stringify(st)})`);
+  const t0 = await tcText(page);
+  ok(t0 === DAILY_TASK[lang], `${tag}: the objective reads "${t0}" (the UI-language "${DAILY_TASK[lang]}" while mark)`);
+  await common(page, tag, sizeId, touch, ' (festas-daily objective)');
+  await shot(page, `festas-daily.${sizeId}.${lang}`);
+  // tap: the word card opens, the task is done
+  await tapSel(G, "#hud .hud-slot[data-slot='tc']");
+  ok(await until(page, () => window.__braga.hud.openId === 'festa-card' && !!document.querySelector('#hud-sheets .fc'), null, 3000), `${tag}: the objective tap opens the word card`);
+  const ev = (await festaEvents(page)).filter((e) => e.name === 'daily_done');
+  ok(ev.length === 1 && ev[0].route === 'word-feira' && ev[0].type === 'word', `${tag}: daily_done ${JSON.stringify(ev)}`);
+  const note = await noteSeen(page);
+  ok(note.text.includes(DAYS_1[lang]) && note.shown, `${tag}: the card note "${note.text}" holds "${DAYS_1[lang]}", on screen: ${note.shown}`);
+  const t1 = await tcText(page);
+  ok(t1 === `✓ ${DAILY_TASK[lang]}`, `${tag}: the done objective reads "${t1}"`);
+  await shot(page, `festas-daily-done.${sizeId}.${lang}`);
+  ok(await until(page, () => window.__braga.hud.state.objective?.kind === 'set', null, 8000), `${tag}: then the objective shows set (${await page.evaluate(() => JSON.stringify(window.__braga.hud.state.objective))})`);
+  // a pickup at cidade: the set objective counts bracara (1/5), not the
+  // nearest token of the next set (sao-joao/rusga, 38 m away)
+  ok(await teleportTo(page, FIND_AT['bracara/cidade']), `${tag}: teleport to bracara/cidade`);
+  if (ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick at cidade`)) {
+    await pressFesta(G);
+    ok(await until(page, () => window.__braga.hud.openId === 'festa-card', null, 3000), `${tag}: the cidade card opens`);
+    await page.waitForTimeout(600);
+    const t2 = await tcText(page);
+    ok(t2 === `${FINDS_HEAD[lang]} · 1/5`, `${tag}: after the pickup the objective reads "${t2}" (the set just played)`);
+  }
+  // the Caderneta: Esta semana
+  await page.evaluate(() => window.__braga.caderneta.open('week'));
+  if (ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && !!document.querySelector('.cad-sec[data-sec="week"]'), null, 5000), `${tag}: the Caderneta opens at Esta semana`)) {
+    const wk = await page.evaluate(() => [...document.querySelectorAll('.cad-sec[data-sec="week"] .cad-line')].map((p) => p.textContent.trim()));
+    ok(wk[0] === `✓ ${line}` && wk[1] === DAYS_1[lang], `${tag}: Esta semana reads ${JSON.stringify(wk)}`);
+    await page.locator('.cad-sec[data-sec="week"]').scrollIntoViewIfNeeded();
+    await common(page, tag, sizeId, touch, ' (caderneta at Esta semana)');
+    await shot(page, `festas-week.${sizeId}.${lang}`);
+    await page.keyboard.press('Escape');
+    await until(page, () => window.__braga.hud.openId === null, null, 3000);
+  }
+  // a calendar visit moves the scene clock, never festas' wall clock
+  await page.evaluate(() => window.__braga.walk.stop());
+  if (!ok(await until(page, () => !window.__braga.walk.active, null, 15000), `${tag}: walk exit`)) return;
+  await page.waitForTimeout(300);
+  await page.evaluate(() => document.getElementById('calendar-toggle')?.click());
+  if (!ok(await until(page, () => !!document.querySelector('.calendar-item[data-id="braga-e-natal"][data-year="2026"]'), null, 8000), `${tag}: the calendar lists Braga é Natal 2026`)) return;
+  await page.evaluate(() => document.querySelector('.calendar-item[data-id="braga-e-natal"][data-year="2026"]').click());
+  if (!ok(await until(page, () => !!document.getElementById('calendar-go'), null, 5000), `${tag}: the card has button#calendar-go`)) return;
+  await page.evaluate(() => document.getElementById('calendar-go').click());
+  if (!ok(await until(page, () => window.__braga.walk?.active && !!window.__braga.calendar.visit, null, 90000), `${tag}: the visit starts a walk`)) return;
+  await page.waitForTimeout(1200);
+  const v = await page.evaluate(() => ({ visit: !!window.__braga.calendar.visit, open: window.__braga.festas.state.open, ymd: window.__braga.festas.state.today?.ymd, days: JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').days }));
+  ok(v.visit && !v.open.includes('braga-e-natal') && v.ymd === 20261013 && JSON.stringify(v.days) === '[20261013]', `${tag}: during the visit open ${JSON.stringify(v.open)}, today.ymd ${v.ymd}, days ${JSON.stringify(v.days)}`);
 }
 
 // gate mode runs here, after every helper above exists

@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel, lisbonDay, points, beamTarget, pickUp, spacingErrors } from '../src/festas-core.js';
+import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel, lisbonDay, spacingErrors, weekDays } from '../src/festas-core.js';
+import { points, beamTarget, pickUp, dailyFor, markDaily } from '../src/festas-walk.js';
 import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 
 const root = new URL('../', import.meta.url);
@@ -329,6 +330,93 @@ test('cadernetaModel: no doc gives null doc fields; counts equal the saves; noth
   assert.deepEqual(m.traditions.map((x) => x.id), ['rei-david', 'cascatas', 'enterro', 'ecce-homo', 'bom-jesus', 'sameiro']);
   assert.deepEqual(m.words, ['bracara/cidade', 'bracara/fonte', 'feira']);
   assert.deepEqual(m.azulejo, { found: 0, best: 0 });
+  assert.deepEqual(m.week, { today: null, days: 0 });
+});
+test('cadernetaModel: week (phase 4); a stale today gives week.today null', () => {
+  const s = readFestasSave(JSON.stringify({ v: 1, today: { ymd: 20261013, id: 'word-feira', done: true }, days: [20261011, 20261012, 20261013] })).save;
+  assert.deepEqual(cadernetaModel({ doc: DOC, save: s, ymd: 20261013 }).week, { today: { id: 'word-feira', done: true }, days: 2 });
+  assert.deepEqual(cadernetaModel({ doc: DOC, save: s, ymd: 20261014 }).week, { today: null, days: 2 });
+  assert.deepEqual(cadernetaModel({ doc: DOC, save: s, ymd: 20261019 }).week, { today: null, days: 0 });
+});
+
+// ---- phase 4: dailyFor, markDaily, weekDays
+const NOWIN = { quiet: false, open: new Map() };
+const winOf = (ymd) => windowsAt(DOC, CAL.entries || CAL, ymd);
+test('dailyFor: Tuesday 20261013 gives word-feira; same input, same output; the save is unchanged', () => {
+  const s = readFestasSave(null).save;
+  const before = JSON.stringify(s);
+  const a = dailyFor(DOC, s, { ymd: 20261013, weekday: 1, win: winOf(20261013), play: false });
+  const b = dailyFor(DOC, s, { ymd: 20261013, weekday: 1, win: winOf(20261013), play: false });
+  assert.equal(a.id, 'word-feira');
+  assert.equal(b, a);
+  assert.equal(JSON.stringify(s), before);
+});
+test('dailyFor: the stored today is reused after its ref is found', () => {
+  const s = readFestasSave(null).save;
+  s.today = { ymd: 20261014, id: 'find-cidade', done: false };
+  s.finds['bracara/cidade'] = 20261014;
+  assert.equal(dailyFor(DOC, s, { ymd: 20261014, weekday: 2, win: NOWIN, play: false }).id, 'find-cidade');
+  s.today = { ymd: 20261014, id: null, done: false };
+  assert.equal(dailyFor(DOC, s, { ymd: 20261014, weekday: 2, win: NOWIN, play: false }), null);
+});
+test('dailyFor: find skipped when quiet or found; mission skipped off /play; pool by dayIndex', () => {
+  const only = (kinds) => ({ ...DOC, daily: DOC.daily.filter((d) => kinds.includes(d.kind) && !d.calendar_id && d.weekday == null) });
+  const s = readFestasSave(null).save;
+  const fdoc = only(['find']);
+  assert.equal(dailyFor(fdoc, s, { ymd: 20261014, weekday: 2, win: { quiet: true, open: new Map() } }), null);
+  assert.ok(['find-cidade', 'find-fonte'].includes(dailyFor(fdoc, s, { ymd: 20261014, weekday: 2, win: NOWIN }).id));
+  s.finds['bracara/cidade'] = 20261001;
+  for (const ymd of [20261014, 20261015]) assert.equal(dailyFor(fdoc, s, { ymd, weekday: 2, win: NOWIN }).id, 'find-fonte');
+  const mdoc = only(['mission']);
+  assert.equal(dailyFor(mdoc, s, { ymd: 20261014, weekday: 2, win: NOWIN, play: false }), null);
+  assert.equal(dailyFor(mdoc, s, { ymd: 20261014, weekday: 2, win: NOWIN, play: true }).kind, 'mission');
+  // the pool walks in file order by day
+  const vdoc = only(['visit']);
+  const ids = [20261014, 20261015, 20261016].map((ymd) => dailyFor(vdoc, s, { ymd, weekday: 2, win: NOWIN }).id);
+  assert.equal(new Set(ids).size, 3);
+});
+test('dailyFor: a seasonal entry once per window; a window_year 2026 word skipped in a 2027 window', () => {
+  const natal = (year) => ({ quiet: false, open: new Map([['braga-e-natal', { year, start: `${year}-11-28`, end: `${year + 1}-01-06` }]]) });
+  const s = readFestasSave(null).save;
+  assert.equal(dailyFor(DOC, s, { ymd: 20261203, weekday: 3, win: natal(2026) }).id, 'word-bolo-rei');
+  s.daily['word-bolo-rei'] = 20261203;
+  assert.equal(dailyFor(DOC, s, { ymd: 20261204, weekday: 4, win: natal(2026) }).id, 'word-luzes');
+  s.daily['word-luzes'] = 20261204;
+  assert.equal(dailyFor(DOC, s, { ymd: 20261205, weekday: 5, win: natal(2026) }).calendar_id, null);
+  const s2 = readFestasSave(null).save;
+  assert.equal(dailyFor(DOC, s2, { ymd: 20271203, weekday: 4, win: natal(2027) }).calendar_id, null);
+  // seasonal from the São João window: the find entries, unless found
+  const sj = { quiet: false, open: new Map([['sao-joao', { year: 2026, start: '2026-06-01', end: '2026-06-24' }]]) };
+  assert.equal(dailyFor(DOC, s2, { ymd: 20260620, weekday: 5, win: sj }).id, 'find-alho-porro');
+});
+test('markDaily: true once, then false; writes daily, today.done and days; days unique, last 14', () => {
+  const s = readFestasSave(null).save;
+  assert.equal(markDaily(s, 20261013), false); // no today
+  s.today = { ymd: 20261013, id: 'word-feira', done: false };
+  assert.equal(markDaily(s, 20261014), false); // another day
+  assert.equal(markDaily(s, 20261013), true);
+  assert.equal(markDaily(s, 20261013), false);
+  assert.equal(s.daily['word-feira'], 20261013);
+  assert.equal(s.today.done, true);
+  assert.deepEqual(s.days, [20261013]);
+  s.days = Array.from({ length: 14 }, (_, i) => 20261001 + i); // 1..14 October
+  s.today = { ymd: 20261014, id: 'visit-termas', done: false };
+  assert.equal(markDaily(s, 20261014), true);
+  assert.equal(s.days.length, 14);
+  s.today = { ymd: 20261015, id: 'visit-termas', done: false };
+  assert.equal(markDaily(s, 20261015), true);
+  assert.equal(s.days.length, 14);
+  assert.equal(s.days[0], 20261002);
+  assert.equal(s.days.at(-1), 20261015);
+  assert.equal(new Set(s.days).size, 14);
+});
+test('weekDays: Sunday and the next Monday split the weeks', () => {
+  const s = { days: [20261012, 20261014, 20261018, 20261019] }; // Mon, Wed, Sun, next Mon
+  assert.equal(weekDays(s, 20261018), 3);
+  assert.equal(weekDays(s, 20261012), 3);
+  assert.equal(weekDays(s, 20261019), 1);
+  assert.equal(weekDays(s, 20261025), 1);
+  assert.equal(weekDays(s, 20261011), 0);
 });
 
 // ---- phase 3: points, beamTarget, pickUp, spacingErrors

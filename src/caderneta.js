@@ -1,7 +1,7 @@
 // The Caderneta (docs/specs/play-mobile-v2.md 3.7, 6.5): one book for every
 // save on this device, in walk mode (HUD menu) and map mode (tools sheet).
 // Sections: Festas (sets, finds, the set quiz), Tradições (cards), Missões,
-// Percursos, Azulejo, Palavras. A lazy chunk, loaded only under ?festas=1.
+// Percursos, Azulejo, Palavras, Esta semana. A lazy chunk, loaded only under ?festas=1.
 // It reads every save on each open and writes only quiz results, through
 // festas-store.js. Scores of different modes are never added together.
 import { t, language } from './i18n.js';import { store } from './festas-store.js';
@@ -214,7 +214,15 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
       }
       foot(ws);
     }
-    // 7. Esta semana: phase 4 (model.week is null until then)
+    // 7. Esta semana: today's task ("✓ " when done) or "—", then the count
+    if (doc && model.week) {
+      const wk = sec('week', t('Эта неделя'));
+      const td = model.week.today;
+      const e = td && doc.daily.find((x) => x.id === td.id);
+      line(wk, e ? `${td.done ? '✓ ' : ''}${L(e.line)}` : '—');
+      line(wk, fill(t('Дней на этой неделе: {n}'), { n: model.week.days }));
+      foot(wk);
+    }
     return root;
   }
 

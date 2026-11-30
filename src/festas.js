@@ -1,8 +1,9 @@
 // Festas in walk mode (docs/specs/play-mobile-v2.md 3, 6.6): festa tokens at
 // real places, a beam over the nearest, a one-tap pickup (Apanhar, key G),
 // a burst, the festa-card sheet with a pt-PT word and a sourced fact, the
-// seasonal stamp (Carimbar) in a set's festival window, and the `set`
-// objective. A lazy chunk, loaded on the first walk under ?festas=1.
+// seasonal stamp (Carimbar) in a set's festival window, the Tarefa do dia
+// (`daily` objective) and the `set` objective. A lazy chunk, loaded on the
+// first walk under ?festas=1.
 //
 // Every core position is metres (festas-core.js); the scene is world units:
 // metres to world is x * M, world to metres x / M (M = units per metre).
@@ -13,7 +14,8 @@ import { t, language } from './i18n.js';import { METRES_PER_UNIT } from './geo.j
 import { beam as makeBeam } from './beam.js';
 import { createGameVfx } from './game-vfx.js';
 import { store } from './festas-store.js';
-import { lisbonDay, windowsAt, points, beamTarget, pickUp, PICK_M, ACTIVE_M, FINDS_PER_SET } from './festas-core.js';
+import { lisbonDay, windowsAt, weekDays, PICK_M, ACTIVE_M, VISIT_M, FINDS_PER_SET } from './festas-core.js';
+import { points, beamTarget, pickUp, dailyFor, markDaily } from './festas-walk.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import './festas.css';
 
@@ -34,7 +36,7 @@ const el = (tag, cls, text) => {
   return n;
 };
 
-export async function createFestas({ scene, walk, hud, project, now = () => new Date(), docLoad, calendar, keyG = true, reducedMotion = false, onEvent = () => {}, openCaderneta = () => {}, debug = null }) {
+export async function createFestas({ scene, walk, hud, project, landmarks = [], now = () => new Date(), docLoad, calendar, play = false, keyG = true, reducedMotion = false, onEvent = () => {}, openCaderneta = () => {}, debug = null }) {
   const { doc, mark } = (await docLoad) || { doc: null, mark: false };
   if (!doc || !hud) return null;
   let entries = null; // until the calendar resolves, update does nothing (3.5)
@@ -77,14 +79,47 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
   let ymd = 0;
   let card = null; // { kind, key, x, z } of the open festa-card
   let pending = ''; // the newest feedback line waiting for no sheet (3.8)
+  let played = null; // the set of the last pickup: the objective keeps it (not the next set)
+  let doneLeft = 0; // seconds the done daily still shows (summed dt, 3.6)
+  let weekday = 0;
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
 
   function clearHud() {
     hud.action.clear('festa-pick');
     hud.action.clear('festa-stamp');
     hud.objective.clear('festa-set');
+    hud.objective.clear('festa-daily');
     state.action = null;
   }
+
+  // ---- the Tarefa do dia (3.6)
+  const todayEntry = () => {
+    const td = store.read().today;
+    return td && td.ymd === ymd && td.id ? doc.daily.find((d) => d.id === td.id) || null : null;
+  };
+  // done when kind and ref match today's task: line, event, 4 s of "✓"
+  function dailyCheck(kind, ref) {
+    const e = todayEntry();
+    if (!e || e.kind !== kind || e.ref !== ref) return;
+    if (!store.update((s) => markDaily(s, ymd))) return;
+    doneLeft = 4;
+    const n = weekDays(store.read(), ymd);
+    feedback(`${t('Задание выполнено')}${SEP}${fill(t('Дней на этой неделе: {n}'), { n })}`);
+    onEvent('daily_done', { daily: e.id, type: e.kind });
+    tickT = TICK;
+  }
+  // the objective tap: a word opens its card (that is the task); the rest
+  // open the Caderneta at Esta semana
+  const dailyTap = () => {
+    const e = todayEntry();
+    if (e?.kind === 'word') openCard('word', e.ref);
+    else openCaderneta('week');
+  };
+  const onMission = (ev) => {
+    const d = ev.detail;
+    if (d?.name === 'mission_pass' && entries) dailyCheck('mission', d.route);
+  };
+  window.addEventListener('p3d:event', onMission);
 
   // ---- the feedback line: the open card's note, else held until no sheet
   function feedback(line) {
@@ -116,7 +151,11 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
       title = w.word.pt;
     }
     const body = el('div', 'fc');
-    body.append(el('p', 'fc-word', `${word.pt}${SEP}${G(word)}`));
+    // the note (feedback line) sits under the word: a peek sheet on phone-p
+    // shows only its top, and the note must be on screen (3.8)
+    const n = el('p', 'fc-note', note);
+    n.setAttribute('role', 'status');
+    body.append(el('p', 'fc-word', `${word.pt}${SEP}${G(word)}`), n);
     body.append(el('p', 'fc-text', sentence.pt), el('p', 'fc-text fc-gl', G(sentence)));
     const src = doc.sources.find((s) => s.id === source);
     if (src) {
@@ -147,12 +186,12 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
       row.append(b);
     }
     if (row.childNodes.length) body.append(row);
-    const n = el('p', 'fc-note', note);
-    n.setAttribute('role', 'status');
-    body.append(n);
     if (mark) body.append(el('p', 'fc-foot', t('Текст ещё не проверен носителем языка')));
-    card = { kind, key: id, x: at?.x ?? null, z: at?.z ?? null };
-    hud.open('festa-card', body, { height: 'peek', title, focus: false, onClose: () => { card = null; } });
+    const mine = { kind, key: id, x: at?.x ?? null, z: at?.z ?? null };
+    // hud.open closes an open card first (its onClose), so set card after it
+    hud.open('festa-card', body, { height: 'peek', title, focus: false, onClose: () => { if (card === mine) card = null; } });
+    card = mine;
+    if (kind === 'word') dailyCheck('word', id);
   }
 
   // ---- a pickup or a stamp at a point (3.1-3.3)
@@ -164,20 +203,37 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
     if (p && !reducedMotion) vfx.burst(p.wx, p.wy, p.wz, { count: 40, color: 0xf2c14e });
     const year = win.open.get(set.calendar_id)?.year;
     const note = res.stamped ? `${L(set.title)}${SEP}${fill(t('Штамп {year}'), { year })}` : '';
+    played = pt.set;
     openCard('find', `${pt.set}/${pt.find}`, note);
     if (res.found) onEvent('festa_find', { set: pt.set, find: pt.find, type: 'find' });
     if (res.stamped) onEvent('festa_find', { set: pt.set, find: pt.find, type: 'stamp' });
+    if (res.found) dailyCheck('find', `${pt.set}/${pt.find}`);
     tickT = TICK; // rebuild at once
   }
 
   function tick() {
-    ymd = lisbonDay(now()).ymd;
+    ({ ymd, weekday } = lisbonDay(now()));
     win = windowsAt(doc, entries, ymd);
     state.quiet = win.quiet;
     state.open = [...win.open.keys()];
-    state.today = store.read().today;
+    // a new Lisbon day: pick and store today's task (3.6)
+    if (store.read().today?.ymd !== ymd) {
+      store.update((s) => { s.today = { ymd, id: dailyFor(doc, s, { ymd, weekday, win, play })?.id ?? null, done: false }; });
+      doneLeft = 0;
+    }
     const pos = { x: walk.position.x / M, z: walk.position.z / M };
+    const today = todayEntry();
+    if (today?.kind === 'visit') {
+      const lm = landmarks.find((l) => l.id === today.ref);
+      if (lm) { const p = xy(lm.lat, lm.lon); if (Math.hypot(p.x - pos.x, p.z - pos.z) <= VISIT_M) dailyCheck('visit', lm.id); }
+    }
     const save = store.read();
+    state.today = save.today;
+    const done = !!save.today?.done;
+    if (today && (!done || doneLeft > 0)) {
+      const head = mark ? t('Задание дня') : L(today.line);
+      hud.objective.set({ id: 'festa-daily', kind: 'daily', text: done ? `✓ ${head}` : head, onTap: dailyTap });
+    } else hud.objective.clear('festa-daily');
     const all = win.quiet ? [] : points(doc, save, win, xy);
     const near = all.filter((p) => Math.hypot(p.x - pos.x, p.z - pos.z) <= ACTIVE_M);
     state.points = near;
@@ -193,7 +249,9 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
       tokens.count = placed.length;
     }
     state.tokens = tokens.count;
-    const target = beamTarget(near, pos);
+    // after a pickup the beam prefers that set while it has a point in range
+    const mine = played ? near.filter((p) => p.set === played) : [];
+    const target = beamTarget(mine.length ? mine : near, pos);
     state.beam = target;
     // the context action: the nearest point within PICK_M (plane distance)
     let best = null, bd = Infinity;
@@ -217,13 +275,18 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
       hud.action.clear('festa-stamp');
       state.action = null;
     }
-    // the set objective, for the set of the beam target
-    if (target) {
-      const set = setOf(target.set);
+    // the set objective: the set of the last pickup while it has a point
+    // left (or its card is open), so the count does not jump to the next
+    // set ("Achados · 0/5" right after a find); else the beam target's set.
+    // Nothing beyond ACTIVE_M, unless the card is open.
+    const held = !!played && card?.kind === 'find' && card.key.startsWith(`${played}/`);
+    const sid = held || (target && all.some((p) => p.set === played)) ? played : target?.set;
+    if (sid) {
+      const set = setOf(sid);
       const n = set.finds.filter((f) => Number.isInteger(save.finds[`${set.id}/${f.id}`])).length;
       const head = mark ? t('Находки') : L(set.title);
       const year = win.open.get(set.calendar_id)?.year;
-      const text = target.kind === 'stamp' ? `${head}${SEP}${fill(t('Штамп {year}'), { year })}` : `${head}${SEP}${n}/${FINDS_PER_SET}`;
+      const text = target?.set === sid && target.kind === 'stamp' ? `${head}${SEP}${fill(t('Штамп {year}'), { year })}` : `${head}${SEP}${n}/${FINDS_PER_SET}`;
       hud.objective.set({ id: 'festa-set', kind: 'set', text, onTap: setTap(set.id) });
     } else hud.objective.clear('festa-set');
     // card closes: 20 m from a find card's point, or a Talk or Ride in range
@@ -251,6 +314,7 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
     }
     group.visible = true;
     clock += dt;
+    if (doneLeft > 0 && (doneLeft -= dt) <= 0) tickT = TICK; // clear the done task now
     tickT += dt;
     if (tickT >= TICK) { tickT = 0; tick(); }
     // tokens spin and bob (not under reduced motion)
@@ -290,6 +354,7 @@ export async function createFestas({ scene, walk, hud, project, now = () => new 
     dispose() {
       clearHud();
       offVoices();
+      window.removeEventListener('p3d:event', onMission);
       if (hud.openId === 'festa-card') hud.close('festa-card');
       scene.remove(group);
       geo.dispose();
