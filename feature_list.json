@@ -1316,6 +1316,27 @@
         "2026-11-30 phase 3 (preview :5577): npm test 312/312; npm run verify OK (PASS calendar; 1 skipped); check-calendar --today 2026-11-30: 11 entries, 0 warnings; check-calendar-ui steps 1-10 on desktop and phone in profiles L and P all passed (134 ok), and steps 2-10 again with --query hud=2 all passed (110 ok); check-hud --states map,map-place --query hud=2 OK (159 assertions); check-learn all passed (189 ok); check-walk full all passed (91 ok), budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191); main chunk vite gzip 419.30 kB; screenshots read: /tmp/cal-ui/{list,card,visit}.{desktop,phone}.{L,P}.jpg, /tmp/cal-ui-hud2/list.desktop.L.jpg, visit.phone.L.jpg"
       ],
       "notes": "The spec expected braga-042; braga-064 is the next free id. Branch feat/calendar. Dates re-checked on 2026-11-30, so verified_on is 2026-11-30 and check-calendar --today 2026-11-27 reports verified_on after today (correct); the checkpoint runs with --today 2026-11-30."
+    },
+    {
+      "id": "braga-065",
+      "priority": 65,
+      "area": "play",
+      "title": "Festas: Caderneta, Achados and Tarefa do dia behind ?hud=2&festas=1 (docs/specs/play-mobile-v2.md rev. 5.1)",
+      "user_visible_behavior": "With ?festas=1 under the HUD v2 shell on Braga, the walker finds festa tokens at real places, reads a card with a pt-PT word and a sourced fact, finishes a set of five, answers one quiz in the Caderneta for a gold or plain stamp, earns a seasonal stamp in the festival window and does one Tarefa do dia. The Caderneta (HUD menu in walk mode, tools button in map mode) shows every save on the device. Religious events are reading cards only. Without the flag nothing changes.",
+      "status": "in-progress",
+      "verification": [
+        "npm test (scripts/festas.test.mjs)",
+        "npm run verify (PASS festas)",
+        "npm run check:festas -- --strict [--today YYYY-MM-DD]",
+        "npm run check:pt (local LanguageTool; data/festas.json is an input)",
+        "node scripts/check-hud.mjs --base <url> --states <phase states>",
+        "node scripts/check-walk.mjs --base <url> --budget only [--query 'hud=2&festas=1&unreviewed=1']",
+        "node scripts/check-social.mjs --base <url> --port <free port>"
+      ],
+      "evidence": [
+        "2026-11-30 phase 0 (preview :5531): npm test 312/312; npm run verify OK (1 skipped); check-social --port 8797 all passed (steps z..m); check-hud --states talk,mission,ride,game OK (1131 assertions); check-walk --budget only: desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191)"
+      ],
+      "notes": "braga-065 was the next free id at phase 0 (braga-060, -063 and -064 passing on main 68d3b0c). Branch feat/festas. Festas read the wall clock, never the calendar visit clock. Not public until a native pt-PT reviewer signs data/festas.json (review gate); ru text drafted by the builder (D17)."
     }
   ]
 }

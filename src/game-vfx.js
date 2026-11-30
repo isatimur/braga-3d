@@ -21,7 +21,10 @@ function glowTexture() {
   return tex;
 }
 
-export function createGameVfx({ scene }) {
+// scale (default 1) multiplies every length and speed once: point size,
+// spread, up, horizontal speed and gravity. Burst positions stay world units.
+// Festas pass scale = units per metre and read the game defaults as metres.
+export function createGameVfx({ scene, scale = 1 }) {
   const pos = new Float32Array(MAX * 3);
   const col = new Float32Array(MAX * 3);
   const vel = new Float32Array(MAX * 3);
@@ -35,7 +38,7 @@ export function createGameVfx({ scene }) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
   const mat = new THREE.PointsMaterial({
-    size: 0.9,
+    size: 0.9 * scale,
     sizeAttenuation: true,
     map: glowTexture(),
     vertexColors: true,
@@ -48,11 +51,17 @@ export function createGameVfx({ scene }) {
   points.name = 'game-vfx';
   points.frustumCulled = false;
   points.renderOrder = 30;
+  points.visible = false; // an idle cloud draws and uploads nothing
   scene.add(points);
 
   const _c = new THREE.Color();
+  let any = false;
   function burst(x, y, z, { count = 55, color = 0xffd27a, spread = 16, up = 12 } = {}) {
     _c.set(color);
+    spread *= scale;
+    up *= scale;
+    points.visible = true;
+    any = true;
     for (let n = 0; n < count; n++) {
       const i = cursor;
       cursor = (cursor + 1) % MAX;
@@ -62,9 +71,9 @@ export function createGameVfx({ scene }) {
       pos[i * 3] = x + Math.cos(a) * r * 0.15;
       pos[i * 3 + 1] = y + (Math.random() - 0.3) * r * 0.15;
       pos[i * 3 + 2] = z + Math.sin(a) * r * 0.15;
-      vel[i * 3] = Math.cos(a) * sp * 7;
+      vel[i * 3] = Math.cos(a) * sp * 7 * scale;
       vel[i * 3 + 1] = up * (0.4 + Math.random()) * 0.6;
-      vel[i * 3 + 2] = Math.sin(a) * sp * 7;
+      vel[i * 3 + 2] = Math.sin(a) * sp * 7 * scale;
       base[i * 3] = _c.r;
       base[i * 3 + 1] = _c.g;
       base[i * 3 + 2] = _c.b;
@@ -78,16 +87,16 @@ export function createGameVfx({ scene }) {
     geo.attributes.color.needsUpdate = true;
   }
 
-  let any = false;
+  const gravity = 22 * scale;
   function update(dt) {
-    if (!any && cursor === 0) return;
+    if (!any) return;
     let alive = false;
     for (let i = 0; i < MAX; i++) {
       if (life[i] <= 0) continue;
       alive = true;
       life[i] -= dt / max[i];
       const k = Math.max(0, life[i]);
-      vel[i * 3 + 1] -= 22 * dt; // light gravity
+      vel[i * 3 + 1] -= gravity * dt; // light gravity
       pos[i * 3] += vel[i * 3] * dt;
       pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
       pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
@@ -100,6 +109,7 @@ export function createGameVfx({ scene }) {
       }
     }
     any = alive;
+    points.visible = alive;
     geo.attributes.position.needsUpdate = true;
     geo.attributes.color.needsUpdate = true;
   }

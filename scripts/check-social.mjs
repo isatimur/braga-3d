@@ -1324,9 +1324,9 @@ const overlap = (a, b) => {
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
 };
 
-// the longest mission line of each language (src/street-missions.js)
+// the longest mission line of each language (src/street-missions-data.js)
 function longestAsk() {
-  const src = readFileSync(join(ROOT, 'src/street-missions.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src/street-missions-data.js'), 'utf8');
   const re = /giver: '([^']+)'[\s\S]*?ask: \{ pt: '((?:\\'|[^'])*)', en: '((?:\\'|[^'])*)', ru: '((?:\\'|[^'])*)' \}/g;
   const best = {};
   for (const m of src.matchAll(re)) {
