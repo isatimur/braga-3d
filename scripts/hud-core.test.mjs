@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes } from '../src/hud-core.js';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from '../src/hud-core.js';
 
 const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
 
@@ -174,4 +174,48 @@ test('keyClashes: mission-off and mission-ride on F are one owner', () => {
 
 test('Keys table: no HUD row uses a non-HUD key', () => {
   assert.deepEqual(KEYS_HUD.filter((r) => NON_HUD.includes(r.kbd)), []);
+});
+
+// the callers table of docs/specs/hud-one-v1.md (Phase 3), in the order the
+// page adds them: the shell's Left-handed first
+const MENU_CALLERS = [
+  { id: 'Left-handed', group: 'settings', order: 10, modes: ['walk', 'game'] },
+  { id: 'Sound', group: 'settings', order: 20, modes: ['game'] },
+  { id: 'Controls', group: 'settings', order: 30, modes: ['game'] },
+  { id: 'Fix the map', group: 'settings', order: 30, modes: ['walk'] },
+  { id: 'Stamp book', group: 'play', order: 10, modes: ['walk'] },
+  { id: 'In the city', group: 'city', order: 10, modes: ['walk'] },
+  { id: 'Ask the guide', group: 'city', order: 20, modes: ['walk'] },
+  { id: 'Phrase book', group: 'play', order: 20, modes: ['walk'] },
+];
+const ids = (model) => model.map(({ group, items }) => [group, items.map((i) => i.id)]);
+
+test('menuModel: the callers table in walk mode', () => {
+  assert.deepEqual(ids(menuModel(MENU_CALLERS, 'walk')), [
+    ['play', ['Stamp book', 'Phrase book']],
+    ['city', ['In the city', 'Ask the guide']],
+    ['settings', ['Left-handed', 'Fix the map']],
+  ]);
+});
+
+test('menuModel: the callers table in game mode (mode filter)', () => {
+  assert.deepEqual(ids(menuModel(MENU_CALLERS, 'game')), [['settings', ['Left-handed', 'Sound', 'Controls']]]);
+  assert.deepEqual(menuModel(MENU_CALLERS, 'map'), []);
+});
+
+test('menuModel: group order, then order, then insertion on a tie', () => {
+  const m = menuModel([
+    { id: 's', group: 'settings', order: 0 },
+    { id: 'c2', group: 'city', order: 5 },
+    { id: 'p', group: 'play', order: 9 },
+    { id: 'c1', group: 'city', order: 1 },
+    { id: 'c3', group: 'city', order: 5 },
+  ], 'walk');
+  assert.deepEqual(ids(m), [['play', ['p']], ['city', ['c1', 'c2', 'c3']], ['settings', ['s']]]);
+});
+
+test('menuModel: empty groups hidden; no group means settings; no modes means walk', () => {
+  assert.deepEqual(ids(menuModel([{ id: 'a' }, { id: 'b', group: 'nope', order: -1 }], 'walk')), [['settings', ['b', 'a']]]);
+  assert.deepEqual(ids(menuModel([{ id: 'p', group: 'play', modes: ['walk'] }], 'walk')), [['play', ['p']]]);
+  assert.deepEqual(menuModel([], 'walk'), []);
 });

@@ -244,8 +244,8 @@ export function createGameHud({ onExit, onGo, onAction, onFlight, shell = null }
       place();
       if (!root.hidden) setObjective();
     });
-    shell.menu.add({ id: 'game-sound', label: t('Звук'), modes: ['game'], checked: () => !muted, onPress: () => onAction?.('mute') });
-    shell.menu.add({ id: 'game-help', label: t('Управление'), modes: ['game'], onPress: () => onAction?.('help') });
+    shell.menu.add({ id: 'game-sound', label: t('Звук'), group: 'settings', order: 20, modes: ['game'], checked: () => !muted, onPress: () => onAction?.('mute') });
+    shell.menu.add({ id: 'game-help', label: t('Управление'), group: 'settings', order: 30, modes: ['game'], onPress: () => onAction?.('help') });
   }
   function openClue() {
     clueSheet.hidden = false;

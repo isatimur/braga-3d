@@ -125,9 +125,13 @@ export const measure = ({ touch, outside: wantOutside, exemptSel = '.attribution
   const exempt = (el) => !!el.closest(exemptSel);
   const small = touch ? inter.filter((el) => !exempt(el)).map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()) })).filter((b) => b.w < 44 || b.h < 44) : [];
   const over = [];
+  // the top-layer rule (hud-one-v1, Changes to the shell 3): the open menu
+  // takes every tap in its box, so a pair with one target inside it is no fault
+  const inMenu = (el) => !!el.closest('#hud-menu:popover-open');
   for (let i = 0; i < inter.length; i++) for (let j = i + 1; j < inter.length; j++) {
     const a = inter[i], b = inter[j];
     if (a.contains(b) || b.contains(a) || exempt(a) || exempt(b)) continue;
+    if (inMenu(a) !== inMenu(b)) continue;
     const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
     if (ix > 4 && iy > 4) over.push({ a: name(a), b: name(b), area: Math.round(ix * iy) });
@@ -446,8 +450,9 @@ async function runReport() {
 // festas-daily.
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
 const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
-// hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1
-const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide'];
+// hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
+// Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1)
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn'];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
   'festas-find-guide': 'guide=1',
@@ -515,7 +520,7 @@ async function runGate() {
           // the first-walk hint is a toast: let it go so the injected one shows
           await page.evaluate(() => { const h = window.__braga.hud; h.setMode('walk'); });
           if (state === 'walk') await gateWalk(page, tag, sizeId, touch, lang);
-          if (state === 'walk-menu') await gateMenu(page, tag, sizeId, touch, lang);
+          if (state === 'walk-menu' || state === 'walk-menu-learn') await gateMenu(page, tag, sizeId, touch, lang, state);
           if (state === 'walk-place') await gatePlace(page, tag, sizeId, touch, lang);
           if (state === 'talk') await gateTalk(G);
           if (state === 'mission') await gateMission(G);
@@ -585,8 +590,11 @@ const probe = ({ touch, ins, page = false }) => {
   const tb = targets.map((el) => ({ el: name(el), ...box(el.getBoundingClientRect()), shown: clip(el) }));
   const small = touch ? tb.filter((b) => b.w < 44 || b.h < 44) : [];
   const over = [];
+  // the top-layer rule (hud-one-v1, Changes to the shell 3)
+  const inMenu = (el) => !!el.closest('#hud-menu:popover-open');
   for (let i = 0; i < targets.length; i++) for (let j = i + 1; j < targets.length; j++) {
     if (targets[i].contains(targets[j]) || targets[j].contains(targets[i])) continue;
+    if (inMenu(targets[i]) !== inMenu(targets[j])) continue;
     const a = tb[i].shown, b = tb[j].shown;
     if (!a || !b) continue;
     const ix = Math.min(a.r, b.r) - Math.max(a.x, b.x), iy = Math.min(a.b, b.b) - Math.max(a.y, b.y);
@@ -724,20 +732,87 @@ async function gateWalk(page, tag, sizeId, touch, lang) {
   }
 }
 
-async function gateMenu(page, tag, sizeId, touch, lang) {
+// hud-one-v1 Phase 3: the walk menu per flag set, as the sequence of its
+// children (note, group titles by group key, items by data-menu-id)
+const MENU_NOTE = { en: 'Preview: some texts are not reviewed', pt: 'Pré-visualização: alguns textos não estão revistos', ru: 'Предпросмотр: часть текстов не проверена' };
+const GROUP_TITLE = { play: { en: 'Play', pt: 'Jogar', ru: 'Играть' }, city: { en: 'City', pt: 'Cidade', ru: 'Город' }, settings: { en: 'Settings', pt: 'Definições', ru: 'Настройки' } };
+const MENU_GROUPS_OF = {
+  'walk-menu': [['settings', ['hand']]],
+  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['settings', ['hand']]],
+};
+const menuSeq = (state, lang) => {
+  const groups = MENU_GROUPS_OF[state];
+  const seq = state === 'walk-menu-learn' ? [`note:${MENU_NOTE[lang]}`] : [];
+  for (const [g, ids] of groups) {
+    if (groups.length > 1) seq.push(`title:${GROUP_TITLE[g][lang]}`);
+    for (const id of ids) seq.push(`item:${id}`);
+  }
+  return seq;
+};
+async function gateMenu(page, tag, sizeId, touch, lang, state = 'walk-menu') {
+  if (state === 'walk-menu-learn') {
+    ok(await until(page, () => !!window.__braga.learn && !!window.__braga.caderneta, null, 30000), `${tag}: learn and the Caderneta are up`);
+    await page.waitForTimeout(300);
+  }
   await page.click('.hud-menu-btn');
   await page.waitForTimeout(250);
   const st = await page.evaluate(() => ({ open: window.__braga.hud.state.menuOpen, items: [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => [b.getAttribute('role'), b.textContent, b.getAttribute('aria-checked')]), focus: document.activeElement?.closest('#hud-menu') != null }));
   ok(st.open && st.items.length >= 1 && st.focus, `${tag}: the menu opens with the first item focused (${st.items.map((i) => i[1]).join(', ')})`);
   ok(!st.items.some((i) => /Report|Fix the map|Corrigir|Исправить/.test(i[1])), `${tag}: no Report item without ?report=1`);
   ok(st.items.some((i) => i[0] === 'menuitemcheckbox' && i[2] === 'false'), `${tag}: Left-handed is a menuitemcheckbox, off`);
+  // groups, titles (only with two or more groups) and the one note
+  const m = await page.evaluate(() => {
+    const menu = document.getElementById('hud-menu');
+    const seq = [...menu.children].map((n) => (n.classList.contains('hud-menu-note') ? `note:${n.textContent}` : n.classList.contains('hud-menu-group') ? `title:${n.textContent}` : n.dataset.menuId ? `item:${n.dataset.menuId}` : `other:${n.tagName}`));
+    const tr = document.querySelector('#hud [data-slot=tr]').getBoundingClientRect();
+    const items = [...menu.querySelectorAll('[role^=menuitem]')].map((b) => b.getBoundingClientRect());
+    return { seq, notes: menu.querySelectorAll('.hud-menu-note').length, trW: Math.round(tr.width), minH: Math.min(...items.map((r) => r.height)), minW: Math.min(...items.map((r) => r.width)) };
+  });
+  const want = menuSeq(state, lang);
+  ok(JSON.stringify(m.seq) === JSON.stringify(want), `${tag}: [F5] menu groups and items ${JSON.stringify(m.seq)}${JSON.stringify(m.seq) === JSON.stringify(want) ? '' : ' — want ' + JSON.stringify(want)}`);
+  ok(m.notes === (state === 'walk-menu-learn' ? 1 : 0), `${tag}: [F8] ${m.notes} .hud-menu-note`);
+  ok(m.trW <= 104, `${tag}: [F8] the tr box is ${m.trW} px wide (≤ 104)`);
+  if (touch) ok(m.minH >= 44 && m.minW >= 44, `${tag}: [1] menu items ${m.minW}x${m.minH} px or more (≥ 44)`);
+  // F14: the menu box stays inside the viewport; the last item is reachable by scroll
+  const fit = await page.evaluate(() => {
+    const menu = document.getElementById('hud-menu');
+    const r = menu.getBoundingClientRect();
+    const keep = menu.scrollTop;
+    menu.scrollTop = menu.scrollHeight;
+    const items = menu.querySelectorAll('[role^=menuitem]');
+    const last = items[items.length - 1].getBoundingClientRect();
+    const r2 = menu.getBoundingClientRect();
+    menu.scrollTop = keep;
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: innerHeight, lastIn: last.top >= r2.top - 1 && last.bottom <= r2.bottom + 1 && last.bottom <= innerHeight + 1, oy: getComputedStyle(menu).overflowY };
+  });
+  ok(fit.top >= 0 && fit.bottom <= fit.vh + 1 && fit.lastIn && fit.oy === 'auto', `${tag}: [F14] the menu ${fit.top}..${fit.bottom} lies inside the viewport (${fit.vh}); the last item is reachable by scroll (${fit.lastIn}, overflow-y ${fit.oy})`);
+  // the top-layer rule: a HUD target under the open menu cannot take a tap
+  const occ = await page.evaluate(() => {
+    const menu = document.getElementById('hud-menu');
+    const mr = menu.getBoundingClientRect();
+    const SEL = 'button, a[href], [role=button], input, select, textarea';
+    const vis = (el) => { for (let p = el; p && p !== document; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false; } const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1; };
+    const bad = [];
+    let n = 0;
+    for (const root of ['#hud', '#hud-sheets'].map((s) => document.querySelector(s)).filter(Boolean)) for (const el of root.querySelectorAll(SEL)) {
+      if (!vis(el) || getComputedStyle(el).pointerEvents === 'none') continue;
+      const r = el.getBoundingClientRect();
+      const x0 = Math.max(r.left, mr.left), x1 = Math.min(r.right, mr.right), y0 = Math.max(r.top, mr.top), y1 = Math.min(r.bottom, mr.bottom);
+      if (x1 - x0 <= 4 || y1 - y0 <= 4) continue;
+      n++;
+      const hit = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
+      if (!hit?.closest('#hud-menu')) bad.push(`${el.className || el.tagName} → ${hit ? hit.className || hit.tagName : 'null'}`);
+    }
+    return { n, bad };
+  });
+  ok(occ.bad.length === 0, `${tag}: [F14] the open menu takes the tap over ${occ.n} HUD target(s) under it${occ.bad.length ? ' — ' + occ.bad.join('; ') : ''}`);
   await common(page, tag, sizeId, touch, ' (menu open)');
-  await shot(page, `walk-menu.${sizeId}.${lang}`);
+  await shot(page, `${state}.${sizeId}.${lang}`);
   // Escape closes the menu; the walk goes on (assertion 11)
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
   ok(await page.evaluate(() => !window.__braga.hud.state.menuOpen && window.__braga.walk.active && document.activeElement?.classList.contains('hud-menu-btn')), `${tag}: [11] Escape closes the menu, focus back on "⋯", walk.active stays true`);
-  if (lang !== 'en') return;
+  if (lang !== 'en' || state !== 'walk-menu') return;
   // Left-handed mirrors bl and br and is saved
   await page.click('.hud-menu-btn');
   await page.click('#hud-menu [role=menuitemcheckbox]');
@@ -1262,10 +1337,13 @@ async function gateLearn(G) {
     badge: document.querySelector('#hud [data-slot=tr] .learn-badge')?.textContent ?? null,
   }));
   ok(!built.chip && !built.book, `${tag}: no own chip or book button under the HUD`);
-  ok(built.badge === L(LEARN_DATA.ui.badge_unreviewed), `${tag}: the "not reviewed" pill sits in tr ("${built.badge}")`);
+  // hud-one-v1 Phase 3 (D7): no pill in tr; the review mark is one menu note
+  ok(built.badge === null, `${tag}: no .learn-badge in tr ("${built.badge}")`);
   // the phrase book is a HUD menu item and opens the learn sheet
   await page.click('.hud-menu-btn');
   await page.waitForTimeout(250);
+  const notes = await page.evaluate(() => [...document.querySelectorAll('#hud-menu .hud-menu-note')].map((n) => n.textContent));
+  ok(notes.length === 1 && notes[0] === MENU_NOTE[lang], `${tag}: the open menu has one .hud-menu-note (${JSON.stringify(notes)})`);
   const bookLabel = L(LEARN_DATA.ui.book);
   const item = await page.evaluate((l) => [...document.querySelectorAll('#hud-menu [role=menuitem]')].map((b) => b.textContent).find((t) => t.startsWith(l)) ?? null, bookLabel);
   ok(!!item, `${tag}: the menu holds "${item}"`);
@@ -1303,6 +1381,23 @@ async function gateLearn(G) {
   await page.evaluate(() => { const m = window.__braga.missions; m.talk('musico'); m.accept(); });
   await page.waitForTimeout(300);
   ok((await page.evaluate(() => window.__braga.missions.state.run?.id)) === 'galao', `${tag}: the galão errand runs`);
+  // D7: the mission's own lines carry the review mark; the Give up label does not
+  const mark = ' · ' + L(LEARN_DATA.ui.badge_unreviewed);
+  await page.evaluate(() => window.__braga.missions.talk('musico'));
+  await page.waitForTimeout(300);
+  const lines = await page.evaluate(() => ({
+    title: document.querySelector('.sm-title')?.textContent ?? '',
+    ask: document.querySelector('.sm-dialog .sm-text')?.textContent ?? '',
+    giveup: document.querySelector('.sm-dialog [data-learn="giveup"]')?.textContent ?? null,
+  }));
+  ok(lines.title.endsWith(mark) && lines.ask.endsWith(mark) && lines.giveup != null && !lines.giveup.endsWith(mark), `${tag}: [D7] the bar title and the ask line end with "${mark}", Give up does not (${JSON.stringify(lines)})`);
+  await page.evaluate(() => document.querySelector('.sm-dialog [data-learn="giveup-close"]')?.click());
+  await page.waitForTimeout(300);
+  // a player walks to Dona Rosa for longer than the start banner and its
+  // toast last; the check teleports, so it lets them end first (with the D7
+  // mark the toast is three lines on phone-l and would sit under the errand
+  // sheet's [5] coverage measure, a state no walk reaches)
+  ok(await until(page, () => { const s = window.__braga.hud.state; return !s.toast && !s.banner; }, null, 10000), `${tag}: the start banner and its toast end before the walk to Dona Rosa`);
   ok(await standNear(page, 'pasteleira', 3), `${tag}: the walker stands by Dona Rosa`);
   ok(await until(page, () => window.__braga.hud.state.openId === 'mission' && !!document.querySelector('.hud-sheet-body [data-learn="choice-right"]'), null, 4000), `${tag}: the errand opens in the mission sheet with the three replies`);
   await page.keyboard.press('KeyL');
@@ -1515,7 +1610,9 @@ async function openCadMenu(G) {
   const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
   const i = items.indexOf(CADERNETA[G.lang]);
   if (!ok(i >= 0, `${G.tag}: the HUD menu holds "${CADERNETA[G.lang]}" (${items.join(', ')})`)) return false;
-  await tapSel(G, `#hud-menu [role^=menuitem]:nth-child(${i + 1})`);
+  // by item, not by position: from hud-one-v1 Phase 3 the note and the group
+  // titles are children of #hud-menu too
+  await tapSel(G, '#hud-menu [data-menu-id="caderneta"]');
   return until(G.page, () => window.__braga.hud.openId === 'caderneta' && !!document.querySelector('.cad'), null, 8000);
 }
 async function cadFooter(G) {
@@ -1939,7 +2036,7 @@ async function openGuide(G, map) {
     const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
     const i = items.indexOf(ASK_GUIDE[G.lang]);
     if (!ok(i >= 0, `${G.tag}: the HUD menu holds "${ASK_GUIDE[G.lang]}" (${items.join(', ')})`)) return false;
-    await tapSel(G, `#hud-menu [role^=menuitem]:nth-child(${i + 1})`);
+    await tapSel(G, '#hud-menu [data-menu-id="guide"]');
   }
   return until(G.page, () => window.__braga.hud.state.openId === 'guide' && window.__braga.guide.open, null, 4000);
 }

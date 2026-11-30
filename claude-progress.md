@@ -985,3 +985,12 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Deviation: the question chips take `max-width: 100%` and wrap; the en chip "Where can I have a coffee in the centre?" was wider than the phone-l sheet body and failed [4].
 - Proof: npm test 358/358; verify OK; the four guide-related states 990 ok; regression tablet/desktop 2300 ok, phones 2657 ok (2 fails fixed above), chat 301 ok; phase-2.json `--zero guide-all` clean; budget 282 / 167, all flags 285 / 170; main +98 B, guide chunk 7 382 B.
 - Next: Phase 3 (F5, F15, F8 pill, F14 menu).
+
+### 2026-11-30 — One HUD, phase 3: menu groups, icons, note (branch feat/hud-integration, braga-066)
+
+- `hud-core.js`: `menuModel(items, mode)` (group play, city, settings; then order; then insertion; empty groups out). `hud.js`: `menu.add({ group, order, icon })`, group titles only with two or more groups (`t('Играть')`, `t('Город')`, `t('Настройки')`), an icon box on every item, `data-menu-id`, `menu.note(key, text)`, `maxHeight` in JS; Left-handed is settings 10. `hud.css`: the menu rules of the spec, `overflow-y: auto`.
+- Callers: Stamp book play 10 (+ the festas note), Phrase book play 20 (`BOOK_ICON`), game Sound/Controls settings 20/30, Fix the map settings 30. `learn.js` under `hud`: no `tr` badge, `markNote()`, the D7 suffix on the mission lines. Strings: `Играть`, `Настройки`, `Предпросмотр: часть текстов не проверена`.
+- check-hud: the top-layer rule in `measure` and `probe`; `walk-menu` extended, `walk-menu-learn` new; `openCadMenu` and `openGuide` tap by `data-menu-id`; `gateLearn` asserts the note and the D7 suffix, and lets the start banner's toast end before the walk.
+- Deviations: the D7 suffix only under `hud` (the spec's code changed the legacy bar and failed check-learn); `openGuide` by `data-menu-id`; the `gateLearn` wait.
+- Proof: npm test 373/373; verify OK; menu states 440 ok; regression 5572 ok (3 learn phone-l [5] fails, cause and fix in docs/evidence/hud-one-v1/README.md), learn re-run 705 ok; check-learn all passed; phase-3.json `--zero guide-all,walk-menu-all` clean; budget 282 / 167, all flags 285 / 170; main +100 B.
+- Next: Phase 4 (calendar sheet).

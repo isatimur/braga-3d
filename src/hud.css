@@ -616,7 +616,7 @@ html[data-hud='phone-l'] #hud .hud-status .game-frags { display: none !important
   border-radius: 14px;
   box-shadow: 0 8px 30px rgba(10, 8, 5, 0.5);
 }
-.hud-menu:popover-open { display: flex; flex-direction: column; gap: 4px; }
+.hud-menu:popover-open { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overscroll-behavior: contain; }
 .hud-menu-item {
   min-height: var(--tap, 44px);
   padding: 0 14px;
@@ -630,6 +630,12 @@ html[data-hud='phone-l'] #hud .hud-status .game-frags { display: none !important
 }
 .hud-menu-item[aria-checked='true']::after { content: ' ✓'; color: var(--gold); }
 .hud-menu-item:hover { border-color: var(--line); }
+/* groups, icons and the note (hud-one-v1, Changes to the shell 3) */
+.hud-menu-item { display: flex; align-items: center; gap: 10px; }
+.hud-menu-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+.hud-menu-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.hud-menu-group { margin: 8px 14px 2px; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+.hud-menu-note { margin: 2px 14px 6px; max-width: 240px; font: italic 400 13px/1.35 var(--sans); color: var(--text-2); }
 
 .hud-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 

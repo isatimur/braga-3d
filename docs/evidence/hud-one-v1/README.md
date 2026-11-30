@@ -166,3 +166,43 @@ Build served by `npx vite preview --port 5563 --outDir /tmp/hud-dist-p2`.
   (walk, full sheet), `guide-answer.phone-l.en.png` (walk, right panel),
   `map-guide-answer.desktop.ru.png` (map, "Показать на карте: Собор
   Браги"), `festas-find-guide.desktop.en.png` (chip, no floating button).
+
+## Phase 3 — F5, F15, F8 (pill), F14 (menu) (2026-11-30)
+
+Build served by `npx vite preview --port 5601 --outDir /tmp/hud-dist-p3`.
+
+- Gate states `walk-menu` (extended) and `walk-menu-learn` (new), 4 sizes
+  × en, pt, ru: 440 ok. `walk-menu`: Left-handed alone, no title, no
+  note. `walk-menu-learn`: note, Play [Stamp book, Phrase book · 0],
+  Settings [Left-handed]; one `.hud-menu-note` in the UI language; `tr`
+  48 px wide; items ≥ 44 px on touch; the menu inside the viewport on
+  phone-l with the last item reachable; `elementFromPoint` over every HUD
+  target under the open menu lands in `#hud-menu`.
+- Regression gate (default `GATE_STATES` plus `walk-menu-learn`): 5572 ok,
+  3 fails: `learn` phone-l en, pt, ru, [5] coverage 46.1–46.3 % > 45 %
+  with the errand sheet. Cause: the D7 mark lengthens the start banner,
+  whose text goes to the toast when the errand sheet opens; the toast
+  wraps to three lines on phone-l. Only the check's teleport reaches this:
+  a walk to Dona Rosa outlasts the banner and the toast. `gateLearn` now
+  waits for the banner and the toast to end before it walks (an
+  assertion, not a skip). Re-run `learn`, 4 sizes: 705 ok; on the final
+  build `learn` + `walk-menu-learn` at phone-l and desktop: 426 ok.
+- `check-learn.mjs` (no `hud=2`), final build: all passed (189 ok). The
+  D7 suffix is applied only under `hud` (see deviations), so the legacy
+  bar title stays as before.
+- Report `phase-3.json --zero guide-all,walk-menu-all`: 72 rows, 0
+  failed, 12 skipped (`calendar-all`, Phase 4); `--zero: guide-all,
+  walk-menu-all clean`. Change on phase-2.json: `walk-menu-all` over 15 →
+  0 (the top-layer rule); every other total the same (`map-guide-all`
+  over 161, offscreen 2; `map-calendar-all` small 24, over 73, offscreen 2).
+- Budgets: check-walk 282 / 167 calls, all flags + 3 bots 285 / 170.
+  Bundle gzip: main `index-*.js` 415 358 B (+100 on Phase 2), css 21 845,
+  festas 4 758 + 2 247, caderneta 3 469 + 2 247 = 5 716 (limit 6 000),
+  guide 7 382, learn 4 250 + 2 091, hud 6 857 / 4 753.
+- Deviations: (1) the D7 suffix runs under `hud` only (`if (hud &&
+  gate.mark)`): the spec's code had no `hud` test, which changed the
+  legacy bar and failed `check-learn.mjs:266`; the spec says check-learn
+  needs no change. (2) `openGuide` in check-hud also taps by
+  `data-menu-id` (`guide`): its `nth-child` had the same fault as
+  `openCadMenu`. (3) The `gateLearn` wait above.
+- Screenshot (read): `/tmp/hud-p3/walk-menu-learn.phone-p.pt.png`.

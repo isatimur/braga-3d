@@ -44,7 +44,11 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
   let gen = 0;
 
   // ---- entry points: the HUD menu in walk mode, the tools sheet in map mode
-  const offMenu = hud.menu.add({ id: 'caderneta', label: t('Кадернета'), modes: ['walk'], onPress: () => { open(); } });
+  const offMenu = hud.menu.add({ id: 'caderneta', label: t('Кадернета'), group: 'play', order: 10, icon: BOOK_SVG, modes: ['walk'], onPress: () => { open(); } });
+  // the festas review mark (hud-one-v1, Review mark): one menu note
+  Promise.resolve(docLoad).then((d) => {
+    if (d?.mark) hud.menu.note('festas', t('Предпросмотр: часть текстов не проверена'));
+  }).catch(() => {});
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'tool mode-btn';
@@ -289,6 +293,7 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
     model: () => last,
     dispose() {
       offMenu();
+      hud.menu.note('festas', null);
       offVoices();
       btn.remove();
       if (hud.openId === 'caderneta') hud.close('caderneta');
