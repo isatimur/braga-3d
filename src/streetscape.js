@@ -36,6 +36,7 @@ import { loadPois, createPoiSigns, isOpenAtHour, guessOpen } from './pois.js';
 import { createPeople, pedestrianDemand } from './people.js';
 import { LEAF_GLSL } from './nature.js';
 import { MAT } from './models/kit.js';
+import { FURNITURE_TYPES } from './street-kinds.js';
 
 // ------------------------------------------------------------ calçada
 // pattern ids (aPat.x): 0 none (the vertex colour)
@@ -1339,7 +1340,7 @@ function build(ctx, group, doc, pois, stats) {
 
   // ---- furniture items: per type [x, y, z, yaw, scale, colour]
   const F = {};
-  for (const k of Object.keys(FURNITURE)) F[k] = [];
+  for (const k of FURNITURE_TYPES) F[k] = [];
   const put = (type, x, y, z, yaw = 0, sc = 1, col = 0) => F[type].push(x, y, z, yaw, sc, col);
   // posts under the roads.js glows
   const sites = lampSites(net);

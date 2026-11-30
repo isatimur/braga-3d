@@ -18,6 +18,12 @@
 .sm-name { font: 700 19px/1.2 'Cormorant Garamond', Georgia, serif; color: #ffd27a; }
 .sm-role { font-size: 12px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
 .sm-text { margin: 8px 0 12px; font-size: 15px; line-height: 1.45; white-space: pre-line; }
+.sm-sub { margin: -6px 0 12px; font-size: 13px; line-height: 1.4; opacity: 0.75; white-space: pre-line; }
+.sm-card { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 14px; line-height: 1.45; }
+.sm-sub[hidden], .sm-card[hidden] { display: none; }
+.sm-btn-sub { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; opacity: 0.8; }
+/* a long errand card scrolls inside the dialogue (the HUD sheet scrolls on its own) */
+.sm-root > .sm-dialog { max-height: calc(100vh - 300px); max-height: calc(100dvh - 300px); overflow-y: auto; }
 .sm-actions { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 .sm-btn { border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; padding: 8px 14px; border-radius: 10px; font: 600 14px/1 inherit; cursor: pointer; }
 .sm-btn.sm-primary { background: #ffc24a; border-color: #ffc24a; color: #1d1a12; }

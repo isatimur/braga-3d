@@ -265,7 +265,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     <button type="button" class="sm-prompt" hidden></button>`}
     <div class="sm-dialog" role="dialog" aria-live="polite" hidden>
       <img class="sm-face" alt="" width="110" height="146" />
-      <div class="sm-body"><div class="sm-name"></div><div class="sm-role"></div><p class="sm-text"></p><div class="sm-actions"></div></div>
+      <div class="sm-body"><div class="sm-name"></div><div class="sm-role"></div><p class="sm-text"></p><p class="sm-sub" hidden></p><div class="sm-card" hidden></div><div class="sm-actions"></div></div>
     </div>
     <div class="sm-bar" hidden><div class="sm-title"></div><div class="sm-goal"></div><div class="sm-meta"><span class="sm-dist"></span><span class="sm-clock"></span></div></div>
     <div class="sm-banner" hidden><div class="sm-banner-big"></div><div class="sm-banner-small"></div></div>`;
@@ -275,32 +275,56 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   const $ = (s) => root.querySelector(s);
   const promptEl = $('.sm-prompt'), dialog = $('.sm-dialog'), bar = $('.sm-bar'), banner = $('.sm-banner');
   const N = {
-    face: $('.sm-face'), name: $('.sm-name'), role: $('.sm-role'), text: $('.sm-text'), actions: $('.sm-actions'),
+    face: $('.sm-face'), name: $('.sm-name'), role: $('.sm-role'), text: $('.sm-text'), sub: $('.sm-sub'), card: $('.sm-card'), actions: $('.sm-actions'),
     title: $('.sm-title'), goal: $('.sm-goal'), dist: $('.sm-dist'), clock: $('.sm-clock'),
     bannerBig: $('.sm-banner-big'), bannerSmall: $('.sm-banner-small'),
   };
 
   let near = null; // the person in talk range
   let talking = null;
-  let run = null; // { m, stop, left }
+  let run = null; // { m, stop, left (null: untimed), waiting, n }
+  let runNo = 0;
   let bannerT = 0;
   let clock = 0;
 
-  function say(p, text, actions) {
+  // extra missions (learn.js adds the café errand, docs/specs/learn-v1.md 4):
+  // hooks[id] = { open(person, ctx), pass() }, errs[id] = the onError of the
+  // caller. A mission with dialog_at stops at that stop and waits for the
+  // open hook's ctx.done(); one with seconds: null has no clock.
+  let extra = [];
+  const hooks = {}, errs = {};
+  const all = () => [...MISSIONS, ...extra];
+
+  // actions: [{ label, sub, primary, data, onClick }] or the old [label, fn, primary];
+  // sub: a smaller second line under the text; card: a DOM node between text and actions
+  function say(p, text, actions, { sub, card } = {}) {
     talking = p;
     dialog.hidden = false;
     N.face.src = portraitUrl(p.id);
     N.name.textContent = p.name;
     N.role.textContent = L(p.role);
     N.text.textContent = text;
+    N.sub.textContent = sub || '';
+    N.sub.hidden = !sub;
+    N.card.replaceChildren();
+    if (card) N.card.append(card);
+    N.card.hidden = !card;
     const box = N.actions;
     box.textContent = '';
-    for (const [label, fn, primary] of actions) {
+    for (const a of actions) {
+      const o = Array.isArray(a) ? { label: a[0], onClick: a[1], primary: a[2] } : a;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = primary ? 'sm-btn sm-primary' : 'sm-btn';
-      b.textContent = label;
-      b.addEventListener('click', fn);
+      b.className = o.primary ? 'sm-btn sm-primary' : 'sm-btn';
+      b.textContent = o.label;
+      if (o.sub) {
+        const s = document.createElement('span');
+        s.className = 'sm-btn-sub';
+        s.textContent = o.sub;
+        b.append(s);
+      }
+      if (o.data) b.dataset.learn = o.data;
+      if (o.onClick) b.addEventListener('click', o.onClick);
       box.appendChild(b);
     }
     if (hud && hud.openId !== 'mission') {
@@ -317,18 +341,33 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     hud?.close('mission'); // runs onClose once; no recursion (3.6)
   }
   function talk(p) {
+    if (run?.waiting && p === stopAt(run.m, run.stop)) {
+      // the dialogue stop: the hook draws the dialogue
+      callHook(run.m, 'open', p, makeCtx());
+      return;
+    }
+    if (run && run.m.seconds == null && p.id === run.m.giver) {
+      // an untimed errand cannot fail on time: its giver offers a way out
+      const m = run.m;
+      say(p, L(m.ask), [
+        { label: L(UI.close), primary: true, data: 'giveup-close', onClick: hush },
+        { label: L(m.giveup), data: 'giveup', onClick: () => { hush(); if (run?.m === m) end(false, L(m.dropped)); } },
+      ]);
+      return;
+    }
     if (run) {
       // during a mission only the line; the stop check does the rest
       say(p, L(p.line), [[L(UI.close), hush, true]]);
       return;
     }
-    const m = MISSIONS.find((q) => q.giver === p.id);
+    const m = all().find((q) => q.giver === p.id);
     if (!m) {
       say(p, L(p.line), [[L(UI.close), hush, true]]);
       return;
     }
     const text = saved[m.id] ? `${L(UI.again)}\n\n${L(m.ask)}` : L(m.ask);
-    say(p, text, [[L(UI.accept), () => { hush(); start(m); }, true], [L(UI.later), hush]]);
+    // an extra removed while its offer showed does not start
+    say(p, text, [[L(UI.accept), () => { hush(); if (!run && all().includes(m)) start(m); }, true], [L(UI.later), hush]]);
   }
   function stopAt(m, k) {
     const s = m.stops[k];
@@ -337,7 +376,9 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     return { x: c.x, z: c.z, y: standY(c.x, c.z) };
   }
   function start(m) {
-    run = { m, stop: 0, left: m.seconds };
+    const timed = m.seconds != null;
+    run = { m, stop: 0, left: timed ? m.seconds : null, waiting: false, n: ++runNo };
+    N.clock.hidden = !timed; // reset on every start, so a timed mission shows its clock again
     bar.hidden = false;
     N.title.textContent = L(m.title);
     N.goal.textContent = L(m.goal);
@@ -345,12 +386,13 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     showBanner(L(m.title), L(m.goal), 2.2);
     onEvent('mission_start', { id: m.id });
   }
-  function end(ok) {
+  // why: the small line of the fail banner (default: time ran out)
+  function end(ok, why) {
     const m = run.m;
     stopBeam.visible = false;
     bar.hidden = true;
     if (ok) {
-      const gain = m.points + Math.round(run.left) * 5;
+      const gain = m.points + (run.left != null ? Math.round(run.left) * 5 : 0);
       saved[m.id] = Math.max(saved[m.id] || 0, gain);
       save();
       // under the HUD pass and fail banners last 2.2 s (3.6)
@@ -358,11 +400,63 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       const last = stopAt(m, m.stops.length - 1);
       if (last.id) say(last, L(m.done), [[L(UI.close), hush, true]]);
     } else {
-      showBanner(L(UI.failed), L(UI.late), hud ? 2.2 : 3, 'fail');
+      showBanner(L(UI.failed), why ?? L(UI.late), hud ? 2.2 : 3, 'fail');
     }
     onEvent(ok ? 'mission_pass' : 'mission_fail', { id: m.id });
     run = null;
     if (hud) hud.objective.clear('mission');
+    // after the run has ended: a throw in pass() cannot leave run set
+    if (ok) callHook(m, 'pass');
+  }
+  function advance() {
+    run.stop++;
+    if (run.stop >= run.m.stops.length) end(true);
+    else showBanner(L(UI.next), stopAt(run.m, run.stop).name || '', 1.4);
+  }
+  // every hook call: a throw ends the errand once, logs once, removes it and
+  // tells its owner (learn.js disposes itself)
+  function callHook(m, name, ...args) {
+    const h = hooks[m.id];
+    if (!h) return;
+    try {
+      h[name]?.(...args);
+    } catch (e) {
+      console.error('[braga] learn hook failed', e);
+      const f = errs[m.id];
+      drop(m.id);
+      try { f?.(e); } catch { /* the owner's own fault */ }
+    }
+  }
+  // remove an extra mission; a running one ends with its dropped line. At most once per id.
+  function drop(id) {
+    const m = extra.find((q) => q.id === id);
+    if (!m) return;
+    if (run?.m === m) {
+      hush();
+      end(false, m.dropped ? L(m.dropped) : undefined);
+    } else if (talking?.id === m.giver) hush(); // its offer may be on screen
+    extra = extra.filter((q) => q !== m);
+    delete hooks[id];
+    delete errs[id];
+  }
+  // what the open hook gets: show() draws the dialogue for the stop person,
+  // done() ends the wait and moves on; both only for the run they were made for
+  function makeCtx() {
+    const n = run.n;
+    const p = stopAt(run.m, run.stop);
+    return {
+      run: n,
+      show: ({ text, sub, card, actions = [] } = {}) => {
+        if (!run || run.n !== n) return;
+        say(p, text, actions, { sub, card });
+      },
+      done: () => {
+        if (!run || run.n !== n || !run.waiting) return;
+        run.waiting = false;
+        hush();
+        advance();
+      },
+    };
   }
   function showBanner(big, small, s, kind = '') {
     if (hud) {
@@ -478,7 +572,9 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         if (d < sd) { sd = d; nearScooter = s; }
       }
     }
-    if (talking && !riding && (!near || near.id !== talking.id)) hush();
+    // a dialogue stop stays open within REACH_M of its person, beyond talk range too
+    const keep = run?.waiting && talking === stopAt(run.m, run.stop) && Math.hypot(talking.x - w.x, talking.z - w.z) < REACH_M * M;
+    if (talking && !riding && !keep && (!near || near.id !== talking.id)) hush();
     if (hud) {
       tickT += dt;
       if (tickT >= 0.25) {
@@ -497,12 +593,16 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     } else promptEl.hidden = true;
 
     if (run) {
-      run.left -= dt;
+      const timed = run.m.seconds != null;
+      if (timed) run.left -= dt;
       const s = stopAt(run.m, run.stop);
-      stopBeam.visible = true;
+      // a dialogue stop with a live hook waits there instead of moving on
+      const hooked = run.m.dialog_at === run.stop && !!hooks[run.m.id];
       stopBeam.position.set(s.x, s.y, s.z);
       const dx = s.x - w.x, dz = s.z - w.z;
       const dist = Math.hypot(dx, dz) / M;
+      // hidden close to a dialogue stop (it would tint the person), shown farther away to lead back
+      stopBeam.visible = !(hooked && dist < REACH_M);
       // the stop's bearing against the walker's facing, as an arrow
       const fx = Math.sin(w.yaw), fz = -Math.cos(w.yaw);
       const ang = Math.atan2(fx * dz - fz * dx, fx * dx + fz * dz);
@@ -510,17 +610,22 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       const arrow = arrows[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
       const distText = `${arrow} ${Math.round(dist)} m`;
       if (N.dist.textContent !== distText) N.dist.textContent = distText;
-      const sec = Math.max(0, Math.ceil(run.left));
-      const hurry = run.left < 15;
-      // the hurry state adds "!" under the HUD: no meaning by colour alone (3.9)
-      const clockText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${hud && hurry ? ' !' : ''}`;
-      if (N.clock.textContent !== clockText) N.clock.textContent = clockText;
-      N.clock.classList.toggle('sm-hurry', hurry);
-      if (dist < REACH_M) {
-        run.stop++;
-        if (run.stop >= run.m.stops.length) end(true);
-        else showBanner(L(UI.next), stopAt(run.m, run.stop).name || '', 1.4);
-      } else if (run.left <= 0) {
+      if (timed) {
+        const sec = Math.max(0, Math.ceil(run.left));
+        const hurry = run.left < 15;
+        // the hurry state adds "!" under the HUD: no meaning by colour alone (3.9)
+        const clockText = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}${hud && hurry ? ' !' : ''}`;
+        if (N.clock.textContent !== clockText) N.clock.textContent = clockText;
+        N.clock.classList.toggle('sm-hurry', hurry);
+      }
+      if (dist < REACH_M && hooked) {
+        // riding or not, the stop waits; the dialogue opens on foot when none is open
+        run.waiting = true;
+        if (!talking && !walk.riding) callHook(run.m, 'open', s, makeCtx());
+        // the hook may have ended the run: run is not read again this frame
+      } else if (dist < REACH_M) {
+        advance();
+      } else if (timed && run.left <= 0) {
         end(false);
       }
     }
@@ -534,11 +639,31 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     update,
     // tests and debugging
     get state() {
-      return { near: near?.id ?? null, talking: talking?.id ?? null, riding: walk.riding, scooters: scooters.map((s) => ({ x: +s.position.x.toFixed(2), z: +s.position.z.toFixed(2) })), run: run ? { id: run.m.id, stop: run.stop, left: +run.left.toFixed(1) } : null, saved: { ...saved }, people: people.map((p) => ({ id: p.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })) };
+      return { near: near?.id ?? null, talking: talking?.id ?? null, riding: walk.riding, scooters: scooters.map((s) => ({ x: +s.position.x.toFixed(2), z: +s.position.z.toFixed(2) })), run: run ? { id: run.m.id, stop: run.stop, left: run.left == null ? null : +run.left.toFixed(1), waiting: run.waiting, beam: stopBeam.visible } : null, saved: { ...saved }, people: people.map((p) => ({ id: p.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })) };
+    },
+    // an extra mission (learning v1): refused (null, one warning) when its id
+    // or giver is taken or a person stop is unknown; else a detach() that
+    // removes it (a running one ends with its dropped line)
+    addExtra(mission, h = {}, onError) {
+      const taken = all().some((q) => q.id === mission?.id || q.giver === mission?.giver);
+      const bad = !mission?.id || !byId[mission.giver] || !mission.stops?.length || mission.stops.some((s) => typeof s === 'string' && !byId[s]);
+      if (taken || bad) {
+        console.warn(`[braga] missions: extra ${mission?.id} refused (${taken ? 'id or giver taken' : 'unknown giver or stop'})`);
+        return null;
+      }
+      extra.push(mission);
+      hooks[mission.id] = h || {};
+      errs[mission.id] = onError;
+      let gone = false;
+      return () => {
+        if (gone) return;
+        gone = true;
+        drop(mission.id);
+      };
     },
     talk: (id) => byId[id] && talk(byId[id]),
     accept: () => dialog.querySelector('.sm-primary')?.click(),
-    setLeft: (s) => { if (run) run.left = s; },
+    setLeft: (s) => { if (run && run.left != null) run.left = s; },
     dispose() {
       window.removeEventListener('keydown', onKey);
       if (hud) {
