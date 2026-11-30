@@ -68,7 +68,7 @@
           "at": [41.551108, -8.427766],
           "heading_deg": 0,
           "props": [
-            { "kind": "bolo-rei-gigante", "dx": 8, "dz": 0, "ry": 0, "solid_r": 2, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": "2026-12-12" } }
+            { "kind": "bolo-rei-gigante", "dx": 8, "dz": 0, "ry": 0, "solid_wd": [8, 2.2], "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": "2026-12-12" } }
           ]
         },
         {
@@ -78,7 +78,7 @@
           "heading_deg": 82,
           "props": [
             { "kind": "grinalda", "dx": 0, "dz": -90, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
-            { "kind": "grinalda", "dx": 0, "dz": -75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "arco-natal", "dx": 0, "dz": -75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -60, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -45, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -30, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },

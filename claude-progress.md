@@ -1067,3 +1067,13 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Cause 2 (windows): a fixed floor height (3.0-3.3 m) against heights of 3.2 m per level left a bare band under the roof of towers and cut the top row at the cornice. The shader now fits a whole number of floors between the ground floor and the eave (floor height moves at most 15 %).
 - Proof: see feature_list.json braga-071. Screenshots: /tmp/roads-shots/{before,after}-{owner,spotA,spotB,spotC}.jpg.
 - Open: OSM buildings on streets (156 core): a 14 068 m2 outline over a pedestrian way at 41.5655, -8.4310; OSM tower parts over a pedestrian way at 41.5610, -8.4089 (a passage?). Windows on very short wall pieces still show cut cells.
+
+### 2026-11-30 — Natal look from the owner's 2025 video (branch feat/play3-dress, braga-070; `play3_default` stays unset)
+
+- Source: owner reference video, Braga é Natal 2025 (look only; dates and places of 2026 to re-check on natal.braga.pt).
+- `arvore-natal`: one smooth dark-green cone, 12 cream light strings, gold star, gate of two piers and an arch at the foot. By night: warm-white skin (emit 0.55), lit doorway and star, 380 helix bulbs at equal arc spacing plus 20 gate bulbs (was 240). Tree 4 548 / 2 372 triangles (desktop / lite), row 4 600 / 2 400 (was 4 920 / 2 460).
+- New kind `arco-natal` (light portal, lit star crown, no text): one at `natal/souto` `dz` -75 in place of a garland. 1 020 / 596 triangles. Souto site 3 276 / 1 796.
+- `banca`: wooden hut, maroon pitched roof, red-white valance and posts, bulbs on the eave. 384 / 228 (row 396 / 248). `bolo-rei-gigante`: 8 m table, cloth, runner, trays of slices, ring cake; `solid_r` 2 -> `solid_wd` [8, 2.2]. 792 / 384 (row 800 / 400).
+- Spec: kit table rows, Natal v2 look paragraph, new section "Natal v2 (from the owner's 2025 video)" (parade to Phase 8; fireworks, São Silvestre run, stage and dome tents to a new Natal-v2 phase).
+- Seen and not touched: the arch has bulbs on its +z face only (the back is bare bulbs seen edge-on); the tree is narrower than the video's (r 3.5 is the footprint of the spec).
+- Screenshots and side-by-sides: /tmp/play3-natal2/.
