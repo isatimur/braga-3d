@@ -1,7 +1,7 @@
 # One HUD for every feature (braga-066)
 
 *   **Author:** Timur Isachenko
-*   **Status:** Draft, Rev. 3
+*   **Status:** Draft, Rev. 4
 *   **Date:** 2026-11-30
 *   **Predecessor:** [`docs/specs/hud-integration.md`](hud-integration.md)
     (audit, commit ffc0b61, findings F1–F21). The audit's screenshots in
@@ -13,7 +13,9 @@
 *   **Review:** [`docs/egm-review/hud-one-v1-round1.md`](../egm-review/hud-one-v1-round1.md),
     resolved in [`hud-one-v1-round1-resolution.md`](../egm-review/hud-one-v1-round1-resolution.md);
     round 2 [`hud-one-v1-round2.md`](../egm-review/hud-one-v1-round2.md),
-    resolved in [`hud-one-v1-round2-resolution.md`](../egm-review/hud-one-v1-round2-resolution.md).
+    resolved in [`hud-one-v1-round2-resolution.md`](../egm-review/hud-one-v1-round2-resolution.md);
+    round 3 [`hud-one-v1-round3.md`](../egm-review/hud-one-v1-round3.md),
+    resolved in [`hud-one-v1-round3-resolution.md`](../egm-review/hud-one-v1-round3-resolution.md).
 
 ## Change log
 
@@ -22,6 +24,7 @@
 | 1 | 2026-11-30 | First draft from the audit. |
 | 2 | 2026-11-30 | EGM round 1: the plan uses the real HUD API (`hud.open`, `hud.close`, `hud.say`, `SHEET_MODES`); no Braga table in the engine shell; the guide has no key in walk; the word feed fits the learn store and backfills; "Go there" hides in walk; F1–F21 defined; Risks & Mitigations; per-phase gates, bundle and phone-l baselines; Q9 is its own spike; nine phases. |
 | 3 | 2026-11-30 | EGM round 2. Smaller scope: the Caderneta ↔ calendar cross-links, the lazy calendar chunk and the phone-l budget move to Non-Goals. The guide answer no longer moves the map under `hud`; in walk the guide sends the walker's position. Exact contracts for `feedWords`, the calendar `onClose`, the "+n" redraw, `--zero` and the `-all` report states. The shell may call `t()` for its own chrome. Keys table fixed (social M by `e.code`). |
+| 4 | 2026-11-30 | EGM round 3. The report measure is scoped: `outside` only in walk and game rows, with the exemption list `OUTSIDE_EXEMPT`; map rows count faults inside `#hud-sheets` only. G4 names its panels (`LEGACY_PANELS`). Scope cut: social name tags no longer hide behind slots (D14), so risk R3 goes. Exact bodies for the guide `setOpen` and the calendar sheet focus; every `check-calendar-ui.mjs` site for `hud=2`; named gate states with their flags, seed, clock and routing; a per-phase "Depends on" list; a menu icon contract; Phase 8 selectors and method. The Caderneta phrase book button shows in walk only. Risk rows R3 and R4 (the lazy calendar chunk, dropped in Rev. 3) are removed; the numbers R5–R14 stay. The Q9 spike now writes Rev. 5. |
 
 --------------------------------------------------------------------------------
 
@@ -62,7 +65,7 @@ short (full rows: audit §2):
 | F6 | high | Stamp book and In the city cover the same festivals, with two looks and no link. | 4 (one look); the link is a Non-Goal |
 | F7 | medium | Two word lists: festas words never reach the phrase book. | 5 |
 | F8 | medium | Three "not reviewed" markers. The red pill makes `tr` about 150 px wide; the limit is 104 px. | 3 (pill), 5 (footers) |
-| F9 | medium | Social name tags pass under the top row as 22 px tap targets. | 7 |
+| F9 | medium | Social name tags pass under the top row as 22 px tap targets. | 7 (not targets); hiding them is a Non-Goal |
 | F10 | medium | `ICONS['mission-talk']` and the social Chat button (`social.js:275`) draw near-identical bubbles 120 px apart. | 7 |
 | F11 | medium | A running mission hides the daily task and the set count with no hint. | 7 |
 | F12 | medium | The learn card opens scrolled at phone-p peek; serif word; a duplicate Close; Look stays while its card is open. | 5a (cause), 6 (fix) |
@@ -87,9 +90,14 @@ is split across three places that do not know each other.
     `position: fixed` layer with `pointer-events: none` may stay outside
     (today: `.social-root`, `.social-tags`, `.learn-root`). Measure: no
     visible target from the check-hud target query (`check-hud.mjs:102`)
-    lies outside those four roots. The `outside` report column measures it
-    in the walk report states; Phase 8 adds the same assertion to the
-    `game` gate state.
+    lies outside those four roots, except a target inside
+    `OUTSIDE_EXEMPT = '.attribution, #labels'`: the ODbL data credit,
+    visible in every mode by rule (`style.css:830-848`), and the map
+    labels layer (`aria-hidden`, already skipped by the query). The
+    `outside` report column measures it in walk and game rows only (Phase
+    0); map mode keeps the legacy map UI by design (Non-Goals), so map
+    rows have no `outside`. Phase 8 adds the same assertion to the `game`
+    gate state.
 *   G2. In walk mode, the action that `pickAction` shows is reachable on
     every pointer: touch through `br`, mouse through the key chip in `bc`,
     keyboard through its `kbd` letter (matched by `e.code`, so it works on
@@ -98,9 +106,17 @@ is split across three places that do not know each other.
 *   G3. One owner per slot, per key and per marker (audit §3.4). The
     check-hud gate checks these rules with every flag on.
 *   G4. The guide and the calendar open as HUD sheets, with the HUD surface
-    tokens, from the walk menu and from the map Menu. A HUD sheet never
-    lies beside or over a legacy map panel. No sheet survives a mode change
-    (the rule of `setMode`, `hud.js:582`).
+    tokens, from the walk menu and from the map Menu. In map mode a HUD
+    sheet and a legacy map panel never show at once. "Legacy map panel"
+    means exactly the panels that `closeOthers` closes (`main.js:1301`),
+    as the selector list `LEGACY_PANELS = '#callout.is-open,
+    #detail.is-open, #route-panel.is-open, #search.is-open'`. Not panels
+    for this rule: the Places list (`.side`, always shown on desktop), the
+    layers panel, the share and atmosphere popovers and the map Menu
+    (`#tools-sheet`). Measure: in every map gate state, while
+    `__braga.hud.state.openId` is set, `document.querySelector(LEGACY_PANELS)`
+    is null. No sheet survives a mode change (the rule of `setMode`,
+    `hud.js:582`).
 *   G5. The walk menu reaches every feature, in the groups Play, City and
     Settings.
 *   G6. One phrase book fed by two sources: learn's own lines and the
@@ -116,7 +132,10 @@ is split across three places that do not know each other.
     phone-l, tablet and desktop in en, pt and ru, with zero faults by the
     fault measure of play-mobile-v1 §1.1 (targets under 44 px on touch,
     overlaps over 4×4 px, text under 12 px, targets off screen, coverage
-    over the limit; `check-hud.mjs:89-150`).
+    over the limit; `check-hud.mjs:89-150`). In map rows the measure
+    counts only faults inside `#hud-sheets` (Phase 0), because the legacy
+    map header and Places list are a Non-Goal; the map Menu sizes have
+    their own Phase 8 gate.
 
 ## Non-Goals
 
@@ -165,33 +184,49 @@ is split across three places that do not know each other.
     sheet by the "player opens" rule. `hud.say` stays plain text.
 *   Moving the legacy guide or calendar panel (without `hud`) to new
     tokens. Without `?hud=2` both stay as they are today.
+*   Hiding social name tags where they pass behind a HUD slot or a sheet
+    (Rev. 3, D14). Each tag also holds the remote player's chat bubble
+    (`.social-bubble`, `role="status"`, `social-avatars.js:52`), so a
+    hidden tag would drop a chat line, and the rule needs box caches and a
+    `ResizeObserver`. Under `hud` the tags are no longer targets (D8), and
+    their layer sits under `#hud` (z 29 against z 30, `social.css`), so the
+    HUD stays on top. A later version can take up the look.
 
 ## Decisions (defaults) and Open Questions
 
-The owner said "don't ask, take defaults". Each default below (D1–D13) is
+The owner said "don't ask, take defaults". Each default below (D1–D15) is
 applied in this draft. The owner can change any of them before the build.
-Q9 and Q10 are the open technical questions.
+Q9 and Q10 are the open technical questions. There is no Q1–Q8: the
+audit's eight open points (audit §5, D1–D8) became the defaults D1–D8,
+and Q9 and Q10 keep their Rev. 2 numbers so the review logs stay valid.
 
 *   **D1 Exit label:** "Go up", **"Map"** (default), or an icon only.
     Applies under `hud` only; the legacy walk keeps "Go up".
 *   **D2 Guide home:** a floating button, **a menu item and a sheet**
     (default), or a fourth `rc` button.
-*   **D3 Guide key:** **no key in walk; G (by `e.code`) opens it in map
-    mode only, and only under `hud`** (default, Rev. 2); "/" (Rev. 1, now
-    rejected: see Alternatives); or a free letter in walk, such as Q.
-    Festas always keep G.
+*   **D3 Guide key under `hud`:** **no key in walk; G (by `e.code`) opens
+    it in map mode only** (default, Rev. 2); "/" (Rev. 1, now rejected:
+    see Alternatives); or a free letter in walk, such as Q. Without `hud`
+    the guide keeps G in every mode but intro, cinema and story, as today.
+    Festas always keep G, also under `?guide=1`: this supersedes
+    play-mobile-v2 §6.6 and §6.7 ("no festas key under `?guide=1`",
+    `play-mobile-v2.md:81`, `:89`, `:97`, `:316`, `:331`, `:683`).
 *   **D4 Objectives hidden by a mission:** **a "+n" mark; a tap on a chip
     with no tap of its own opens Stamp book › This week** (default); rotate;
     or nothing.
 *   **D5 Words:** **one phrase book fed by two sources; festas words enter
     it when learn runs, including words found before** (default); or two
-    lists.
+    lists. Rev. 4: the Caderneta's "Phrase book" button shows in walk
+    mode only, because the learn sheet is a walk sheet (default); or a
+    map-mode phrase book too.
 *   **D6 Calendar and Caderneta:** **two entries with the same HUD look;
     no cross-links in this version** (default, Rev. 3); two entries,
     cross-linked (Rev. 2); or one merged sheet. See Non-Goals.
 *   **D7 Red "Not reviewed" pill:** **remove it from `tr`; the mark is one
     menu note line, one footer per sheet, and a short suffix on the learn
-    mission's own lines** (default, Rev. 2); or keep the pill.
+    mission's own lines** (default, Rev. 2); or keep the pill. Rev. 4: the
+    suffix goes on the lines the player reads (title, goal, ask, done,
+    dropped), not on the Give up button label (default).
 *   **D8 Social name tags:** **not tappable under `hud`** (default); or
     tappable.
 *   **D9 "Go there" in walk (new):** **hidden in walk; the card shows the
@@ -213,8 +248,15 @@ Q9 and Q10 are the open technical questions.
 *   **D13 Phone-l budget (new, Rev. 3):** **out of scope; a walk-budget
     change adds the profile** (default); or a report-only phone-l probe in
     this spec (needs `frame-budget.mjs` changes, see Non-Goals).
+*   **D14 Social name tags behind the HUD (new, Rev. 4):** **tags and
+    their chat bubbles always show; the tag layer stays under `#hud`**
+    (default; see Non-Goals); or hide the name and keep the bubble; or
+    hide the tag and send its bubble to `hud.say`.
+*   **D15 Place card buttons on a phone (new, Rev. 4):** **under `hud` the
+    place card action row wraps, so "Walk there" moves to a second row
+    inside the card** (default); or shorter labels; or an ellipsis.
 *   **Q9 (technical):** the cause of the scrolled learn card (F12). Phase 5a
-    is a time-boxed spike; its result goes back into this spec as Rev. 4
+    is a time-boxed spike; its result goes back into this spec as Rev. 5
     before Phase 6.
 *   **Q10 (technical):** the guide was never asked a real question in the
     audit (no API key). Phase 0 stubs `/api/guide` in check-hud; the real
@@ -259,19 +301,26 @@ Q9 and Q10 are the open technical questions.
 *   **Then**: the phrase book lists "a cidade" at "Level 1" (pt "Nível 1",
     ru "Уровень 1": Leitner box 0; `learn.js:196` shows `U('box')` and
     `box + 1`, and `data/learn.json:15` defines `box`). Under the book
-    stays one "not reviewed" footer, because the fed line has
-    `reviewed: false`. The menu count "Phrase book · N" counts
+    stays one "not reviewed" footer: here `unreviewed=1` sets `gate.mark`
+    (`learn.js:118`); once learn's own text is reviewed, the fed line's
+    `reviewed: false` keeps the footer through `needsMark` (Review mark).
+    The menu count "Phrase book · N" counts
     cards due today, so it does not change: a new card is due tomorrow
     (`learn-core.js:218`). In the Caderneta, the Words section has a
     "Phrase book" button that opens the phrase book.
 
 ### CUJ 5: A mission runs while the daily task is live
 
-*   **Given**: the daily task is in `tc`; the player starts "Pastéis quentes".
+*   **Given**: the daily task is in `tc`, and no festa set objective is
+    live (no beam-target set within `ACTIVE_M = 400` m,
+    `festas-core.js:17`, `festas.js:283-291`); the player starts "Pastéis
+    quentes".
 *   **When**: the mission takes `tc`.
 *   **Then**: the mission chip shows a "+1" mark. The mission chip has no
     tap of its own, so a tap on it opens Stamp book › This week. When the
-    mission ends, the daily task comes back without the mark.
+    mission ends, the daily task comes back without the mark. With a set
+    objective live as well, the marks read "+2" and then "+1": n counts
+    the other live kinds of the mode (`objectiveMore`).
 
 ### CUJ 6: In the city from the map Menu on a phone
 
@@ -308,10 +357,13 @@ this spec touches reaches Porto and Guimarães. The rule is:
     only generic options there. A fork that passes no new option sees
     today's shell.
 *   The shell may call `t()` for its own chrome, as it does today
-    (`t('Для левши')`, `hud.js:542`). Rev. 3 adds four such keys: the group
-    titles `t('Играть')`, `t('Город')`, `t('Настройки')` and the announce
-    `t('Ещё целей: {n}')`. `src/locales/ui.js` syncs with `src/`, so every
-    fork has them.
+    (`t('Для левши')`, `hud.js:542`). The shell uses four such keys: three
+    new ones, the group titles `t('Играть')` and `t('Настройки')` and the
+    announce `t('Ещё целей: {n}')`, plus the existing `t('Город')`
+    (`src/locales/ui.js:193`) as the `city` group title. `Город` is also
+    the landmark category "City", so the group title shares its
+    translation with that category. `src/locales/ui.js` syncs with `src/`,
+    so every fork has them.
 *   Other synced files (`main.js`, `guide.js`, `festas.js`, `calendar.js`,
     `check-hud.mjs`) may hold Braga knowledge only where it already sits
     behind city data or a flag: the features mount only when their
@@ -325,7 +377,7 @@ this spec touches reaches Porto and Guimarães. The rule is:
 | `menu.add({ group, order, icon })`, `menuModel(items, mode)`, `menu.note(key, text)` | option + pure | each caller passes its group, order, icon and note text; the shell owns the three group titles |
 | `onSheet(cb)` | event | `main.js` applies the map exclusion rule |
 | `action.set({ sheet })`: an action drops out while that sheet is open | option + pure (`pickAction`) | `learn.js` passes `sheet: 'learn'` |
-| `objective.onMore(cb)`, `objectiveMore(items, mode)` | event + pure | `festas.js` opens the Caderneta |
+| `objective.onMore(cb)`, `objectiveMore(items, mode)`, `state.kinds`, Enter/Space on `tc` | event + pure + state | `festas.js` opens the Caderneta |
 | `.hud-foot` (one review footer style) | CSS class | each sheet passes its own text |
 
 No sheet registry is added. `hud.open` takes any id. `SHEET_MODES`
@@ -371,7 +423,8 @@ of G4.
         in a `kbdSeen` Map keyed by id, which nothing clears (a few
         entries per page). `hud.state.keyClashes` returns
         `keyClashes([...kbdSeen.values()])`. check-hud asserts it is empty
-        at the end of each walk state.
+        at the end of the `festas-find-guide` gate state (Phase 1), the
+        state where festas and the guide both run.
 3.  **Menu groups, icons and note (F5, F15, F8).**
     *   `menu.add({ id, label, icon = null, group = 'settings', order = 0,
         modes, checked, onPress })`. `group` is one of `'play'`, `'city'`,
@@ -384,8 +437,19 @@ of G4.
         more groups have items. The titles are the shell's own strings:
         `play` → `t('Играть')`, `city` → `t('Город')`, `settings` →
         `t('Настройки')` (Engine rule). It draws `icon` (an SVG string from
-        code, never user text) in a 20 px box before the label; an item
-        with no icon gets an empty box, so labels line up.
+        code, never user text) in a `<span class="hud-menu-icon"
+        aria-hidden="true">` box before the label; an item with no icon
+        gets an empty box, so labels line up.
+    *   Icon contract. `icon` is a whole `<svg viewBox="0 0 16 16">`
+        string, line art. `hud.css` draws it as the map Menu does
+        (`.tools-sheet .mode-btn svg`, `style.css:260`): `.hud-menu-icon`
+        is a 20 × 20 px flex box, and `.hud-menu-icon svg { width: 16px;
+        height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4;
+        stroke-linecap: round; stroke-linejoin: round; }`. A path that sets
+        its own `fill` or `stroke` attribute keeps it (MIC's second path,
+        `guide.js:26`). `CAL` and `BOOK_SVG` carry no paint today and get
+        their look from these rules; MIC's first path draws as an outline,
+        as in the map Menu.
     *   `openMenu` sets `menuEl.style.maxHeight` in JS next to
         `menuEl.style.top` (`hud.js:506`): the string
         `calc(var(--vvh, 100dvh) - <top + 8>px)`, with the number filled
@@ -411,23 +475,35 @@ of G4.
     (`hud.js:292`):
     *   n is computed first, and the early return (`hud.js:294`) also
         compares it: `objShown?.item === it && it && objShown.text ===
-        it.text && objShown.more === n`. `objShown` stores `more: n`. Every
-        `objective.set` and `objective.clear` already calls
-        `renderObjective`, so n follows a set or daily item that comes or
-        goes while the mission stays picked.
+        it.text && objShown.more === n`. `objShown` stores `more: n`.
+        Every `objective.set` and `objective.clear` that changes the item
+        map calls `renderObjective` (`set` returns early only when nothing
+        changed, `hud.js:329`; `clear` only when the id is absent,
+        `:335`), so n follows a set or daily item that comes or goes while
+        the mission stays picked.
     *   One shell node `moreEl` (`<span class="hud-objective-more"
         aria-hidden="true">`) is made once. It is removed at the top of the
         redraw, next to `objText.remove()` (`hud.js:298`). After the item
         node goes into `tc` (`it.el` or `objText`), `moreEl` gets the text
         `+n` and is appended to `tc` when n > 0. It never goes inside
         `it.el`, which belongs to the feature (`street-missions.js:319`).
-    *   The live announce gets `t('Ещё целей: {n}')` when n > 0.
+    *   The live announce (`hud.js:324`): when n > 0 the shell appends
+        `'. ' + t('Ещё целей: {n}').replace('{n}', String(n))` to the
+        item's announce text; with n = 0 the text stays as today.
     *   The mark is not a second target. The chip's tap: the picked
         item's own `onTap` when it has one; else the `onMore` callback
         when n > 0. `tc` gets `role=button` in both cases
         (`hud.js:318-322`). `objective.onMore(cb)` sets the callback.
         Without it (no festas), n is still shown, and the chip stays
         non-interactive.
+    *   Keyboard: wherever `tc` gets `role=button` and `tabIndex = 0`, it
+        also gets `tc.onkeydown`: Enter or Space (`e.key === 'Enter' ||
+        e.key === ' '`) calls `preventDefault()` and the same handler as
+        `onclick`. `renderObjective` clears `tc.onkeydown` next to
+        `tc.onclick = null`. Today's `onTap` chip has the same gap; this
+        fixes both.
+    *   `hud.state` gets `kinds`: the kinds of the live objective items of
+        the mode, for the Phase 7 gate.
 7.  **Review footer style (F8).** `hud.css` gets `.hud-foot`: 14 px,
     italic, `var(--text-2)`, the look of `.fc .fc-foot`
     (`festas.css:18`). The shell does not add footers; each sheet adds one,
@@ -435,7 +511,10 @@ of G4.
     носителем языка')` (`src/locales/ui.js:39`) for the festa card, the Caderneta and
     the calendar card; learn keeps its own `U('not_reviewed')`
     (`learn.js:118`, `data/learn.json:21`), because learn's strings live
-    in its data file under its own review. The ru text is the same.
+    in its data file under its own review. The ru texts of the two
+    strings are the same. The calendar card shows no footer in ru at all
+    (`calendar.js:205`: `language !== 'ru'`), because its ru text is the
+    source text.
 
 ### Keys
 
@@ -461,13 +540,16 @@ mic).
 | Escape | menu, then sheet, then social panel, then walk exit | `hud.js:556`, `social.js:1576`, `walk.js:631` |
 
 Game mode: Escape (`game.js:928`), H, M (mute), C, V, X, and the movement
-codes `MOVE_CODES` (`game.js:928-957`); the game sets no HUD action, and
+codes `MOVE_CODES` (defined at `game.js:33`, read at `:957`); the game sets no HUD action, and
 social's listener returns outside walk (`social.js:1571`). Map mode: G
 opens the guide when `?guide=1` (`guide.js:198`). No action may take a key
 from the non-HUD rows; the `hud-core.test.mjs` fixture and check-hud [11]
 assert it.
 
-### The guide (Phase 2)
+### The guide (Phases 1–2)
+
+Phase 1 adds the three options and the map-only G rule; Phase 2 adds the
+rest.
 
 *   `main.js:2539` passes three new options to `createGuide`: `hud`,
     `getMode: () => hud?.mode ?? 'map'` and `getWalkPos: () =>
@@ -480,27 +562,68 @@ assert it.
         'modes')`, map Menu). The walk menu gets `{ id: 'guide', group:
         'city', order: 20, label: t('Спросить гида'), icon: MIC, modes:
         ['walk'], onPress: () => setOpen(true) }` (D10: no game item).
-    *   `setOpen(true)` calls `hud.open('guide', panel, { height: 'full',
-        title: t('Гид'), focus: coarse ? false : input, onClose: () =>
-        setOpen(false) })`. `focus: input` focuses the question field, not
-        the voice toggle that is now first in the body (`hud.js:432-434`
-        accepts an element); `setOpen` does not call `input.focus` again
-        under `hud`. `setOpen(false)` calls `hud.close('guide')`. Both are
-        idempotent (`setOpen` returns when the state does not change,
-        `guide.js:152`).
+    *   DOM under `hud`: `fab` is `null` (not built, not appended). The
+        panel is `h('section', { class: 'guide-sheet', id: 'guide' })`:
+        it keeps `id="guide"`, so the tool's `aria-controls` still
+        resolves, and it has no `role`, no `aria-labelledby` and no
+        `hidden`, because the HUD sheet is the dialog and its head holds
+        the title. `head`, `title` and `closeBtn` are not built; the
+        voice toggle is the first child of the panel. The listeners on
+        `fab` and `closeBtn` (`guide.js:169`, `:171`) attach only when the
+        node exists.
+    *   `setOpen` body (`guide.js:150-168`), both branches. Lines marked
+        "as today" do not change:
+
+        ```js
+        function setOpen(on, { focus = true } = {}) {
+          on = !!on;
+          if (on === open) return;                                  // as today
+          open = on;
+          document.body.classList.toggle('is-guide-open', on);      // as today
+          for (const b of [fab, tool]) b?.setAttribute('aria-expanded', String(on));
+          if (on) {
+            refreshSuggestions(true);                               // as today
+            if (hud) {
+              hud.open('guide', panel, { height: 'full', title: t('Гид'),
+                focus: focus && !coarse ? input : false,
+                onClose: () => setOpen(false, { focus: false }) });
+            } else {                                                // as today
+              panel.hidden = false;
+              requestAnimationFrame(() => panel.classList.add('is-open'));
+              if (focus) input.focus({ preventScroll: true });
+            }
+          } else {
+            stopListening(true);                                    // as today
+            if (canSpeak) speechSynthesis.cancel();                 // as today
+            if (hud) hud.close('guide'); // the shell gives focus back to its opener
+            else {                                                  // as today
+              panel.classList.remove('is-open');
+              panel.hidden = true;
+              if (focus && (panel.contains(document.activeElement) || document.activeElement === document.body)) fab.focus({ preventScroll: true });
+            }
+          }
+        }
+        ```
+
+        The `{ focus }` argument holds: `ask()` passes `focus: false`
+        (`guide.js:356`), so no field takes focus; the tool passes
+        `focus: !coarse`. `focus: input` focuses the question field, not
+        the voice toggle that is first in the body (`hud.js:432-434`
+        accepts an element). No loop: `open` is false before
+        `hud.close`, so the `onClose` call from `hud.close` returns at
+        the `on === open` line.
     *   Sizes: the shell's own. Phone-p opens at `full` (the handle snaps
         to peek); phone-l, tablet and desktop get the right panel
         (`hud.css:266-273`).
-    *   The panel root gets class `guide-sheet`, not `guide glass`. The
-        guide's head (serif title, ×) is not built; the sheet head has the
-        title and ×. The voice toggle moves to the top of the body.
     *   CSS: new rules scoped to `.guide-sheet` in the guide's own CSS
         string (`guide.js:29`, the lazy chunk): HUD tokens, no
         `backdrop-filter`, targets ≥ 44 px on touch, text ≥ 12 px. The
         legacy `.guide*` rules do not change.
     *   Keys: G only when `getMode() === 'map'` and `!e.defaultPrevented`.
-        The guide's Esc branch (`guide.js:192`) returns; the shell's Esc
-        closes the sheet, and `onClose` runs `setOpen(false)`.
+        The guide's Esc branch (`guide.js:192`) is skipped under `hud`
+        (its condition gains `!hud`), so it neither closes nor stops the
+        event; the shell's Esc closes the sheet, and `onClose` runs
+        `setOpen(false)`.
     *   Answers (D12). In `ask()` the automatic `showOnMap(a.placeId)`
         for the first action (`guide.js:373-374`) runs only without
         `hud`. Under `hud` the answer never moves the map or closes the
@@ -543,10 +666,15 @@ Non-Goal), so the legacy path loads as today.
         `hud.open`, so the `.calendar-sheet` rules reach it inside
         `#hud-sheets`. The panel `section.calendar` and its head
         (`calendar-head`, `calendar-close`) stay hidden and unused.
-    *   `show()` calls `hud.open('calendar', body, { height: 'peek', title:
-        t('В городе'), onClose })` instead of unhiding the panel. It does
+    *   `show()` under `hud` (`calendar.js:211-218`): `open = true;
+        btn.setAttribute('aria-expanded', 'true'); renderList();
+        hud.open('calendar', body, { height: 'peek', title: t('В городе'),
+        onClose, focus: fine.matches ? (body.querySelector('.calendar-item')
+        ?? false) : false });`. It does not unhide the panel, and it does
         not call `onOpen` (today `closeOthers`): the map exclusion rule
         does that in map mode, and in walk there is nothing to close.
+        `hud.open` owns focus; `show()` skips its own focus line (`:217`),
+        whose fallback `closeBtn` is hidden under `hud`.
     *   `onClose` is one function that does the bookkeeping of `close()`:
         `if (!open) return; open = false; btn.setAttribute('aria-expanded',
         'false'); opener = null;`. The shell calls it on ×, on Esc, on the
@@ -556,7 +684,8 @@ Non-Goal), so the legacy path loads as today.
         `hud.close('calendar')`. `hud.close` then calls `onClose`, which
         returns at once (`open` is already false). No loop.
     *   The calendar's own Esc listener (`calendar.js:231-239`) returns at
-        once under `hud`; the shell's Esc closes the sheet (R13).
+        once under `hud` (its condition gains `hud ||`), so it neither
+        closes nor stops the event; the shell's Esc closes the sheet (R13).
     *   The walk menu item: `hud.menu.add({ id: 'calendar', label: t('В
         городе'), group: 'city', order: 10, icon: CAL, modes: ['walk'],
         onPress: () => (open ? close() : show()) })`. `CAL` is the tool's
@@ -578,15 +707,18 @@ exclusion rule, in `main.js`:
 
 *   `hud.onSheet((id) => { if (id && hud.mode === 'map') closeOthers(); })`.
     `closeOthers` (`main.js:1301`) closes the place card, the route and the
-    search. Under `hud` it skips `guide?.setOpen(false)`: the one-sheet rule
-    already closes the guide.
+    search: the panels of `LEGACY_PANELS` (G4). Under `hud` it skips
+    `guide?.setOpen(false)`: the one-sheet rule already closes the guide.
 *   A legacy panel that opens closes the HUD sheet. One helper in
-    `main.js`: `const closeSheet = () => { if (hud?.mode === 'map' &&
-    hud.openId) hud.close(hud.openId); };`. It is called:
+    `main.js`, a function declaration next to `closeOthers` so it is
+    hoisted: `function closeSheet() { if (hud?.mode === 'map' &&
+    hud.openId) hud.close(hud.openId); }`. (A `const` there would throw a
+    TDZ error, because `createSearch` reads `onOpen: closeSheet` at
+    `main.js:914`, before `:1301`.) It is called:
     *   in `select(i)` (`main.js:1091`), right after `cal?.close()`;
     *   in `openRoute(id)` (`:1179`), right after `cal?.close()`;
     *   from the search: `createSearch` (`src/search.js:120`) gets a new
-        option `onOpen`, and `open()` (`search.js:345`) calls `onOpen?.()`
+        option `onOpen`, and `open()` (`search.js:344`) calls `onOpen?.()`
         after `isOpen = true`. `main.js:914` passes `onOpen: closeSheet`.
         Without `hud` the helper does nothing.
 *   The guide never calls `select` by itself under `hud` (The guide, D12),
@@ -613,10 +745,14 @@ exclusion rule, in `main.js`:
         // (learn's own lines); store: createStore(...). Returns the number of cards added.
         export function feedWords({ words, known, fed, store, ptKeys, today }) {
           let added = 0;
+          const seen = new Set(); // normPt values fed in this call
           for (const { key, line } of words) {
             if (!key || typeof line?.pt !== 'string') continue;
-            const own = ptKeys.get(normPt(line.pt));
+            const pt = normPt(line.pt);
+            const own = ptKeys.get(pt);
             if (own) { if (store.add(own, today)) added++; continue; } // one card per word
+            if (seen.has(pt)) continue; // two festas sources, one word
+            seen.add(pt);
             known.add(key);
             fed.set(key, line);
             if (store.add(key, today)) added++;
@@ -630,7 +766,15 @@ exclusion rule, in `main.js`:
         that line's own `g:`/`p:` key: "o museu" (`data/festas.json:90`)
         adds `g:museu` (`data/learn.json:123-124`), so a player who finds
         it gets the card without a Look at the museum. `add` is a no-op for
-        a key already stored.
+        a key already stored. Only the `g:` key is added: the entry's
+        `p:` phrases follow only through a Look (`openCard`,
+        `learn.js:157-158`). Two festas sources with the same `pt` (an
+        `f:` find and a `w:` word) give one card: the first key in
+        `words()` order wins, and `words()` lists finds before words.
+        Limit, accepted: if the second key was stored by an earlier call,
+        before the first was found, it stays in the save but is no longer
+        in `known`, so it drops out of the book and the counts (an unknown
+        key, `learn-core.js:168-172`); its box progress moves to nothing.
     *   `createLearn` gets `festasWords: () => festas?.words() ?? []` from
         `main.js` (null without `FESTAS`). It builds `ptKeys` once from
         `glossary` and `phrases` (`normPt(line.pt)` → `'g:' + id` or `'p:'
@@ -638,14 +782,23 @@ exclusion rule, in `main.js`:
         `fed.get(key)` first, then the `p:`/`g:` lookup (`learn.js:90`).
         `syncWords()` is a thin wrapper: `if (feedWords({ words:
         festasWords?.() ?? [], known, fed, store, ptKeys, today: today() }))
-        refreshBook();` then `markNote()` (Review mark). `api` returns
-        `syncWords`.
+        { refreshBook(); if (panelKind === 'book' && !session) drawBook();
+        }` then `markNote()` (Review mark). The explicit `drawBook()` is
+        needed: `refreshBook` (`learn.js:261-270`) returns early when the
+        due count does not change, and a fed card is due tomorrow, so it
+        would not redraw an open book. `api` returns `syncWords`.
     *   Timing: learn calls `syncWords()` once at the end of `createLearn`
         (backfill: every word found before, also while learn was off).
         `main.js` calls `learn?.syncWords()` when festas resolves
         (`main.js:1535`) and from the festas `onEvent` after `festa_find`
-        with `type: 'find'` and after `daily_done` with `type: 'word'`.
-        Whichever module loads last, the phrase book ends complete.
+        with `type: 'find'` (`festas.js:208`) and after `daily_done` with
+        `type: 'word'` (`festas.js:108`). `festasEmit` (`main.js:141`)
+        stays as it is, because the Caderneta shares it (`:1569`). The
+        hook goes only into the `createFestas` call at `:1535`:
+        `onEvent: (name, d) => { festasEmit(name, d); if ((name ===
+        'festa_find' && d.type === 'find') || (name === 'daily_done' &&
+        d.type === 'word')) learn?.syncWords(); }`. Whichever module loads
+        last, the phrase book ends complete.
     *   Store: a new card is box 0, due tomorrow, shown as `${U('box')} 1`
         ("Level 1", "Nível 1", "Уровень 1"). Audio
         and review use `line.pt`, as for learn's own lines. `f:` and `w:`
@@ -654,16 +807,22 @@ exclusion rule, in `main.js`:
         only leave the counts until the next `syncWords`.
     *   Learn's `api` returns `openBook` (today only in `debug.learn`).
 *   **Caderneta → phrase book.** `installCaderneta` gets `openPhraseBook:
-    () => learn?.openBook()` and `hasPhraseBook: () => !!learn` from
-    `main.js` (`:1569`). `render()` reads `hasPhraseBook()` on each
-    `open()`, so a learn that loads later shows the button at the next
-    open. When it is true, the Words section (`caderneta.js:203-216`)
+    () => learn?.openBook()` and `hasPhraseBook: () => !!learn &&
+    hud.mode === 'walk'` from `main.js` (`:1569`). The mode test is
+    needed: `learn` is made at the first walk entry (`main.js:1521-1531`)
+    and lives on after the walk (`onExit`, `:1537-1546`, does not dispose
+    of it; only an update error clears it, `:2166`), so `!!learn` alone
+    stays true in map mode, where the map-mode Caderneta
+    (`caderneta.js:48-56`) would open the walk sheet `learn` (D5).
+    `render()` reads `hasPhraseBook()` on each `open()`, so a learn that
+    loads later shows the button at the next open. When it is true, the Words section (`caderneta.js:203-216`)
     ends with `<button type="button" class="cad-phrasebook">` (text
     `t('Разговорник')`) after its last word line. It is a sibling of the
     `.cad-line` rows, not inside a `button.cad-row`. Its click calls
     `openPhraseBook()`; the learn sheet replaces the Caderneta sheet (one
-    sheet). Without learn (map mode, `/` instead of `/play`, `learn` off)
-    the Words list stays as today. The style goes into `caderneta.css`:
+    sheet). When `hasPhraseBook()` is false (map mode, `/` instead of
+    `/play`, `learn` off, or learn not loaded yet) the Words list stays as
+    today. The style goes into `caderneta.css`:
     44 px tall on touch, HUD tokens.
 *   **Caderneta ↔ calendar.** Not in this version (Non-Goals, D6).
 
@@ -679,8 +838,17 @@ which have no footer. Rev. 3:
     learn's own text passes review, a fed festas word would show with no
     mark. So `learn-core.js` gets a pure `needsMark({ mark, keys, fed })`:
     `mark || keys.some((k) => fed.has(k) && fed.get(k).reviewed !==
-    true)`. `footer(keys)` in `learn.js` uses it: the card passes its one
-    key, the book passes the keys of `store.list()`. `markNote()` sets the
+    true)`. `footer(keys)` in `learn.js` uses it. Its four callers and
+    their keys:
+    *   the card (`openCard`): `['g:' + id]`;
+    *   the book (`drawBook`): the keys of `store.list()`;
+    *   the review (`drawReview`, `learn.js:219-221`, `:250-251`): the
+        shown card `[session.keys[session.i]]`; the done screen
+        `session.keys` (read before `session = null`);
+    *   the errand (`cardOf`, `:288`): `[]`, because the errand shows only
+        learn's own lines, so `gate.mark` alone decides.
+
+    `markNote()` sets the
     menu note from `needsMark({ mark: gate.mark, keys: [...fed.keys()],
     fed })`.
 *   Under `hud`, `learn.js` does not mount the badge in `tr`
@@ -705,22 +873,32 @@ which have no footer. Rev. 3:
     replaces the play-mobile-v2 §3.8 rule "a footer closes every festas
     section" with one footer per sheet; the existing check
     (`check-hud.mjs:1346`, `f.length >= 1`) still holds.
-*   The learn mission's lines that go through the toast and the mission bar
-    (ask, done, giveup, dropped, the bar title) get the suffix ` · ` +
-    `U('badge_unreviewed')` while `gate.mark` is true. `learn.js` adds it to
-    its own copy of `data.mission` before `missions.addExtra`; no
-    `street-missions.js` change.
+*   The learn mission's lines that the player reads get a suffix while
+    `gate.mark` is true (D7). The fields of `data.mission` are `{ pt, en,
+    ru, reviewed }` objects (`data/learn.json`), and `street-missions.js`
+    shows them through `L()`: `title` and `goal` in the bar and banner
+    (`street-missions.js:317-320`), `ask` in the dialog (`:284`, `:300`),
+    `done` and `dropped` in the toast (`:286`, `:370`). `giveup` is the
+    Give up button label (`:286`) and gets no suffix. Before
+    `missions.addExtra` (`learn.js:418`), `learn.js` makes a copy and
+    applies, exactly:
+
+    ```js
+    const m = structuredClone(data.mission);
+    if (gate.mark) for (const f of ['title', 'goal', 'ask', 'done', 'dropped'])
+      for (const k of ['pt', 'en', 'ru']) if (typeof m[f]?.[k] === 'string') m[f][k] += ' · ' + data.ui.badge_unreviewed[k];
+    ```
+
+    No `street-missions.js` change.
 
 ### Social (Phase 7)
 
 *   Under `hud`, `social-avatars.js:48` builds each tag as a `<div>` (not a
     `<button>`), with no tab stop and no click listener (D8); `social.js`
-    passes no `onTag`. `.social-tag` gets `pointer-events: none`.
-*   A tag hides when its box meets a HUD slot box or the open sheet box.
-    The boxes are cached and read again on `hud.onLayout`, on
-    `hud.onSheet`, and from one `ResizeObserver` on the seven slot nodes
-    and `.hud-sheet`. A tag's own size is measured only when its text
-    changes. The frame loop only compares cached rectangles.
+    passes no `onTag`. `.social-tag` gets `pointer-events: none`. The tag
+    and its chat bubble keep showing as today, under `#hud` (D14; no hide
+    rule, see Non-Goals). The tag is no longer a target, so it leaves the
+    check-hud target query and the [1] and [2] faults of F9.
 *   Chat icon (F10): `social.js:275` gets two bubbles:
     `<path d="M3 4.5h11v7H8l-3 3v-3H3z"/><path d="M17 8.5h4v7h-2v3l-3-3h-5v-2"/>`.
     Talk keeps `ICONS['mission-talk']`.
@@ -853,25 +1031,23 @@ shared files (`calendar.js`, `search.js`, `style.css`) change only inside a
 `hud` branch or an `html[data-hud]` rule; the regression gate runs
 `check-calendar-ui.mjs` without `hud=2` to prove the legacy path. Rollback
 for any phase: `git revert <phase commit>`, then the gates of the phase
-before. A revert also reverts the later phases that depend on it (column
-"Depends on").
+before. A revert of phase P also reverts every later phase whose
+"Depends on" list (Order) holds P, and so on down the list.
 
-| # | Risk | Mitigation | Phase | Depends on |
-| --- | --- | --- | --- | --- |
-| R1 | A HUD sheet and a legacy map panel (place card, route, search) show at once in map mode; or the rule closes a sheet the player did not leave. | The exclusion rule (Map mode); the guide answer never calls `select` under `hud` (D12). Gate states `map-guide` and `map-calendar` open with the Sé place card first and assert one panel; `map-guide` asserts the sheet stays open after the stub answer. | 2, 4 | — |
-| R2 | The guide's G fires with a festa action in walk, or while typing. | G only in map under `hud`; `e.defaultPrevented` and field checks; `festas-find-guide` gate state asserts the guide stays closed. | 1 | — |
-| R3 | Name tags hide on stale slot boxes, or show over a slot after a sheet change. | Boxes refresh on `onLayout`, `onSheet` and a `ResizeObserver`; worst case is today's look (a tag shows). The `chat` state asserts no tag over `tr` or the sheet. | 7 | 2 (`onSheet`) |
-| R4 | Dropped in Rev. 3: no lazy calendar chunk (F21 is a Non-Goal). | — | — | — |
-| R5 | Words found while learn is off are lost. | Pull on every learn start (backfill); `migrateSave` keeps unknown keys. | 5 | — |
-| R6 | Fed keys drop out of the phrase book counts until festas loads. | `syncWords` runs when festas resolves; the gap is the festas chunk load on walk entry. Accepted. | 5 | — |
-| R7 | The guide sheet shows typed text and API answers (injection). | Text stays `textContent`; links stay `https:` only, `rel="noopener noreferrer"` (`guide.js:282-298`). Phase 2 review checks that no `innerHTML` takes answer or question text. | 2 | — |
-| R8 | Phone-l draw calls rise unseen (no limit). | Accepted (D13): all new UI is DOM, so this spec adds no draw calls; the phone-l probe is a walk-budget change of its own. | — | — |
-| R9 | Q9's cause is larger than one fix. | Spike 5a is time-boxed and changes no app code; the fix is its own phase. | 5a, 6 | — |
-| R10 | The Caderneta chunk has 353 B headroom (5 647 of 6 000 B). | No cross-links (D6); the Caderneta adds one button, one note call and one footer in place of four. Phase 5 measures; over the limit, it stops and reports. | 5 | — |
-| R11 | Forks get every changed file by `sync-engine.sh` (all of `src/` and `scripts/` but `check-walk.mjs`, play-mobile-v1.md:77), not only the shell. | No Braga data in the three shell files; the shell's new strings are `t()` keys in the synced `src/locales/ui.js`; the moved features mount only with their Braga data file or flag (Guimarães has none of `calendar.json`, `festas.json`, `learn.json`). With no `group`, a fork's menu is one untitled list as today. A note in each phase commit message for the fork owners; a fork smoke test is a Non-Goal. | 1–7 | — |
-| R12 | Removing the pill hides the learn review mark (`learn-v1.md:100`); or a fed festas word shows with no mark once learn's own text is reviewed. | Menu note, one footer per sheet, suffix on the learn mission lines (D7); `needsMark` counts fed lines. `walk-menu-learn` and `gateLearn` assert the note and the suffix (Phase 3); the sheet states assert one `.hud-foot` (Phase 5); `learn.test.mjs` covers `needsMark`. | 3, 5 | — |
-| R13 | Two Esc handlers act on one key press. | Under `hud` the guide and calendar skip their own Esc; the shell's handler runs first (registered at `createHud`). | 2, 4 | — |
-| R14 | The audit gate states fail for faults a later phase fixes. | All-flags states stay in `--report` until Phase 8; each phase gates only its own states (Phase gates). | all | — |
+| # | Risk | Mitigation | Phase |
+| --- | --- | --- | --- |
+| R1 | A HUD sheet and a legacy map panel (`LEGACY_PANELS`, G4) show at once in map mode; or the rule closes a sheet the player did not leave. | The exclusion rule (Map mode); the guide answer never calls `select` under `hud` (D12). Gate states `map-guide` and `map-calendar` open with the Sé place card first and assert `document.querySelector(LEGACY_PANELS) === null` while the sheet is open; `map-guide` asserts the sheet stays open after the stub answer. | 2, 4 |
+| R2 | The guide's G fires with a festa action in walk, or while typing. | G only in map under `hud`; `e.defaultPrevented` and field checks; `festas-find-guide` gate state asserts the guide stays closed. | 1 |
+| R5 | Words found while learn is off are lost. | Pull on every learn start (backfill); `migrateSave` keeps unknown keys. | 5 |
+| R6 | Fed keys drop out of the phrase book counts until festas loads. | `syncWords` runs when festas resolves; the gap is the festas chunk load on walk entry. Accepted. | 5 |
+| R7 | The guide sheet shows typed text and API answers (injection). | Text stays `textContent`; links stay `https:` only, `rel="noopener noreferrer"` (`guide.js:282-298`). Phase 2 review checks that no `innerHTML` takes answer or question text. | 2 |
+| R8 | Phone-l draw calls rise unseen (no limit). | Accepted (D13): all new UI is DOM, so this spec adds no draw calls; the phone-l probe is a walk-budget change of its own. | — |
+| R9 | Q9's cause is larger than one fix. | Spike 5a is time-boxed and changes no app code; the fix is its own phase. | 5a, 6 |
+| R10 | The Caderneta chunk has 353 B headroom (5 647 of 6 000 B). | No cross-links (D6); the Caderneta adds one button, one note call and one footer in place of four. Phase 5 measures; over the limit, it stops and reports. | 5 |
+| R11 | Forks get every changed file by `sync-engine.sh` (all of `src/` and `scripts/` but `check-walk.mjs`, play-mobile-v1.md:77), not only the shell. | No Braga data in the three shell files; the shell's new strings are `t()` keys in the synced `src/locales/ui.js`; the moved features mount only with their Braga data file or flag (Guimarães has none of `calendar.json`, `festas.json`, `learn.json`). With no `group`, a fork's menu is one untitled list as today. A note in each phase commit message for the fork owners; a fork smoke test is a Non-Goal. | 1–7 |
+| R12 | Removing the pill hides the learn review mark (`learn-v1.md:100`); or a fed festas word shows with no mark once learn's own text is reviewed. | Menu note, one footer per sheet, suffix on the learn mission lines (D7); `needsMark` counts fed lines. `walk-menu-learn` and `gateLearn` assert the note and the suffix (Phase 3); the sheet states assert one `.hud-foot` (Phase 5); `learn.test.mjs` covers `needsMark`. | 3, 5 |
+| R13 | Two Esc handlers act on one key press. | Listener order is not the guard: the shell (`hud.js:560`, `:566`) calls `stopPropagation`, not `stopImmediatePropagation`, and the shell, the guide (`guide.js:187`) and the calendar (`calendar.js:231`) are all capture listeners on `window`, so all three run. The guard is that under `hud` the guide's and the calendar's Esc branches return at once, and their `open` is already false after `onClose`. Phase 2 and Phase 4 gates press Esc once and assert one close and a reopen on the next tap. | 2, 4 |
+| R14 | The audit gate states fail for faults a later phase fixes. | All-flags states stay in `--report` until Phase 8; each phase gates only its own states (Phase gates); map rows count only faults inside `#hud-sheets`, so legacy map faults never fail Phases 2 and 4. | all |
 
 ## Detailed Implementation
 
@@ -881,7 +1057,21 @@ branch from it).
 ### Order
 
 Phase 0 first. Then Phases 1 and 2 (the two critical faults), then 3 and 4
-(the entry points), then 5, 5a, 6, 7 and 8.
+(the entry points), then 5, 5a, 6, 7 and 8. The rollback rule (Risks &
+Mitigations) reads the "Depends on" column.
+
+| Phase | Depends on | Why |
+| --- | --- | --- |
+| 0 | — | Gate only. |
+| 1 | 0 | `festas-find-guide` uses the Phase 0 harness. |
+| 2 | 0, 1 | Phase 1 passes `hud`, `getMode`, `getWalkPos` to `createGuide` and adds the map-only G. |
+| 3 | 2 | The menu table and `walk-menu-all` hold the guide item that Phase 2 adds. |
+| 4 | 2, 3 | `onSheet`, `closeSheet` and the search `onOpen` (2); `menu.add` with `group`, `order`, `icon` (3). |
+| 5 | 3, 4 | `menu.note` and `markNote` (3); the calendar card footer in the sheet and the `calendar` gate state (4). |
+| 5a | 0 | No app change; it uses the `learn` gate state. |
+| 6 | 5a | The fix shape comes from 5a (Rev. 5). |
+| 7 | 2, 3 | Its `--zero walk-all` needs the guide button gone (2) and the `tr` pill gone (3). |
+| 8 | 0–7 | The final gate runs every state. |
 
 ### Phase gates
 
@@ -896,15 +1086,16 @@ size, [11] keys.
     mode with the default `GATE_STATES` (`check-hud.mjs:296`) at phone-p,
     phone-l, tablet and desktop × en, pt, ru. No `--query`: the states
     keep their own flags. From Phase 4 on, also `check-calendar-ui.mjs`
-    without `hud=2` (the legacy calendar).
+    twice: without `--query` (the legacy calendar) and with `--query
+    hud=2` (the calendar sheet, Phase 4).
 3.  The phase's own gate states (listed per phase), same sizes and
     languages, must pass. A phase adds its states to `GATE_STATES`.
 4.  Report, with the all-flags states. Their names end in `-all`:
     `walk-all`, `walk-menu-all`, `guide-all`, `map-guide-all`,
     `calendar-all`, `map-calendar-all`. A state name that ends in `-all`
     loads with `ALL_QUERY` (Phase 0) in report and gate mode, so no name
-    has two flag sets. The plain names `guide`, `map-guide`, `calendar`
-    and `map-calendar` are gate states with their own flags. Command:
+    has two flag sets. Every other gate state has one fixed flag set,
+    listed in the gate state table (Phase 0). Command:
 
     ```sh
     node scripts/check-hud.mjs --report \
@@ -914,9 +1105,12 @@ size, [11] keys.
 
     `--zero a,b` (Phase 0 adds it): after the JSON is written, the run
     exits 1 when any row of a listed state, at any size and language, has
-    a non-empty `small`, `over`, `tiny`, `offscreen` or `outside`, or has
-    `fail`, or is `skipped`. It prints each such row. `covered` does not
-    count: the gate states judge coverage per size through `sheetPass`.
+    a non-empty `small`, `over`, `tiny` or `offscreen`, or (walk and game
+    rows only) a non-empty `outside`, or has `fail`, or is `skipped`. It
+    prints each such row. Map rows are scoped as Phase 0 defines, so a
+    legacy map fault outside `#hud-sheets` never fails a phase. `covered`
+    does not count: the gate states judge coverage per size through
+    `sheetPass`.
     Each phase names its `--zero` list ("Report rows to zero"); "none"
     means the command runs without `--zero`.
 5.  Budgets: both `check-walk --budget only` runs pass; the bundle command
@@ -933,8 +1127,36 @@ Why: every later phase needs the faults measured before it fixes them.
         `:297-304`, and in the report URL), counts as `hudOn`, starts the
         social server as the `chat` state does (fixed port 8790 with its
         busy check, `:28-29`, `:190-204`), pins the `festas-daily` clock
-        (`:1319`) and seeds `FESTAS_SEED` (`:1310`). There is no
-        `--preset` flag.
+        (`:1319`) and seeds `FESTAS_SEED` (`:1310`). Report mode uses one
+        context per size (`:237`), which cannot seed per state, so an
+        `-all` state opens its own context in both modes, the way
+        `runFestas` does (`:1353-1365`: `newCtx`, then `addInitScript`
+        with the seed and the clock). There is no `--preset` flag.
+    *   `isWalkState` (`:87`) becomes `(s) => !s.startsWith('map') && s
+        !== 'game'`, so every map state (`map-guide`, `map-calendar`,
+        their `-all` forms) skips the 120 s walk wait (`:153`).
+    *   Gate states of this spec, one flag set each. A table
+        `STATE_FLAGS` in `check-hud.mjs` holds the extra query; `gateUrl`
+        appends it. "Festas context" means the state joins
+        `FESTAS_STATES` and runs through `runFestas` with the seed and the
+        clock named here.
+
+        | State | Phase | Route | Extra query | Context |
+        | --- | --- | --- | --- | --- |
+        | `festas-find-guide` | 1 | walk | `guide=1` | festas, seed and clock of `festas-find` |
+        | `guide` | 2 | walk | `guide=1` | plain |
+        | `map-guide` | 2 | map, `#place=se-braga` | `guide=1` | plain |
+        | `walk-menu-learn` | 3 | walk | `learn=1&festas=1&unreviewed=1` | plain |
+        | `calendar` | 4 | walk | `now=2026-11-27T12:00` | plain |
+        | `map-calendar` | 4 | map, `#place=se-braga` | `now=2026-11-27T12:00` | plain |
+        | `festas-find-learn` | 5 | walk | `learn=1` | festas, seed and clock of `festas-find` |
+        | `caderneta-learn` | 5 | walk | `learn=1` | festas, seed and clock of `caderneta` |
+        | `mission-daily` | 7 | walk | — | festas, seed `{}` and clock of `festas-daily`; then the mission as the `mission` state starts it |
+
+        `festas` states get `festas=1&unreviewed=1` from `gateUrl` as
+        today. `calendar` and `map-calendar` pin the date the way
+        `check-calendar-ui.mjs` does (`:104`), so the Natal 2026 entry is
+        in the list.
     *   New report states, run through `--report` (`:4-12`) and
         `REPORT_STATES` (`:65`): `walk-all` (settled walk),
         `walk-menu-all` (menu open), `guide-all` (walk; until Phase 2
@@ -957,8 +1179,24 @@ Why: every later phase needs the faults measured before it fixes them.
         `api/guide.js:8`.
     *   The G1 measure: a report column `outside` lists visible targets
         (the query at `:102`) not inside `#hud`, `#hud-sheets`, `#hud-menu`
-        or a `dialog`. It is computed in every row; G1 reads the walk
-        rows.
+        or a `dialog`, and not inside `OUTSIDE_EXEMPT = '.attribution,
+        #labels'` (G1). `measure` takes a second argument, `scope`:
+        *   walk and game rows (`isWalkState`, or `game`): `scope =
+            'page'`. All columns read the whole page, as today, and
+            `outside` is computed.
+        *   map rows (the name starts with `map`): `scope = 'sheet'`.
+            `small`, `tiny` and `offscreen` count only nodes inside
+            `#hud-sheets`; `over` counts a pair when either node is inside
+            `#hud-sheets`. `outside` is `null` (not computed). The legacy
+            map UI is a Non-Goal, and G4 has its own assertion.
+
+        Phase 0 lists every `outside` entry of its walk rows in the
+        README. Each must map to a finding with a fixing phase. An entry
+        that no phase fixes stops Phase 0: the spec gets a revision
+        (move it, or add it to `OUTSIDE_EXEMPT` with a reason) before
+        Phase 1.
+    *   Phase 0 also records the `game` row (`--report --states game`),
+        so Phase 8 knows its `outside` list before it gates it.
 *   `docs/evidence/hud-one-v1/phase-0.json` and a `README.md` there: the
     report, both draw-call runs and the bundle table. Expected faults in
     the report: F1–F9 (audit §4, Phase 0).
@@ -982,7 +1220,8 @@ Why: a desktop player must reach every action; one table for keys.
     `mission-ride` on F (one owner, no clash); no HUD row of the fixture
     uses a non-HUD key (V, M, W, A, S, D).
 *   `src/festas.js`: drop the `keyG = true` parameter (`:39`); `const kbd =
-    keyG ? 'G' : null` (`:262`) becomes `'G'`.
+    keyG ? 'G' : null` (`:262`) becomes `'G'`. This supersedes the
+    `keyG` rule of play-mobile-v2 §6.6 and §6.7 (D3).
 *   `src/main.js`: drop `festasKeyG` (`:140`) and `keyG: festasKeyG`
     (`:1535`); pass `hud`, `getMode` and `getWalkPos` to `createGuide`
     (`:2539`).
@@ -993,8 +1232,10 @@ Why: a desktop player must reach every action; one table for keys.
 *   `scripts/check-hud.mjs`: gate state `festas-find-guide` (the
     `festas-find` set-up plus `guide=1`). Desktop: the chip reads "G · Pick
     up" in the UI language; a mouse click on the chip writes the find to
-    `braga-festas-v1`; on a second token G does the same; `.guide` stays
-    hidden. Touch sizes: `br` shows Pick up. [11] asserts
+    `braga-festas-v1`; on a second token G does the same;
+    `__braga.guide.open` stays false (not `.guide` hidden: from Phase 2
+    the panel under `hud` is `.guide-sheet`). Touch sizes: `br` shows Pick
+    up. [11] asserts
     `hud.state.keyClashes` is empty at the end of the state.
 *   Report rows to zero: none (the gate state covers F2).
 
@@ -1007,7 +1248,7 @@ Why: the guide is the last feature outside the shell in walk mode.
 *   `src/main.js`: the map exclusion rule (`onSheet`, `closeOthers`,
     `closeSheet` in `select`, `openRoute` and the search `onOpen`).
 *   `src/search.js`: the `onOpen` option (`:120`, called in `open()`,
-    `:345`).
+    `:344`).
 *   Strings: none new (`'Спросить гида'`, `'Гид'` exist,
     `src/locales/ui.js:259`).
 *   `scripts/check-hud.mjs`: gate states `guide` and `map-guide` with
@@ -1034,9 +1275,15 @@ Why: the guide is the last feature outside the shell in walk mode.
         __braga.walk.state`. Phase 2 adds `unproject` to the guide's debug
         `api` (`guide.js:460`).
     *   `map-guide` also: the Sé place card is closed after the guide
-        opens (`#callout` hidden). A click on "Show on map: Sé de Braga"
-        closes the guide (`openId === null`) and shows the place card
-        (`#callout` visible, hash has `place=se-braga`).
+        opens, and `document.querySelector(LEGACY_PANELS)` is null while
+        `openId === 'guide'` (G4). A click on the button whose text is
+        `` `${t('Показать на карте')}: Sé de Braga` `` (`guide.js:286`; en
+        "Show on the map: Sé de Braga") closes the guide (`openId ===
+        null`) and shows the place card (`#callout` visible, hash has
+        `place=se-braga`).
+    *   Esc, in both: one press closes the sheet (`openId === null`,
+        `__braga.guide.open === false`), and the next entry tap opens it
+        again (R13).
 *   Report rows to zero: `guide-all` and `map-guide-all` (F1, F3, F4).
 
 ### Phase 3 — F5, F15, F8 (pill), F14 (menu)
@@ -1052,13 +1299,14 @@ Why: the walk menu becomes the one door to every feature.
     shell's own `t()` keys), icons, max-height in JS and scroll,
     `menu.note(key, text)`. The built-in Left-handed item (`hud.js:540`)
     gets `group: 'settings', order: 10`.
-*   `src/hud.css`: `.hud-menu-group`, `.hud-menu-note`, the icon box.
+*   `src/hud.css`: `.hud-menu-group`, `.hud-menu-note`, `.hud-menu-icon`
+    and its `svg` rule (the icon contract, Changes to the shell 3).
 *   Callers and their groups:
 
     | Item | File | Group, order | Icon |
     | --- | --- | --- | --- |
     | Stamp book | `caderneta.js:47` | play, 10 | `BOOK_SVG` (`caderneta.js:34`) |
-    | Phrase book · N | `learn.js:268` | play, 20 | new: `<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 9h6M9 13h4"/>` |
+    | Phrase book · N | `learn.js:268` | play, 20 | new `BOOK_ICON` in `learn.js`: `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v9.5H5A1.5 1.5 0 0 1 3.5 12zM6 6h4M6 8.5h2.5"/></svg>` |
     | In the city | `calendar.js` (added in Phase 4, see note) | city, 10 | the calendar SVG (`calendar.js:99`) |
     | Ask the guide | `guide.js` (Phase 2) | city, 20 | `MIC` (`guide.js:26`) |
     | Left-handed | `hud.js:540` | settings, 10 | none |
@@ -1070,11 +1318,15 @@ Why: the walk menu becomes the one door to every feature.
     can open as a sheet. Phase 3 asserts the groups without it.
 *   `src/learn.js`: no badge in `tr` under `hud`; `markNote()` with
     `gate.mark` only (the fed part joins in Phase 5); `menu.note('learn',
-    null)` in `dispose`; the suffix on the learn mission lines (D7).
-*   `src/caderneta.js`: `menu.note('festas', …)` after `docLoad` resolves
-    with `mark`; `menu.note('festas', null)` in `dispose` (Review mark).
-    `festas.js` sets no note.
-*   `src/locales/ui.js`: the new strings of the Strings table.
+    null)` in `dispose`; the suffix on the learn mission lines (D7, the
+    exact transform in Review mark); the phrase book item passes `group:
+    'play', order: 20, icon: BOOK_ICON`.
+*   `src/caderneta.js`: the menu item (`:47`) passes `group: 'play',
+    order: 10, icon: BOOK_SVG`; `menu.note('festas', …)` after `docLoad`
+    resolves with `mark`; `menu.note('festas', null)` in `dispose` (Review
+    mark). `festas.js` sets no note.
+*   `src/locales/ui.js`: the Phase 3 rows of the Strings table. Each
+    phase adds its own rows (Strings, column "Phase").
 *   `scripts/check-hud.mjs`:
     *   gate state `walk-menu` extended and new gate state
         `walk-menu-learn` (`learn=1&festas=1&unreviewed=1`): group titles
@@ -1088,8 +1340,10 @@ Why: the walk menu becomes the one door to every feature.
     *   `gateLearn` (`:1086-1089`): the assertion "the 'not reviewed' pill
         sits in tr" fails once the pill goes. Replace it with: no
         `.learn-badge` inside `#hud [data-slot=tr]`; the open menu has one
-        `.hud-menu-note`; the learn mission's ask line (toast or mission
-        bar) ends with ` · ` + `LEARN_DATA.ui.badge_unreviewed[lang]`.
+        `.hud-menu-note`; the learn mission's ask line (the dialog,
+        `street-missions.js:284`) and its bar title end with ` · ` +
+        `LEARN_DATA.ui.badge_unreviewed[lang]`; the Give up button label
+        does not.
         `check-learn.mjs` needs no change: it runs without `hud=2`
         (`openPlay`, `:126-127`), where the legacy badge stays
         (`check-learn.mjs:249-250`).
@@ -1108,30 +1362,55 @@ Why: the calendar joins the shell.
     `.calendar-sheet`; the legacy `.calendar` rules do not change.
 *   `src/main.js:2408`: pass `hud`, `getMode`; `cal.close` stays.
 *   `scripts/check-calendar-ui.mjs`: it already takes `--query hud=2`
-    (header, `:13`). A constant `HUD = /(^|&)hud=2(&|$)/.test(QUERY)`
-    picks the root selector: `#calendar` without it, `#hud-sheets
-    .calendar-sheet` with it (today the card checks read `#calendar …`,
-    `:200-205`). With `hud=2`, on desktop and phone, profile L:
-    *   a click on `#calendar-toggle` (after `#tools-toggle` on the phone)
-        gives `__braga.hud.state.openId === 'calendar'` and
+    (header, `:14`), and the query reaches both profile URLs (`:104-105`).
+    Two constants: `HUD = /(^|&)hud=2(&|$)/.test(QUERY)` and `ROOT = HUD
+    ? '#hud-sheets .calendar-sheet' : '#calendar'`, plus one helper
+    `calOpen = () => page.evaluate((hud) => (hud ?
+    window.__braga.hud.state.openId === 'calendar' :
+    !document.getElementById('calendar').hidden), HUD)`. Every site that
+    reads the legacy panel changes:
+    *   `openTool` (`:139-143`): keeps the `#tools-toggle` click on every
+        size (as today), then waits for `ROOT` visible in place of
+        `#calendar:not([hidden])` (`:142`);
+    *   `hidden()` (`:156`), used by step 4 (`:187`): `!(await calOpen())`;
+    *   the list selectors (`:190-192`) and the card selectors
+        (`:200-205`): `#calendar` becomes `ROOT`;
+    *   step 5 (`:221`, `:228`) and step 9 (`:276`, `:280`): the
+        `document.getElementById('calendar').hidden` reads become
+        `calOpen()` (negated where the step wants "closed").
+
+    Steps 2–10 run under `hud=2` as they are, with these sites. Step 9
+    keeps `location.hash = 'place=se-braga'` to open the place card
+    (there is no `__braga.select`). With `hud=2`, step 4 also asserts,
+    on desktop and phone, profile L:
+    *   after `openTool`, `__braga.hud.state.openId === 'calendar'` and
         `#calendar-toggle[aria-expanded="true"]`;
     *   the sheet holds no `.calendar-head` and no `.calendar-close`;
-    *   Esc closes it (`openId === null`, `aria-expanded="false"`), and one
-        more click on the tool opens it again (the `onClose` fix);
-    *   the sheet × closes it the same way;
+    *   Esc closes it (`openId === null`, `aria-expanded="false"`), and
+        one more `openTool` opens it again (the `onClose` fix);
+    *   the sheet × (`#hud-sheets .hud-sheet-close`) closes it the same
+        way, and `openTool` opens it again;
     *   the Natal card has `#calendar-go` (map mode) and its footer
-        `.calendar-unreviewed` (from Phase 5 also `.hud-foot`);
-    *   "Go there" closes the sheet and starts the walk, as step 5 does
-        today;
-    *   opening the Sé place card (`__braga.select`) closes the sheet
-        (exclusion rule).
-    Without `hud=2` every step runs as today (regression gate item 2).
-*   `scripts/check-hud.mjs`: gate states `calendar` (walk menu › In the
-    city › São João: `openId === 'calendar'`, no `#calendar-go`, one
-    `.calendar-unreviewed` when the text is unreviewed, no overlap; × then
-    one menu tap opens it again) and `map-calendar` (map: place card
-    closes, sheet at peek, "Go there" starts the walk and the visit:
-    `__braga.calendar.visit` set).
+        `.calendar-unreviewed` (pt; from Phase 5 also `.hud-foot`).
+
+    Without `hud=2` every step runs as today (regression gate item 2,
+    first run). With `hud=2` it is the second run of gate item 2.
+*   `scripts/check-hud.mjs`: gate states `calendar` and `map-calendar`
+    (flags and routing in the Phase 0 table; the clock is pinned to
+    2026-11-27, so the Natal 2026 entry, `braga-e-natal`, is in the list).
+    *   `calendar` (walk): "⋯" › "In the city" › the Natal card:
+        `openId === 'calendar'`; no `#calendar-go`; one
+        `.calendar-unreviewed` in en and pt, none in ru
+        (`calendar.js:205`); no overlap [2]; × then one menu tap opens it
+        again.
+    *   `map-calendar` (map, Sé place card open first): the map Menu tool
+        (`#tools-toggle` when visible, then `#calendar-toggle`); the place
+        card closes and `document.querySelector(LEGACY_PANELS)` is null
+        while the sheet is open (G4); the sheet is at peek; "Go there"
+        closes the sheet, starts the walk and the visit
+        (`__braga.calendar.visit` set).
+    *   Both: one Esc closes the sheet, and the next tap opens it again
+        (R13).
 *   Report rows to zero: `calendar-all`, `map-calendar-all` (F5 calendar
     part, F6 look).
 *   Bundle: the main entry grows by the `hud` branch, within +1 000 B.
@@ -1148,9 +1427,12 @@ Why: one word list, and one review footer per sheet.
     `markNote()` through `needsMark`.
 *   `src/main.js`: pass `festasWords` to `createLearn` (`:1525`); call
     `learn?.syncWords()` when festas resolves (`:1535`) and from the
-    festas `onEvent` after `festa_find` (`type: 'find'`) and `daily_done`
-    (`type: 'word'`); pass `openPhraseBook` and `hasPhraseBook` to
-    `installCaderneta` (`:1569`).
+    `onEvent` of the `createFestas` call only, after `festa_find` (`type:
+    'find'`) and `daily_done` (`type: 'word'`), with `festasEmit`
+    unchanged (Content joins); pass `openPhraseBook` and `hasPhraseBook`
+    (with the walk-mode test) to `installCaderneta` (`:1569`).
+*   `src/locales/ui.js`: the Phase 5 row of the Strings table
+    (`Разговорник`).
 *   `src/caderneta.js`, `src/caderneta.css`: the `button.cad-phrasebook`
     at the end of Words; one `foot(root)` in place of the four section
     footers.
@@ -1170,22 +1452,28 @@ Why: one word list, and one review footer per sheet.
         and leaves `fed` and `known` without the `f:` key;
     *   "O Museu " matches too (`normPt`);
     *   a word with no `line.pt` is skipped;
+    *   an `f:` find and a `w:` word with the same `pt` give one stored
+        key, the `f:` one;
     *   a save with `f:` keys and an empty feed keeps them in `data()` and
         leaves them out of `list()` (`migrateSave`, `learn-core.js:168-172`);
     *   `needsMark`: `mark` true → true; `mark` false and a fed key with
         `reviewed: false` → true; `mark` false and only learn keys →
-        false.
-*   `scripts/check-hud.mjs`: gate states extended.
-    *   `festas-find` with `learn=1` on `/play`: after the pickup,
-        `__braga.learn.state.items` grows by 1, and the book lists the
-        word with the box text `${LEARN_DATA.ui.box[lang]} 1` ("Level 1",
-        "Nível 1", "Уровень 1") and one `.learn-footer`.
-    *   `caderneta` with `learn=1`: the Words section has one
-        `.cad-phrasebook`; its click gives `openId === 'learn'`. Without
-        `learn=1`: no `.cad-phrasebook`.
-    *   Every sheet state (`caderneta`, `festas-find` card, `learn`,
-        `calendar`): exactly one `.hud-foot` when the text is unreviewed,
-        none when it is reviewed.
+        false; `mark` false and `keys` empty (the errand) → false.
+*   `scripts/check-hud.mjs`: two new gate states (flags, seed, clock in
+    the Phase 0 table) and extended ones. `festas-find` and `caderneta`
+    keep their flags.
+    *   `festas-find-learn`: after the pickup, `__braga.learn.state.items`
+        grows by 1, and the book lists the word with the box text
+        `${LEARN_DATA.ui.box[lang]} 1` ("Level 1", "Nível 1", "Уровень
+        1") and one `.learn-footer`.
+    *   `caderneta-learn` (walk): the Words section has one
+        `.cad-phrasebook`; its click gives `openId === 'learn'`.
+        `caderneta` (no `learn=1`) and `map-caderneta`: no
+        `.cad-phrasebook`.
+    *   The sheet states `caderneta`, `festas-find` (the card),
+        `learn` and `calendar`: exactly one `.hud-foot` when the text is
+        unreviewed, none when it is reviewed. The `calendar` card in ru
+        has none at all (`calendar.js:205`), so its ru rows assert zero.
 *   Bundle: Caderneta ≤ 6 000 B with `festas-store` (R10).
 *   Report rows to zero: none (the gate states cover F7 and F8).
 
@@ -1201,7 +1489,7 @@ Why: Q9's cause is unknown, so it gets its own step before the learn fix.
     (b) the `.learn-panel` node keeps the `scrollTop` of the last book view;
     (c) the phone-p rule `.hud-sheet:has(.hud-sheet-body :focus)`
     (`hud.css:258`) changes the sheet height after the focus.
-*   Output: the cause and the fix shape, written into this spec as Rev. 4
+*   Output: the cause and the fix shape, written into this spec as Rev. 5
     (Phase 6 text), with the evidence in `docs/evidence/hud-one-v1/q9.md`.
     If the time-box ends with no cause, Phase 6 opens the card with
     `focus: false` and `scrollTop = 0`, and Q9 stays open.
@@ -1232,21 +1520,31 @@ Why: the last overlaps and the hidden objectives.
 *   `src/social-avatars.js`, `src/social.js`, `src/social.css`: the Social
     section of Proposed Architecture.
 *   `src/hud-core.js`: `objectiveMore(items, mode)`; `src/hud.js`: the "+n"
-    mark, `objective.onMore(cb)`; `src/hud.css`: `.hud-objective-more`.
+    mark and announce, `objective.onMore(cb)`, Enter and Space on `tc`,
+    `state.kinds`; `src/hud.css`: `.hud-objective-more`.
+*   `src/locales/ui.js`: the Phase 7 row of the Strings table (`Ещё
+    целей: {n}`).
 *   `src/festas.js`: `hud.objective.onMore(() => openCaderneta('week'))`.
 *   `scripts/hud-core.test.mjs`: `objectiveMore` (mission + daily → 1;
     mission + daily + set → 2; daily alone → 0; two set items → 0).
-*   `scripts/check-hud.mjs`: gate state `chat` with 3 bots: no tag box
-    meets `tr`, `rc` or the sheet; no `.social-tag` is focusable; the Chat
-    icon path differs from `ICONS['mission-talk']`. New gate state
-    `mission-daily` (festas daily seed, then the mission): the chip shows
-    exactly one `.hud-objective-more` with text "+1", as a child of `tc`
-    and not of the mission's own node; then the state injects a set item
-    through `__braga.hud.objective.set({ id: 'check-set', kind: 'set',
-    text: 'x' })` while the mission runs, and the mark reads "+2"; after
-    `objective.clear('check-set')` it reads "+1" again; a tap opens the
-    Caderneta at This week; the chip is ≥ 44 px on touch; when the
-    mission ends, no `.hud-objective-more` is left.
+*   `scripts/check-hud.mjs`: gate state `chat` with 3 bots: no
+    `.social-tag` is a `button`, is focusable, or appears in the target
+    query; a bubble sent by a bot shows (`__braga.social` bubbles, as
+    today); the Chat icon path differs from `ICONS['mission-talk']`. New
+    gate state `mission-daily` (Phase 0 table: festas daily seed and
+    clock, then the mission). Let `S = hud.state.kinds.includes('set') ? 1
+    : 0` (a set objective may be live, `festas.js:283-291`):
+    *   while the mission runs, the chip shows exactly one
+        `.hud-objective-more`, a child of `tc` and not of the mission's
+        own node, with text `+${1 + S}`;
+    *   when `S` is 0, the state injects a set item through
+        `__braga.hud.objective.set({ id: 'check-set', kind: 'set', text:
+        'x' })`, the mark reads "+2", and after
+        `objective.clear('check-set')` it reads "+1" again;
+    *   a tap, and on desktop Enter with `tc` focused, opens the Caderneta
+        at This week; the chip is ≥ 44 px on touch;
+    *   when the mission ends, the mark is gone when `S` is 0 and reads
+        "+1" when `S` is 1.
 *   Report rows to zero: `walk-all` (F9, F11).
 
 ### Phase 8 — F13, F16, F18, final gate
@@ -1257,34 +1555,58 @@ Why: polish, and G8 as a gate.
     legacy walk keeps `t('Наверх')`.
 *   `src/style.css` (legacy map), every new rule scoped to
     `html[data-hud]` (set by `createHud`, `hud.js:152`, in every mode under
-    `?hud=2`): `.tool` ≥ 44 px tall on touch; group titles ≥ 12 px; the
-    map place card keeps "Walk there" inside its edge. A default visitor
-    sees no change.
+    `?hud=2`). "On touch" means the rule goes into the existing
+    `@media (pointer: coarse)` block of `html[data-hud]` touch rules
+    (`style.css:2318-2336`), the condition the earlier HUD touch fixes
+    use and the check-hud touch sizes match. The rules:
+    *   on touch, `html[data-hud] .tools-sheet .tool { min-height: 44px; }`
+        (F18; today 30 px, `style.css:247-256`);
+    *   on touch, `html[data-hud] .tools-close { width: 44px; height:
+        44px; }` (F18; today 34 px, `style.css:242`);
+    *   `html[data-hud] .tools-group-title { font-size: 12px; }` (F18;
+        today 10.5 px, `style.css:245`);
+    *   F13, method wrap (D15): `html[data-hud] .callout-acts { flex-wrap:
+        wrap; }`, so `#callout-walk` ("Walk there", `index.html:235`)
+        moves to a second row inside `#callout` in place of running past
+        its edge. The place card buttons and its × are already 44 px on
+        touch under `hud` (`style.css:2332-2334`).
+
+    A default visitor sees no change.
 *   `scripts/check-hud.mjs`: gate states `map` and `map-place` at phone-p
-    and phone-l: no clip, `.tool` ≥ 44 px. The six `-all` report states
-    join `GATE_STATES`; their names load them with `ALL_QUERY` (Phase
-    gates, item 4). From then on G8 is a gate. The `game` gate state gets
-    the G1 `outside` assertion (empty).
+    and phone-l. `map`: click `#tools-toggle`, then every visible
+    `.tools-sheet .tool` and `#tools-close` is ≥ 44 px tall, every visible
+    `.tools-group-title` is ≥ 12 px. `map-place`: the `#callout-walk` box
+    lies inside the `#callout` box (each edge within 0.5 px), and the
+    place card buttons are ≥ 44 px tall. The six `-all` report states join
+    `GATE_STATES`; their names load them with `ALL_QUERY` (Phase gates,
+    item 4). From then on G8 is a gate, with map rows scoped to
+    `#hud-sheets` (Phase 0). The `game` gate state gets the G1 `outside`
+    assertion (empty, with `OUTSIDE_EXEMPT`).
 *   `claude-progress.md`, `feature_list.json`: braga-066 passing, with the
     evidence paths.
 *   Report rows to zero: all six `-all` states (they are now gate states
     too).
 
-### Strings
+## Strings
 
-Used by Phases 2–5. New keys in `src/locales/ui.js` (format `'ru key':
-['pt-PT', 'en']`). The pt-PT values join the native pt-PT review list.
+Five new keys in `src/locales/ui.js` (format `'ru key': ['pt-PT',
+'en']`). None of them exists today (checked against `src/locales/ui.js`
+on this branch). Each phase adds the rows of its own column "Phase". The
+pt-PT values join the native pt-PT review list.
 
-| Key (ru) | pt-PT | en | Where |
-| --- | --- | --- | --- |
-| `Играть` | Jogar | Play | menu group |
-| `Настройки` | Definições | Settings | menu group |
-| `Предпросмотр: часть текстов не проверена` | Pré-visualização: alguns textos não estão revistos | Preview: some texts are not reviewed | menu note |
-| `Разговорник` | Guia de conversação | Phrase book | Caderneta Words button (same text as learn `book`, `data/learn.json:12`) |
-| `Ещё целей: {n}` | Mais objetivos: {n} | More goals: {n} | "+n" announce (shell) |
+| Key (ru) | pt-PT | en | Where | Phase |
+| --- | --- | --- | --- | --- |
+| `Играть` | Jogar | Play | menu group (shell) | 3 |
+| `Настройки` | Definições | Settings | menu group (shell) | 3 |
+| `Предпросмотр: часть текстов не проверена` | Pré-visualização: alguns textos não estão revistos | Preview: some texts are not reviewed | menu note (learn, Caderneta) | 3 |
+| `Разговорник` | Guia de conversação | Phrase book | Caderneta Words button (same text as learn `book`, `data/learn.json:12`) | 5 |
+| `Ещё целей: {n}` | Mais objetivos: {n} | More goals: {n} | "+n" announce (shell) | 7 |
 
 `Играть`, `Настройки` and `Ещё целей: {n}` are the shell's own chrome
-(Engine rule). Existing keys reused: `Город` (City, `:193`, the `city`
-group title), `Карта` (Map, `:204`), `Спросить гида` and `Гид` (`:259`),
-`В городе` (`:30`), `Кадернета` (`:8`), `Текст ещё не проверен носителем
-языка` (`:39`). Rev. 3 drops the Rev. 2 key `Даты` (no cross-links).
+(Engine rule). Existing keys reused, with the phase that first uses them:
+`Город` (City, `:193`, the `city` group title, Phase 3; it is also the
+landmark category, so both share one translation), `Спросить гида` and
+`Гид` (`:259`, Phase 2), `Показать на карте` (`:270`, Phase 2 gate),
+`В городе` (`:30`, Phase 4), `Кадернета` (`:8`), `Текст ещё не проверен
+носителем языка` (`:39`, Phase 5), `Карта` (Map, `:204`, Phase 8). Rev. 3
+drops the Rev. 2 key `Даты` (no cross-links).
