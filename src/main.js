@@ -115,11 +115,21 @@ async function start() {
   // HUD v2 (src/hud.js, docs/specs/play-mobile-v1.md 4.4): ?hud=2, or the
   // city key hud_default (off unless a city sets it); ?hud=1 keeps today's
   // HUD. Without it nothing loads and the page is as before.
+  // play v3 (docs/specs/play-mobile-v3.md, D1): ?play3=1 is every part,
+  // ?play3=dress,pets a list, ?play3=0 off; else the city key play3_default
+  // (absent today). Braga only. A list from the query with a part other
+  // than `dress` implies hud=2, festas=1 and, on /play, learn=1; `dress`
+  // alone implies nothing. Without the flag nothing loads.
+  const PLAY3_PARTS = ['dress', 'mochila', 'words', 'pets', 'sorte'];
+  const play3Query = params.get('play3');
+  const play3 = new Set(CITY.id !== 'braga' || play3Query === '0' ? [] : play3Query === '1' ? PLAY3_PARTS : (play3Query ? play3Query.split(',') : Array.isArray(CITY.play3_default) ? CITY.play3_default : []).filter((p) => PLAY3_PARTS.includes(p)));
+  if (play3Query && play3Query !== '0' && play3Query !== '1' && play3Query.split(',').some((p) => !PLAY3_PARTS.includes(p))) console.warn(`[braga] play3: unknown part in "${play3Query}" (known: ${PLAY3_PARTS.join(', ')})`);
+  const PLAY3_MORE = !!play3Query && [...play3].some((p) => p !== 'dress');
   const HUD_DEFAULT = CITY.hud_default === true;
-  const HUD2 = params.get('hud') === '2' || (HUD_DEFAULT && params.get('hud') !== '1');
+  const HUD2 = params.get('hud') === '2' || PLAY3_MORE || (HUD_DEFAULT && params.get('hud') !== '1');
   // learning v1 (src/learn.js, docs/specs/learn-v1.md 1): Braga's /play with
   // ?learn=1 only; not saved. Without it learn.js and data/learn.json never load.
-  const LEARN = PLAY && CITY.id === 'braga' && params.get('learn') === '1';
+  const LEARN = PLAY && CITY.id === 'braga' && (params.get('learn') === '1' || PLAY3_MORE);
   let hud = null;
   if (HUD2) {
     // safe areas come alive on iOS (3.8); phase 4 moves this into index.html
@@ -135,8 +145,20 @@ async function start() {
   debug.hud = hud;
   // festas and the Caderneta (docs/specs/play-mobile-v2.md 6.8): ?festas=1
   // under the HUD v2 shell, Braga only. Without it nothing loads.
-  const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || (CITY.festas_default === true && params.get('festas') !== '0'));
+  const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || PLAY3_MORE || (CITY.festas_default === true && params.get('festas') !== '0'));
   let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
+  // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
+  // first walk entry; __braga.play3 exists only with the flag
+  let dressing = null, dressingLoad = null;
+  if (play3.size) {
+    debug.play3 = {
+      get dressing() { return dressing; },
+      get draw() {
+        const d = dressing?.state.draw;
+        return { calls: d?.calls ?? 0, tris: d?.tris ?? 0 };
+      },
+    };
+  }
   const festasEmit = (name, d) => emit(name, { city: CITY.id, route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: language });
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
@@ -447,6 +469,13 @@ async function start() {
   let tiles = null;
   let life = null;
   let seasons = null;
+  // play v3 (D12): the scene clock, the one the crowd uses: the Lisbon date of
+  // live.now() and the hour the scene shows (the live hour, else the preset's).
+  // null until the traffic model exists; the dressing then shows nothing.
+  const sceneClock = () => {
+    const c = life?.model?.clock, s = life?.model?.state;
+    return c && s ? { ymd: c.ymd, hour: s.hour } : null;
+  };
   // the calendar (calendar.js): a running "Go there" visit ({ time, debugTime },
   // section 4.3 of docs/specs/calendar.md), the panel handle, the guide handle
   let visit = null;
@@ -1554,6 +1583,8 @@ async function start() {
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
             if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
+            // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
+            if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2184,6 +2215,7 @@ async function start() {
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
     festas?.update(dt);
+    dressing?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);

@@ -1,0 +1,200 @@
+// Seasonal dressing in the scene (docs/specs/play-mobile-v3.md, Part `dress`):
+// the city wears the festival of the scene date. A lazy chunk behind
+// ?play3=dress; it shows no text and needs no HUD. Once a second it reads the
+// scene clock, takes the sets that are on (setsAt), the props that are on
+// (onProps) and the sites near the walker (sitesNear: one on `lite`, two
+// else). At most one site builds per tick, nearest first, synchronously. A
+// site is two merged meshes in the landmarks' material: the body
+// (`dress-<site id>`) and the bulbs (`dress-<site id>-lights`), the second
+// drawn only while the set's lights are on (D26); a Kit with no parts never
+// builds. So a site is 1 draw call by day and 2 at night (1 with no bulb).
+// Nothing casts or receives a shadow. Solid props block the walker
+// (walk.addBlocker). Outside walk mode the group is hidden and draw is zero.
+//
+// createDressing({ scene, project, heightAt, material, walk, entries,
+//   sceneClock, lite, reducedMotion, debug }) -> { update(dt), state, placement(), dispose() }
+import * as THREE from 'three';
+import { S } from './geo.js';
+import { Kit } from './models/kit.js';
+import { assetUrl } from './data.js';
+import { setsAt, onProps, lightsOn, propAt, sitesNear } from './dressing-core.js';
+import { BUILD } from './dressing-kit.js';
+
+const TICK_S = 1;
+const LAT0 = 41.5503; // the origin latitude of Braga (cities/braga.json), the plane of planeM
+
+export async function createDressing({ scene, project, walk, material, entries, sceneClock, lite = false }) {
+  const res = await fetch(assetUrl('data/dressing.json'));
+  if (!res.ok) throw new Error(`dressing.json ${res.status}`);
+  const doc = await res.json();
+  const group = new THREE.Group();
+  group.name = 'dressing';
+  group.visible = false;
+  scene.add(group);
+
+  let calendar = null; // until the calendar resolves nothing draws, as festas do
+  Promise.resolve(entries).then((e) => { calendar = Array.isArray(e) ? e : []; });
+
+  // every site of the doc once: its origin on the scene plane (scene units and metres)
+  const placed = new Map();
+  for (const set of doc.sets || []) {
+    for (const site of set.sites || []) {
+      const c = project(site.at[0], site.at[1]);
+      placed.set(site.id, { site, set, xm: c.x / S, zm: c.z / S });
+    }
+  }
+  const shown = new Map(); // site id -> { key, set, entry, body, lights, offs: [fn], props: [] }
+  const state = { sets: [], sites: [], props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, buildMs: 0, lite };
+  let clock = TICK_S;
+
+  // a prop's place: scene units, and the turn of the prop about y (its +z along heading + ry)
+  function put(site, prop) {
+    const c = project(...propAt(site, prop, LAT0));
+    return { x: c.x, z: c.z, ry: Math.PI - (((site.heading_deg || 0) + (prop.ry || 0)) * Math.PI) / 180 };
+  }
+  // the blocker shape of a solid prop, scene units, or null
+  function shapeOf(prop, p) {
+    if (prop.solid_r > 0) return { x: p.x, z: p.z, r: prop.solid_r * S };
+    if (Array.isArray(prop.solid_wd)) return { x: p.x, z: p.z, w: prop.solid_wd[0] * S, d: prop.solid_wd[1] * S, ry: p.ry };
+    return null;
+  }
+
+  // a Kit as a mesh at the origin in the landmarks' material (the buildWayside pattern); null for an empty Kit
+  function mesh(kit, name) {
+    if (!kit.parts.length) return null;
+    const g = kit.build();
+    g.scale(S, S, S);
+    g.setAttribute('aLid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(-1), 1));
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, material);
+    m.name = name;
+    m.castShadow = false;
+    m.receiveShadow = false;
+    m.frustumCulled = true;
+    m.matrixAutoUpdate = false;
+    m.userData.tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
+    group.add(m);
+    return m;
+  }
+
+  function build(p, idx, key, entry) {
+    const t0 = performance.now();
+    const body = new Kit(7), bulbs = new Kit(8);
+    const offs = [], props = [];
+    for (const i of idx) {
+      const prop = p.site.props[i];
+      if (!BUILD[prop.kind]) continue;
+      const at = put(p.site, prop);
+      // each prop stands on the drawn ground under its own point
+      const y = walk.standAt(at.x, at.z).y;
+      const o = { x: at.x / S, y: y / S, z: at.z / S, ry: at.ry };
+      body.push(o);
+      bulbs.push(o);
+      BUILD[prop.kind](body, bulbs, prop, { lite });
+      body.pop();
+      bulbs.pop();
+      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y });
+      const shape = shapeOf(prop, at);
+      if (shape) offs.push(walk.addBlocker(shape));
+    }
+    shown.set(p.site.id, { key, set: p.set, entry, offs, props, body: mesh(body, `dress-${p.site.id}`), lights: mesh(bulbs, `dress-${p.site.id}-lights`) });
+    state.buildMs = +(performance.now() - t0).toFixed(1);
+  }
+
+  function drop(id) {
+    const one = shown.get(id);
+    if (!one) return;
+    for (const off of one.offs) off();
+    for (const m of [one.body, one.lights]) {
+      if (!m) continue;
+      group.remove(m);
+      m.geometry.dispose();
+    }
+    shown.delete(id);
+  }
+
+  // draw, props, blockers and the site list, from the visible objects
+  function count() {
+    let calls = 0, tris = 0;
+    const siteTris = {};
+    const props = [];
+    let blockers = 0;
+    for (const [id, one] of shown) {
+      siteTris[id] = 0;
+      for (const m of [one.body, one.lights]) {
+        if (!m || !m.visible || !group.visible) continue;
+        calls++;
+        tris += m.userData.tris;
+        siteTris[id] += m.userData.tris;
+      }
+      props.push(...one.props);
+      blockers += one.offs.length;
+    }
+    state.draw = { calls, tris };
+    state.siteTris = siteTris;
+    state.sites = [...shown.keys()];
+    state.props = props;
+    state.blockers = blockers;
+  }
+
+  function tick() {
+    const clk = sceneClock?.();
+    const on = clk && calendar ? setsAt(doc, calendar, clk.ymd) : [];
+    state.sets = on.map((x) => x.set.id);
+    // the sites with at least one prop that is on at the scene clock
+    const live = new Map(); // site id -> { idx, entry }
+    for (const { set, entry } of on) {
+      for (const site of set.sites || []) {
+        const idx = onProps(site, entry, clk.ymd, clk.hour).filter((i) => BUILD[site.props[i].kind]);
+        if (idx.length) live.set(site.id, { idx, entry });
+      }
+    }
+    const pos = walk.position;
+    const want = sitesNear([...live.keys()].map((id) => placed.get(id)), { x: pos.x / S, z: pos.z / S }, [...shown.keys()], { max: lite ? 1 : 2 });
+    const wantIds = new Set(want.map((s) => s.id));
+    // a site leaves when it is out of range, has no prop on, or its set of on props changed
+    for (const id of [...shown.keys()]) if (!wantIds.has(id) || shown.get(id).key !== live.get(id).idx.join()) drop(id);
+    // the nearest missing site builds now; the next one waits for the next tick
+    const next = want.find((s) => !shown.has(s.id));
+    if (next) build(placed.get(next.id), live.get(next.id).idx, live.get(next.id).idx.join(), live.get(next.id).entry);
+    for (const [id, one] of shown) if (one.lights) one.lights.visible = lightsOn(one.set.lights, one.entry, clk.ymd, clk.hour);
+    count();
+  }
+
+  return {
+    update(dt) {
+      if (!walk?.active) {
+        if (group.visible) { group.visible = false; count(); }
+        clock = TICK_S;
+        return;
+      }
+      if (!(walk.state?.lanes > 0)) return; // the street layer is not in yet: the ground is bare terrain
+      group.visible = true;
+      clock += dt;
+      if (clock < TICK_S) return;
+      clock = 0;
+      tick();
+    },
+    state,
+    // tests only: the solid props of every site of every set, on or not, in
+    // scene units, with no mesh built (the placement gate of the spec)
+    placement() {
+      const out = [];
+      for (const set of doc.sets || []) {
+        for (const site of set.sites || []) {
+          for (const prop of site.props || []) {
+            const at = put(site, prop);
+            const shape = shapeOf(prop, at);
+            if (!shape) continue;
+            out.push({ site: site.id, kind: prop.kind, x: shape.x, z: shape.z, r: shape.r ?? null, w: shape.w ?? null, d: shape.d ?? null, ry: at.ry });
+          }
+        }
+      }
+      return out;
+    },
+    dispose() {
+      for (const id of [...shown.keys()]) drop(id);
+      scene.remove(group);
+    },
+  };
+}

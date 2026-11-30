@@ -1,0 +1,14 @@
+// The prop kinds of the seasonal dressing (docs/specs/play-mobile-v3.md, Part
+// `dress`). A plain list with no import, so node (dressing-core.js,
+// scripts/check-play3.mjs) reads it without three.js. dressing-kit.js holds
+// one builder per kind. Phase 1: the Braga é Natal kinds.
+export const KINDS = [
+  'arvore-natal',
+  'grinalda',
+  'banca',
+  'casa-pai-natal',
+  'carrossel',
+  'roda-gigante',
+  'pista-gelo',
+  'bolo-rei-gigante',
+];

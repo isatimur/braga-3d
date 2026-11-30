@@ -1,0 +1,461 @@
+// The pure rules of the seasonal dressing (src/dressing-core.js,
+// docs/specs/play-mobile-v3.md, Part `dress`, Phase 1 unit tests).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, dressingErrors, dressingWarnings } from '../src/dressing-core.js';
+import { planeM } from '../src/festas-core.js';
+import { stampAt } from '../src/calendar-core.js';
+import { KINDS } from '../src/dressing-kit-kinds.js';
+import { PEOPLE } from '../src/street-missions-data.js';
+import { Kit } from '../src/models/kit.js';
+import { BUILD } from '../src/dressing-kit.js';
+import { METRES_PER_UNIT } from '../src/geo.js';
+
+const read = (p) => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
+const DOC = read('data/dressing.json');
+// the polylines of the ways the garlands name, and the probe poses in metres on the plane
+const WAYS = {};
+for (const f of read('data/roads.json').features) if (['w22745037', 'w654254882'].includes(f.osm)) WAYS[f.osm] = [...(WAYS[f.osm] || []), ...f.pts];
+const POSES = Object.fromEntries(Object.entries(read('perf/budgets.json').walk.sites).filter(([k]) => k !== '_doc').map(([k, p]) => [k, { x: p.x * METRES_PER_UNIT, z: p.z * METRES_PER_UNIT }]));
+const CAL = read('data/calendar.json').entries;
+const LANDMARKS = read('data/landmarks.json').map((l) => ({ id: l.id, lat: l.lat, lon: l.lon, category: l.category }));
+const LAT0 = read('cities/braga.json').origin.lat;
+const ctxOf = (over = {}) => ({
+  calendarIds: new Set(CAL.map((e) => e.id)),
+  landmarks: LANDMARKS,
+  avoid: read('data/festas.json').avoid.map((a) => a.at),
+  glossaryIds: new Set(read('data/learn.json').glossary.map((g) => g.id)),
+  finds: read('data/festas.json').sets.flatMap((s) => (s.finds || []).map((f) => f.at)),
+  people: PEOPLE.map((p) => p.at),
+  ways: WAYS,
+  poses: POSES,
+  today: '2026-11-30',
+  lat0: LAT0,
+  lon0: read('cities/braga.json').origin.lon,
+  ...over,
+});
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const NATAL = CAL.find((e) => e.id === 'braga-e-natal' && e.year === 2026);
+const SJ = { id: 'sao-joao', year: 2026, start: '2026-06-17', end: '2026-06-24', peak: { from: '2026-06-23T12:00', to: '2026-06-24T08:00' } };
+
+test('setsAt: Natal is on from 1 December 2026 to 10 January 2027 and off outside', () => {
+  const ids = (ymd) => setsAt(DOC, CAL, ymd).map((x) => x.set.id);
+  assert.deepEqual(ids(20261201), ['natal']);
+  assert.deepEqual(ids(20270110), ['natal']);
+  assert.deepEqual(ids(20261130), []);
+  assert.deepEqual(ids(20270111), []);
+  assert.deepEqual(ids(20260513), []);
+  // the 2027 row has no dates (D19): nothing in December 2027
+  assert.deepEqual(ids(20271210), []);
+  assert.equal(setsAt(DOC, CAL, 20261210)[0].entry.year, 2026);
+  assert.deepEqual(setsAt(DOC, null, 20261210), []);
+  assert.deepEqual(setsAt(null, CAL, 20261210), []);
+});
+
+test('dayOn: all, peak, start, start+N, end, end-N', () => {
+  assert.equal(dayOn('all', SJ, 20260619), true);
+  assert.equal(dayOn(undefined, SJ, 20260619), true);
+  // peak: an instant test on the real stamp, [peak.from, peak.to)
+  assert.equal(dayOn('peak', SJ, 20260623, stampAt(20260623, 12)), true);
+  assert.equal(dayOn('peak', SJ, 20260624, stampAt(20260624, 7.9)), true);
+  assert.equal(dayOn('peak', SJ, 20260624, stampAt(20260624, 8)), false);
+  assert.equal(dayOn('peak', SJ, 20260622, stampAt(20260622, 23)), false);
+  assert.equal(dayOn('peak', NATAL, 20261210, stampAt(20261210, 23)), false); // peak: null is false
+  assert.equal(dayOn('peak', { ...NATAL, peak: null }, 20261210, stampAt(20261210, 23)), false);
+  assert.equal(dayOn('start', SJ, 20260617), true);
+  assert.equal(dayOn('start', SJ, 20260618), false);
+  assert.equal(dayOn('start+2', SJ, 20260619), true);
+  assert.equal(dayOn('start+2', SJ, 20260618), false);
+  assert.equal(dayOn('end', SJ, 20260624), true);
+  assert.equal(dayOn('end-2', SJ, 20260622), true);
+  assert.equal(dayOn('end-2', SJ, 20260623), false);
+  // month ends: 30 November + 2 is 2 December
+  assert.equal(dayOn('start+2', { start: '2026-11-30', end: '2026-12-05' }, 20261202), true);
+  // a form that does not parse is off
+  for (const bad of ['start-1', 'end+1', 'tomorrow', '2026-13-01', 7]) assert.equal(dayOn(bad, SJ, 20260617), false, String(bad));
+});
+
+test('dayOn: a full date, and a range with both ends inclusive', () => {
+  assert.equal(dayOn('2026-12-12', NATAL, 20261212), true);
+  assert.equal(dayOn('2026-12-12', NATAL, 20261213), false);
+  // a date of another year never meets this year's day
+  assert.equal(dayOn('2025-12-12', NATAL, 20261212), false);
+  const range = { from: 'start', to: '2027-01-06' };
+  assert.equal(dayOn(range, NATAL, 20261201), true);
+  assert.equal(dayOn(range, NATAL, 20270106), true);
+  assert.equal(dayOn(range, NATAL, 20270107), false);
+  assert.equal(dayOn({ from: 'start+1', to: 'end-1' }, SJ, 20260617), false);
+  assert.equal(dayOn({ from: 'start+1', to: 'end-1' }, SJ, 20260623), true);
+  assert.equal(dayOn({ from: 'start', to: 'nonsense' }, SJ, 20260617), false);
+});
+
+test('propOn: a prop with a year belongs to the entry of that year', () => {
+  const prop = { year: 2026, when: { day: '2026-12-12' } };
+  assert.equal(propOn(prop, NATAL, 20261212, 13), true);
+  assert.equal(propOn(prop, { ...NATAL, year: 2027, start: '2027-12-01', end: '2028-01-10' }, 20261212, 13), false);
+  assert.equal(propOn({}, NATAL, 20261212, 13), true);
+});
+
+test('whenOn: from is inclusive, to is exclusive', () => {
+  const w = { day: 'all', from: '17:00', to: '20:00' };
+  assert.equal(whenOn(undefined, SJ, 20260620, 3), true);
+  assert.equal(whenOn(w, SJ, 20260620, 16.99), false);
+  assert.equal(whenOn(w, SJ, 20260620, 17), true);
+  assert.equal(whenOn(w, SJ, 20260620, 19.99), true);
+  assert.equal(whenOn(w, SJ, 20260620, 20), false);
+  // one end only
+  assert.equal(whenOn({ from: '17:00' }, SJ, 20260620, 23.9), true);
+  assert.equal(whenOn({ to: '08:00' }, SJ, 20260620, 8), false);
+  // hours that do not parse are off
+  assert.equal(whenOn({ from: '5pm', to: '20:00' }, SJ, 20260620, 18), false);
+});
+
+test('whenOn: a span that wraps past midnight tests the day before', () => {
+  const rusga = { day: 'start', from: '21:00', to: '02:00' };
+  // the day held yesterday (17 June) and not today (18 June): on at 01:00
+  assert.equal(whenOn(rusga, SJ, 20260618, 1), true);
+  assert.equal(whenOn(rusga, SJ, 20260617, 22), true);
+  assert.equal(whenOn(rusga, SJ, 20260617, 1), false); // the night of 16 June
+  assert.equal(whenOn(rusga, SJ, 20260618, 22), false);
+  assert.equal(whenOn(rusga, SJ, 20260618, 2), false); // to is exclusive
+  assert.equal(whenOn(rusga, SJ, 20260617, 20.5), false);
+});
+
+test('whenOn: peak is an instant test on the scene stamp, never shifted by the wrap', () => {
+  // the São João 2026 entry (peak 23 June 12:00 to 24 June 08:00), hours 21:00 to 02:00
+  const w = { day: 'peak', from: '21:00', to: '02:00' };
+  assert.equal(whenOn(w, SJ, 20260623, 21), true);
+  assert.equal(whenOn(w, SJ, 20260624, 1), true);
+  assert.equal(whenOn(w, SJ, 20260624, 21), false); // after the peak
+  assert.equal(whenOn(w, SJ, 20260622, 23), false);
+  assert.equal(whenOn(w, SJ, 20260623, 11), false); // the hours fail
+  assert.equal(whenOn(w, { ...SJ, peak: null }, 20260623, 21), false);
+});
+
+test('whenOn: the wrap on the 1st of a month tests the last day of the month before', () => {
+  const w = { day: '2026-11-30', from: '21:00', to: '02:00' };
+  assert.equal(whenOn(w, NATAL, 20261201, 1), true);
+  assert.equal(whenOn(w, NATAL, 20261130, 22), true);
+  assert.equal(whenOn(w, NATAL, 20261201, 22), false);
+  // a year end: 1 January 01:00 belongs to 31 December
+  assert.equal(whenOn({ day: '2026-12-31', from: '21:00', to: '02:00' }, NATAL, 20270101, 1), true);
+});
+
+test('addDays: month, year and leap ends', () => {
+  assert.equal(addDays(20261201, -1), 20261130);
+  assert.equal(addDays(20270101, -1), 20261231);
+  assert.equal(addDays(20261231, 1), 20270101);
+  assert.equal(addDays(20240301, -1), 20240229);
+  assert.equal(addDays(20230301, -1), 20230228);
+  assert.equal(addDays(20270110, -4), 20270106);
+  assert.equal(addDays(20261201, 0), 20261201);
+});
+
+test('whenOn: to 00:00 means until midnight', () => {
+  const enterro = { day: 'end-2', from: '21:30', to: '00:00' };
+  assert.equal(whenOn(enterro, SJ, 20260622, 21.5), true);
+  assert.equal(whenOn(enterro, SJ, 20260622, 23.99), true);
+  assert.equal(whenOn(enterro, SJ, 20260622, 21.49), false);
+  assert.equal(whenOn(enterro, SJ, 20260623, 0), false);
+  assert.equal(whenOn(enterro, SJ, 20260623, 0.5), false);
+});
+
+test('lightsOn: the Natal 2026 entry, 17:30 to 08:00', () => {
+  const l = { from: '17:30', to: '08:00' };
+  assert.equal(lightsOn(l, NATAL, 20261210, 13), false);
+  assert.equal(lightsOn(l, NATAL, 20261210, 19), true);
+  assert.equal(lightsOn(l, NATAL, 20261210, 23.5), true);
+  assert.equal(lightsOn(l, NATAL, 20261210, 8.5), false);
+  assert.equal(lightsOn(l, NATAL, 20261210, 17.5), true);
+  assert.equal(lightsOn(l, NATAL, 20261210, 17.49), false);
+  assert.equal(lightsOn(l, NATAL, 20261210, 7.99), true);
+  assert.equal(lightsOn(l, NATAL, 20261210, 8), false);
+  // the hours after midnight belong to the evening before: no evening of the window yet on 1 December
+  assert.equal(lightsOn(l, NATAL, 20261201, 2), false);
+  assert.equal(lightsOn(l, NATAL, 20261201, 18), true);
+  assert.equal(lightsOn(l, NATAL, 20261202, 2), true);
+  assert.equal(lightsOn(undefined, NATAL, 20261210, 23), false);
+});
+
+test('onProps: the indices of the props that are on', () => {
+  const sites = Object.fromEntries(DOC.sets[0].sites.map((s) => [s.id, s]));
+  const avenida = sites['natal/avenida'], municipal = sites['natal/municipal'];
+  assert.deepEqual(onProps(avenida, NATAL, 20270106, 13), avenida.props.map((_, i) => i));
+  assert.deepEqual(onProps(avenida, NATAL, 20270107, 13), []);
+  assert.deepEqual(onProps(municipal, NATAL, 20261212, 13), [0]);
+  assert.deepEqual(onProps(municipal, NATAL, 20261210, 13), []);
+  assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20261210, 3), [0]); // no when: on
+});
+
+test('propAt: dx and dz move right and forward by the given metres', () => {
+  const at = [41.5513, -8.423];
+  const north = (ll) => (ll[0] - at[0]) * 110574;
+  const east = (ll) => (ll[1] - at[1]) * Math.cos((LAT0 * Math.PI) / 180) * 111320;
+  const near = (a, b) => assert.ok(Math.abs(a - b) <= 0.1, `${a} is not within 0.1 m of ${b}`);
+  // heading 0: +z is north, +x is east
+  let p = propAt({ at, heading_deg: 0 }, { dx: 0, dz: 30 }, LAT0);
+  near(north(p), 30); near(east(p), 0);
+  p = propAt({ at, heading_deg: 0 }, { dx: 12, dz: 0 }, LAT0);
+  near(north(p), 0); near(east(p), 12);
+  // heading 90: +z is east, +x is south
+  p = propAt({ at, heading_deg: 90 }, { dx: 0, dz: 30 }, LAT0);
+  near(north(p), 0); near(east(p), 30);
+  p = propAt({ at, heading_deg: 90 }, { dx: 12, dz: 0 }, LAT0);
+  near(north(p), -12); near(east(p), 0);
+  // the distance on the plane of planeM is the length of (dx, dz)
+  p = propAt({ at, heading_deg: 82 }, { dx: -6, dz: 20 }, LAT0);
+  near(planeM(at, p, LAT0), Math.hypot(6, 20));
+  assert.deepEqual(propAt({ at, heading_deg: 82 }, { dx: 0, dz: 0 }, LAT0), at);
+});
+
+test('sitesNear: nearest first, the cap, the near radius', () => {
+  const s = (id, xm, zm = 0) => ({ site: { id }, xm, zm });
+  const sites = [s('c', 300), s('a', 100), s('b', 200), s('far', SITE_NEAR_M + 1)];
+  const ids = (shown, max, pos = { x: 0, z: 0 }, list = sites) => sitesNear(list, pos, shown, { max }).map((x) => x.id);
+  assert.deepEqual(ids([], 2), ['a', 'b']);
+  assert.deepEqual(ids([], 1), ['a']);
+  assert.deepEqual(ids([], 9), ['a', 'b', 'c']);
+  assert.deepEqual(ids([], 2, { x: SITE_NEAR_M + 2, z: 0 }), ['far', 'c']);
+  assert.deepEqual(sitesNear([], { x: 0, z: 0 }, []), []);
+});
+
+test('sitesNear: hysteresis', () => {
+  const s = (id, xm) => ({ site: { id }, xm, zm: 0 });
+  const ids = (list, shown, max = 1) => sitesNear(list, { x: 0, z: 0 }, shown, { max }).map((x) => x.id);
+  // a shown site stays at 400 m (inside SITE_FAR_M), and leaves past it
+  assert.deepEqual(ids([s('old', 400)], ['old']), ['old']);
+  assert.deepEqual(ids([s('old', 400)], []), []);
+  assert.deepEqual(ids([s('old', SITE_FAR_M + 1)], ['old']), []);
+  // the cap is full: a site 70 m nearer replaces the shown one, 50 m nearer does not
+  assert.deepEqual(ids([s('old', 300), s('new', 230)], ['old']), ['new']);
+  assert.deepEqual(ids([s('old', 300), s('new', 250)], ['old']), ['old']);
+  assert.deepEqual(ids([s('old', 300), s('new', 300 - SWAP_M)], ['old']), ['new']);
+  // with room under the cap both show
+  assert.deepEqual(ids([s('old', 300), s('new', 250)], ['old'], 2), ['new', 'old']);
+  // two shown, the farthest leaves for a much nearer one
+  assert.deepEqual(ids([s('a', 200), s('b', 320), s('c', 100)], ['a', 'b'], 2), ['c', 'a']);
+  // a walk between two sites 250 m apart swaps once: at the middle nothing changes
+  assert.deepEqual(ids([s('west', 125), s('east', 125)], ['west']), ['west']);
+  // a shown site that is no longer in the list (it has no on prop) leaves
+  assert.deepEqual(ids([s('b', 100)], ['gone']), ['b']);
+  assert.deepEqual(ids([], ['gone']), []);
+});
+
+// ------------------------------------------------------------ dressingErrors
+const errorsOf = (edit, over) => {
+  const doc = clone(DOC);
+  edit(doc, doc.sets[0]);
+  return dressingErrors(doc, ctxOf(over));
+};
+const has = (errors, re) => assert.ok(errors.some((e) => re.test(e)), `no error matches ${re}: ${JSON.stringify(errors)}`);
+const CORTEJO = { id: 'natal/parada', kind: 'parada', route: [[41.55156, -8.4200], [41.55170, -8.4188]], roles: [{ role: 'figura', n: 8, n_lite: 4 }], speed_ms: 1, claim: true, source: 'natal-braga', route_basis: 'look', sound: true };
+
+test('dressingErrors: the real data/dressing.json has no error', () => {
+  assert.deepEqual(dressingErrors(DOC, ctxOf()), []);
+  assert.deepEqual(dressingWarnings(DOC, { today: '2026-11-30', calendarYears: new Map([['braga-e-natal', new Set([2026])]]) }), []);
+});
+
+test('dressingErrors rule 1: v and unique ids', () => {
+  assert.deepEqual(dressingErrors({ v: 2 }, ctxOf()), ['[1] dressing.json: v must be 1']);
+  has(errorsOf((d, s) => { s.sites[1].id = 'natal/republica'; }), /^\[1\] id "natal\/republica" is used twice/);
+  has(errorsOf((d) => { d.points[0].id = 'natal-braga'; }), /^\[1\] id "natal-braga" is used twice/);
+  has(errorsOf((d, s) => { delete s.sites[0].id; }), /^\[1\] site of natal: no id/);
+});
+
+test('dressingErrors rule 2: calendar_id and usual_from', () => {
+  has(errorsOf((d, s) => { s.calendar_id = 'natal-de-braga'; }), /^\[2\] set natal: calendar_id/);
+  has(errorsOf((d, s) => { s.usual_from = '13-01'; }), /^\[2\] set natal: usual_from/);
+  has(errorsOf((d, s) => { s.usual_from = '1 December'; }), /^\[2\] set natal: usual_from/);
+});
+
+test('dressingErrors rule 3: anchors, sky places and points', () => {
+  has(errorsOf((d, s) => { s.sites[0].anchor = 'praca-da-alegria'; }), /^\[3\] site natal\/republica: anchor/);
+  has(errorsOf((d) => { delete d.points[0].osm; }), /^\[3\] point campo-da-vinha/);
+  has(errorsOf((d, s) => { s.sky = [{ id: 'natal/fogo', kind: 'fireworks', at: 'nowhere', source: 'natal-braga' }]; }), /^\[3\] sky natal\/fogo: at/);
+});
+
+test('dressingErrors rule 4: a site within 200 m of its anchor', () => {
+  has(errorsOf((d, s) => { s.sites[0].at = [41.5535, -8.42297]; }), /^\[4\] site natal\/republica: at is 24\d m from its anchor/);
+  has(errorsOf((d, s) => { s.sites[0].at = [41.55131]; }), /^\[4\] site natal\/republica: at must be/);
+});
+
+test('dressingErrors rule 5: a claim needs a V source read on or before today', () => {
+  has(errorsOf((d) => { d.sources[0].status = 'P'; }), /^\[5\] site natal\/republica prop 0 \(arvore-natal\): claim needs a source/);
+  has(errorsOf((d, s) => { delete s.sites[0].props[0].source; }), /^\[5\] site natal\/republica prop 0/);
+  has(errorsOf((d) => { d.sources[0].read_on = '2026-12-01'; }), /^\[5\] /);
+  has(errorsOf((d, s) => { delete s.sites[0].props[0].claim; }), /^\[5\] .*claim must be true or false/);
+  // plain decoration rests on sources_for_streets
+  has(errorsOf((d, s) => { delete s.sources_for_streets; }), /^\[5\] set natal: claim:false props need sources_for_streets/);
+});
+
+test('dressingErrors rule 6: when', () => {
+  const bolo = (s) => s.sites[3].props[0];
+  has(errorsOf((d, s) => { delete bolo(s).year; }), /^\[6\] site natal\/municipal prop 0 \(bolo-rei-gigante\): a full date in when\.day needs year and source/);
+  has(errorsOf((d, s) => { s.sites[1].props[0].when.day = { from: 'start', to: 'end+1' }; }), /^\[6\] .*when\.day does not parse/);
+  has(errorsOf((d, s) => { bolo(s).when = { day: 'first' }; }), /^\[6\] .*when\.day does not parse/);
+  has(errorsOf((d, s) => { bolo(s).when.from = '17h'; }), /^\[6\] .*when\.from must be HH:MM/);
+  has(errorsOf((d, s) => { s.lights = { from: '17:30' }; }), /^\[6\] set natal: lights/);
+});
+
+test('dressingErrors rule 7: a word is a glossary id', () => {
+  has(errorsOf((d, s) => { s.sites[0].props[0].word = 'no-such-word'; }), /^\[7\] .*word "no-such-word"/);
+  assert.deepEqual(errorsOf((d, s) => { s.sites[0].props[0].word = 'arvore'; }), []);
+});
+
+test('dressingErrors rule 8: a quiet set', () => {
+  const quiet = (edit) => errorsOf((d, s) => { s.quiet = true; delete s.lights; edit?.(s); });
+  assert.deepEqual(quiet(), []);
+  has(errorsOf((d, s) => { s.quiet = true; }), /^\[8\] set natal: a quiet set has no lights/);
+  has(quiet((s) => { s.sky = [{ id: 'natal/fogo', kind: 'fireworks', at: 'avenida-central', source: 'natal-braga' }]; }), /^\[8\] set natal: a quiet set has no sky/);
+  has(quiet((s) => { s.cortejos = [CORTEJO]; }), /^\[8\] cortejo natal\/parada: a quiet set needs sound: false/);
+  has(quiet((s) => { s.sites[0].props[0].item = 'natal-arvore'; }), /^\[8\] .*a quiet set gives no item/);
+});
+
+test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', () => {
+  // natal/vinha passes only through its near_ok
+  has(errorsOf((d, s) => { delete s.sites[2].near_ok; }), /^\[9\] site natal\/vinha prop 0 \(pista-gelo\): under 60 m from populo \(29 m\)/);
+  has(errorsOf((d, s) => { s.sites[2].near_ok = [{ landmark: 'populo', source: 'no-source' }]; }), /^\[9\] site natal\/vinha: near_ok needs/);
+  // The spec (Phase 1 unit tests) says the market on the avenida landmark
+  // point fails rule 9. On the real data its nearest stall is 62.6 m from the
+  // Congregados centre, so it passes by 2.6 m (a deviation, in the evidence);
+  // 5 m nearer it fails.
+  const avenida = LANDMARKS.find((l) => l.id === 'avenida-central');
+  const church = LANDMARKS.find((l) => l.id === 'congregados');
+  assert.deepEqual(errorsOf((d, s) => { s.sites[1].at = [avenida.lat, avenida.lon]; }), []);
+  has(errorsOf((d, s) => { s.sites[1].at = [avenida.lat - 5 / 110574, avenida.lon]; }), /^\[9\] site natal\/avenida prop \d+ \(.*\): under 60 m from congregados/);
+  // where the site stands, the nearest prop keeps 96 m (the spec's measure)
+  const real = Math.min(...DOC.sets[0].sites[1].props.map((p) => planeM(propAt(DOC.sets[0].sites[1], p, LAT0), [church.lat, church.lon], LAT0)));
+  assert.ok(real > 90, `nearest prop ${real.toFixed(1)} m`);
+  // an avoid point
+  has(errorsOf(() => {}, { avoid: [[41.55131, -8.42297]] }), /^\[9\] site natal\/republica prop 0 \(arvore-natal\): under 60 m from an avoid point \(0 m\)/);
+  // a cortejo route is sampled every 5 m
+  has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, route: [[41.55156, -8.4200], [41.55111, -8.4222]] }]; }), /^\[9\] cortejo natal\/parada: the route passes under 60 m from congregados/);
+  // a quiet set may stand by a church
+  assert.deepEqual(errorsOf((d, s) => { s.quiet = true; delete s.lights; delete s.sites[2].near_ok; }), []);
+});
+
+test('dressingErrors rule 10: route length and pool sizes', () => {
+  assert.deepEqual(errorsOf((d, s) => { s.cortejos = [CORTEJO]; }), []);
+  has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, route: [[41.55156, -8.4200], [41.55158, -8.4198]] }]; }), /^\[10\] cortejo natal\/parada: route is \d+ m/);
+  has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, roles: [{ role: 'figura', n: 25, n_lite: 4 }] }]; }), /^\[10\] cortejo natal\/parada: roles sum to 25/);
+  has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, roles: [{ role: 'figura', n: 8, n_lite: 13 }] }]; }), /^\[10\] .*13 lite/);
+});
+
+test('dressingErrors rule 11: prop kinds are in KINDS', () => {
+  has(errorsOf((d, s) => { s.sites[0].props[0].kind = 'presepio'; }), /^\[11\] site natal\/republica prop 0 \(presepio\): kind is not in KINDS/);
+  has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, roles: [{ role: 'figura', n: 8, n_lite: 4, prop: 'tambor' }] }]; }), /^\[11\] cortejo natal\/parada: role prop "tambor"/);
+  has(errorsOf((d, s) => { delete s.sites[0].props[0].dz; }), /^\[11\] .*dz must be a number/);
+  // every kind of the data is a kit kind
+  for (const set of DOC.sets) for (const site of set.sites) for (const p of site.props) assert.ok(KINDS.includes(p.kind), p.kind);
+});
+
+test('dressingErrors rule 12: a prop with on_way stands within 3 m of that way', () => {
+  const souto = (s) => s.sites[4];
+  // 10 m north of the street: the garlands leave the way
+  has(errorsOf((d, s) => { souto(s).at = [souto(s).at[0] + 10 / 110574, souto(s).at[1]]; }), /^\[12\] site natal\/souto prop \d+ \(grinalda\): centre is \d+\.\d m from way/);
+  has(errorsOf((d, s) => { souto(s).props[0].on_way = 'w0'; }), /^\[12\] .*way "w0" is not in ctx\.ways/);
+  assert.equal(DOC.sets[0].sites[4].props.filter((p) => p.on_way).length, 13);
+});
+
+test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every solid prop', () => {
+  // the tree is at the natal/republica origin; a pose 2 m from it is inside 3.5 + 1 m
+  const tree = project(DOC.sets[0].sites[0].at);
+  has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 2, z: tree.z } } })), /^\[13\] pose bad is 2\.0 m from natal\/republica arvore-natal/);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ poses: { ok: { x: tree.x + 5, z: tree.z } } })), []);
+});
+
+test('dressingErrors rule 14: a solid prop keeps PICK_M + extent from a find and 12 m from a person', () => {
+  const [lat, lon] = DOC.sets[0].sites[0].at;
+  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 5 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: 5\.0 m from a festas find \(needs 6\.0 m\)/);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 6.5 / 110574, lon]] })), []);
+  has(dressingErrors(DOC, ctxOf({ people: [[lat + 11 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: .* from a mission person \(needs 12 m\)/);
+});
+
+test('dressingErrors rule 15: at most one of solid_r and solid_wd', () => {
+  has(errorsOf((d, s) => { s.sites[2].props[0].solid_r = 6; }), /^\[15\] site natal\/vinha prop 0 \(pista-gelo\): at most one of solid_r and solid_wd/);
+  // the rink is a rectangle, with no solid_r
+  assert.deepEqual(DOC.sets[0].sites[2].props[0].solid_wd, [12, 20]);
+  assert.equal(DOC.sets[0].sites[2].props[0].solid_r, undefined);
+});
+
+test('data/dressing.json: the Natal table of the spec', () => {
+  const sites = Object.fromEntries(DOC.sets[0].sites.map((s) => [s.id, s]));
+  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/vinha', 'natal/municipal', 'natal/souto']);
+  assert.ok(sites['natal/avenida'].props.every((p) => p.year === 2026 && p.when.day.from === 'start' && p.when.day.to === '2027-01-06'));
+  assert.deepEqual(sites['natal/municipal'].props[0].when, { day: '2026-12-12' });
+  assert.equal(sites['natal/municipal'].props[0].year, 2026);
+  for (const p of sites['natal/souto'].props) assert.equal(p.on_way, p.dz < 0 ? 'w22745037' : 'w654254882');
+  assert.ok(!JSON.stringify(DOC).includes('"word"'));
+});
+
+// the equirectangular metres of the plane of geo.js, for the pose rule
+function project([lat, lon]) {
+  return { x: (lon - read('cities/braga.json').origin.lon) * Math.cos((LAT0 * Math.PI) / 180) * 111320, z: -(lat - LAT0) * 110574 };
+}
+
+// ------------------------------------------------------------ the kit
+// the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
+const TABLE = {
+  'arvore-natal': [4920, 2460], grinalda: [188, 104], banca: [396, 248], 'casa-pai-natal': [600, 400],
+  carrossel: [2884, 1392], 'roda-gigante': [4512, 2256], 'pista-gelo': [464, 332], 'bolo-rei-gigante': [800, 400],
+};
+const tris = (k) => {
+  if (!k.parts.length) return { n: 0, minY: Infinity };
+  const g = k.build();
+  return { n: (g.index ? g.index.count : g.attributes.position.count) / 3, minY: g.boundingBox.min.y };
+};
+const built = (kind, lite) => {
+  const body = new Kit(7), bulbs = new Kit(8);
+  let octa = 0; // the bulbs drawn: octahedra of the lights Kit
+  const add = bulbs.add.bind(bulbs);
+  bulbs.add = (geo, ...rest) => { if (geo.type === 'OctahedronGeometry') octa++; return add(geo, ...rest); };
+  BUILD[kind](body, bulbs, { kind, size: { w_m: 8 } }, { lite });
+  return { body: tris(body), bulbs: tris(bulbs), octa };
+};
+
+test('the kit: every kind of KINDS has a builder, and each stays at or under its row', () => {
+  assert.deepEqual(Object.keys(BUILD).sort(), [...KINDS].sort());
+  for (const kind of KINDS) {
+    const desk = built(kind, false), lite = built(kind, true);
+    assert.ok(desk.body.n + desk.bulbs.n <= TABLE[kind][0], `${kind} desktop ${desk.body.n + desk.bulbs.n} over ${TABLE[kind][0]}`);
+    assert.ok(lite.body.n + lite.bulbs.n <= TABLE[kind][1], `${kind} lite ${lite.body.n + lite.bulbs.n} over ${TABLE[kind][1]}`);
+  }
+});
+
+test('the kit: a 0.6 m skirt under y = 0, and lite draws at most half the bulbs', () => {
+  for (const kind of KINDS) {
+    const desk = built(kind, false), lite = built(kind, true);
+    assert.ok(desk.body.minY <= -0.6 + 1e-6 && lite.body.minY <= -0.6 + 1e-6, `${kind} has no 0.6 m skirt (${desk.body.minY})`);
+    assert.ok(lite.octa <= desk.octa / 2, `${kind} lite bulbs ${lite.octa} of ${desk.octa}`);
+  }
+});
+
+test('the kit: bulbs are octahedra of 8 triangles, no ico', () => {
+  const k = new Kit(8);
+  const body = new Kit(7);
+  BUILD.grinalda(body, k, { size: { w_m: 8 } }, { lite: false });
+  assert.equal(tris(k).n, 16 * 8); // 16 bulbs
+  assert.equal(built('casa-pai-natal', false).bulbs.n, 0);
+  assert.equal(built('bolo-rei-gigante', false).bulbs.n, 0);
+});
+
+test('dressingWarnings: the one warn rule (D19)', () => {
+  const sj = { sets: [{ id: 'sao-joao', calendar_id: 'sao-joao', usual_from: '06-17' }] };
+  const years = new Map([['sao-joao', new Set([2026])]]);
+  // 60 days before 17 June 2027 is 18 April 2027
+  assert.deepEqual(dressingWarnings(sj, { today: '2027-04-17', calendarYears: years }), []);
+  assert.match(dressingWarnings(sj, { today: '2027-04-18', calendarYears: years })[0], /^set sao-joao: 60 day\(s\) to its usual start \(06-17\) and the calendar has no dated 2027 row/);
+  assert.deepEqual(dressingWarnings(sj, { today: '2027-04-18', calendarYears: new Map([['sao-joao', new Set([2026, 2027])]]) }), []);
+  // Natal 2027: no dated row, warned from 2 October 2027
+  const natal = new Map([['braga-e-natal', new Set([2026])]]);
+  assert.deepEqual(dressingWarnings(DOC, { today: '2027-10-01', calendarYears: natal }), []);
+  assert.equal(dressingWarnings(DOC, { today: '2027-10-02', calendarYears: natal }).length, 1);
+  // a quiet set with hours_basis warns for a later dated year
+  const ss = { sets: [{ id: 'semana-santa', calendar_id: 'semana-santa', usual_from: '03-20', quiet: true, hours_basis: '2026 programme' }] };
+  assert.match(dressingWarnings(ss, { today: '2026-11-30', calendarYears: new Map([['semana-santa', new Set([2026, 2027])]]) })[0], /the hours repeat the 2026 programme for 2027/);
+});
+
+test('constants of the spec', () => {
+  assert.deepEqual([SITE_NEAR_M, SITE_FAR_M, SWAP_M], [350, 450, 60]);
+});

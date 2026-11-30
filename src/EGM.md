@@ -266,8 +266,31 @@ in `scripts/` import them.
   `festa-pick` and `festa-stamp` actions (key G), the `set` objective, the
   `festa-card` sheet. `festas-core.js` adds `points`, `beamTarget`,
   `pickUp`, `spacingErrors`, `lisbonDay`.
+- `dressing-core.js` (pure; imports `calendar-core.js`, `festas-core.js`) -
+  the rules of the seasonal dressing (`docs/specs/play-mobile-v3.md`, Part
+  `dress`): `addDays`, `setsAt`, `dayOn`, `whenOn`, `propOn`, `lightsOn`,
+  `onProps`, `propAt`, `sitesNear`, `dressingErrors`, `dressingWarnings`, and
+  the distances (`SITE_NEAR_M`, `SITE_FAR_M`, `SWAP_M`).
+- `dressing-kit-kinds.js` (pure) - `KINDS`, the prop kinds a data file may
+  name.
+- `dressing-kit.js` - `BUILD[kind](body, bulbs, prop, { lite })`, one builder
+  per kind, in metres, into two `Kit`s (the body and the bulbs; a bulb is an
+  8-triangle octahedron; every body has a 0.6 m skirt below y = 0).
+- `dressing.js` (lazy chunk, loaded on the first walk with `?play3=dress` or
+  `?play3=1`) - `createDressing({ scene, project, heightAt, material, walk,
+  entries, sceneClock, lite })` resolves to `{ update, state, placement,
+  dispose }`. Group `dressing`; a site near the walker is two meshes in the
+  landmarks' material, `dress-<site id>` and `dress-<site id>-lights` (drawn
+  only while the set's lights are on). One site in light mode, two else; one
+  build per 1 s tick. Each prop stands on `walk.standAt` of its own point.
+  Solid props block the walker (`walk.addBlocker`). `state` is `{ sets, sites,
+  props, blockers, draw, siteTris, buildMs, lite }`. It reads
+  `data/dressing.json` and shows no text.
 - `game-progress.js` - `createGameProgress(city)`.
-- `walk.js` - `EYE`, `NEAR`, `createWalk(opts)`.
+- `walk.js` - `EYE`, `NEAR`, `createWalk(opts)` (`addBlocker(shape)` takes a
+  circle `{ x, z, r }` or a rectangle `{ x, z, w, d, ry }`, joins the collider
+  through its `also` hook and returns the function that removes it;
+  `state.blockers` is the count).
 - `walk-collide.js` (pure) - `createCollider(polys, cell, also)`.
 - `walk-figure.js` - `createFigure(colours)`.
 - `fly.js` - `createFlyKeys(opts)`.

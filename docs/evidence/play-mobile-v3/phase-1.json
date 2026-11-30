@@ -1,0 +1,45 @@
+{
+  "phase": 1,
+  "spec": "docs/specs/play-mobile-v3.md Rev. 3",
+  "feature": "braga-070",
+  "date": "2026-11-30",
+  "poses_rederived": {
+    "note": "Phase 0 recorded provisional poses; Phase 1 re-derived them by the pose rule on the placed data (placement() of the real dressing.json, 2026-05-13, no play3 blocker). Result: unchanged, so perf/budgets.json walk.sites keeps the Phase 0 values.",
+    "praca-republica": { "x": -63.095, "z": -27.746, "yaw": 1.4312, "distance_to_tree_m": 5 },
+    "avenida-central": { "x": -13.616, "z": -32.917, "yaw": 1.4312 },
+    "se-braga": { "x": -154.915, "z": 8.846, "yaw": 1.5708 }
+  },
+  "placement": {
+    "rule": "walk.free at the centre and 8 outline points, walk.state.blockers 0, clock 2026-05-13",
+    "moved": [{ "site": "natal/municipal", "kind": "bolo-rei-gigante", "along_heading_m": 5, "why": "4 of 9 points blocked at the point (heading 0, 5 m north is the first free offset)" }],
+    "dropped": [],
+    "lane_points_inside_outline": { "natal/republica arvore-natal": 3, "natal/avenida banca (10)": "0 each but one with 1", "natal/avenida casa-pai-natal": 3, "natal/avenida carrossel": 0, "natal/avenida roda-gigante": 0, "natal/vinha pista-gelo": 22 }
+  },
+  "build_ms_desktop": { "natal/republica": 14, "natal/avenida": 21, "natal/vinha": 4, "natal/municipal": 2, "natal/souto": 5 },
+  "build_ms_phone_lite": { "natal/republica": 8, "natal/avenida": 12, "natal/vinha": 3, "natal/municipal": 1, "natal/souto": 3 },
+  "site_triangles_desktop": { "natal/republica": 4856, "natal/avenida": 9620, "natal/vinha": 288, "natal/municipal": 756, "natal/souto": 2444 },
+  "site_triangles_phone_lite": { "natal/republica": 2352, "natal/avenida": 5476, "natal/vinha": 256, "natal/municipal": 364, "natal/souto": 1300 },
+  "draw_calls_per_site": "phone: 2 at night (body + lights), 1 by day, 1 at municipal (no bulbs); desktop: up to 2 sites",
+  "chunk_bytes": { "command": "gzip -9 -c dist/static/dressing-*.js | wc -c", "dressing_chunk_gzip": 6166, "limit": 9000 },
+  "budget_runs": {
+    "limits": "absolute limits of perf/budgets.json (329 / 3.36 M desktop, 191 / 1.59 M phone); no formula",
+    "pair 2026-12-10T18:30+00:00 night": { "play3": "phase-1-walk-natal-pair-play3.txt: desktop 262 calls / 2.53 M, phone 166 / 1.40 M", "ref": "phase-1-walk-natal-pair-ref.txt: desktop 260 / 2.52 M, phone 166 / 1.40 M" },
+    "praca-republica": { "play3": "desktop p95 213 / 2.24 M, phone 110 / 1.26 M", "ref": "desktop 209 / 2.22 M, phone 108 / 1.26 M" },
+    "avenida-central": { "play3": "desktop 198 / 2.09 M, phone 104 / 1.16 M", "ref": "desktop 196 / 2.08 M, phone 102 / 1.16 M" },
+    "note": "at the walk start the view faces east and the vinha and souto sit behind or far ahead, so the probe counts 0 to 2 extra calls; the dressing builds there (state.sites lists vinha, 2 calls, 256 / 288 triangles) but a culled mesh is not drawn"
+  },
+  "gates": {
+    "npm test": "416/416",
+    "npm run verify": "OK",
+    "check-play3": "OK, --strict OK, --city guimaraes prints 'play3: no data' and exits 0",
+    "check-hud --states play3-off,dress-natal --sizes phone-p,desktop": "158 ok",
+    "check-walk full (no flag)": "91 ok, all passed; desktop 282 calls / 3.03 M, phone 167 / 1.48 M",
+    "check-social (--port 8795)": "all passed",
+    "screenshots": "/tmp/play3-site-shots/<site>-<day|night>-<desktop|phone>.png, 20 files, all read; /tmp/play3-shots/ holds the gate shots"
+  },
+  "deviations": [
+    "rule 9 on the real data: moving natal/avenida to the avenida-central landmark point does not fail (its nearest stall is 62.6 m from the Congregados centre, over 60 m); the unit test moves it 5 m nearer, which fails",
+    "casa-pai-natal, bolo-rei-gigante have no bulbs (the spec table gives them none): their windows and star glow in the body mesh",
+    "grinalda has a slim pole at each end so that it has the 0.6 m skirt; its rope has 3 segments (1 on lite) to fit 60 / 40 body triangles; no star"
+  ]
+}

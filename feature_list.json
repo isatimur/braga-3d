@@ -1416,7 +1416,9 @@
         "node scripts/check-walk.mjs --base <url> --budget only --query 'play3=dress' [--site <id>] --date <d> --time night",
         "node scripts/check-walk.mjs --base <url>"
       ],
-      "evidence": [],
+      "evidence": [
+        "2026-11-30 (preview :5641): npm test 416/416; npm run verify OK; check-play3 OK (--strict OK); check-hud play3-off + dress-natal at phone-p and desktop 158 ok; check-walk --budget only with play3=dress at the Natal pair (night 262 calls desktop / 166 phone) and the triples praca-republica (213 / 110) and avenida-central (198 / 104), each beside a reference run, all inside the absolute limits 329 / 191; full check-walk 91 ok (desktop 282, phone 167 calls); dressing chunk 6 166 B gzip; evidence in docs/evidence/play-mobile-v3/"
+      ],
       "notes": "Branch feat/play3-dress. Phase 0 = the probe options of check-walk (--date, --time, --site, probeFor in frame-budget.mjs) and the poses in perf/budgets.json walk.sites. Phase 1 = dressing-core.js, dressing-kit.js, dressing.js, data/dressing.json, walk.addBlocker. play3_default stays off. Evidence in docs/evidence/play-mobile-v3/."
     }
   ]
