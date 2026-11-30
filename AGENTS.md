@@ -52,6 +52,8 @@ npm run check:dimensions    # real-world dimensions + sources
 npm run check:fit           # 1:1 fit vs OSM (>=97 %, hard fail)
 npm run check:traffic       # street network + traffic invariants
 npm run check:models        # triangle budgets (4k..40k/model, <=600k total)
+npm run check:pt            # pt-PT grammar of data/learn.json; local LanguageTool only, not in verify
+npm run check:learn         # learn v1 in a browser (PLAYWRIGHT_CORE, a served build, --base)
 
 # another city hosted here:
 npm run verify -- --city guimaraes

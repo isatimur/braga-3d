@@ -12,7 +12,7 @@
 // flag); --query hud=2 measures the new one.
 //
 // Gate mode (the default, from phase 1): runs the states of --states (default:
-// every built state; learn is skipped while src/learn*.js does not exist;
+// every built state; learn is skipped while src/learn.js does not exist;
 // map and map-place measure the page's own targets) with ?hud=2 and exits 1 on any
 // failed assertion of spec 6.3 that the state reaches: [1] tap size, [2]
 // overlaps, [3] text size and nested dialogs, [4] targets inside the insets,
@@ -30,7 +30,7 @@
 //
 // Needs a served build (npm run build, npx vite preview) and playwright-core
 // with a Chromium; without them it exits 77 (skip). Env: PLAYWRIGHT_CORE.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -284,11 +284,13 @@ if (REPORT) {
 // walk-place. Later phases add theirs; a state this build does not have
 // yet is refused (exit 2) rather than skipped.
 // phase 1: walk, walk-menu, walk-place; phase 2: talk, mission, mission-pass,
-// ride, chat (learn is skipped with a note: src/learn*.js does not exist)
-// phase 3: map, map-place (F5, F6: the page's own targets) and game
+// ride, chat; phase 3: map, map-place (F5, F6: the page's own targets) and
+// game; learn v1 phase 4: learn (&learn=1: badge, Look, the learn sheet, the
+// phrase book item, the errand in the mission sheet; skipped with a note
+// while src/learn.js does not exist)
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn'];
 const gateUrl = (state, lang) => {
-  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : ''].filter(Boolean).join('&');
+  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : ''].filter(Boolean).join('&');
   if (state === 'map') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
   if (state === 'map-place') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
@@ -301,8 +303,8 @@ async function runGate() {
     console.log(`gate states not built yet: ${unknown.join(', ')}`);
     process.exit(2);
   }
-  if (states.includes('learn')) {
-    console.log('note learn skipped: src/learn*.js does not exist yet (spec 6.3)');
+  if (states.includes('learn') && !existsSync(join(ROOT, 'src/learn.js'))) {
+    console.log('note learn skipped: src/learn.js does not exist (spec 6.3)');
     states.splice(states.indexOf('learn'), 1);
   }
   if (states.includes('chat')) {
@@ -329,7 +331,7 @@ async function runGate() {
             await page.close();
             continue;
           }
-          await waitPage(page, ['talk', 'mission', 'mission-pass', 'ride'].includes(state) ? 'talk' : 'walk');
+          await waitPage(page, ['talk', 'mission', 'mission-pass', 'ride', 'learn'].includes(state) ? 'talk' : 'walk');
           ok(await page.evaluate(() => !!window.__braga.hud && window.__braga.hud.state.mode === 'walk'), `${tag}: the HUD is on, mode walk`);
           ok(await page.evaluate((l) => window.__braga.hud.layout === l, sizeId), `${tag}: layout class ${sizeId}`);
           // the first-walk hint is a toast: let it go so the injected one shows
@@ -342,6 +344,7 @@ async function runGate() {
           if (state === 'mission-pass') await gatePass(G);
           if (state === 'ride') await gateRide(G);
           if (state === 'chat') await gateChat(G);
+          if (state === 'learn') await gateLearn(G);
           ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
         } catch (e) {
           ok(false, `${tag}: ${String(e).slice(0, 160)}`);
@@ -1041,6 +1044,97 @@ async function gateChat(G) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   ok((await hudSt(page)).openId === null, `${tag}: Escape closes it`);
+}
+
+// ------------------------------------------------------------ learn (learn v1 phase 4)
+const LEARN_DATA = JSON.parse(readFileSync(join(ROOT, 'data/learn.json'), 'utf8'));
+const L10N_LOOK = { en: 'Look', pt: 'Ver', ru: 'Смотреть' };
+// stand by a sign or furniture candidate, facing it, until Look is the action
+async function standLook(page) {
+  const cands = await page.evaluate(() => window.__braga.learn.candidates(150).filter((c) => c.kind === 'sign' || c.kind === 'furniture').slice(0, 24));
+  for (const c of cands) {
+    const p = await page.evaluate((c) => {
+      const B = window.__braga;
+      for (const m of [3, 2.5, 2]) for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, r = m / 4;
+        const x = c.x + Math.sin(a) * r, z = c.z - Math.cos(a) * r;
+        if (B.walk.teleport(x, z)) { B.walk.turn(Math.atan2(c.x - x, -(c.z - z))); return { x, z }; }
+      }
+      return null;
+    }, c);
+    if (!p) continue;
+    if (await until(page, () => window.__braga.hud.state.action === 'learn-look', null, 1500)) return c;
+  }
+  return null;
+}
+async function gateLearn(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  if (!ok(await until(page, () => !!window.__braga.learn, null, 30000), `${tag}: learn starts under the HUD`)) return;
+  const L = (line) => line[lang] ?? line.en;
+  const built = await page.evaluate(() => ({
+    chip: !!document.querySelector('.learn-chip'), book: !!document.querySelector('.learn-book'),
+    badge: document.querySelector('#hud [data-slot=tr] .learn-badge')?.textContent ?? null,
+  }));
+  ok(!built.chip && !built.book, `${tag}: no own chip or book button under the HUD`);
+  ok(built.badge === L(LEARN_DATA.ui.badge_unreviewed), `${tag}: the "not reviewed" pill sits in tr ("${built.badge}")`);
+  // the phrase book is a HUD menu item and opens the learn sheet
+  await page.click('.hud-menu-btn');
+  await page.waitForTimeout(250);
+  const bookLabel = L(LEARN_DATA.ui.book);
+  const item = await page.evaluate((l) => [...document.querySelectorAll('#hud-menu [role=menuitem]')].map((b) => b.textContent).find((t) => t.startsWith(l)) ?? null, bookLabel);
+  ok(!!item, `${tag}: the menu holds "${item}"`);
+  await common(page, tag, sizeId, touch, ' (menu with the phrase book)');
+  if (item) {
+    await page.evaluate((l) => [...document.querySelectorAll('#hud-menu [role=menuitem]')].find((b) => b.textContent.startsWith(l))?.click(), bookLabel);
+    await page.waitForTimeout(400);
+    const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, title: document.querySelector('.hud-sheet-title')?.textContent }));
+    ok(st.open === 'learn' && st.title === bookLabel, `${tag}: the item opens the learn sheet "${st.title}"`);
+    await sheetPass(G, 'learn-book');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(250);
+    ok(await page.evaluate(() => window.__braga.hud.state.openId === null && window.__braga.walk.active), `${tag}: [11] Escape closes the learn sheet; the walk goes on`);
+  }
+  // Look: the context action at a sign or object; one press opens the card once
+  const c = await standLook(page);
+  if (ok(!!c, `${tag}: the Look action shows at a candidate${c ? ` (${c.id}, ${c.kind} ${c.type})` : ''}`)) {
+    const btn = await page.evaluate(() => {
+      const a = document.querySelector('#hud .hud-act'), k = document.querySelector('#hud .hud-key');
+      const shown = (el) => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+      return { label: a?.querySelector('.hud-act-label')?.textContent, act: shown(a), key: shown(k) ? k.textContent : null };
+    });
+    if (touch) ok(btn.act && btn.label === L10N_LOOK[lang], `${tag}: the context button reads "${btn.label}"`);
+    else ok(btn.key === `L · ${L10N_LOOK[lang]}`, `${tag}: the key chip reads "${btn.key}"`);
+    await noSheet(G, 'learn-look');
+    await pressAction(G, 'L');
+    const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, panels: document.querySelectorAll('.learn-panel').length, word: document.querySelector('.hud-sheet-body .learn-word-pt')?.textContent }));
+    ok(st.open === 'learn' && st.panels === 1 && !!st.word, `${tag}: [11] one Look press opens the glossary card once (${JSON.stringify(st)})`);
+    await sheetPass(G, 'learn-card');
+    await page.evaluate(() => document.querySelector('.hud-sheet-body [data-learn="panel-close"]')?.click());
+    await page.waitForTimeout(250);
+    ok((await hudSt(page)).openId === null, `${tag}: the card's Close closes the learn sheet`);
+  }
+  // the errand in the mission sheet
+  await page.evaluate(() => { const m = window.__braga.missions; m.talk('musico'); m.accept(); });
+  await page.waitForTimeout(300);
+  ok((await page.evaluate(() => window.__braga.missions.state.run?.id)) === 'galao', `${tag}: the galão errand runs`);
+  ok(await standNear(page, 'pasteleira', 3), `${tag}: the walker stands by Dona Rosa`);
+  ok(await until(page, () => window.__braga.hud.state.openId === 'mission' && !!document.querySelector('.hud-sheet-body [data-learn="choice-right"]'), null, 4000), `${tag}: the errand opens in the mission sheet with the three replies`);
+  await page.keyboard.press('KeyL');
+  await page.waitForTimeout(250);
+  ok((await hudSt(page)).openId === 'mission', `${tag}: [11] L with the errand sheet open does nothing`);
+  await page.evaluate(() => document.querySelector('.hud-sheet-body [data-learn="choice-error"]')?.click());
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !!document.querySelector('.hud-sheet-body .learn-fix-wrong')), `${tag}: the error card shows in the sheet`);
+  await sheetPass(G, 'learn-errand');
+  // the walk-away rule: a close by Dona Rosa holds until the walker leaves REACH_M
+  await page.click('.hud-sheet-close');
+  await page.waitForTimeout(1200);
+  const held = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, run: window.__braga.missions.state.run }));
+  ok(held.open === null && held.run?.waiting === true && held.run.held === true, `${tag}: closed by Dona Rosa, the sheet stays closed (${JSON.stringify(held)})`);
+  await standNear(page, 'pasteleira', 9);
+  await page.waitForTimeout(400);
+  await standNear(page, 'pasteleira', 3);
+  ok(await until(page, () => window.__braga.hud.state.openId === 'mission' && !!document.querySelector('.hud-sheet-body .learn-fix-wrong'), null, 3000), `${tag}: back from 9 m the sheet reopens at the error card`);
 }
 
 // ------------------------------------------------------------ phase 3 states

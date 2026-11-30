@@ -377,7 +377,9 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   }
   function start(m) {
     const timed = m.seconds != null;
-    run = { m, stop: 0, left: timed ? m.seconds : null, waiting: false, n: ++runNo };
+    // held: the dialogue stop opened its dialogue on this arrival; a close
+    // within REACH_M holds until the walker leaves REACH_M and comes back
+    run = { m, stop: 0, left: timed ? m.seconds : null, waiting: false, held: false, n: ++runNo };
     N.clock.hidden = !timed; // reset on every start, so a timed mission shows its clock again
     bar.hidden = false;
     N.title.textContent = L(m.title);
@@ -618,10 +620,17 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         if (N.clock.textContent !== clockText) N.clock.textContent = clockText;
         N.clock.classList.toggle('sm-hurry', hurry);
       }
+      if (hooked && dist >= REACH_M) run.held = false; // walked away: the next arrival opens it again
       if (dist < REACH_M && hooked) {
-        // riding or not, the stop waits; the dialogue opens on foot when none is open
+        // riding or not, the stop waits; the dialogue opens on foot when none
+        // is open, once per arrival: a dialogue closed here (the HUD sheet's
+        // Close, Escape) stays closed until the walker leaves and comes back
+        // ("E · Talk" still opens it)
         run.waiting = true;
-        if (!talking && !walk.riding) callHook(run.m, 'open', s, makeCtx());
+        if (!talking && !walk.riding && !run.held) {
+          run.held = true;
+          callHook(run.m, 'open', s, makeCtx());
+        }
         // the hook may have ended the run: run is not read again this frame
       } else if (dist < REACH_M) {
         advance();
@@ -639,7 +648,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     update,
     // tests and debugging
     get state() {
-      return { near: near?.id ?? null, talking: talking?.id ?? null, riding: walk.riding, scooters: scooters.map((s) => ({ x: +s.position.x.toFixed(2), z: +s.position.z.toFixed(2) })), run: run ? { id: run.m.id, stop: run.stop, left: run.left == null ? null : +run.left.toFixed(1), waiting: run.waiting, beam: stopBeam.visible } : null, saved: { ...saved }, people: people.map((p) => ({ id: p.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })) };
+      return { near: near?.id ?? null, talking: talking?.id ?? null, riding: walk.riding, scooters: scooters.map((s) => ({ x: +s.position.x.toFixed(2), z: +s.position.z.toFixed(2) })), run: run ? { id: run.m.id, stop: run.stop, left: run.left == null ? null : +run.left.toFixed(1), waiting: run.waiting, held: run.held, beam: stopBeam.visible } : null, saved: { ...saved }, people: people.map((p) => ({ id: p.id, x: +p.x.toFixed(2), z: +p.z.toFixed(2) })) };
     },
     // an extra mission (learning v1): refused (null, one warning) when its id
     // or giver is taken or a person stop is unknown; else a detach() that

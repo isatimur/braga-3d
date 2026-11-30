@@ -1,1 +1,3 @@
-[]
+[
+  { "rule": "MORFOLOGIK_RULE_PT_PT", "text": "geladaria", "reason": "Not in the LanguageTool 6.6 pt-PT word list. Priberam (dicionario.priberam.org/geladaria) has it: 'Estabelecimento onde se fabricam ou vendem gelados', from gelado + -aria; Ciberdúvidas (consultorio/perguntas/geladaria-outra-vez/9915) prefers it to gelataria." }
+]

@@ -166,6 +166,20 @@ in `scripts/` import them.
   tap) - `createVoice({ ctx, stream, send, ice, lite, mpu, isMuted, onDrop })`
   returns `{ pair, unpair, close, sig, setIce, update, size, live, ids,
   speaking, info, stop }`.
+- `learn.js` (lazy chunk, only with `?learn=1` on Braga's `/play`) -
+  `createLearn({ walk, missions, street, landmarks, now, params, debug, hud })`
+  resolves to `{ update, dispose }`, or to `null` when the review gate refuses
+  (`docs/specs/learn-v1.md` 3). Under the HUD v2 shell it uses the
+  `learn-look` action, the `learn` sheet, a menu item and the `tr` slot.
+- `learn-core.js` (pure) - `INTERVALS`, `SESSION_MAX`, `STORE_KEY`, `dayNo`,
+  `learnAllowed`, `inHours`, `greetFor`, `nearestOnOutline`,
+  `buildCandidates`, `byDistance`, `pickNearest`, `ltMask`, `coversWrong`,
+  `migrateSave`, `createStore`.
+- `speech.js` (pure in Node, guarded in the browser) - `canSpeak`,
+  `sameLang`, `pickVoice` (exact language only), `onVoices`, `speak`.
+- `street-kinds.js` (pure data) - `SIGN_ICON`, `FURNITURE_TYPES`.
+- `street-missions.js` - `PEOPLE`, `MISSIONS`, `createStreetMissions(opts)`
+  returns `{ update, state, addExtra, talk, accept, setLeft, dispose }`.
 - `pois.js` - `parseHours`, `openAt`, `isOpen`, `isOpenAtHour`, `loadPois()`,
   `installPois(debug)`, `SIGN_KINDS`, `createPoiSigns`, `guessOpen`.
 - `traffic-model.js` - `setTrafficAxes(doc)`, `PRESET_HOUR`, `demandAt`,
@@ -413,6 +427,9 @@ in `scripts/` import them.
 - Outbound links: Google Maps directions (`ui.js`, `discovery-state.js`),
   OpenStreetMap (`discovery-state.js`), `globe.adsb.lol` (`liveair.js`),
   `portugal-3d.com` (`back-to-globe.js`).
+- `[learn.js:loadData]` Only with `?learn=1` on Braga's `/play`:
+  `data/learn.json` (`cache: 'no-cache'`, 5 s `AbortSignal.timeout`).
+  `vercel.json` serves it with `X-Robots-Tag: noindex`.
 - `[share.js:module top level]` Registers `./sw.js` as a service worker in
   production builds.
 - `[social.js:connect]` Only with `?social=1`: one WebSocket to
@@ -440,7 +457,19 @@ in `scripts/` import them.
   `tomtomKey` and `tubKey` (`traffic-model.js:optInKey`; these hold
   user-supplied API keys), `braga-hud-v1` (`hud.js`, only with the HUD v2
   flag: `{ v: 1, hand: 'right' | 'left', hintSeen }`; the `braga-` prefix
-  stays in every fork).
+  stays in every fork), `braga-street-missions-v1` (`street-missions.js`),
+  `braga-learn-v1` (`learn-core.js:createStore`, only with `?learn=1`:
+  `{ v: 1, items: { 'p:<id>' | 'g:<id>': { box, due, added, n, lapses } },
+  errands: { <id>: { tries, passes } } }`) and `braga-learn-v1-bad` (one copy
+  of a save that did not parse).
+- Learn flags (`main.js:start`, `learn.js`; `docs/specs/learn-v1.md` 1):
+  `?learn=1` on Braga's `/play` loads learn (not saved); `?unreviewed=1`
+  lets the review gate start on a public host, always with the "not
+  reviewed" mark. `window.__braga.learn` is learn's debug handle (`state`,
+  `lookup`, `candidates`, `dayNo`, `store`, `openBook`), unset without it.
+  Without the HUD learn adds a capture-phase `keydown` listener on `window`
+  (L opens the glossary card, Escape closes its panel) and a
+  `voiceschanged` listener; `.learn-root` goes on `document.body`.
 - HUD v2 flags (`main.js:start`, `docs/specs/play-mobile-v1.md` 4.4):
   `?hud=2` turns the shell on, `?hud=1` keeps today's HUD when a city sets
   `hud_default`. With the shell on, `window.__braga.hud` is the shell (null

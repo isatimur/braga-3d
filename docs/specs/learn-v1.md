@@ -477,7 +477,7 @@ The reply stays "Desculpe? Pode repetir?". If LanguageTool flags neither "uma ga
 | banco | o banco | bank; also a bench | банк; а ещё скамейка | poi: bank; furniture: bench | — | «Banco» quer dizer as duas coisas: o banco da esquina e o banco do jardim. / «Banco» means both: the bank on the corner and the park bench. / «Banco» значит и то и другое: банк на углу и скамейку в парке. |
 | multibanco | o multibanco | cash machine | банкомат | poi: atm | — | Em Portugal, a máquina de levantar dinheiro chama-se «multibanco». / In Portugal the cash machine is a «multibanco». / В Португалии банкомат называют «multibanco». |
 | casa-de-banho | a casa de banho | toilet | туалет | poi: toilets | onde-casa-de-banho | Em Portugal, pergunta-se: «Onde é a casa de banho?» / In Portugal you ask: «Onde é a casa de banho?» / В Португалии спрашивают: «Onde é a casa de banho?» |
-| gelataria | a gelataria | ice-cream shop | кафе-мороженое | poi: ice_cream | — | — |
+| geladaria (phase 4: was gelataria; Priberam lists both, its usage note and Ciberdúvidas prefer geladaria) | a geladaria | ice-cream shop | кафе-мороженое | poi: ice_cream | — | — |
 | livraria | a livraria | bookshop | книжный магазин | poi: books | — | Atenção: a livraria vende livros; a biblioteca empresta-os. / Careful: a «livraria» sells books; a library is a «biblioteca». / Осторожно: «livraria» продаёт книги, а библиотека — это «biblioteca». |
 | museu | o museu | museum | музей | poi: museum | — | — |
 | hotel (`cognate: true`) | o hotel | hotel | гостиница | poi: hotel | pequeno-almoco | Em «hotel», o «h» não se lê. / In «hotel», the «h» is silent. / В слове «hotel» буква «h» не читается. |

@@ -116,6 +116,9 @@ async function start() {
   // HUD. Without it nothing loads and the page is as before.
   const HUD_DEFAULT = CITY.hud_default === true;
   const HUD2 = params.get('hud') === '2' || (HUD_DEFAULT && params.get('hud') !== '1');
+  // learning v1 (src/learn.js, docs/specs/learn-v1.md 1): Braga's /play with
+  // ?learn=1 only; not saved. Without it learn.js and data/learn.json never load.
+  const LEARN = PLAY && CITY.id === 'braga' && params.get('learn') === '1';
   let hud = null;
   if (HUD2) {
     // safe areas come alive on iOS (3.8); phase 4 moves this into index.html
@@ -820,6 +823,7 @@ async function start() {
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
   let missionsLoad = null;
+  let learn = null; // learning v1 (learn.js), only with ?learn=1
   let coder = null; // easter egg: the coder behind a tower window (balcony-coder.js), cities with "balcony_coder"
   // (quest, questLoad, hasQuest: at the top of start())
   // startMode() numbers each request; a mode whose chunk arrives after a
@@ -1441,9 +1445,18 @@ async function start() {
             walkProfile.apply();
             // street missions: people of the walk district give timed errands
             if (PLAY && CITY.walk_districts?.length && !missionsLoad) {
+              // the learn chunk loads with the missions chunk; the missions never wait for it
+              const learnMod = LEARN ? import('./learn.js').catch((e) => { console.warn('[braga] learn off', e); return null; }) : null;
               missionsLoad = import('./street-missions.js').then(({ createStreetMissions }) => {
                 missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud });
                 debug.missions = missions;
+                learnMod?.then((m) => m && m.createLearn({
+                  walk, missions, debug, hud,
+                  street: () => (life?.street?.object?.visible ? life.street.built : null),
+                  landmarks: () => marks.items.map((it, i) => ({ id: it.data.id, outline: outlines[i] ?? null })),
+                  now: () => life?.live.now() ?? new Date(),
+                  params: new URLSearchParams(location.search),
+                })).then((l) => { learn = l ?? null; }).catch((e) => { console.warn('[braga] learn off', e); });
               }).catch(() => { missionsLoad = null; });
             }
           },
@@ -2057,6 +2070,7 @@ async function start() {
     // (walk mode owns it while it is on, and stands lower than the orbit floor)
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
+    if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)

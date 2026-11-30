@@ -1,0 +1,75 @@
+/* Learning v1 (src/learn.js, /play?learn=1; docs/specs/learn-v1.md 3).
+   Colours, fonts and radii copy .sm-prompt and .sm-dialog
+   (street-missions.css). Under the HUD v2 shell (?hud=2) the panel is the
+   `learn` sheet, the badge sits in `tr`, and the chip and book button are
+   not built. */
+.learn-root { position: fixed; inset: 0; pointer-events: none; z-index: 41; font-family: 'IBM Plex Sans', system-ui, sans-serif; }
+.learn-root[hidden], .learn-root [hidden], .learn-badge[hidden], .learn-panel [hidden] { display: none; }
+.learn-chip, .learn-book, .learn-panel { pointer-events: auto; }
+.learn-chip {
+  position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%); /* the place of .sm-prompt */
+  padding: 10px 18px; border: 0; border-radius: 999px; background: rgba(20, 22, 28, 0.82); color: #ffd27a;
+  font: 600 15px/1.2 inherit; letter-spacing: 0.01em; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.learn-book {
+  position: absolute; right: 16px; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); min-height: 36px;
+  padding: 8px 14px; border: 1px solid rgba(255, 210, 122, 0.35); border-radius: 999px; background: rgba(20, 22, 28, 0.82);
+  color: #f4efe6; font: 600 14px/1.2 inherit; cursor: pointer;
+}
+.learn-due { color: #ffd27a; font-variant-numeric: tabular-nums; }
+.learn-badge {
+  position: absolute; right: 16px; bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 10px; border-radius: 999px; background: rgba(120, 40, 30, 0.85); color: #ffe7d6;
+  font: 600 12px/1.2 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: 0.02em; pointer-events: none; white-space: nowrap;
+}
+.learn-panel {
+  position: absolute; right: 16px; bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; box-sizing: border-box;
+  padding: 14px 16px; border-radius: 16px; background: rgba(18, 20, 26, 0.92); color: #f4efe6;
+  border: 1px solid rgba(255, 210, 122, 0.35); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); font-size: 14px; line-height: 1.45;
+}
+@media (max-width: 600px) { .learn-chip { bottom: 170px; } }
+@media (pointer: coarse) {
+  .learn-chip { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); max-width: min(70vw, 280px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* above .walk-stick: 64 + 116 = 180 px */
+  .learn-book { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.learn-title { margin: 0 0 6px; font: 700 19px/1.2 'Cormorant Garamond', Georgia, serif; color: #ffd27a; }
+.learn-word { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.learn-word-pt { font: 700 24px/1.2 'Cormorant Garamond', Georgia, serif; color: #ffd27a; }
+.learn-gloss { margin: 0 0 8px; font-size: 16px; }
+.learn-note { margin: 0 0 8px; opacity: 0.85; }
+.learn-phrase { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.learn-phrase-text { display: flex; flex-direction: column; min-width: 0; }
+.learn-phrase-pt { font-weight: 600; }
+.learn-phrase-gloss { opacity: 0.8; }
+.learn-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+.learn-btn { border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; padding: 8px 14px; border-radius: 10px; font: 600 14px/1 inherit; cursor: pointer; }
+.learn-btn.learn-primary { background: #ffc24a; border-color: #ffc24a; color: #1d1a12; }
+.learn-btn:focus-visible, .learn-chip:focus-visible, .learn-book:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.learn-speak { padding: 6px 12px; }
+.learn-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.learn-item { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.learn-item-box { opacity: 0.75; white-space: nowrap; }
+.learn-footer { margin: 10px 0 0; font-size: 12px; opacity: 0.7; font-style: italic; }
+.learn-card .learn-note:last-child, .learn-card .learn-footer { margin-bottom: 0; }
+.learn-fix { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin-top: 6px; }
+.learn-fix-row { display: contents; }
+.learn-fix-label { opacity: 0.75; }
+.learn-fix-wrong { color: #ff8a7a; }
+.learn-fix-right { color: #9fe39a; }
+
+/* under the HUD v2 shell: the panel is the `learn` sheet body; the sheet
+   body text is 14 px or more (play-mobile-v1.md 6.3, assertion 3) */
+#hud-sheets .learn-panel {
+  position: static; width: auto; max-height: none; overflow: visible; padding: 0;
+  background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text); font-family: var(--sans);
+}
+#hud-sheets .learn-title { display: none; } /* the sheet header holds the title */
+#hud-sheets .learn-btn { min-height: var(--tap); padding: 0 16px; font: 600 15px/1 var(--sans); border-radius: 999px; }
+#hud-sheets .learn-footer, #hud-sheets .sm-sub { font-size: 14px; }
+/* two short lines rather than an ellipsis ("Not review…") */
+#hud .learn-badge {
+  position: static; order: -1; max-width: 96px; white-space: normal; text-align: center;
+  padding: 3px 10px; border-radius: 14px; font: 600 12px/1.15 var(--sans);
+}

@@ -1277,22 +1277,23 @@
       "area": "learn",
       "title": "Learning v1 behind ?learn=1 on /play: café errand, sign glossary, phrase book (docs/specs/learn-v1.md rev. 4)",
       "user_visible_behavior": "With ?learn=1 on /play (Braga only) the walker learns European Portuguese in the street game: Tiago asks for a galão from Dona Rosa, who answers one of three replies (right, impolite, a marked error) with a card; near a shop sign or a street object the Portuguese word with its article shows as a chip and opens a glossary card (speech only with an exact pt-PT voice); a phrase book on the device reviews the words on days 1, 3, 7, 14, 30. Unreviewed text shows only on a local host or with &unreviewed=1, always with a 'not reviewed' mark. Without the flag nothing loads and nothing changes.",
-      "status": "in_progress",
+      "status": "passing",
       "verification": [
         "npm test (scripts/learn.test.mjs)",
         "npm run verify",
         "node scripts/check-learn.mjs --base <url> (phase 1: step 8; phase 4: every step, npm run check:learn)",
         "npm run check:pt (local LanguageTool, phase 3)",
         "node scripts/check-walk.mjs --base <url> (full) and --budget only",
-        "node scripts/check-hud.mjs --base <url> --states mission,talk (?hud=2)"
+        "node scripts/check-hud.mjs --base <url> --states learn,mission,talk (?hud=2)"
       ],
       "evidence": [
         "2026-11-30 phase 0 on main 2234178: npm test 268/268; npm run verify OK (1 check skipped, data not produced yet; verify runs the unit tests first); main chunk dist/static/index-B8pCjYvO.js 1,087.21 kB, vite gzip 415.81 kB, gzip -9 410967 bytes (the gzip baseline of success measure 6)",
         "2026-11-30 phase 1: npm test 268/268; npm run verify OK; check-learn step 8 ok on desktop and phone; check-hud --states mission,talk --query hud=2 OK (510 assertions); check-walk full all passed (91 ok); budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191), as on main",
         "2026-11-30 phase 2: npm test without data/learn.json 297 tests, 286 pass, 11 skipped (data cases), 0 fail",
-        "2026-11-30 phase 3: npm run check:pt exit 0 (LanguageTool 6.6 local, both canaries flagged, 81 texts, 0 hits, deliberate error caught by GENERAL_GENDER_AGREEMENT_ERRORS); npm test 297/297; npm run verify OK; main chunk gzip -9 411028 bytes (baseline 410967); check-walk --budget only desktop 282 / 3.03 M, phone 167 / 1.47 M; check-learn step 8 ok on desktop and phone"
+        "2026-11-30 phase 3: npm run check:pt exit 0 (LanguageTool 6.6 local, both canaries flagged, 81 texts, 0 hits, deliberate error caught by GENERAL_GENDER_AGREEMENT_ERRORS); npm test 297/297; npm run verify OK; main chunk gzip -9 411028 bytes (baseline 410967); check-walk --budget only desktop 282 / 3.03 M, phone 167 / 1.47 M; check-learn step 8 ok on desktop and phone",
+        "2026-11-30 phase 4 (preview :5591): npm test 297/297; npm run verify OK (1 skipped); npm run check:learn all passed, 189 ok (desktop 1-9, 11; phone 1-9; small 1, 2, 3, 4, 6, 10); npm run check:pt exit 0 (LanguageTool 6.6 local, 81 texts, 0 unmarked hits, uma galão caught by GENERAL_GENDER_AGREEMENT_ERRORS, one lt-exception for geladaria); check-hud --states learn,mission,talk (hud=2, 4 sizes x en, pt, ru) OK 1179 assertions, learn alone after the badge fix OK 669; check-walk full all passed (91 ok); --budget only desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191), the same with --query hud=2&learn=1; main chunk gzip -9 411259 bytes (baseline 410967, +292), learn chunk dist/static/learn-*.js 5.9 kB gzip"
       ],
-      "notes": "The spec expected braga-041; braga-063 is the next free id at phase 0 (no branch claims it). Phases 0-3 on feat/learn-v1; phase 4 (learn.js, main.js lines, the rest of check-learn) is not started."
+      "notes": "The spec expected braga-041; braga-063 is the next free id at phase 0 (no branch claims it). Phases 0-4 on feat/learn-v1. Under ?hud=2 learn goes through the HUD shell: learn-look action (L, 10), learn sheet, a phrase-book menu item, the pill in tr. Deviations in claude-progress.md (phase 4). Not public until a native pt-PT reviewer signs data/learn.json (review gate)."
     }
   ]
 }
