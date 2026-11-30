@@ -22,6 +22,7 @@ import { groundAxes } from './scene.js';
 import { BUILDING_UNIFORMS, createBuildingMaterial, extrudeBuilding } from './buildings.js';
 import { createWave } from './load-status.js';
 import { walkCasts } from './walk-lod.js';
+import { COVER_MIN } from './model-cover.js';
 
 const CORE_TILE_M = 2000;
 const GROUP = 3; // far ring tiles per merged block side
@@ -398,7 +399,8 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
           for (const p of pts) if (inPoly(p.x, p.z, m.poly)) return 1;
           for (const q of m.poly) if (inPoly(q.x, q.z, pts)) return 1;
         }
-        for (const r of plans) if (r && inRect(cx, cz, r)) return 1;
+        // the box of a landmark model masks a house the model stands over
+        for (const r of plans) if (r && inRect(cx, cz, r) && (!r.cover || r.cover(pts) >= COVER_MIN)) return 1;
         const a = grid.get(Math.floor(cx / CELL) * 65536 + Math.floor(cz / CELL));
         if (a) for (const b of a) if (cx >= b.x0 && cx <= b.x1 && cz >= b.z0 && cz <= b.z1 && inPoly(cx, cz, b.poly)) return 2;
         return 0;

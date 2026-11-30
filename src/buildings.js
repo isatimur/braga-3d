@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { passagePlan, raisedOf, cutsOf, vaultGeometry } from './passages.js';
+import { COVER_MIN } from './model-cover.js';
 import { setFacadeConfig, facadeStyle, courtPitched, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
@@ -435,7 +436,7 @@ export function attrsOf(b, pts, reversed) {
 export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null) {
   const group = new THREE.Group();
   group.name = 'buildings';
-  const stats = { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0, raised: 0, passageBuildings: 0, openings: 0, vaults: 0, passageWays: 0 };
+  const stats = { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, keptInPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0, raised: 0, passageBuildings: 0, openings: 0, vaults: 0, passageWays: 0 };
   const plan = passagePlan(passages, project);
   const corridors = [];
   const cutWays = new Set();
@@ -505,9 +506,15 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
       stats.skippedOutline++;
       continue;
     }
-    if (masks.plans.some((r) => inRect(cx, cz, r))) {
-      stats.skippedPlan++;
-      continue;
+    // in the box of a landmark model: the model's when it stands over the
+    // house (plan.cover, model-cover.js); a plan without cover masks whole
+    const inPlan = masks.plans.filter((r) => inRect(cx, cz, r));
+    if (inPlan.length) {
+      if (inPlan.some((r) => !r.cover || r.cover(pts) >= COVER_MIN)) {
+        stats.skippedPlan++;
+        continue;
+      }
+      stats.keptInPlan++;
     }
     if (area2 < 0) pts.reverse(); // positive area: (dz, -dx) is the outward normal
     const areaM2 = Math.abs(area2) / 2 / (S * S);

@@ -24,6 +24,7 @@ import { createEffects } from './effects.js';
 import { createIntro } from './intro.js';
 import { createInstruments } from './ui.js';
 import { fitLandmark, padFor } from './fit.js';
+import { modelCover, MASS_M } from './model-cover.js';
 import { createCameraRig } from './camera.js';
 import { createSkyline, createCinema } from './tour.js';
 import { createUI, createLoader, placesWord, mountTool } from './ui.js';
@@ -341,7 +342,16 @@ async function start() {
   // ground and the trees, and its box takes in the fronts of the houses
   // around it (the whole south row of the Avenida Central). There the
   // outline alone masks.
-  const buildingPlans = fits.filter((f) => !f.fallback && footprints?.[f.id]?.exclude_outline !== false).map((f) => f.plan);
+  // The box is larger than the model: a house in a corner of the box that
+  // the model does not stand over is drawn (plan.cover, model-cover.js).
+  const buildingPlans = fits
+    .filter((f) => !f.fallback && footprints?.[f.id]?.exclude_outline !== false)
+    .map((f) => ({
+      ...f.plan,
+      id: f.id,
+      cover: modelCover(f.geometry.attributes.position.array, f.geometry.index?.array ?? null, f.pivot, heightAt, MASS_M / METRES_PER_UNIT),
+    }));
+  debug.buildingPlans = buildingPlans; // checks: which house a model box masks, and why
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: outlines.filter(Boolean),
     plans: buildingPlans,
