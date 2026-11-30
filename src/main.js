@@ -361,7 +361,7 @@ async function start() {
   const structures = buildStructures(loaded.structures, { project, heightAt, material: marks.material });
   scene.add(structures.group);
   debug.structures = structures.stats;
-  const extraPolys = [...monuments.polys, ...walls.polys, ...structures.polys];
+  const extraPolys = [...monuments.polys, ...walls.polys, ...structures.polys, ...(roadLayer.polys || [])];
   // the walker and the crowd pass under a raised building (src/passages.js)
   const citySolids = city.solids || city.footprints;
   const solidPolys = extraPolys.length ? [...citySolids, ...extraPolys] : citySolids;

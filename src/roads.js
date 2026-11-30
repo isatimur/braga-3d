@@ -27,7 +27,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { S } from './geo.js';
 import { buildNetwork, surfaceOf } from './road-network.js';
-import { bridgeGeometry, portalGeometry, quad as embankmentQuad } from './road-structures.js';
+import { bridgeGeometry, tunnelStructures, CUT_ORDER, quad as embankmentQuad } from './road-structures.js';
 import { language } from './i18n.js';
 import { calcadaMaterial, calcadaPatternOf, CALCADA } from './streetscape.js';
 
@@ -46,6 +46,8 @@ export const SURFACE = { primary: 0x5b5753, secondary: 0x66615a, minor: 0x777066
 
 export const LIFT = 0.35; // line: world units (1.4 m) above the road surface
 export const RIBBON_LIFT = 0.12; // ribbon: 0.5 m
+// a cutting's opening over the ribbons, squares and plates (tunnel-cuts.js)
+export const CUT_RIM = 0.04;
 
 // A worn road surface for a flat-coloured material: aggregate a few
 // centimetres wide, patches of older and newer surface some metres wide.
@@ -836,22 +838,34 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     }
     if (any) embankments++;
   }
-  const portalCol = lin(PORTAL);
-  const dark = [0.008, 0.008, 0.01];
-  let portalsOpen = 0;
-  for (const p of net.portals) {
-    const w = net.ways[p.way];
-    // the hood reaches at most halfway into the tunnel (the other portal's
-    // hood covers the rest), and never less than where vehicles vanish
-    // and stops short of a street at ground level over or beside the tunnel
-    // (p.clear); with no room for a hood the mouth is that street's edge and
-    // no portal is drawn (the vehicles vanish there)
-    const hoodM = Math.min(Math.max(4.5, Math.min(11, (w.chainLen ?? w.len) / S / 2 - 0.3)), p.clear / S);
-    if (hoodM < 2.5) {
-      portalsOpen++;
-      continue;
-    }
-    portalGeometry(ST, { x: p.x, z: p.z, y: p.y + RIBBON_LIFT, dx: p.dx, dz: p.dz }, { halfW: (w.widthM / 2) * S, col: portalCol, dark, cap: earth, hoodM });
+  // tunnel portals: a cutting where the approach has room for the ramp
+  // (tunnel-cuts.js); elsewhere no portal, the vehicles go under at the mouth.
+  // The inside of the cuttings (CI) draws before the ground, the opening
+  // (CP, depth only) next, the parapets with the bridges (ST).
+  const CI = newT();
+  const CP = newT();
+  const cutRim = (x, z) => heightAt(x, z) + RIBBON_LIFT + CUT_RIM;
+  const cutPolys = tunnelStructures(net, CI, CP, ST, cutRim, RIBBON_LIFT, {
+    col: lin(PORTAL),
+    floor: lin(SURFACE.secondary),
+    line: lin(0xd8d4c8),
+    frame: granite,
+    dark: [0.008, 0.008, 0.01],
+  });
+  if (CI.idx.length) {
+    const im = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+    materials.push(im);
+    const inside = new THREE.Mesh(geometryOf(CI), im);
+    inside.name = 'road-cuttings';
+    inside.renderOrder = CUT_ORDER.inside;
+    inside.receiveShadow = true;
+    group.add(inside);
+    const pm = new THREE.MeshBasicMaterial({ colorWrite: false });
+    materials.push(pm);
+    const punch = new THREE.Mesh(geometryOf(CP), pm);
+    punch.name = 'road-cuttings-opening';
+    punch.renderOrder = CUT_ORDER.punch;
+    group.add(punch);
   }
   let structTris = 0;
   if (ST.idx.length) {
@@ -1043,7 +1057,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   counts.tunnels = net.tunnels.length;
   counts.portals = net.portals.length;
   counts.embankments = embankments;
-  counts.portalsDrawn = net.portals.length - portalsOpen;
+  counts.portalsDrawn = cutPolys.length;
   counts.roundabouts = rings.length;
   counts.tunnelHint = hintArr.length / 6;
   counts.calcadaWays = calcadaWays;
@@ -1073,6 +1087,8 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     group,
     counts,
     net,
+    // the tunnel cuttings with their parapets, solid for the walker and the crowd
+    polys: cutPolys,
     // the constant-width lines by kind, and the primary glow materials: the
     // streamed tiles (src/tiles.js) draw their main streets with the same
     // materials, so night, bloom and view-distance changes reach them too
@@ -1241,7 +1257,8 @@ export const LAMP_HEIGHT_M = 7;
 // [x, y, z, ...] world: the glow points, LAMP_HEIGHT_M over the surface
 export function lampSites(net) {
   const pos = [];
-  const { X, Z, Y, C, HID } = net;
+  const { X, Z, C, HID } = net;
+  const Y = net.Y0 || net.Y; // beside a cutting the lamps stand on the ground
   for (const w of net.ways) {
     if ((w.kind !== 'primary' && w.kind !== 'secondary') || w.tunnel) continue;
     const half = (w.widthM / 2 + 1.2) * S;

@@ -7,9 +7,10 @@
 //     world units (points <= 3 units = 12 m apart) with two heights per
 //     point: the ground (G) and the road surface (Y). They differ on
 //     bridges (the deck), on the approach ramps next to them, and inside
-//     tunnels, where the point is also marked hidden (HID);
+//     tunnels, where the point is also marked hidden (HID), and on the
+//     ramps down into a tunnel's cutting (src/tunnel-cuts.js);
 //   - the bridges, each with its crossings (what it spans), and the road
-//     tunnels with their portals;
+//     tunnels with their portals and cuttings;
 //   - the junction graph for the traffic: edges between the OSM nodes that
 //     two streets share, one directed lane set per allowed direction
 //     (one-way streets, motorways and roundabouts have one).
@@ -19,6 +20,8 @@
 // centre line; one-way ways (a motorway carriageway, a roundabout) spread
 // their lanes around the way line. Roundabouts in OSM run in the direction
 // of travel, anticlockwise in Portugal, so following `ow` turns them right.
+
+import { planCuts } from './tunnel-cuts.js';
 
 // ------------------------------------------------------------ classes
 // laneM: lane width; lanes: default lanes both ways (oneWay: default on a
@@ -535,69 +538,13 @@ function build(roads, project, heightAt) {
   // tunnels: hidden inside, portals where they meet the open air
   const tunnels = [];
   const portals = [];
-  const INSIDE = 4 * S; // m inside the portal where a vehicle disappears
-  const HOOD = 11 * S; // the longest portal hood (road-structures.js)
-  // Tunnel roads stay at the terrain's height (the terrain has no cuttings),
-  // so a street at ground level often runs right over or beside the mouth
-  // (an underpass under a roundabout or a motorway). `clear`: how far into
-  // the tunnel the portal's hood can reach before it meets such a street;
-  // the vehicles vanish no later than there.
-  const PCELL = 8;
-  const pgrid = new Map();
-  ways.forEach((w, wi) => {
-    if (w.tunnel || !w.car) return;
-    for (let i = w.start; i < w.start + w.n; i++) {
-      if (Y[i] - G[i] > 3 * S) continue; // a deck passes over the hood
-      const key = Math.floor(PX[i] / PCELL) * 100003 + Math.floor(PZ[i] / PCELL);
-      let c = pgrid.get(key);
-      if (!c) pgrid.set(key, (c = []));
-      c.push(i, wi);
-    }
-  });
-  function clearOf(w, x, z, dx, dz) {
-    const nodes = new Set();
-    for (let k = 1; k < w.jp.length; k += 2) nodes.add(w.jp[k]);
-    const halfW = (w.widthM / 2 + 1.7) * S;
-    let clear = HOOD;
-    const r = HOOD + 12 * S;
-    const joined = new Map();
-    for (let gx = Math.floor((x - r) / PCELL); gx <= Math.floor((x + r) / PCELL); gx++) {
-      for (let gz = Math.floor((z - r) / PCELL); gz <= Math.floor((z + r) / PCELL); gz++) {
-        const c = pgrid.get(gx * 100003 + gz);
-        if (!c) continue;
-        for (let k = 0; k < c.length; k += 2) {
-          const i = c[k];
-          const oi = c[k + 1];
-          let j = joined.get(oi);
-          if (j === undefined) {
-            const o = ways[oi];
-            j = o.jp.some((v, m) => m % 2 === 1 && nodes.has(v));
-            joined.set(oi, j);
-          }
-          if (j) continue; // the approach itself
-          const rx = PX[i] - x;
-          const rz = PZ[i] - z;
-          const u = rx * dx + rz * dz;
-          const v = Math.abs(-rx * dz + rz * dx);
-          const oh = (ways[oi].widthM / 2) * S;
-          if (u < -1 * S || u > HOOD + oh || v > halfW + oh) continue;
-          clear = Math.min(clear, Math.max(0, u - oh - 0.5 * S));
-        }
-      }
-    }
-    return clear;
-  }
   ways.forEach((w, wi) => {
     if (!w.tunnel) return;
     tunnels.push(wi);
-    const open = [0, 1].map((end) => {
+    for (const end of [0, 1]) {
       const node = endNode(w, end);
       // a portal where no other tunnel piece continues
-      return !(node >= 0 && nodeWays[node].some((v, k) => k % 2 === 0 && v !== wi && ways[v].tunnel));
-    });
-    const inside = [INSIDE, INSIDE];
-    for (const end of [0, 1]) {
-      if (!open[end]) continue;
+      if (node >= 0 && nodeWays[node].some((v, k) => k % 2 === 0 && v !== wi && ways[v].tunnel)) continue;
       const i = end ? w.start + w.n - 1 : w.start;
       const j = end ? i - 1 : i + 1;
       let dx = PX[j] - PX[i];
@@ -605,15 +552,12 @@ function build(roads, project, heightAt) {
       const L = Math.hypot(dx, dz) || 1;
       dx /= L;
       dz /= L;
-      const clear = clearOf(w, PX[i], PZ[i], dx, dz);
-      inside[end] = Math.min(INSIDE, clear);
-      portals.push({ way: wi, x: PX[i], z: PZ[i], y: Y[i], dx, dz, widthM: w.widthM, name: w.t.name || '', clear });
-    }
-    for (let i = w.start; i < w.start + w.n; i++) {
-      const s = PC[i];
-      if ((!open[0] || s > inside[0]) && (!open[1] || w.len - s > inside[1])) HID[i] = 1;
+      portals.push({ way: wi, end, x: PX[i], z: PZ[i], y: G[i], dx, dz, widthM: w.widthM, name: w.t.name || '', cut: null });
     }
   });
+  // the tunnels go under the ground; cuttings where the approach allows
+  // (src/tunnel-cuts.js)
+  const { cuts, Y0, CW } = planCuts({ S, ways, X: PX, Z: PZ, G, Y, HID, nodeWays, endNode, portals });
   const hiddenFeature = new Uint8Array(feats.length);
   feats.forEach((f, i) => {
     if (f.kind === 'water' && f.t?.tu) hiddenFeature[i] = 1; // culverts, the covered Rio Este
@@ -658,14 +602,23 @@ function build(roads, project, heightAt) {
     NL,
     // the surface at point i, `left` world units left of the way's direction:
     // the way's height, or the hillside where it rises above it
+    // (in a tunnel or a cutting: the floor across the carriageway, CW; the
+    // ground level from before the cut beyond it)
     surfaceY(i, left) {
+      const cw = CW[i];
+      if (cw > 0 && Math.abs(left) <= cw) return Y[i];
+      const y = cw > 0 ? Y0[i] : Y[i];
       const h = G[i] + SL[i] * left;
-      if (h > Y[i]) return h;
+      if (h > y) return h;
       // at a junction the downhill half follows the hillside too (JK); a
       // bridge deck (Y above the ground) stays level
       const k = JK[i];
-      return k > 0 && Y[i] - G[i] < 0.05 ? Y[i] + (h - Y[i]) * k : Y[i];
+      return k > 0 && y - G[i] < 0.05 ? y + (h - y) * k : y;
     },
+    // the road surface before the cuttings, the cuttings (tunnel-cuts.js)
+    Y0,
+    CW,
+    cuts,
     nNodes,
     nodeWays,
     bridges,

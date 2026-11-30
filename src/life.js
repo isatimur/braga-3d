@@ -33,6 +33,7 @@ import { createWeather, addScaled } from './weather.js';
 import { createLive } from './live.js';
 import { createTrafficModel } from './traffic-model.js';
 import { buildNetwork, createFlow } from './road-network.js';
+import { CUT_ORDER } from './road-structures.js';
 import { createStreetscape } from './streetscape.js';
 import { sceneBufferSize } from './scene.js';
 
@@ -418,6 +419,9 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
   const meshes = [0, 1, 2].map((type) => {
     const m = new THREE.InstancedMesh(vehicleGeometry(type), lifeMaterial({ roughness: 0.38, metalness: 0.25, lamps: LAMPS[type] }), type === 2 ? Math.ceil(N * 0.4) : N);
     m.name = NAMES[type];
+    // before the cuttings' opening (road-structures.js): a vehicle on the
+    // ramp down to a tunnel is under the ground's level
+    m.renderOrder = CUT_ORDER.vehicles;
     m.frustumCulled = false; // culled per vehicle below
     m.castShadow = false;
     m.receiveShadow = true;
