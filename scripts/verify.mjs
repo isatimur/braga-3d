@@ -45,6 +45,8 @@ const checks = [
   { name: 'calendar', cmd: ['node', 'scripts/check-calendar.mjs', '--city', CITY], needs: [`${dataDir}/calendar.json`, `${dataDir}/landmarks.json`] },
   // festas content (play-mobile-v2 4.2): errors fail; quiet-year warnings only print (--strict is for the festas phase gates)
   { name: 'festas', cmd: ['node', 'scripts/check-festas.mjs', '--city', CITY], needs: [`${dataDir}/festas.json`] },
+  // play3 content (play-mobile-v3): the script skips each absent data file itself, so needs stays empty
+  { name: 'play3', cmd: ['node', 'scripts/check-play3.mjs', '--city', CITY], needs: [] },
   { name: 'geo', cmd: ['node', 'scripts/check-geo.mjs', '--city', CITY], needs: [] },
   {
     name: 'dimensions',

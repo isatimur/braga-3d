@@ -149,6 +149,35 @@ export function computeLimits(runs, walk) {
   return { start, limits, spread: spreads, ok, errors };
 }
 
+// The probe of a festival run (docs/specs/play-mobile-v3.md, Budgets, Probe
+// options): a copy of the base probe with another page clock (`date`, an ISO
+// instant), another scene hour (`time`, a preset of the hash) and, with a
+// site id, the pose of walk.sites as the start. Pure; the input is not
+// changed. A bad option gives { probe: null, fault } (check-walk exits 2).
+export const TIME_PRESETS = ['morning', 'day', 'sunset', 'night'];
+export function probeFor(base, { date, time, site } = {}, sites = {}) {
+  const probe = structuredClone(base);
+  if (date != null) {
+    if (Number.isNaN(new Date(date).getTime())) return { probe: null, fault: `--date: not an ISO instant (${date})` };
+    probe.date = date;
+  }
+  if (time != null) {
+    if (!TIME_PRESETS.includes(time)) return { probe: null, fault: `--time must be one of ${TIME_PRESETS.join(', ')} (got ${time})` };
+    if (!/([#&])time=[a-z]+/.test(base.hash)) return { probe: null, fault: '--time: the probe hash has no time=' };
+    probe.hash = base.hash.replace(/([#&])time=[a-z]+/, `$1time=${time}`);
+  }
+  if (site != null) {
+    const pose = sites?.[site];
+    if (site === '_doc' || !pose || !num(pose.x) || !num(pose.z) || !num(pose.yaw)) {
+      const known = Object.keys(sites || {}).filter((k) => k !== '_doc').join(', ') || 'none';
+      return { probe: null, fault: `--site: no pose "${site}" in walk.sites (known: ${known})` };
+    }
+    probe.start = { x: pose.x, z: pose.z, yaw: pose.yaw };
+    probe.site = site;
+  }
+  return { probe, fault: null };
+}
+
 // ------------------------------------------------------------ page steps
 // Each returns { fault: '<text after "budget <tag>: ">' } on a fault.
 

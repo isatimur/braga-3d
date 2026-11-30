@@ -1400,6 +1400,24 @@
         "2026-11-30 (preview :5611): npm test 375/375; npm run verify OK (models 536 760 tris); check-walk --budget only: desktop 278 calls / 3.01 M tris (limits 329 / 3.36 M), phone 167 / 1.48 M (limits 191 / 1.59 M); full check-walk all passed (91 ok); MS build: core 15 786 -> 16 135 (+285 remainder pieces, +64 traced), ring 67 096 -> 67 249, 0 moved, 0 gone, second run identical; coverage, 100 m cells, all zones: empty 44 -> 43, thin 190 -> 177, short 488 -> 436; centre short 39 -> 22, thin 4 -> 2; cells where Microsoft shows a gap 128 -> 78; undrawn Microsoft area 60.8 ha -> 29.1 ha; screenshots read: /tmp/cb/shots/ba-owner.jpg, ba-row.jpg, ba-chaos.jpg, ba-bus.jpg, final-owner.jpg"
       ],
       "notes": "Branch feat/complete-buildings. Traced outlines carry k \"dgt\" in data/buildings-ms.json and stand last in the file, so the facade seeds of the older records do not move. Heights of traced buildings are estimates. Open: outlines over 6 000 m2 outside the traced blocks, 173 OSM buildings newer than data/tiles, DGT LiDAR (needs an account)."
+    },
+    {
+      "id": "braga-070",
+      "priority": 70,
+      "area": "walk",
+      "title": "Play v3 phases 0-1: budget probe at festival sites, Natal dressing behind ?play3=dress (docs/specs/play-mobile-v3.md rev. 3)",
+      "user_visible_behavior": "With ?play3=dress (or ?play3=1), walk mode wears Braga é Natal from 1 December 2026 to 10 January 2027: the tree in the Praça da República, the market, the Casa do Pai Natal, the carousel and the wheel on the Avenida Central (to 6 January), the ice rink in the Campo da Vinha, the Bolo-Rei Gigante in the Praça Municipal on 12 December, and garlands over the Rua do Souto. Lights are on from 17:30 to 08:00. Solid props block the walker. No text. Without the flag nothing changes.",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-play3.mjs",
+        "node scripts/check-hud.mjs --base <url> --states play3-off,dress-natal --sizes phone-p,desktop",
+        "node scripts/check-walk.mjs --base <url> --budget only --query 'play3=dress' [--site <id>] --date <d> --time night",
+        "node scripts/check-walk.mjs --base <url>"
+      ],
+      "evidence": [],
+      "notes": "Branch feat/play3-dress. Phase 0 = the probe options of check-walk (--date, --time, --site, probeFor in frame-budget.mjs) and the poses in perf/budgets.json walk.sites. Phase 1 = dressing-core.js, dressing-kit.js, dressing.js, data/dressing.json, walk.addBlocker. play3_default stays off. Evidence in docs/evidence/play-mobile-v3/."
     }
   ]
 }
