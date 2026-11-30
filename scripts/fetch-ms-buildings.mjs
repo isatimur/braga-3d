@@ -37,6 +37,7 @@ import { join } from 'node:path';
 import { cityArg } from './city-lib.mjs';
 import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing, toXY, toLL, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { remainderRings } from './remainder.mjs';
+import { stableOrder } from './stable-order.mjs';
 
 const RAW = cachePath('ms-raw');
 const BBOX_FILE = join(RAW, 'bbox.json');
@@ -760,7 +761,12 @@ function build() {
     const o = [q5(box.s), q5(box.w)];
     const out = { v: 1, x: T.x, y: T.y, bbox: [box.s, box.w, box.n, box.e].map((v) => +v.toFixed(6)), o, b: [], r: [], w: [], a: [] };
     const prev = prevTile(T.x, T.y);
-    for (const P of stable(T.list, prev)) {
+    // a ring building the OSM tiles now draw is dropped: its place goes to a
+    // new building, else to the last one, so the rest keep their index
+    const prevKeys = [...prev.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: NaN, y: NaN }));
+    const nextList = T.list;
+    const so = stableOrder(prevKeys, nextList.map((P) => ({ key: keyOf(P.ll), x: 0, y: 0 })));
+    for (const P of so.order.map((j) => nextList[j])) {
       if (!prev.has(keyOf(P.ll))) c.newRing++;
       out.b.push([Math.round(P.hOut * 10), 0, ...enc(P.ll, o)]);
     }
