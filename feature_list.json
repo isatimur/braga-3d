@@ -1381,6 +1381,25 @@
         "2026-11-30 (branch feat/vehicles, preview :5621): npm test 369/369; npm run verify OK (1 skipped); check-walk all passed, budget desktop 286 calls / 3.04 M triangles (limits 329 / 3.36 M; before 282 / 3.03 M), phone 167 / 1.47 M (limits 191 / 1.59 M; before 167 / 1.47 M); screenshots read: /tmp/vehicles-shots/before-desktop-cars.png, before-desktop-bikes.png, before-phone-cars.png, after-desktop-cars.png, after-desktop-cars-close.png, after2-desktop-taxi.png, after-desktop-bikes.png, after-desktop-bikes-3.png, after-phone-cars.png"
       ],
       "notes": "Models: assets/vehicles/ (Higgsfield tripo_3d, 5 jobs, data/CREDITS.md), made with scripts/optimise-vehicle.py (Blender). The models face +z, as the traffic and the people do. No bike racks in the data, so no parked bikes. The mission e-scooter is unchanged."
+    },
+    {
+      "id": "braga-068",
+      "priority": 67,
+      "area": "map",
+      "title": "Complete buildings: remainder rule for row outlines, buildings traced over the DGT orthophotos, coverage report",
+      "user_visible_behavior": "The blocks next to Avenida Central and the Congregados Basilica, and other city blocks where only a few houses were mapped, show their buildings instead of an empty lawn or bare paving. The credit line names DGT.",
+      "status": "passing",
+      "verification": [
+        "npm test (scripts/remainder.test.mjs)",
+        "npm run verify",
+        "node scripts/check-coverage.mjs [--overture <file>] [--extra name=<file>] (report, not a gate; needs data/.cache/land-check-raw.json.gz and data/.cache/ms-raw/bbox.json)",
+        "node scripts/trace-buildings.mjs && node scripts/fetch-ms-buildings.mjs --build (a second run changes nothing)",
+        "node scripts/check-walk.mjs --base <url> --budget only"
+      ],
+      "evidence": [
+        "2026-11-30 (preview :5611): npm test 375/375; npm run verify OK (models 536 760 tris); check-walk --budget only: desktop 278 calls / 3.01 M tris (limits 329 / 3.36 M), phone 167 / 1.48 M (limits 191 / 1.59 M); full check-walk all passed (91 ok); MS build: core 15 786 -> 16 135 (+285 remainder pieces, +64 traced), ring 67 096 -> 67 249, 0 moved, 0 gone, second run identical; coverage, 100 m cells, all zones: empty 44 -> 43, thin 190 -> 177, short 488 -> 436; centre short 39 -> 22, thin 4 -> 2; cells where Microsoft shows a gap 128 -> 78; undrawn Microsoft area 60.8 ha -> 29.1 ha; screenshots read: /tmp/cb/shots/ba-owner.jpg, ba-row.jpg, ba-chaos.jpg, ba-bus.jpg, final-owner.jpg"
+      ],
+      "notes": "Branch feat/complete-buildings. Traced outlines carry k \"dgt\" in data/buildings-ms.json and stand last in the file, so the facade seeds of the older records do not move. Heights of traced buildings are estimates. Open: outlines over 6 000 m2 outside the traced blocks, 173 OSM buildings newer than data/tiles, DGT LiDAR (needs an account)."
     }
   ]
 }

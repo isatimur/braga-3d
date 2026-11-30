@@ -335,9 +335,16 @@ async function start() {
         return !inOutline(cx, cz, o);
       });
   });
+  // The plan of a landmark is the box of its model: a house whose centre
+  // lies in it is left to the model. An open site (a square, a garden, the
+  // avenue: footprints `exclude_outline: false`) is no box: its model is the
+  // ground and the trees, and its box takes in the fronts of the houses
+  // around it (the whole south row of the Avenida Central). There the
+  // outline alone masks.
+  const buildingPlans = fits.filter((f) => !f.fallback && footprints?.[f.id]?.exclude_outline !== false).map((f) => f.plan);
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: outlines.filter(Boolean),
-    plans: fits.filter((f) => !f.fallback).map((f) => f.plan),
+    plans: buildingPlans,
   }, loaded.passages);
   scene.add(city.group);
   debug.buildings = city.stats;
@@ -393,6 +400,7 @@ async function start() {
     z: +it.z.toFixed(1),
     base: +it.base.toFixed(2),
     top: +it.top.toFixed(2),
+    plan: it.fit.fallback ? null : it.fit.plan, // the building mask rectangle (world units)
   }));
 
   mark('landmarks');
@@ -487,7 +495,7 @@ async function start() {
   }
   // Microsoft footprints in the OSM gaps, core and ring (buildings-ms.js;
   // ?ms=0 off), when their layer is on
-  const msPlans = fits.filter((f) => !f.fallback).map((f) => f.plan);
+  const msPlans = buildingPlans;
   const createMs = () => {
     const m = createMsBuildings({ scene, camera, terrain, heightAt, proj, footprints, plans: msPlans, osm: city.footprints, mobile: LITE, lite: LITE, debug });
     if (WALK_LOD.on) m.setWalkProfile(walkTiersU()); // switched on during a walk

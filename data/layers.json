@@ -3,8 +3,8 @@
   "layers": {
     "ring": {
       "name": "Город вокруг центра",
-      "bytes": 565950,
-      "raw": 1701712,
+      "bytes": 571641,
+      "raw": 1718303,
       "files": 314,
       "defaultOn": {
         "XL": true,
@@ -17,8 +17,8 @@
     },
     "ms": {
       "name": "Дополнительные здания",
-      "bytes": 1064930,
-      "raw": 4425868,
+      "bytes": 1078735,
+      "raw": 4504958,
       "files": 310,
       "defaultOn": {
         "XL": true,
@@ -44,8 +44,8 @@
     },
     "live": {
       "name": "Самолёты и автобусы",
-      "bytes": 138472,
-      "raw": 796287,
+      "bytes": 139787,
+      "raw": 799471,
       "files": 3,
       "defaultOn": {
         "XL": true,
