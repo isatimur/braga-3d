@@ -100,6 +100,9 @@ async function stepCrowd(browser, vp) {
 // ------------------------------------------------------------ steps 2-10: the list and the visit
 // --query k=v joins the profile URLs (e.g. hud=2: the tool in HUD v2's map)
 const QUERY = arg('query', '');
+// with hud=2 the calendar is the HUD sheet (docs/specs/hud-one-v1.md, Phase 4)
+const HUD = /(^|&)hud=2(&|$)/.test(QUERY);
+const ROOT = HUD ? '#hud-sheets .calendar-sheet' : '#calendar';
 const PROFILE_URL = {
   L: `?now=2026-11-27T12:00&intro=0&lang=pt&layers=standard${QUERY ? '&' + QUERY : ''}`,
   P: `?now=2026-11-27T12:00&intro=0&lang=pt&layers=standard${QUERY ? '&' + QUERY : ''}#live=0&time=sunset`,
@@ -139,8 +142,9 @@ async function stepsUi(browser, vp, profile) {
   const openTool = async () => {
     await page.click('#tools-toggle');
     await page.click('#calendar-toggle');
-    await page.waitForSelector('#calendar:not([hidden])', { timeout: 5000 });
+    await page.waitForSelector(ROOT, { state: 'visible', timeout: 5000 });
   };
+  const calOpen = () => page.evaluate((hud) => (hud ? window.__braga.hud.state.openId === 'calendar' : !document.getElementById('calendar').hidden), HUD);
   const leaveWalk = async () => {
     if (phone) await page.click('.walk-exit');
     else await page.keyboard.press('Escape');
@@ -153,7 +157,7 @@ async function stepsUi(browser, vp, profile) {
     await page.click('#calendar-go');
     return page.waitForFunction(() => window.__braga.walk?.active && window.__braga.calendar.visit, null, { timeout: 90000 }).then(() => true, () => false);
   };
-  const hidden = () => page.evaluate(() => document.getElementById('calendar')?.hidden === true);
+  const hidden = async () => !(await calOpen());
   try {
     // ---- 2 before
     await page.goto(BASE + PROFILE_URL[profile], { waitUntil: 'load' });
@@ -183,14 +187,36 @@ async function stepsUi(browser, vp, profile) {
 
     // ---- 4 list and Esc
     await openTool();
+    // the sheet state (hud=2): openId, the tool's aria-expanded, no panel head
+    const sheetSt = () => page.evaluate(() => ({
+      openId: window.__braga.hud.state.openId,
+      expanded: document.getElementById('calendar-toggle').getAttribute('aria-expanded'),
+      head: document.querySelectorAll('#hud-sheets .calendar-head, #hud-sheets .calendar-close').length,
+    }));
+    if (HUD && STEPS.has(4) && profile === 'L') {
+      const s = await sheetSt();
+      ok(s.openId === 'calendar' && s.expanded === 'true', `${tag} step 4: the tool opens the sheet (openId ${s.openId}, aria-expanded ${s.expanded})`);
+      ok(s.head === 0, `${tag} step 4: the sheet holds no .calendar-head and no .calendar-close (${s.head})`);
+    }
     await page.keyboard.press('Escape');
     if (STEPS.has(4)) ok(await hidden(), `${tag} step 4: Esc closes the panel`);
+    if (HUD && STEPS.has(4) && profile === 'L') {
+      const s = await sheetSt();
+      ok(s.openId === null && s.expanded === 'false', `${tag} step 4: Esc: openId ${s.openId}, aria-expanded ${s.expanded}`);
+      await openTool();
+      ok(await calOpen(), `${tag} step 4: one more tap on the tool opens it again (onClose)`);
+      await page.click('#hud-sheets .hud-sheet-close');
+      await page.waitForTimeout(250);
+      const x = await sheetSt();
+      ok(x.openId === null && x.expanded === 'false', `${tag} step 4: the sheet × closes it (openId ${x.openId}, aria-expanded ${x.expanded})`);
+    }
     await openTool();
-    const list = await page.evaluate(() => {
-      const up = [...document.querySelectorAll('#calendar [data-group="upcoming"] .calendar-item')].map((b) => `${b.dataset.id} ${b.dataset.year}`);
-      const all = [...document.querySelectorAll('#calendar .calendar-item')].map((b) => `${b.dataset.id} ${b.dataset.year}`);
-      return { up, all, groups: [...document.querySelectorAll('#calendar .calendar-group h3')].map((h) => h.textContent) };
-    });
+    if (HUD && STEPS.has(4) && profile === 'L') ok(await calOpen(), `${tag} step 4: after × the tool opens it again`);
+    const list = await page.evaluate((root) => {
+      const up = [...document.querySelectorAll(`${root} [data-group="upcoming"] .calendar-item`)].map((b) => `${b.dataset.id} ${b.dataset.year}`);
+      const all = [...document.querySelectorAll(`${root} .calendar-item`)].map((b) => `${b.dataset.id} ${b.dataset.year}`);
+      return { up, all, groups: [...document.querySelectorAll(`${root} .calendar-group h3`)].map((h) => h.textContent) };
+    }, ROOT);
     if (STEPS.has(4)) {
       ok(list.up[0] === 'braga-e-natal 2026' && list.up[1] === 'semana-santa 2027', `${tag} step 4: "Em breve" starts with Natal 2026, then Semana Santa 2027 (${list.up.join(', ')})`);
       ok(!list.all.some((s) => /2026$/.test(s) && s !== 'braga-e-natal 2026'), `${tag} step 4: no ended 2026 entry (${list.all.join(', ')})`);
@@ -198,12 +224,12 @@ async function stepsUi(browser, vp, profile) {
       await shot(page, `list.${vp}.${profile}`);
     }
     await page.click('.calendar-item[data-id="braga-e-natal"][data-year="2026"]');
-    const card = await page.evaluate(() => ({
-      source: document.querySelector('#calendar .calendar-source')?.textContent ?? '',
-      href: document.querySelector('#calendar .calendar-source a')?.href ?? '',
+    const card = await page.evaluate((root) => ({
+      source: document.querySelector(`${root} .calendar-source`)?.textContent ?? '',
+      href: document.querySelector(`${root} .calendar-source a`)?.href ?? '',
       go: !!document.getElementById('calendar-go'),
-      footer: !!document.querySelector('#calendar .calendar-unreviewed'),
-    }));
+      footer: !!document.querySelector(`${root} .calendar-unreviewed`),
+    }), ROOT);
     if (STEPS.has(4)) {
       ok(/natal\.braga\.pt/.test(card.source) && card.href.startsWith('https://natal.braga.pt'), `${tag} step 4: the Natal card names natal.braga.pt ("${card.source}")`);
       ok(card.go && card.footer, `${tag} step 4: the card has "Ir lá" and the "not reviewed" footer`);
@@ -218,8 +244,9 @@ async function stepsUi(browser, vp, profile) {
       const B = window.__braga;
       const p = B.walk.position;
       const q = B.project(41.5517, -8.4208);
-      return { d: Math.hypot(p.x - q.x, p.z - q.z) * B.projection.metresPerUnit, season: B.season, atmo: B.atmosphere.time, hidden: document.getElementById('calendar').hidden, day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(B.life.live.now()) };
+      return { d: Math.hypot(p.x - q.x, p.z - q.z) * B.projection.metresPerUnit, season: B.season, atmo: B.atmosphere.time, day: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(B.life.live.now()) };
     });
+    v.hidden = !(await calOpen());
     if (STEPS.has(5)) {
       ok(began, `${tag} step 5: "Ir lá" starts a walk and a visit`);
       ok(v.d <= 150, `${tag} step 5: the walker is ${v.d.toFixed(0)} m from the Avenida Central point (max 150)`);
@@ -273,11 +300,11 @@ async function stepsUi(browser, vp, profile) {
       await openTool();
       await page.evaluate(() => { location.hash = 'place=se-braga'; });
       await page.waitForFunction(() => document.querySelector('.callout.is-open'), null, { timeout: 8000 }).catch(() => {});
-      const a = await page.evaluate(() => ({ cal: document.getElementById('calendar').hidden, place: !!document.querySelector('.callout.is-open') }));
+      const a = { cal: !(await calOpen()), place: await page.evaluate(() => !!document.querySelector('.callout.is-open')) };
       ok(a.cal && a.place, `${tag} step 9: a place closes the panel (panel hidden ${a.cal}, place card ${a.place})`);
       await openTool();
       await page.waitForTimeout(400);
-      const b = await page.evaluate(() => ({ cal: !document.getElementById('calendar').hidden, place: !!document.querySelector('.callout.is-open') }));
+      const b = { cal: await calOpen(), place: await page.evaluate(() => !!document.querySelector('.callout.is-open')) };
       ok(b.cal && !b.place, `${tag} step 9: the panel closes the place card (panel shown ${b.cal}, place card ${b.place})`);
     }
   } catch (e) {

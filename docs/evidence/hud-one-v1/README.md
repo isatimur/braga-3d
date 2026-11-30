@@ -206,3 +206,24 @@ Build served by `npx vite preview --port 5601 --outDir /tmp/hud-dist-p3`.
   `data-menu-id` (`guide`): its `nth-child` had the same fault as
   `openCadMenu`. (3) The `gateLearn` wait above.
 - Screenshot (read): `/tmp/hud-p3/walk-menu-learn.phone-p.pt.png`.
+
+## Phase 4 — the calendar as a HUD sheet (2026-11-30)
+
+- `phase-4.json`: the Phase 0 report command with `--zero
+  guide-all,walk-menu-all,calendar-all` (exit 0). `calendar-all` is now
+  measured (72 rows, 0 skipped) with zero faults. `map-calendar-all`
+  (report-only): over 26, offscreen 2; `map-guide-all`: over 78, offscreen 2.
+- Report fix: `measure` judges overlaps on boxes clipped by scrolling
+  ancestors. Before it, a calendar row below the sheet's fold counted as
+  overlapping the walk-view button on phone-p (3 rows). The gate's probe
+  already clipped. Earlier phase JSON files keep their recorded values.
+- Menu fix (engine, generic): the HUD menu `max-height` subtracts `--sa-b`.
+  The Phase 4 City row made the learn menu six rows; on phone-l the last
+  item then sat inside the bottom inset ([4] failed in en, pt, ru).
+- Budgets: check-walk 282 / 167 calls; all flags + 3 bots all passed.
+  Bundle gzip: main js 415 552, css 22 027 (+376 B on Phase 3), hud 6 870 /
+  4 753.
+- Screenshots (read): `/tmp/hud-p4c/calendar-card.phone-l.en.png`,
+  `/tmp/hud-p4c/map-calendar-list.phone-p.pt.png`,
+  `/tmp/hud-p4c/walk-menu-learn.phone-p.pt.png`,
+  `/tmp/hud-p4c/walk-menu-learn.desktop.ru.png`.

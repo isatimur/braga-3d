@@ -511,7 +511,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     const r = menuBtn.getBoundingClientRect();
     const top = Math.round(r.bottom + 6);
     menuEl.style.top = `${top}px`;
-    menuEl.style.maxHeight = `calc(var(--vvh, 100dvh) - ${top + 8}px)`;
+    menuEl.style.maxHeight = `calc(var(--vvh, 100dvh) - ${top + 8}px - var(--sa-b, 0px))`;
     menuEl.style.right = `${Math.round(innerWidth - r.right)}px`;
     menuOpen = true;
     menuBtn.setAttribute('aria-expanded', 'true');

@@ -97,3 +97,20 @@
   .calendar-head { padding: 14px 12px 8px 16px; }
   .calendar-body { padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); }
 }
+/* the calendar as the HUD sheet (?hud=2; docs/specs/hud-one-v1.md, The
+   calendar): the dark HUD look of the Caderneta; .calendar-sheet stays the
+   one scroller */
+.hud-sheet:has(.calendar-sheet) { background: #1a1510; }
+.hud-sheet-body:has(> .calendar-sheet) { display: flex; flex-direction: column; }
+.calendar-sheet { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
+.calendar-sheet .calendar-group h3 { margin: 12px 0 6px; font: 700 14px/1.2 var(--sans); letter-spacing: 0.08em; color: var(--gold); }
+.calendar-sheet .calendar-item { min-height: 44px; color: var(--text); background: rgba(240, 222, 192, 0.06); border-color: var(--line); }
+.calendar-sheet .calendar-item:hover { border-color: var(--gold); }
+.calendar-sheet .calendar-item-name { color: var(--text); }
+.calendar-sheet .calendar-item-date, .calendar-sheet .calendar-card-date { color: var(--text-2); }
+.calendar-sheet .calendar-card h3 { color: var(--gold); }
+.calendar-sheet .calendar-to-list { min-height: 44px; color: var(--text); background: transparent; border-color: var(--line); }
+.calendar-sheet .calendar-source, .calendar-sheet .calendar-unconfirmed, .calendar-sheet .calendar-unreviewed { font-size: 14px !important; color: var(--text-2); }
+.calendar-sheet .calendar-source a { color: var(--gold); display: inline-block; min-height: 44px; line-height: 44px; }
+.calendar-sheet .calendar-unconfirmed { color: var(--gold) !important; }
+.calendar-sheet #calendar-go { min-height: 48px; color: #1a1510; background: var(--gold); }

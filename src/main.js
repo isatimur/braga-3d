@@ -2418,7 +2418,7 @@ async function start() {
     // the "In the city" tool: once life and the seasons exist, so the list
     // reads the scene clock and "Go there" never waits for the city
     if (life && seasons) calendarLoad.then((entries) => {
-      if (entries.length) cal = mountCalendar({ entries, now: () => life.live.now(), onGo: goThere, onOpen: closeOthers, toast: ui.toast });
+      if (entries.length) cal = mountCalendar({ entries, now: () => life.live.now(), onGo: goThere, onOpen: closeOthers, toast: ui.toast, hud, getMode: () => hud?.mode ?? 'map' });
     });
     if (CITY.balcony_coder) {
       import('./balcony-coder.js').then(({ createBalconyCoder }) => {

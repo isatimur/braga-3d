@@ -128,11 +128,25 @@ export const measure = ({ touch, outside: wantOutside, exemptSel = '.attribution
   // the top-layer rule (hud-one-v1, Changes to the shell 3): the open menu
   // takes every tap in its box, so a pair with one target inside it is no fault
   const inMenu = (el) => !!el.closest('#hud-menu:popover-open');
+  const clipBox = (el) => {
+    const r = el.getBoundingClientRect();
+    let l = r.left, t = r.top, rt = r.right, b = r.bottom;
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (!/(auto|scroll|hidden)/.test(s.overflowX + s.overflowY) || p === document.body || p === document.documentElement) continue;
+      const q = p.getBoundingClientRect();
+      l = Math.max(l, q.left); t = Math.max(t, q.top); rt = Math.min(rt, q.right); b = Math.min(b, q.bottom);
+    }
+    return rt - l >= 1 && b - t >= 1 ? { left: l, top: t, right: rt, bottom: b } : null;
+  };
   for (let i = 0; i < inter.length; i++) for (let j = i + 1; j < inter.length; j++) {
     const a = inter[i], b = inter[j];
     if (a.contains(b) || b.contains(a) || exempt(a) || exempt(b)) continue;
     if (inMenu(a) !== inMenu(b)) continue;
-    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    // a target a scrolling ancestor clips away (a list row below the sheet's
+    // fold) is not on screen: judge the clipped boxes, as the gate's probe does
+    const ra = clipBox(a), rb = clipBox(b);
+    if (!ra || !rb) continue;
     const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
     if (ix > 4 && iy > 4) over.push({ a: name(a), b: name(b), area: Math.round(ix * iy) });
   }
@@ -451,8 +465,9 @@ async function runReport() {
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
 const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
-// Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1)
-const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn'];
+// Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1); Phase 4: calendar
+// (walk) and map-calendar (map, #place=se-braga), the date pinned to 2026-11-27
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn', 'calendar', 'map-calendar'];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
   'festas-find-guide': 'guide=1',
@@ -509,6 +524,7 @@ async function runGate() {
             await waitPage(page, state);
             if (state === 'game') await gateGame(G);
             else if (state === 'map-guide') await gateMapGuide(G);
+            else if (state === 'map-calendar') await gateMapCalendar(G);
             else await gateMap(G, state);
             ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
             await page.close();
@@ -529,6 +545,7 @@ async function runGate() {
           if (state === 'chat') await gateChat(G);
           if (state === 'learn') await gateLearn(G);
           if (state === 'guide') await gateGuideSheet(G, false);
+          if (state === 'calendar') await gateCalendarSheet(G, false);
           ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
         } catch (e) {
           ok(false, `${tag}: ${String(e).slice(0, 160)}`);
@@ -736,9 +753,11 @@ async function gateWalk(page, tag, sizeId, touch, lang) {
 // children (note, group titles by group key, items by data-menu-id)
 const MENU_NOTE = { en: 'Preview: some texts are not reviewed', pt: 'Pré-visualização: alguns textos não estão revistos', ru: 'Предпросмотр: часть текстов не проверена' };
 const GROUP_TITLE = { play: { en: 'Play', pt: 'Jogar', ru: 'Играть' }, city: { en: 'City', pt: 'Cidade', ru: 'Город' }, settings: { en: 'Settings', pt: 'Definições', ru: 'Настройки' } };
+// Phase 4: "In the city" (city 10) joins both, with no flag (the calendar
+// mounts when data/calendar.json has entries)
 const MENU_GROUPS_OF = {
-  'walk-menu': [['settings', ['hand']]],
-  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['settings', ['hand']]],
+  'walk-menu': [['city', ['calendar']], ['settings', ['hand']]],
+  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand']]],
 };
 const menuSeq = (state, lang) => {
   const groups = MENU_GROUPS_OF[state];
@@ -754,6 +773,7 @@ async function gateMenu(page, tag, sizeId, touch, lang, state = 'walk-menu') {
     ok(await until(page, () => !!window.__braga.learn && !!window.__braga.caderneta, null, 30000), `${tag}: learn and the Caderneta are up`);
     await page.waitForTimeout(300);
   }
+  ok(await until(page, () => !!document.getElementById('calendar-toggle'), null, 30000), `${tag}: the calendar is mounted (its tool and menu item)`);
   await page.click('.hud-menu-btn');
   await page.waitForTimeout(250);
   const st = await page.evaluate(() => ({ open: window.__braga.hud.state.menuOpen, items: [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => [b.getAttribute('role'), b.textContent, b.getAttribute('aria-checked')]), focus: document.activeElement?.closest('#hud-menu') != null }));
@@ -2129,6 +2149,100 @@ async function gateMapGuide(G) {
   const st = await page.evaluate(() => ({ hud: !!window.__braga.hud, mode: window.__braga.hud?.state.mode, cls: document.documentElement.dataset.hud }));
   ok(st.hud && st.mode === 'map' && st.cls === sizeId, `${tag}: the HUD is on, mode map, html[data-hud=${st.cls}]`);
   await gateGuideSheet(G, true);
+}
+
+// ---- hud-one-v1 Phase 4 (F5 calendar part, F6): the calendar as a HUD sheet
+const NATAL = '.calendar-item[data-id="braga-e-natal"][data-year="2026"]';
+const calSt = (page) => page.evaluate((sel) => ({
+  openId: window.__braga.hud.state.openId,
+  height: window.__braga.hud.state.height,
+  card: !!document.querySelector('.callout.is-open'),
+  legacy: document.querySelector(sel)?.id ?? null,
+  inHud: !!document.querySelector('#hud-sheets .calendar-sheet'),
+  panel: !document.getElementById('calendar')?.hidden,
+}), LEGACY_PANELS);
+// the entry: "⋯" › In the city in walk; the map Menu tool in map mode
+async function openCalendar(G, map) {
+  if (map) {
+    if (!(await G.page.locator('#calendar-toggle').isVisible())) await openToolsSheet(G);
+    await tapSel(G, '#calendar-toggle');
+  } else {
+    await tapSel(G, '#hud .hud-menu-btn');
+    const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
+    if (!ok(items.includes(IN_CITY[G.lang]), `${G.tag}: the HUD menu holds "${IN_CITY[G.lang]}" (${items.join(', ')})`)) return false;
+    await tapSel(G, '#hud-menu [data-menu-id="calendar"]');
+  }
+  return until(G.page, () => window.__braga.hud.state.openId === 'calendar' && !!document.querySelector('#hud-sheets .calendar-sheet .calendar-item'), null, 4000);
+}
+async function gateCalendarSheet(G, map) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const name = map ? 'map-calendar' : 'calendar';
+  if (!ok(await until(page, () => !!document.getElementById('calendar-toggle') && (window.__braga.calendar?.entries?.length ?? 0) > 0, null, 30000), `${tag}: the calendar is mounted`)) return;
+  if (map) ok(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000), `${tag}: the Sé place card is open first`);
+  if (!ok(await openCalendar(G, map), `${tag}: the ${map ? 'map Menu tool' : 'menu item'} opens the calendar sheet (openId ${(await hudSt(page)).openId})`)) return;
+  let s = await calSt(page);
+  ok(s.inHud && !s.panel, `${tag}: the list sits in #hud-sheets; the legacy panel stays hidden`);
+  if (map) {
+    ok(!s.card && s.legacy === null, `${tag}: [G4] the place card is closed and no legacy panel shows (${s.legacy})`);
+    ok(sizeId !== 'phone-p' || s.height === 'peek', `${tag}: the sheet opens at peek (${s.height})`);
+  }
+  await page.waitForTimeout(400);
+  await common(page, tag, sizeId, touch, ` (${name} list)`);
+  await shot(page, `${name}-list.${sizeId}.${lang}`);
+  // one scroller: .calendar-sheet scrolls; a card and the list open at the top
+  const sc1 = await page.evaluate(() => {
+    const sh = document.querySelector('#hud-sheets .calendar-sheet');
+    const oy = getComputedStyle(sh).overflowY;
+    sh.scrollTop = sh.scrollHeight;
+    const items = sh.querySelectorAll('.calendar-item');
+    items[items.length - 1].click();
+    const b = sh.getBoundingClientRect();
+    const inside = (el) => { const r = el.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1; };
+    return { oy, top: sh.scrollTop, back: inside(sh.querySelector('.calendar-to-list')), h3: inside(sh.querySelector('.calendar-card h3')) };
+  });
+  ok(sc1.oy === 'auto' && sc1.top === 0 && sc1.back && sc1.h3, `${tag}: one scroller: .calendar-sheet overflow-y ${sc1.oy}; the last card opens at scrollTop ${sc1.top}, "back" ${sc1.back} and the title ${sc1.h3} inside the sheet`);
+  const sc2 = await page.evaluate(() => {
+    const sh = document.querySelector('#hud-sheets .calendar-sheet');
+    sh.querySelector('.calendar-to-list').click();
+    return sh.scrollTop;
+  });
+  ok(sc2 === 0, `${tag}: "back to the list" opens the list at scrollTop ${sc2}`);
+  // R13: one Esc closes the sheet; the next tap opens it again
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  s = await calSt(page);
+  ok(s.openId === null && (map || (await page.evaluate(() => window.__braga.walk.active))), `${tag}: one Escape closes the sheet (openId ${s.openId})${map ? '' : '; the walk goes on'}`);
+  if (!ok(await openCalendar(G, map), `${tag}: the next tap opens it again (R13)`)) return;
+  // the Natal card
+  await tapIn(G, `#hud-sheets ${NATAL}`);
+  ok(await until(page, () => !!document.querySelector('#hud-sheets .calendar-card[data-id="braga-e-natal"]'), null, 3000), `${tag}: the Natal card shows in the sheet`);
+  const c = await page.evaluate(() => ({ go: !!document.getElementById('calendar-go'), unrev: document.querySelectorAll('#hud-sheets .calendar-unreviewed').length, openId: window.__braga.hud.state.openId }));
+  ok(c.openId === 'calendar', `${tag}: openId calendar with the card (${c.openId})`);
+  ok(c.go === map, `${tag}: [D9] "Go there" ${map ? 'shows in map mode' : 'is absent in walk'} (${c.go})`);
+  ok(c.unrev === (lang === 'ru' ? 0 : 1), `${tag}: ${c.unrev} .calendar-unreviewed (want ${lang === 'ru' ? 0 : 1})`);
+  await page.waitForTimeout(300);
+  await common(page, tag, sizeId, touch, ` (${name} card)`);
+  await shot(page, `${name}-card.${sizeId}.${lang}`);
+  if (!map) {
+    // × closes; one menu tap opens it again
+    await tapSel(G, '#hud-sheets .hud-sheet-close');
+    await page.waitForTimeout(300);
+    ok((await calSt(page)).openId === null, `${tag}: × closes the sheet`);
+    ok(await openCalendar(G, false), `${tag}: after × one menu tap opens it again`);
+    return;
+  }
+  ok((await calSt(page)).legacy === null, `${tag}: [G4] no legacy panel while the card is open`);
+  // "Go there" closes the sheet, starts the walk and the visit
+  await tapIn(G, '#hud-sheets #calendar-go');
+  ok(await until(page, () => window.__braga.hud.state.openId !== 'calendar', null, 3000), `${tag}: "Go there" closes the sheet`);
+  ok(await until(page, () => !!window.__braga.walk?.active && !!window.__braga.calendar.visit, null, 90000), `${tag}: "Go there" starts the walk and the visit`);
+}
+async function gateMapCalendar(G) {
+  const { page, tag, sizeId } = G;
+  const st = await page.evaluate(() => ({ hud: !!window.__braga.hud, mode: window.__braga.hud?.state.mode, cls: document.documentElement.dataset.hud }));
+  ok(st.hud && st.mode === 'map' && st.cls === sizeId, `${tag}: the HUD is on, mode map, html[data-hud=${st.cls}]`);
+  await gateCalendarSheet(G, true);
 }
 
 // gate mode runs here, after every helper above exists
