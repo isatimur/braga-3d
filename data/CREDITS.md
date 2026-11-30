@@ -247,7 +247,7 @@ We take only facts (numbers and counts) from these pages and cite each one; we r
 
 ## On-screen credit
 
-The map and walk mode always show one small line in the bottom-right corner: "© OpenStreetMap contributors" (linked to https://www.openstreetmap.org/copyright, translated in pt and ru), "EU-DEM © Copernicus" and, on screens wider than 900 px, "Microsoft Buildings". The photo credits stay on each place card; this file lists every source.
+The map and walk mode always show one small line in the bottom-right corner: "© OpenStreetMap contributors" (linked to https://www.openstreetmap.org/copyright, translated in pt and ru), "EU-DEM © Copernicus" and, on screens wider than 900 px, "Microsoft Buildings" and "DGT" (Direção-Geral do Território; the link title carries the full credit text). The photo credits stay on each place card; this file lists every source.
 
 ## Monuments (small models that are not landmarks)
 
@@ -269,6 +269,18 @@ Fountains drawn inside landmark models: the Fonte dos Castelos (`santabarbara.js
 ## Microsoft building footprints
 
 `data/buildings-ms.json` and `data/tiles-ms/`: Microsoft Global ML Building Footprints, © Microsoft, Open Database License (ODbL 1.0), https://github.com/microsoft/GlobalMLBuildingFootprints. We fetched them with `scripts/fetch-ms-buildings.mjs`, simplified the outlines, dropped every outline that overlaps an OpenStreetMap building or a landmark, and estimated the missing heights from the footprint area and the nearby OSM buildings.
+
+Where a Microsoft outline covers a whole row and OSM maps only some of its houses, we keep the part of the outline that stands clear of every drawn building (`scripts/remainder.mjs`). These pieces are still Microsoft data under the ODbL.
+
+## Buildings traced over the DGT orthophotos
+
+`data/traced/*.json` and `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.
+
+## Sources used only to check coverage
+
+`scripts/check-coverage.mjs` compares the drawn buildings with other open sources. It reads them from a cache or from `/tmp`; none of their data is in the site: Overture Maps buildings 2026-11-18.0 (ODbL for the OSM and Microsoft parts; it holds no building here that those two do not) and the GHSL built-up surface GHS-BUILT-S R2023A, 10 m, epoch 2018 (European Commission JRC, CC BY 4.0).
+
+Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Open Buildings (no cover of Portugal), EUBUCCO (its Portugal data is OSM), Google Maps, Google 3D tiles and Apple data (forbidden).
 
 ## Street mission characters
 
