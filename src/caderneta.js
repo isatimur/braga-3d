@@ -33,7 +33,7 @@ function el(tag, cls, text) {
 
 const BOOK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h7.5a2 2 0 0 1 2 2v9H5a2 2 0 0 1-2-2z" /><path d="M3 11.5a2 2 0 0 1 2-2h7.5" /><circle cx="7.8" cy="5.6" r="1.4" /></svg>';
 
-export function installCaderneta({ hud, city, mountTool, docLoad, now = () => new Date(), onEvent = () => {} }) {
+export function installCaderneta({ hud, city, mountTool, docLoad, now = () => new Date(), onEvent = () => {}, openPhraseBook = () => {}, hasPhraseBook = () => false }) {
   let voice = null;
   const offVoices = onVoices((vs) => { voice = pickVoice(vs, 'pt-PT'); });
   let questLoad = null;
@@ -101,7 +101,8 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
       root.append(s);
       return s;
     };
-    const foot = (s) => { if (mark) s.append(el('p', 'fc-foot', t('Текст ещё не проверен носителем языка'))); };
+    // one footer per sheet (hud-one-v1, Review mark), at the end of the body
+    const foot = (s) => { if (mark && doc) s.append(el('p', 'fc-foot hud-foot', t('Текст ещё не проверен носителем языка'))); };
     // an expanding row: button.cad-row[aria-expanded] and its div.cad-detail
     let n = 0;
     const row = (s, id, text, fillDetail) => {
@@ -175,7 +176,6 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
           if (m.found >= FINDS_PER_SET && set.quiz) d.append(quizView(doc, set, ymd));
         });
       }
-      foot(s);
       // 2. Tradições
       const tr = sec('traditions', t('Традиции'));
       for (const c of model.traditions) {
@@ -186,7 +186,6 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
           listen(d, card.title.pt, card.text.pt);
         });
       }
-      foot(tr);
     }
     // 3. Missões
     const ms = sec('missions', t('Миссии'));
@@ -216,7 +215,13 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
         } else w = doc.words.find((x) => x.id === id)?.word;
         if (w) line(ws, `${w.pt}${SEP}${G(w)}`);
       }
-      foot(ws);
+      // the phrase book (walk mode, learn loaded): a sibling of the lines
+      if (hasPhraseBook()) {
+        const b = el('button', 'cad-btn cad-phrasebook', t('Разговорник'));
+        b.type = 'button';
+        b.addEventListener('click', () => { openPhraseBook(); });
+        ws.append(b);
+      }
     }
     // 7. Esta semana: today's task ("✓ " when done) or "—", then the count
     if (doc && model.week) {
@@ -225,8 +230,8 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
       const e = td && doc.daily.find((x) => x.id === td.id);
       line(wk, e ? `${td.done ? '✓ ' : ''}${L(e.line)}` : '—');
       line(wk, fill(t('Дней на этой неделе: {n}'), { n: model.week.days }));
-      foot(wk);
     }
+    foot(root);
     return root;
   }
 

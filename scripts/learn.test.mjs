@@ -8,6 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   INTERVALS, SESSION_MAX, STORE_KEY, dayNo, learnAllowed, inHours, greetFor, nearestOnOutline,
   buildCandidates, byDistance, pickNearest, ltMask, coversWrong, migrateSave, createStore,
+  feedWords, normPt, needsMark,
 } from '../src/learn-core.js';
 import { canSpeak, sameLang, pickVoice, speak, onVoices } from '../src/speech.js';
 import { SIGN_ICON, FURNITURE_TYPES } from '../src/street-kinds.js';
@@ -251,6 +252,67 @@ test('store: bad JSON and v 2 start empty and keep the raw string; bad items dro
   assert.deepEqual(save.errands, { galao: { tries: ['right'], passes: 0 } });
   assert.deepEqual(migrateSave(JSON.stringify({ v: 1 }), KNOWN), { save: { v: 1, items: {}, errands: {} }, bad: null });
   assert.deepEqual(migrateSave(null, KNOWN), { save: { v: 1, items: {}, errands: {} }, bad: null });
+});
+
+// ---- the festas word feed (hud-one-v1, Phase 5)
+const feedEnv = (storage = memStorage()) => {
+  const known = new Set(KNOWN);
+  const store = createStore(storage, known);
+  const ptKeys = new Map([['o café', 'g:cafe'], ['bom dia', 'p:bom-dia']]);
+  const fed = new Map();
+  return { storage, known, store, ptKeys, fed, today: 100 };
+};
+const W = (key, pt, reviewed = false) => ({ key, line: { pt, en: pt, ru: pt, reviewed } });
+test('feedWords: a fed key joins known, is stored at box 0 due tomorrow; a second call changes nothing', () => {
+  const e = feedEnv();
+  const words = [W('f:a/b', 'a rusga')];
+  assert.equal(feedWords({ ...e, words }), 1);
+  assert.ok(e.known.has('f:a/b'));
+  assert.ok(e.fed.has('f:a/b'));
+  assert.deepEqual(e.store.data().items['f:a/b'], { box: 0, due: 101, added: 100, n: 0, lapses: 0 });
+  assert.equal(feedWords({ ...e, words }), 0);
+});
+test('feedWords: after a reload the key rejoins known and counts', () => {
+  const e = feedEnv();
+  feedWords({ ...e, words: [W('f:a/b', 'a rusga')] });
+  const known = new Set(KNOWN); // as createLearn builds it
+  const store = createStore(e.storage, known);
+  const fed = new Map();
+  assert.ok(!known.has('f:a/b'));
+  assert.equal(store.add('f:a/b', 100), false); // not known yet
+  assert.equal(feedWords({ words: [W('f:a/b', 'a rusga')], known, fed, store, ptKeys: e.ptKeys, today: 100 }), 1);
+  assert.ok(known.has('f:a/b'));
+  assert.equal(store.list().length, 1);
+});
+test('feedWords: a pt equal to a learn line adds that line own key, not the f: key; case and spaces ignored', () => {
+  const e = feedEnv();
+  assert.equal(feedWords({ ...e, words: [W('f:a/c', 'O Café ')] }), 1);
+  assert.ok(e.store.data().items['g:cafe']);
+  assert.ok(!e.store.data().items['f:a/c']);
+  assert.ok(!e.fed.has('f:a/c'));
+  assert.ok(!e.known.has('f:a/c'));
+  assert.equal(normPt(' O Museu '), 'o museu');
+});
+test('feedWords: a word with no line.pt is skipped; an f: find and a w: word with one pt give the f: key', () => {
+  const e = feedEnv();
+  assert.equal(feedWords({ ...e, words: [{ key: 'f:x/y', line: { en: 'x' } }, { key: 'w:z', line: null }] }), 0);
+  assert.equal(feedWords({ ...e, words: [W('f:s/a', 'a fonte'), W('w:fonte', 'a fonte')] }), 1);
+  assert.deepEqual(Object.keys(e.store.data().items), ['f:s/a']);
+});
+test('feedWords: a save with f: keys and an empty feed keeps them in data() and out of list()', () => {
+  const e = feedEnv();
+  feedWords({ ...e, words: [W('f:a/b', 'a rusga')] });
+  const store = createStore(e.storage, new Set(KNOWN));
+  assert.ok(store.data().items['f:a/b']);
+  assert.deepEqual(store.list(), []);
+});
+test('needsMark: the gate mark, a fed unreviewed line, learn keys only, the errand', () => {
+  const fed = new Map([['f:a/b', { pt: 'x', reviewed: false }], ['w:r', { pt: 'y', reviewed: true }]]);
+  assert.equal(needsMark({ mark: true, keys: [], fed }), true);
+  assert.equal(needsMark({ mark: false, keys: ['f:a/b'], fed }), true);
+  assert.equal(needsMark({ mark: false, keys: ['w:r'], fed }), false);
+  assert.equal(needsMark({ mark: false, keys: ['g:cafe', 'p:bom-dia'], fed }), false);
+  assert.equal(needsMark({ mark: false, keys: [], fed }), false);
 });
 
 // ---- speech

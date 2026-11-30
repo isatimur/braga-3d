@@ -227,3 +227,31 @@ Build served by `npx vite preview --port 5601 --outDir /tmp/hud-dist-p3`.
   `/tmp/hud-p4c/map-calendar-list.phone-p.pt.png`,
   `/tmp/hud-p4c/walk-menu-learn.phone-p.pt.png`,
   `/tmp/hud-p4c/walk-menu-learn.desktop.ru.png`.
+
+## Phase 5 — F7, F8: the phrase book feed and one footer per sheet (2026-11-30)
+
+- `phase-5.json`: the Phase 0 report command with `--zero
+  guide-all,walk-menu-all,calendar-all` (exit 0, 72 rows, 0 failed to load).
+- Gate states `festas-find-learn` and `caderneta-learn` (new), and `[F7]` /
+  `[F8]` assertions in `caderneta`, `map-caderneta`, `festas-find`, `learn`
+  (book and card) and `calendar`: one `.hud-foot` per sheet; no
+  `.cad-phrasebook` without `learn=1` or in map mode.
+- Regression gate (default `GATE_STATES`), run as four parallel size runs:
+  phone-p 1 887 ok, phone-l 1 653, tablet 1 522, desktop 1 525. Failures,
+  each re-run alone and OK: `chat` phone-p pt and ru and the `chat` state of
+  the parallel tablet and desktop runs (port 8790 is single-use; chat re-run
+  alone at phone-p, tablet, desktop: 227 ok), `talk` phone-l en [12] 742 ms
+  (31 ok), `festas-find` tablet en 0.5 s (27 ok).
+- Bundle gzip -9 (Phase 5 vs the same tree at `b62a63d`): main js 419 681
+  (+101 B), css 22 027 (0); `caderneta` 3 550 + `festas-store` 2 251 =
+  5 801 B (was 5 718; limit 6 000); `festas` 4 863 + 2 251 = 7 114 B (limit
+  12 000); `learn` 4 443 (+192) + `learn-core` 2 314 (+223); `hud` css 4 772
+  (+19). The Phase 4 main-js figure (415 552) is not comparable: the play3
+  merge raised the base to 419 580.
+- Budgets: check-walk `--budget only` desktop 282 calls, phone 167; with
+  `hud=2&learn=1&festas=1&unreviewed=1&social=1&guide=1` and 3 bots, phone
+  170; both runs all passed. check-learn all passed.
+- Fix of a gap found on the way: `hud.css` had no `.hud-foot` rule (Changes
+  to the shell 7); it now has the one rule of the spec.
+- Screenshots (read): `/tmp/hudint-shots2/phrasebook-fed.phone-p.pt.png`,
+  `/tmp/hudint-shots2/caderneta-phrasebook.desktop.ru.png`.

@@ -187,6 +187,35 @@ export function migrateSave(raw, known) {
   return { save, bad: null };
 }
 
+// ---- the festas word feed (hud-one-v1, Content joins)
+export const normPt = (s) => s.trim().toLocaleLowerCase('pt-PT');
+
+// words: [{ key, line }] (festas.words()); known: the Set createStore holds;
+// fed: Map key -> line; ptKeys: Map normPt -> 'g:…' | 'p:…' (learn's own lines);
+// store: createStore(...). Returns the number of changed words: a card added,
+// or a fed key that (re)joined `known`.
+export function feedWords({ words, known, fed, store, ptKeys, today }) {
+  let changed = 0;
+  const seen = new Set(); // normPt values fed in this call
+  for (const { key, line } of words) {
+    if (!key || typeof line?.pt !== 'string') continue;
+    const pt = normPt(line.pt);
+    const own = ptKeys.get(pt);
+    if (own) { if (store.add(own, today)) changed++; continue; } // one card per word
+    if (seen.has(pt)) continue; // two festas sources, one word
+    seen.add(pt);
+    const fresh = !known.has(key);
+    known.add(key);
+    fed.set(key, line);
+    if (store.add(key, today) || fresh) changed++;
+  }
+  return changed;
+}
+
+// the review mark rule (hud-one-v1, Review mark): the gate's mark, or a shown
+// fed line that is not reviewed
+export const needsMark = ({ mark, keys, fed }) => !!mark || keys.some((k) => fed.has(k) && fed.get(k).reviewed !== true);
+
 // storage: { getItem, setItem } or null; any throw switches to memory for the
 // rest of the page. known: the Set of valid keys (p:<phrase id>, g:<glossary id>).
 export function createStore(storage, known) {

@@ -14,7 +14,7 @@ import { t, language } from './i18n.js';import { METRES_PER_UNIT } from './geo.j
 import { beam as makeBeam } from './beam.js';
 import { createGameVfx } from './game-vfx.js';
 import { store } from './festas-store.js';
-import { lisbonDay, windowsAt, weekDays, PICK_M, ACTIVE_M, VISIT_M, FINDS_PER_SET } from './festas-core.js';
+import { lisbonDay, windowsAt, weekDays, cadernetaModel, PICK_M, ACTIVE_M, VISIT_M, FINDS_PER_SET } from './festas-core.js';
 import { points, beamTarget, pickUp, dailyFor, markDaily } from './festas-walk.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import './festas.css';
@@ -186,7 +186,7 @@ export async function createFestas({ scene, walk, hud, project, landmarks = [], 
       row.append(b);
     }
     if (row.childNodes.length) body.append(row);
-    if (mark) body.append(el('p', 'fc-foot', t('Текст ещё не проверен носителем языка')));
+    if (mark) body.append(el('p', 'fc-foot hud-foot', t('Текст ещё не проверен носителем языка')));
     const mine = { kind, key: id, x: at?.x ?? null, z: at?.z ?? null };
     // hud.open closes an open card first (its onClose), so set card after it
     hud.open('festa-card', body, { height: 'peek', title, focus: false, onClose: () => { if (card === mine) card = null; } });
@@ -347,6 +347,22 @@ export async function createFestas({ scene, walk, hud, project, landmarks = [], 
   const handle = {
     update,
     openCard: (kind, id) => openCard(kind, id),
+    // the phrase book feed (hud-one-v1, Content joins): [{ key, line }], found
+    // finds first, then words whose daily is done; the rule of cadernetaModel
+    words() {
+      const out = [];
+      for (const w of cadernetaModel({ doc, save: store.read() }).words || []) {
+        if (w.includes('/')) {
+          const [sid, fid] = w.split('/');
+          const f = findOf(sid, fid);
+          if (f) out.push({ key: 'f:' + w, line: f.word });
+        } else {
+          const x = doc.words.find((y) => y.id === w);
+          if (x) out.push({ key: 'w:' + w, line: x.word });
+        }
+      }
+      return out;
+    },
     state,
     feedback,
     // tests: the three scene objects (castShadow, visible)

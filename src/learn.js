@@ -16,7 +16,7 @@ import './learn.css';
 // city.js from a shared chunk into the main chunk (+1.4 kB gzip, over the
 // 1 kB limit of success measure 6), so the two small helpers live here
 import { language, t } from './i18n.js';
-import { learnAllowed, greetFor, buildCandidates, byDistance, pickNearest, createStore, dayNo } from './learn-core.js';
+import { learnAllowed, greetFor, buildCandidates, byDistance, pickNearest, createStore, dayNo, feedWords, normPt, needsMark } from './learn-core.js';
 import { pickVoice, onVoices, speak } from './speech.js';
 
 const LANG = 'pt-PT';
@@ -71,7 +71,7 @@ async function loadData() {
   return r.json();
 }
 
-export async function createLearn({ walk, missions, street, landmarks, now, params, debug, hud = null }) {
+export async function createLearn({ walk, missions, street, landmarks, now, params, debug, hud = null, festasWords = null }) {
   const data = await loadData();
   const gate = learnAllowed({ reviewed: data.review?.status === 'reviewed', dev: import.meta.env.DEV === true, host: location.hostname, params });
   if (!gate.start) {
@@ -89,7 +89,12 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   const store = createStore(storage, known);
   const today = () => dayNo(Date.now());
   const add = (key) => key && store.add(key, today()) && refreshBook();
-  const lineOf = (key) => (key.startsWith('p:') ? phrases[key.slice(2)]?.line : entries[key.slice(2)]?.line);
+  // festas words fed into the phrase book (hud-one-v1, Content joins): key -> line
+  const fed = new Map();
+  const ptKeys = new Map();
+  for (const g of glossary) ptKeys.set(normPt(g.line.pt), 'g:' + g.id);
+  for (const p of data.phrases || []) ptKeys.set(normPt(p.line.pt), 'p:' + p.id);
+  const lineOf = (key) => fed.get(key) ?? (key.startsWith('p:') ? phrases[key.slice(2)]?.line : entries[key.slice(2)]?.line);
   const hintOf = (key) => (key.startsWith('p:') ? phrases[key.slice(2)]?.hint : null);
 
   let disposed = false;
@@ -117,7 +122,8 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   // the missions exist before learn: their prompt and dialogue, looked up once
   const smPrompt = document.querySelector('.sm-root .sm-prompt');
   const smDialog = document.querySelector('.sm-dialog');
-  const footer = () => (gate.mark ? el('p', 'learn-footer', U('not_reviewed')) : null);
+  // the review footer (hud-one-v1, D7): keys are the lines on screen
+  const footer = (keys) => (needsMark({ mark: gate.mark, keys, fed }) ? el('p', 'learn-footer hud-foot', U('not_reviewed')) : null);
 
   // HUD: no own chip, book button or badge; the book is a menu item and the
   // review mark a menu note (hud-one-v1, Review mark)
@@ -127,8 +133,8 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     book.remove();
     badge.remove();
   }
-  // the menu note; Phase 5 adds the fed words (needsMark)
-  const markNote = () => hud?.menu.note('learn', gate.mark ? t('Предпросмотр: часть текстов не проверена') : null);
+  // the menu note (a fed festas word that is not reviewed counts too)
+  const markNote = () => hud?.menu.note('learn', needsMark({ mark: gate.mark, keys: [...fed.keys()], fed }) ? t('Предпросмотр: часть текстов не проверена') : null);
 
   // ---- speech: an exact pt-PT voice or none
   let voice = null; // set by onVoices below, once everything it redraws exists
@@ -175,7 +181,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     }
     parts.push(el('div', 'learn-actions'));
     parts[parts.length - 1].append(closeBtn());
-    const f = footer();
+    const f = footer(['g:' + id]);
     if (f) parts.push(f);
     panel.replaceChildren(...parts);
     showPanel('card', id, g.line.pt);
@@ -195,13 +201,14 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     acts.append(closeBtn());
     parts.push(acts);
     const list = el('ul', 'learn-list');
-    for (const it of store.list()) {
+    const items = store.list();
+    for (const it of items) {
       const li = el('li', 'learn-item');
       li.append(el('span', 'learn-item-pt', lineOf(it.key)?.pt ?? it.key), el('span', 'learn-item-box', `${U('box')} ${it.box + 1}`));
       list.append(li);
     }
     if (list.children.length) parts.push(list);
-    const f = footer();
+    const f = footer(items.map((it) => it.key));
     if (f) parts.push(f);
     panel.replaceChildren(...parts);
   }
@@ -221,7 +228,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       const acts = el('div', 'learn-actions');
       acts.append(closeBtn());
       panel.replaceChildren(el('h3', 'learn-title', U('book')), el('p', 'learn-note', U('review_done')), acts);
-      const f = footer();
+      const f = footer(session.keys);
       if (f) panel.append(f);
       session = null;
       refreshBook();
@@ -251,7 +258,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     }
     card.append(acts);
     panel.replaceChildren(el('h3', 'learn-title', U('book')), card);
-    const f = footer();
+    const f = footer([key]);
     if (f) panel.append(f);
   }
   // redraw the open panel (a voice arrived or went)
@@ -289,7 +296,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   function cardOf(...nodes) {
     const c = el('div', 'learn-card');
     for (const n of nodes) if (n) c.append(n);
-    const f = footer();
+    const f = footer([]); // the errand shows only learn's own lines
     if (f) c.append(f);
     return c.childNodes.length ? c : null;
   }
@@ -413,7 +420,17 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     }
   }
 
-  const api = { update, dispose };
+  // pull the festas words into the store; redraw an open book (refreshBook
+  // returns early when the due count is unchanged, and a fed card is due tomorrow)
+  function syncWords() {
+    if (disposed) return;
+    if (feedWords({ words: festasWords?.() ?? [], known, fed, store, ptKeys, today: today() })) {
+      refreshBook();
+      if (panelKind === 'book' && !session) drawBook();
+    }
+    markNote();
+  }
+  const api = { update, dispose, syncWords, openBook };
   let dbg = null;
   try {
     offs.push(onVoices((vs) => {
@@ -437,7 +454,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       store: () => store.data(),
       openBook,
     };
-    markNote();
+    syncWords(); // backfill: words found before, also while learn was off (calls markNote)
   } catch (e) {
     dispose();
     throw e;

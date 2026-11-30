@@ -62,6 +62,8 @@ export const messages = {
   'Играть': ['Jogar', 'Play'],
   'Настройки': ['Definições', 'Settings'],
   'Предпросмотр: часть текстов не проверена': ['Pré-visualização: alguns textos não estão revistos', 'Preview: some texts are not reviewed'],
+  // the Caderneta's phrase book button (hud-one-v1, Phase 5)
+  'Разговорник': ['Guia de conversação', 'Phrase book'],
   'Стик — идти, за кольцо — бегом, проведите по экрану — смотреть': ['Joystick para andar, arraste para lá do anel para correr, deslize para olhar', 'Stick to walk, drag past the ring to run, swipe to look'],
   // context button labels (phase 2) and the game menu (phase 3); 8 characters at most
   'Говорить': ['Falar', 'Talk'],
