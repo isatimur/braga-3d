@@ -8,7 +8,7 @@
 // Errors exit 1. Warnings print and exit 0; with --strict a warning also
 // exits 1. Each phase of the spec adds the check of its own file to FILES.
 import { readFileSync, existsSync } from 'node:fs';
-import { dressingErrors, dressingWarnings } from '../src/dressing-core.js';
+import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
 import { PEOPLE } from '../src/street-missions-data.js';
 import { METRES_PER_UNIT } from '../src/geo.js';
 
@@ -38,11 +38,10 @@ function checkDressing(doc, { today }) {
   const cal = Array.isArray(entries) ? entries : [];
   const calendarYears = new Map();
   for (const e of cal) {
-    if (!e.start) continue;
+    if (!e.start || !e.end) continue; // the warn rule counts a row with start and end dates
     if (!calendarYears.has(e.id)) calendarYears.set(e.id, new Set());
     calendarYears.get(e.id).add(e.year);
   }
-  const glossary = readData('learn.json')?.glossary;
   // rule 12: the polyline of each OSM way, its segments in order
   const ways = {};
   for (const f of [...(readData('roads.json')?.features || [])].sort((a, b) => (a.seg || 0) - (b.seg || 0))) {
@@ -62,7 +61,6 @@ function checkDressing(doc, { today }) {
     calendarYears,
     landmarks: loadLandmarks().map((l) => ({ id: l.id, lat: l.lat, lon: l.lon, category: l.category })),
     avoid: (readData('festas.json')?.avoid || []).map((a) => a.at),
-    glossaryIds: Array.isArray(glossary) ? new Set(glossary.map((g) => g.id)) : null,
     today,
     lat0: CITY.origin.lat,
   };
@@ -71,6 +69,7 @@ function checkDressing(doc, { today }) {
   return {
     errors: dressingErrors(doc, ctx),
     warnings: dressingWarnings(doc, ctx),
+    notices: dressingNotices(doc, ctx),
     summary: `${sets.length} set(s), ${sites.length} sites, ${sites.reduce((n, s) => n + (s.props?.length || 0), 0)} props, ${sets.reduce((n, s) => n + (s.cortejos?.length || 0), 0)} cortejos, ${doc.sources?.length ?? 0} sources`,
   };
 }
@@ -99,9 +98,11 @@ for (const [name, check] of Object.entries(FILES)) {
     console.log(`ok  ${name}: parses (no rules yet)`);
     continue;
   }
-  const { errors = [], warnings = [], summary = '' } = await check(doc, { today });
+  const { errors = [], warnings = [], notices = [], summary = '' } = await check(doc, { today });
   for (const e of errors) console.error(`ERROR ${name}: ${e}`);
   for (const w of warnings) console.log(`WARN  ${name}: ${w}`);
+  // a notice is never a warning: it exits 0 and --strict does not fail on it
+  for (const n of notices) console.log(`note: ${n}`);
   errorCount += errors.length;
   warnCount += warnings.length;
   if (!errors.length) console.log(`ok  ${name}: ${warnings.length} warning(s); ${summary}`);

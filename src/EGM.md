@@ -266,11 +266,15 @@ in `scripts/` import them.
   `festa-pick` and `festa-stamp` actions (key G), the `set` objective, the
   `festa-card` sheet. `festas-core.js` adds `points`, `beamTarget`,
   `pickUp`, `spacingErrors`, `lisbonDay`.
-- `dressing-core.js` (pure; imports `calendar-core.js`, `festas-core.js`) -
-  the rules of the seasonal dressing (`docs/specs/play-mobile-v3.md`, Part
-  `dress`): `addDays`, `setsAt`, `dayOn`, `whenOn`, `propOn`, `lightsOn`,
-  `onProps`, `propAt`, `sitesNear`, `dressingErrors`, `dressingWarnings`, and
-  the distances (`SITE_NEAR_M`, `SITE_FAR_M`, `SWAP_M`).
+- `dressing-core.js` (pure; imports `calendar-core.js` only) - the rules of
+  the seasonal dressing (`docs/specs/play-mobile-v3.md`, Part `dress`):
+  `addDays`, `setsAt`, `dayOn`, `whenOn`, `propOn`, `lightsOn`, `onProps`,
+  `propAt`, `sitesNear`, and the distances (`SITE_NEAR_M`, `SITE_FAR_M`,
+  `SWAP_M`, `M_LAT`, `M_LON`).
+- `dressing-check.js` (node only, never requested by the browser; imports
+  `festas-core.js`) - `dressingErrors` (rules 1-15), `dressingWarnings` (the
+  one warn rule) and `dressingNotices` (the `hours_basis` notice), run by
+  `scripts/check-play3.mjs`.
 - `dressing-kit-kinds.js` (pure) - `KINDS`, the prop kinds a data file may
   name.
 - `dressing-kit.js` - `BUILD[kind](body, bulbs, prop, { lite })`, one builder
@@ -284,7 +288,7 @@ in `scripts/` import them.
   only while the set's lights are on). One site in light mode, two else; one
   build per 1 s tick. Each prop stands on `walk.standAt` of its own point.
   Solid props block the walker (`walk.addBlocker`). `state` is `{ sets, sites,
-  props, blockers, draw, siteTris, buildMs, lite }`. It reads
+  siteAt, props, blockers, draw, siteTris, buildMs, lite }`. It reads
   `data/dressing.json` and shows no text.
 - `game-progress.js` - `createGameProgress(city)`.
 - `walk.js` - `EYE`, `NEAR`, `createWalk(opts)` (`addBlocker(shape)` takes a

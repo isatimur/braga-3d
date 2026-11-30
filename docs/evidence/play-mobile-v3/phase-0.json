@@ -1,6 +1,6 @@
 {
   "phase": 0,
-  "spec": "docs/specs/play-mobile-v3.md Rev. 3",
+  "spec": "docs/specs/play-mobile-v3.md Rev. 3 (Rev. 5.1 delta: pose tool node scripts/check-walk.mjs --pose-search docs/evidence/play-mobile-v3/phase-0-pose-input.json, output phase-0-poses.json)",
   "feature": "braga-070",
   "date": "2026-11-30",
   "probe": {

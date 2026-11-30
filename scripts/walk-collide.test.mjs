@@ -1,7 +1,7 @@
 // Walk mode collision (src/walk-collide.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCollider, gatePiers } from '../src/walk-collide.js';
+import { createCollider, gatePiers, shapeHit } from '../src/walk-collide.js';
 
 // two houses with a 4-unit street between them, and one far house
 const A = [{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }, { x: 0, z: 10 }];
@@ -92,4 +92,40 @@ test('a gate blocks at its piers and lets the walker through the middle', () => 
   const [sx, sz] = rot([-2, 4]), [ex, ez] = rot([5, 4]);
   const end = g.move(sx, sz, ex - sx, ez - sz, 0.3);
   assert.ok(Math.hypot(end.x - ex, end.z - ez) < 1e-6 && !end.hit, JSON.stringify(end));
+});
+
+// shapeHit: the hit test of walk.addBlocker (play v3, docs/specs/play-mobile-v3.md, Frames)
+test('shapeHit: a circle hits at hypot <= r + grow', () => {
+  const s = { x: 10, z: -4, r: 3.5 };
+  assert.equal(shapeHit(s, 10, -4, 0), true);
+  assert.equal(shapeHit(s, 13.5, -4, 0), true); // on the rim
+  assert.equal(shapeHit(s, 13.51, -4, 0), false);
+  assert.equal(shapeHit(s, 13.89, -4, 0.4), true); // grown by 0.4
+  assert.equal(shapeHit(s, 10, -4 - 3.91, 0.4), false);
+});
+
+// the rink: 12 x 20 m (w across, d along the heading), ry_kit = PI - H * PI / 180
+test('shapeHit: the 12 x 20 rink at headings 0, 82 and 90', () => {
+  const w = 12, d = 20, grow = 0.4;
+  for (const H of [0, 82, 90]) {
+    const h = (H * Math.PI) / 180, shape = { x: 5, z: 7, w, d, ry: Math.PI - h };
+    // local +z points along the compass heading: east = sin H, scene z = -cos H
+    const ahead = (m) => [5 + Math.sin(h) * m, 7 - Math.cos(h) * m];
+    assert.equal(shapeHit(shape, ...ahead(10.39), grow), true, `H ${H}: 10.39 m ahead hits`);
+    assert.equal(shapeHit(shape, ...ahead(10.41), grow), false, `H ${H}: 10.41 m ahead is free`);
+    assert.equal(shapeHit(shape, ...ahead(-10.39), grow), true);
+    assert.equal(shapeHit(shape, ...ahead(-10.41), grow), false);
+    const side = (m) => [5 + Math.cos(h) * m, 7 + Math.sin(h) * m];
+    assert.equal(shapeHit(shape, ...side(6.39), grow), true, `H ${H}: 6.39 m across hits`);
+    assert.equal(shapeHit(shape, ...side(6.41), grow), false, `H ${H}: 6.41 m across is free`);
+    assert.equal(shapeHit(shape, 5, 7, 0), true);
+  }
+});
+
+test('shapeHit: a rectangle with no ry stays on the axes', () => {
+  const r = { x: 0, z: 0, w: 4, d: 2 };
+  assert.equal(shapeHit(r, 2, 0, 0), true);
+  assert.equal(shapeHit(r, 2.01, 0, 0), false);
+  assert.equal(shapeHit(r, 0, 1, 0), true);
+  assert.equal(shapeHit(r, 0, 1.01, 0), false);
 });

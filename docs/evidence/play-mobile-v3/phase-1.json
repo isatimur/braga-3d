@@ -1,45 +1,63 @@
 {
   "phase": 1,
-  "spec": "docs/specs/play-mobile-v3.md Rev. 3",
+  "spec": "docs/specs/play-mobile-v3.md Rev. 5.1 (Appendix A, the Rev. 5.1 delta applied on 2026-11-30)",
   "feature": "braga-070",
   "date": "2026-11-30",
-  "poses_rederived": {
-    "note": "Phase 0 recorded provisional poses; Phase 1 re-derived them by the pose rule on the placed data (placement() of the real dressing.json, 2026-05-13, no play3 blocker). Result: unchanged, so perf/budgets.json walk.sites keeps the Phase 0 values.",
-    "praca-republica": { "x": -63.095, "z": -27.746, "yaw": 1.4312, "distance_to_tree_m": 5 },
-    "avenida-central": { "x": -13.616, "z": -32.917, "yaw": 1.4312 },
-    "se-braga": { "x": -154.915, "z": 8.846, "yaw": 1.5708 }
+  "poses": {
+    "note": "Re-derived after placement with node scripts/check-walk.mjs --pose-search docs/evidence/play-mobile-v3/phase-1-pose-input.json (output phase-1-poses.json); perf/budgets.json walk.sites holds the new values. The Phase 0 result is phase-0-poses.json (input phase-0-pose-input.json, the table as written).",
+    "praca-republica": { "old": { "x": -63.095, "z": -27.746, "yaw": 1.4312 }, "new": { "x": -63.095, "z": -27.746, "yaw": 1.4312 }, "P": [41.55131, -8.42297], "B": 262, "T": [41.55131, -8.42297], "k": 5 },
+    "avenida-central": { "old": { "x": -13.616, "z": -32.917, "yaw": 1.4312 }, "new": { "x": -6.186, "z": -33.974, "yaw": 1.4317 }, "P": [41.551529, -8.420297], "B": 262, "T": [41.551598, -8.419643], "k": 0 },
+    "se-braga": { "old": { "x": -154.915, "z": 8.846, "yaw": 1.5708 }, "new": { "x": -154.915, "z": 8.846, "yaw": 1.5708 }, "P": [41.54998, -8.42715], "B": 270, "T": [41.54998, -8.42715], "k": 24 }
   },
   "placement": {
-    "rule": "walk.free at the centre and 8 outline points, walk.state.blockers 0, clock 2026-05-13",
-    "moved": [{ "site": "natal/municipal", "kind": "bolo-rei-gigante", "along_heading_m": 5, "why": "4 of 9 points blocked at the point (heading 0, 5 m north is the first free offset)" }],
-    "dropped": [],
-    "lane_points_inside_outline": { "natal/republica arvore-natal": 3, "natal/avenida banca (10)": "0 each but one with 1", "natal/avenida casa-pai-natal": 3, "natal/avenida carrossel": 0, "natal/avenida roda-gigante": 0, "natal/vinha pista-gelo": 22 }
+    "rule": "walk.free at the centre and 8 outline points, walk.state.blockers 0, clock 2026-05-13; then the ground gap rule (gap and hgap <= 0.6 m, read in the gate with the walker at the site)",
+    "moved": [
+      { "site": "natal/municipal", "along_heading_m": 0, "why": "the Bolo-Rei is at dx 8 (Rev. 5.1): the site stands on its point again (the Rev. 3 move of 5 m north is undone; gap 0.05 m)" },
+      { "site": "natal/avenida", "along_heading_m": 30, "why": "gap over 0.6 m at offset 0 (banca 0.91 m, wheel 0.62 m); +30 m east is the offset with the fewest failing props" },
+      { "site": "natal/vinha", "along_heading_m": 5, "why": "hero prop pista-gelo: gap 0.62 m and hgap 0.8 m at offset 0; +5 m north gives 0.48 m and 0.08 m" }
+    ],
+    "dropped": [
+      { "site": "natal/avenida", "kind": "banca", "dx": -6, "dz": -20, "why": "gap 0.91 m at +30 m; no offset within 30 m passes for every prop" },
+      { "site": "natal/avenida", "kind": "banca", "dx": -6, "dz": 20, "why": "gap 0.61 m at +30 m (read in the gate with the walker at the site); no offset within 30 m passes for every prop" }
+    ],
+    "hero_waivers": [],
+    "lanes": {
+      "natal/republica/arvore-natal/0": 3, "natal/avenida/banca/0": 1, "natal/avenida/banca/1": 0, "natal/avenida/banca/2": 0, "natal/avenida/banca/3": 0, "natal/avenida/banca/4": 0, "natal/avenida/banca/5": 0, "natal/avenida/banca/6": 0, "natal/avenida/banca/7": 0,
+      "natal/avenida/casa-pai-natal/0": 0, "natal/avenida/carrossel/0": 0, "natal/avenida/roda-gigante/0": 5, "natal/vinha/pista-gelo/0": 17, "natal/municipal/bolo-rei-gigante/0": 0
+    },
+    "gap": {
+      "natal/republica/arvore-natal/0": 0, "natal/avenida/banca/0": 0.55, "natal/avenida/banca/1": 0, "natal/avenida/banca/2": 0, "natal/avenida/banca/3": 0.08, "natal/avenida/banca/4": 0.08, "natal/avenida/banca/5": 0.4, "natal/avenida/banca/6": 0.47, "natal/avenida/banca/7": 0.54,
+      "natal/avenida/casa-pai-natal/0": 0, "natal/avenida/carrossel/0": 0.48, "natal/avenida/roda-gigante/0": 0.4, "natal/vinha/pista-gelo/0": 0.48, "natal/municipal/bolo-rei-gigante/0": 0.05
+    },
+    "hgap": {
+      "natal/republica/arvore-natal/0": 0, "natal/avenida/banca/0": 0, "natal/avenida/banca/1": 0, "natal/avenida/banca/2": 0, "natal/avenida/banca/3": 0, "natal/avenida/banca/4": 0, "natal/avenida/banca/5": 0, "natal/avenida/banca/6": 0, "natal/avenida/banca/7": 0,
+      "natal/avenida/casa-pai-natal/0": 0, "natal/avenida/carrossel/0": 0, "natal/avenida/roda-gigante/0": 0, "natal/vinha/pista-gelo/0": 0.08, "natal/municipal/bolo-rei-gigante/0": 0.05
+    }
   },
-  "build_ms_desktop": { "natal/republica": 14, "natal/avenida": 21, "natal/vinha": 4, "natal/municipal": 2, "natal/souto": 5 },
-  "build_ms_phone_lite": { "natal/republica": 8, "natal/avenida": 12, "natal/vinha": 3, "natal/municipal": 1, "natal/souto": 3 },
-  "site_triangles_desktop": { "natal/republica": 4856, "natal/avenida": 9620, "natal/vinha": 288, "natal/municipal": 756, "natal/souto": 2444 },
-  "site_triangles_phone_lite": { "natal/republica": 2352, "natal/avenida": 5476, "natal/vinha": 256, "natal/municipal": 364, "natal/souto": 1300 },
+  "rebuild_mutation_check": "walk.rebuildStreet() test in dress-natal step 5. With inBlocker removed from the second createCollider call (also replaced by wetAt in readStreet), the gate fails: 'rebuild test: free before, blocked after addBlocker' and 'after walk.rebuildStreet() the centre still blocks' (9 FAILED in total, the step-out and tree asserts too). Reverted; the unmutated gate passes.",
+  "build_ms_desktop": { "natal/republica": 6, "natal/avenida": 12, "natal/vinha": 1, "natal/municipal": 1, "natal/souto": 7 },
+  "build_ms_phone_lite": { "natal/republica": 5, "natal/avenida": 8, "natal/vinha": 2, "natal/municipal": 1, "natal/souto": 4 },
+  "site_triangles_desktop": { "natal/republica": 2916, "natal/avenida": 5076, "natal/vinha": 340, "natal/municipal": 672, "natal/souto": 2444 },
+  "site_triangles_phone_lite": { "natal/republica": 1492, "natal/avenida": 3356, "natal/vinha": 212, "natal/municipal": 352, "natal/souto": 1300 },
   "draw_calls_per_site": "phone: 2 at night (body + lights), 1 by day, 1 at municipal (no bulbs); desktop: up to 2 sites",
-  "chunk_bytes": { "command": "gzip -9 -c dist/static/dressing-*.js | wc -c", "dressing_chunk_gzip": 6166, "limit": 9000 },
+  "chunk_bytes": { "command": "npm run build; gzip -9 -c dist/static/dressing-*.js | wc -c (the one chunk that dress-natal requests and play3-off does not; dressing-check.js is node only)", "dressing_chunk_gzip": 4680, "limit": 9000 },
+  "byte_cuts": [],
   "budget_runs": {
-    "limits": "absolute limits of perf/budgets.json (329 / 3.36 M desktop, 191 / 1.59 M phone); no formula",
-    "pair 2026-12-10T18:30+00:00 night": { "play3": "phase-1-walk-natal-pair-play3.txt: desktop 262 calls / 2.53 M, phone 166 / 1.40 M", "ref": "phase-1-walk-natal-pair-ref.txt: desktop 260 / 2.52 M, phone 166 / 1.40 M" },
-    "praca-republica": { "play3": "desktop p95 213 / 2.24 M, phone 110 / 1.26 M", "ref": "desktop 209 / 2.22 M, phone 108 / 1.26 M" },
-    "avenida-central": { "play3": "desktop 198 / 2.09 M, phone 104 / 1.16 M", "ref": "desktop 196 / 2.08 M, phone 102 / 1.16 M" },
-    "note": "at the walk start the view faces east and the vinha and souto sit behind or far ahead, so the probe counts 0 to 2 extra calls; the dressing builds there (state.sites lists vinha, 2 calls, 256 / 288 triangles) but a culled mesh is not drawn"
+    "limits": "absolute limits of perf/budgets.json (329 / 3.36 M desktop, 191 / 1.59 M phone); no formula; every play3 run has --expect-play3",
+    "p-natal (--date 2026-12-10T18:30+00:00 --time night)": { "play3": "phase-1-walk-p-natal-play3.txt: desktop 262 calls / 2.53 M, phone 166 / 1.40 M", "ref": "phase-1-walk-p-natal-ref.txt: desktop 260 / 2.52 M, phone 166 / 1.40 M" },
+    "praca-republica_p-natal": { "play3": "phase-1-walk-praca-republica_p-natal-play3.txt: desktop 209 / 2.23 M, phone 110 / 1.26 M", "ref": "desktop 207 / 2.23 M, phone 108 / 1.26 M" },
+    "avenida-central_p-natal": { "play3": "phase-1-walk-avenida-central_p-natal-play3.txt: desktop 197 / 2.07 M, phone 103 / 1.14 M", "ref": "desktop 195 / 2.07 M, phone 101 / 1.14 M" }
   },
   "gates": {
-    "npm test": "416/416",
+    "npm test": "all pass (dressing.test.mjs, walk-collide.test.mjs added)",
     "npm run verify": "OK",
     "check-play3": "OK, --strict OK, --city guimaraes prints 'play3: no data' and exits 0",
-    "check-hud --states play3-off,dress-natal --sizes phone-p,desktop": "158 ok",
-    "check-walk full (no flag)": "91 ok, all passed; desktop 282 calls / 3.03 M, phone 167 / 1.48 M",
-    "check-social (--port 8795)": "all passed",
-    "screenshots": "/tmp/play3-site-shots/<site>-<day|night>-<desktop|phone>.png, 20 files, all read; /tmp/play3-shots/ holds the gate shots"
+    "check-hud --states play3-off,dress-natal --sizes phone-p,desktop": "OK (242 assertions)",
+    "check-walk full (no flag)": "91 ok, all passed; desktop 282 calls / 3.03 M, phone 167 / 1.48 M"
   },
   "deviations": [
-    "rule 9 on the real data: moving natal/avenida to the avenida-central landmark point does not fail (its nearest stall is 62.6 m from the Congregados centre, over 60 m); the unit test moves it 5 m nearer, which fails",
-    "casa-pai-natal, bolo-rei-gigante have no bulbs (the spec table gives them none): their windows and star glow in the body mesh",
-    "grinalda has a slim pole at each end so that it has the 0.6 m skirt; its rope has 3 segments (1 on lite) to fit 60 / 40 body triangles; no star"
+    "rule 9 on the real data: moving natal/avenida to the avenida-central landmark point does not fail (its nearest stall is over 60 m from the Congregados centre); the unit test moves it 5 m nearer, which fails",
+    "bulb radius is 0.2 m (0.28 m on lite), not 0.06 m, and the bulb colour is the palette 'window' scaled 1.9 times so that emit 1 reaches the 0.8 glow clamp: a 0.06 m bulb is a pixel at 60 m. The stalls add three (two on lite) warm lit panels to the lights mesh; their triangles fit the banca row (396 / 248)",
+    "two stalls of natal/avenida are dropped by the ground-gap rule (see placement.dropped)"
   ]
 }
