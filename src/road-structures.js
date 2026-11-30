@@ -300,10 +300,10 @@ export function cuttingGeometry(IN, P, OUT, st, rim, { half, wall, col, floor, l
   const fR = at(f, -wall);
   const oL = at(f, ho);
   const oR = at(f, -ho);
-  // beside the opening, and the head wall over it
-  quad(IN, [fL[0], f.y, fL[1]], [oL[0], f.y, oL[1]], [oL[0], top, oL[1]], [fL[0], rims[0][0], fL[1]], col, out);
-  quad(IN, [oR[0], f.y, oR[1]], [fR[0], f.y, fR[1]], [fR[0], rims[0][1], fR[1]], [oR[0], top, oR[1]], col, out);
-  quad(IN, [oL[0], f.y + H, oL[1]], [oR[0], f.y + H, oR[1]], [oR[0], top, oR[1]], [oL[0], top, oL[1]], col, out);
+  // beside the opening, and the head wall over it up to the rim on each side
+  quad(IN, [fL[0], f.y, fL[1]], [oL[0], f.y, oL[1]], [oL[0], f.y + H, oL[1]], [fL[0], f.y + H, fL[1]], col, out);
+  quad(IN, [oR[0], f.y, oR[1]], [fR[0], f.y, fR[1]], [fR[0], f.y + H, fR[1]], [oR[0], f.y + H, oR[1]], col, out);
+  quad(IN, [fL[0], f.y + H, fL[1]], [fR[0], f.y + H, fR[1]], [fR[0], rims[0][1], fR[1]], [fL[0], rims[0][0], fL[1]], col, out);
   // the stone frame round the opening, standing 0.2 m proud of the face
   const fw = 0.45 * M;
   const fd = 0.1 * M;
@@ -327,7 +327,21 @@ export function cuttingGeometry(IN, P, OUT, st, rim, { half, wall, col, floor, l
   quad(IN, [oL[0], y0, oL[1]], [mL[0], y0, mL[1]], [mR[0], y0, mR[1]], [oR[0], y0, oR[1]], dark, [0, 1, 0]);
   quad(IN, [mL[0], y0, mL[1]], [mR[0], y0, mR[1]], [mR[0], yb, mR[1]], [mL[0], yb, mL[1]], dark, out);
   // a parapet along the top of the face, on the ground over the tunnel
-  orientedBox(OUT, f.x - tx * pw * 0.5, f.z - tz * pw * 0.5, top - 0.4 * M, top + PARAPET_H * M, tx, tz, pw * 0.5, wall + pw, col);
+  // (its top follows the ground across: 1 m over the rim at each corner)
+  {
+    const c = [wall + pw, -(wall + pw)].flatMap((o) => [0, pw].map((b) => {
+      const [x, z] = at(f, o);
+      return [x - tx * b, z - tz * b];
+    })); // L front, L back, R front, R back
+    const up = c.map(([x, z]) => rim(x, z) + PARAPET_H * M);
+    const lo = c.map(([x, z]) => rim(x, z) - 0.4 * M);
+    const V = (k, y) => [c[k][0], y[k], c[k][1]];
+    quad(OUT, V(0, lo), V(2, lo), V(2, up), V(0, up), col, out); // the face side
+    quad(OUT, V(1, lo), V(3, lo), V(3, up), V(1, up), col, [-tx, 0, -tz]);
+    quad(OUT, V(0, up), V(2, up), V(3, up), V(1, up), frame, [0, 1, 0]);
+    quad(OUT, V(0, lo), V(1, lo), V(1, up), V(0, up), col, [f.nx, 0, f.nz]);
+    quad(OUT, V(2, lo), V(3, lo), V(3, up), V(2, up), col, [-f.nx, 0, -f.nz]);
+  }
   // the walk outline: parapets and the face's parapet
   const outline = [];
   for (let k = 0; k < n; k++) outline.push(at(st[k], wall + pw));

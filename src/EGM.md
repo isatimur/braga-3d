@@ -112,7 +112,10 @@ in `scripts/` import them.
   `buildNetwork(roads, project, heightAt)`, `VEHICLE`,
   `createFlow(net, opts)`.
 - `road-structures.js` (pure) - `quad`, `orientedBox`, `bridgeGeometry`,
-  `portalGeometry`.
+  `CUT_ORDER`, `cuttingGeometry`, `tunnelStructures`.
+- `tunnel-cuts.js` (pure) - `rampDepth`, `rampLengths`, `planCuts(net)`,
+  `cutStations`: tunnels under the ground, the cuttings down to their
+  portals (net.cuts, net.Y0, net.CW).
 - `passages.js` (pure) - `archOf`, `archY`, `passagePlan(data, project)`,
   `raisedOf`, `cutsOf(plan, pts, holes)`, `vaultGeometry`: the passages of
   data/passages.json cut through the drawn buildings at render time
@@ -298,8 +301,10 @@ in `scripts/` import them.
   4 street; 0 means vertex colour.
 - `[nature.js:SPECIES]` Species indices 0 to 4 keep their meaning;
   `tile-worker.js` picks from the same `TREE_TABLES`.
-- `[road-structures.js:portalGeometry]` Default `hoodM = 11` must match
-  `road-network.js` `HOOD`.
+- `[road-structures.js:CUT_ORDER]` A cutting's inside (-4) and the traffic
+  (-3) draw before its depth-only opening (-2), which draws before the
+  ground (0). Anything in a cutting that draws after the opening (a new
+  vehicle or a figure at renderOrder 0) is hidden by it.
 - `[effects.js:BLOOM_THRESHOLD]` Bloom starts at 1.5 linear HDR. Emissive
   items that must glow sit above it.
 - `[buildings-pack.js:MAGIC]` The binary magic is `BPB2`; `unpackBuildings`

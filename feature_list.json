@@ -1243,6 +1243,29 @@
         "Screenshots (viewed): /tmp/populo/before-owner.jpg, after-owner.jpg, before-oblique.jpg, after-oblique.jpg, before-top.jpg, after-top.jpg, before-walk.jpg, after-walk.jpg, before-nogueira.jpg, after-nogueira.jpg"
       ],
       "notes": "Root cause: populo had no rule.pad, so fit.js levelled the model box after the build (a 4-5 m deep level pad over the uphill square) while footprint.ground stayed the raw DEM. The model's square paving (drapePoly on w363504384, 8 m cells) and its garden followed the raw DEM, up to 5.4 m over the level ground, above the calçada streetscape.js already lays on the same OSM way. The 2026-09-30 add-populo-square commit (a8edb83) added that paving before the calçada existed; the calçada came later, so the square got two pavings and never worked. Fix: rule.pad parts (church, convent, square, garden) so footprint.ground is the padded ground; the model draws no paving on the Largo (PAVE = the calçada level for the beds); insetBed simplifies the OSM ring before the 9 m inset (the raw offset folded and put grass and trees on the street and the church forecourt); fit.js rule.cityDrawn counts the Largo in the never-shrink size. nogueira.js: same fault (garden on raw DEM over the default pad, up to 5.7 m), same fix (rule.pad parts). Other squares checked by the new test: every landmark model over every central streetscape square; only Pópulo was off (Santa Bárbara's Fonte dos Castelos on the Largo do Paço is 4 %, a fountain)."
+    },
+    {
+      "id": "braga-062",
+      "priority": 62,
+      "area": "map-fidelity",
+      "title": "Tunnel portals open in a sunken cutting; no portal box on the street or the square",
+      "user_visible_behavior": "At the Túnel da Avenida Central (Praça da República) and 11 other tunnels the approach ramps down between retaining walls with parapets to a dark opening in a stone frame; cars drive down the ramp and disappear in the mouth. No grey box with a grass roof stands on the pavement any more. Where the approach has no room for a ramp (twin bores side by side, a junction or another street at the mouth) no portal is drawn and the road ends at the mouth. The walker cannot enter a cutting; the parapet stops him.",
+      "status": "passing",
+      "verification": [
+        "npm test (new scripts/tunnel-cuts.test.mjs)",
+        "npm run verify",
+        "node scripts/check-traffic.mjs",
+        "node scripts/check-walk.mjs --base <served build> (full)",
+        "node scripts/check-walk.mjs --base <served build> --budget only"
+      ],
+      "evidence": [
+        "2026-11-30: npm test 268/268; npm run verify OK (1 skipped); check-traffic OK, 'road tunnels: 50 ways, 64 portals, 12 in a cutting', no vehicle below the ground outside a tunnel or a cutting",
+        "2026-11-30 check-walk full all passed (91 ok); budget, M1 Max ANGLE Metal: desktop 282 calls / 3.02 M (main 282 / 3.01 M, limit 329), phone 167 / 1.47 M (main 164 / 1.47 M, limit 191)",
+        "2026-11-30 walker: teleport into the Avenida Central cutting at (-58, -39.5) and (-60.5, -39.2) succeeds on main (inside the old hood), fails here",
+        "2026-11-30 regression test on main 237d388: 4/4 fail ('the Avenida Central portal on the Praça da República has no cutting', no tunnelStructures); here 4/4 pass",
+        "Screenshots (viewed): /tmp/tun/final/ba-owner.jpg, ba-top.jpg, ba-walk.jpg (before | after at the owner's pose, top-down, walk), sheet-cuts.jpg (12 cuttings), sheet-gone.jpg (the 10 portals no longer drawn)"
+      ],
+      "notes": "The owner's 'grey box with a sloped front out of a raised grass block' was portalGeometry (roads.js mesh road-structures): a 7.4 m head wall with wing walls and an 11 m hood with an earth-and-grass roof, at the road's ground level, because the terrain has no cuttings and the tunnel road stayed at the ground. 17 of 64 portals were drawn that way, all on flat ground (0-1.3 m relief over the hood). Fix: src/tunnel-cuts.js planCuts lowers every road tunnel 5.6 m and hides it; it follows the approach outward while one car way carries on (no junction, no bridge) and ramps it down (10 % up to 14 %, 8 m vertical curves, 48-64 m) where no other car way comes within the cutting plus its width (a footway may run along the parapet; a street over the mouth moves the face out). surfaceY keeps the floor across the carriageway (CW) and the old ground beyond. road-structures.js cuttingGeometry: the inside draws at renderOrder -4 (vehicles -3), a depth-only opening at the walls' top at -2, the ground at 0 fails the depth test over the opening. Parapets 1 m in the structure mesh; the outlines are walk and crowd solids (roads api polys, main.js). Now drawn: 12 cuttings (7, 8, 9, 10, 13, 20, 25, 32, 33, 38, 40, 59). Not drawn (no room for a ramp): 52 portals, among them the 10 that had a box (0, 18, 19, 30, 37, 39, 43, 44, 45, 53): twin carriageways side by side (Circular Norte, Clermont Ferrand, Padre Júlio Fragata 43, Frei Bartolomeu dos Mártires, João XXI, João Paulo II, António Macedo), a junction at the mouth (Rua do Caires, Avenida da Independência) or a short approach (Rua dos Peões 44/45, Rua da Igreja 53, unnamed 39)."
     }
   ]
 }
