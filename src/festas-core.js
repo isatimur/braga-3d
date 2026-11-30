@@ -10,6 +10,7 @@
 //   stampQuiz(save, quiz, token)  -> 'gold' | 'plain' | 'wrong' | null   (3.4)
 //   quizOrder(quiz, ymd)          -> [token]   (3.4)
 //   cadernetaModel({ doc, save, missions, missionSave, routes, game, ymd })   (3.7)
+//   points, beamTarget, pickUp, spacingErrors   (3.2, 3.3, 3.9)
 import { listAt, dateNum } from './calendar-core.js';
 
 export const PICK_M = 2.5, ACTIVE_M = 400, VISIT_M = 40, PERSON_M = 12, FIND_GAP_M = 30, SACRED_M = 60, ANCHOR_M = 120;
@@ -328,4 +329,79 @@ export function cadernetaModel({ doc, save, missions = [], missionSave = {}, rou
     routes: routes.map((r) => ({ id: r.id, done: r.summary.done, total: r.summary.total, gold: r.summary.gold })),
     azulejo: { found: Object.keys(game?.found && typeof game.found === 'object' ? game.found : {}).length, best: Number.isFinite(game?.best) ? game.best : 0 },
   };
+}
+
+// ---- walk play (phase 3). xy(lat, lon) -> { x, z } metres.
+// The year of a set's open window, when the set has no stamp for it yet.
+function stampYear(save, set, win) {
+  const w = set.calendar_id ? win.open.get(set.calendar_id) : null;
+  return w && !(save.stamps[set.id] || []).includes(w.year) ? w.year : null;
+}
+// Every point to draw: unfound finds of festive sets ('pick'), and every
+// find of a set whose window is open and unstamped ('stamp', found or not).
+// Nothing while quiet. Doc order of sets, then finds.
+export function points(doc, save, win, xy) {
+  const out = [];
+  if (!doc || !win || win.quiet) return out;
+  for (const set of doc.sets) {
+    if (set.kind !== 'festive') continue;
+    const stamp = stampYear(save, set, win) != null;
+    for (const f of set.finds) {
+      const found = Number.isInteger(save.finds[`${set.id}/${f.id}`]);
+      if (found && !stamp) continue;
+      const p = xy(f.at[0], f.at[1]);
+      out.push({ set: set.id, find: f.id, x: p.x, z: p.z, kind: stamp ? 'stamp' : 'pick' });
+    }
+  }
+  return out;
+}
+
+// the nearest point within ACTIVE_M of pos (metres); a tie keeps the earlier
+export function beamTarget(pts, pos) {
+  let best = null, bd = Infinity;
+  for (const p of pts || []) {
+    const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+    if (d <= ACTIVE_M && d < bd) { best = p; bd = d; }
+  }
+  return best;
+}
+
+// A pickup at a find point of the doc set. found: a new find (its date is
+// stored once); stamped: the set's open window gave a year not yet stamped;
+// complete: this call made the set 5/5. All false while quiet or for an
+// unknown find. Changes save in place.
+export function pickUp(save, set, findId, ymd, win) {
+  const none = { found: false, stamped: false, complete: false };
+  if (!set || !win || win.quiet || set.kind !== 'festive' || !set.finds.some((f) => f.id === findId)) return none;
+  const count = () => set.finds.filter((f) => Number.isInteger(save.finds[`${set.id}/${f.id}`])).length;
+  const before = count();
+  const key = `${set.id}/${findId}`;
+  let found = false;
+  if (!Number.isInteger(save.finds[key])) {
+    save.finds[key] = ymd;
+    found = true;
+  }
+  let stamped = false;
+  const y = stampYear(save, set, win);
+  if (y != null) {
+    save.stamps[set.id] = [...(save.stamps[set.id] || []), y].sort((a, b) => a - b);
+    stamped = true;
+  }
+  return { found, stamped, complete: found && before === FINDS_PER_SET - 1 && count() === FINDS_PER_SET };
+}
+
+// run-time spacing (3.2): pts, people, scooters in metres ({ id?, x, z })
+export function spacingErrors(pts, people = [], scooters = []) {
+  const out = [];
+  for (const p of pts || []) {
+    for (const q of people) {
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      if (d < RUN_PERSON_M) out.push(`${p.set}/${p.find}: ${d.toFixed(1)} m from person ${q.id ?? '?'}, at least ${RUN_PERSON_M}`);
+    }
+    for (const q of scooters) {
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      if (d < RUN_SCOOTER_M) out.push(`${p.set}/${p.find}: ${d.toFixed(1)} m from scooter ${q.id ?? '?'}, at least ${RUN_SCOOTER_M}`);
+    }
+  }
+  return out;
 }

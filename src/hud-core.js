@@ -86,8 +86,9 @@ export function pickAction(actions, openId = null) {
   return best;
 }
 
-// objective kinds per mode, in order (spec 3.7)
-const KINDS = { walk: ['mission'], game: ['game'], map: [] };
+// objective kinds per mode, in order (spec 3.7; festas daily and set,
+// play-mobile-v2 3.8)
+const KINDS = { walk: ['mission', 'daily', 'set'], game: ['game'], map: [] };
 export function pickObjective(items, mode) {
   const kinds = KINDS[mode] || [];
   let best = null;

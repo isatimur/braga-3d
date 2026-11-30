@@ -258,6 +258,14 @@ in `scripts/` import them.
 - `caderneta.js` (lazy chunk, only with `?festas=1`) -
   `installCaderneta({ hud, city, mountTool, docLoad, now, onEvent })` returns
   `{ open(section, id), model, dispose }`.
+- `festas.js` (lazy chunk, loaded on the first walk with `?festas=1`) -
+  `createFestas({ scene, walk, hud, project, now, docLoad, calendar, play,
+  keyG, reducedMotion, onEvent, openCaderneta, debug })` resolves to `{
+  update, openCard, state, feedback, objects, dispose }`, or `null` without
+  a doc. Group `festas` (`festas-tokens`, `festas-beam`, `festas-burst`), the
+  `festa-pick` and `festa-stamp` actions (key G), the `set` objective, the
+  `festa-card` sheet. `festas-core.js` adds `points`, `beamTarget`,
+  `pickUp`, `spacingErrors`, `lisbonDay`.
 - `game-progress.js` - `createGameProgress(city)`.
 - `walk.js` - `EYE`, `NEAR`, `createWalk(opts)`.
 - `walk-collide.js` (pure) - `createCollider(polys, cell, also)`.
@@ -498,8 +506,10 @@ in `scripts/` import them.
   `?festas=1` under the HUD v2 shell, Braga only, loads `festas-store.js`
   and `caderneta.js` and mounts the Caderneta (HUD menu item and tools
   button); `?unreviewed=1` opens the review gate on a public host, with the
-  footer mark. `window.__braga.caderneta` is the Caderneta handle, unset
-  without the flag.
+  footer mark. `window.__braga.caderneta` is the Caderneta handle and
+  `window.__braga.festas` the walk handle (`state`, `objects`, `openCard`),
+  both unset without the flag. `vercel.json` serves `data/festas.json` with
+  `X-Robots-Tag: noindex`.
 - Learn flags (`main.js:start`, `learn.js`; `docs/specs/learn-v1.md` 1):
   `?learn=1` on Braga's `/play` loads learn (not saved); `?unreviewed=1`
   lets the review gate start on a public host, always with the "not

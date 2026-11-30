@@ -112,6 +112,14 @@ test('pickObjective: mode filter, kind order, then order', () => {
   assert.equal(pickObjective([], 'walk'), null);
 });
 
+test('pickObjective: walk order mission, daily, set (play-mobile-v2 3.8)', () => {
+  const set = { id: 'festa-set', kind: 'set' }, daily = { id: 'festa-daily', kind: 'daily' }, mission = { id: 'm', kind: 'mission' };
+  assert.equal(pickObjective([set, daily, mission], 'walk').id, 'm');
+  assert.equal(pickObjective([set, daily], 'walk').id, 'festa-daily');
+  assert.equal(pickObjective([set], 'walk').id, 'festa-set');
+  assert.equal(pickObjective([set, daily], 'map'), null);
+});
+
 test('readHudSave: defaults on bad input', () => {
   const d = { v: 1, hand: 'right', hintSeen: false };
   assert.deepEqual(readHudSave('{oops'), d);

@@ -504,6 +504,15 @@ async function probeRun(profile, walk, tag) {
       const s = await page.evaluate(() => window.__braga.social.state);
       run.social = { peers: Object.keys(s.peers).length, view: s.view };
     }
+    // festas (play-mobile-v2 3.9): with festas=1 in --query, tokens must draw
+    if (new URLSearchParams(QUERY).get('festas') === '1') {
+      try {
+        await page.waitForFunction(() => window.__braga.festas?.state.tokens > 0, null, { timeout: 15000, polling: 250 });
+        run.festas = await page.evaluate(() => ({ tokens: window.__braga.festas.state.tokens, draw: window.__braga.festas.state.draw }));
+      } catch {
+        return fault('budget: festas drew no token');
+      }
+    }
     // 2. start check
     const pose = await readPose(page);
     run.pose = { x: pose.x, z: pose.z, yaw: pose.yaw };

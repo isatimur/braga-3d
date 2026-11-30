@@ -13,7 +13,7 @@ import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sh
 const SAVE_KEY = 'braga-hud-v1';
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
 // the mode each sheet opens in (spec 3.6); setMode closes the others
-const SHEET_MODES = { mission: 'walk', chat: 'walk', people: 'walk', place: 'walk', coder: 'walk', learn: 'walk', 'game-help': 'game', 'game-finale': 'game', 'game-clue': 'game' };
+const SHEET_MODES = { mission: 'walk', chat: 'walk', people: 'walk', place: 'walk', coder: 'walk', learn: 'walk', 'festa-card': 'walk', 'game-help': 'game', 'game-finale': 'game', 'game-clue': 'game' };
 const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
 export const ICONS = {
   'mission-off': svg('<path d="M5 4h7v6h5l-5 6-5-6h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 20h16" stroke="currentColor" stroke-width="2"/>'),
@@ -21,6 +21,9 @@ export const ICONS = {
   'coder-chat': svg('<path d="M4 5h16v10H10l-4 4v-4H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
   'mission-ride': svg('<circle cx="6" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 18h9l2-12h3M15 6h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   'learn-look': svg('<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
+  // festas (play-mobile-v2 6.7): a medal on a ribbon, and a round stamp
+  'festa-pick': svg('<path d="M8 3h8l-2 6h-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 12.5.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="currentColor"/>'),
+  'festa-stamp': svg('<path d="M9 3h6v5l-1 3h-4l-1-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 14h16v3H4zM6 20h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'),
   eye: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'),
   more: svg('<circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),

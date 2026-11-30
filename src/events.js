@@ -16,11 +16,14 @@
 //                                      a street mission (street-missions.js; route = mission id)
 //            'walk_start'              walk mode starts (main.js walk onEnter); type = the
 //                                      HUD layout class, or 'legacy' without ?hud=2
+//            'festa_find'              a festa token picked up or a seasonal stamp (?festas=1;
+//                                      route = set id, stop = find id, type = 'find' | 'stamp')
 //            'festa_set_done'          a festas set quiz stamped in the Caderneta (?festas=1;
 //                                      route = set id, attempt = tries, type = 'gold' | 'plain')
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
-//   stop     landmark id of the stop, e.g. 'se-braga'
+//   stop     landmark id of the stop, e.g. 'se-braga'; on festa_find the find id
+//            (a festas find, not a landmark)
 //   attempt  tries it took to solve the stop (1 = right first time), on
 //            quest_step_completed only
 //   type     the stop's task type, on quest_step_completed:

@@ -136,7 +136,8 @@ async function start() {
   // festas and the Caderneta (docs/specs/play-mobile-v2.md 6.8): ?festas=1
   // under the HUD v2 shell, Braga only. Without it nothing loads.
   const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || (CITY.festas_default === true && params.get('festas') !== '0'));
-  let festasDocLoad = null, cadernetaLoad = null;
+  let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
+  const festasKeyG = params.get('guide') !== '1'; // under the parked guide G stays the guide's (6.7)
   const festasEmit = (name, d) => emit(name, { city: CITY.id, route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: language });
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
@@ -1530,6 +1531,8 @@ async function start() {
                 })).then((l) => { learn = l ?? null; }).catch((e) => { console.warn('[braga] learn off', e); });
               }).catch(() => { missionsLoad = null; });
             }
+            // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
+            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, keyG: festasKeyG, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2159,6 +2162,7 @@ async function start() {
     // (walk mode owns it while it is on, and stands lower than the orbit floor)
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
+    festas?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);

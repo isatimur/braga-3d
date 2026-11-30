@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel, lisbonDay } from '../src/festas-core.js';
+import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel, lisbonDay, points, beamTarget, pickUp, spacingErrors } from '../src/festas-core.js';
 import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 
 const root = new URL('../', import.meta.url);
@@ -329,4 +329,61 @@ test('cadernetaModel: no doc gives null doc fields; counts equal the saves; noth
   assert.deepEqual(m.traditions.map((x) => x.id), ['rei-david', 'cascatas', 'enterro', 'ecce-homo', 'bom-jesus', 'sameiro']);
   assert.deepEqual(m.words, ['bracara/cidade', 'bracara/fonte', 'feira']);
   assert.deepEqual(m.azulejo, { found: 0, best: 0 });
+});
+
+// ---- phase 3: points, beamTarget, pickUp, spacingErrors
+const SJ = DOC.sets.find((s) => s.id === 'sao-joao');
+const BR = DOC.sets.find((s) => s.id === 'bracara');
+const openSJ = { quiet: false, open: new Map([['sao-joao', { year: 2026 }]]) };
+const none = { quiet: false, open: new Map() };
+// a flat plane: metres from START
+const xyFlat = (lat, lon) => ({ x: (lon - START[1]) * Math.cos((START[0] * Math.PI) / 180) * 111320, z: (lat - START[0]) * 110574 });
+test('points: tokens of unfound finds, stamp points of an open unstamped set, nothing while quiet', () => {
+  const s = readFestasSave(null).save;
+  s.finds['bracara/cidade'] = 20261014;
+  let pts = points(DOC, s, none, xyFlat);
+  assert.equal(pts.length, 9);
+  assert.ok(pts.every((p) => p.kind === 'pick'));
+  assert.ok(!pts.some((p) => p.find === 'cidade'));
+  for (const f of SJ.finds) s.finds[`sao-joao/${f.id}`] = 20250623;
+  pts = points(DOC, s, openSJ, xyFlat);
+  assert.equal(pts.filter((p) => p.set === 'sao-joao' && p.kind === 'stamp').length, 5);
+  s.stamps['sao-joao'] = [2026];
+  assert.equal(points(DOC, s, openSJ, xyFlat).filter((p) => p.set === 'sao-joao').length, 0);
+  assert.deepEqual(points(DOC, s, { quiet: true, open: new Map() }, xyFlat), []);
+});
+test('beamTarget: a nearer stamp point beats a token; nothing beyond 400 m; a tie keeps doc order', () => {
+  const pts = [{ set: 'a', find: '1', x: 50, z: 0, kind: 'pick' }, { set: 'b', find: '2', x: 20, z: 0, kind: 'stamp' }, { set: 'b', find: '3', x: -20, z: 0, kind: 'stamp' }];
+  assert.equal(beamTarget(pts, { x: 0, z: 0 }).find, '2');
+  assert.equal(beamTarget([{ set: 'a', find: 'x', x: 401, z: 0 }], { x: 0, z: 0 }), null);
+  assert.equal(beamTarget([{ set: 'a', find: 'x', x: 400, z: 0 }], { x: 0, z: 0 }).find, 'x');
+  assert.equal(beamTarget([pts[1], pts[2]], { x: 0, z: 0 }).find, '2');
+  assert.equal(beamTarget([pts[2], pts[1]], { x: 0, z: 0 }).find, '3');
+});
+test('pickUp: new find, a repeat keeps the date, the year once, find and stamp together, quiet, complete', () => {
+  const s = readFestasSave(null).save;
+  assert.deepEqual(pickUp(s, BR, 'cidade', 20261014, none), { found: true, stamped: false, complete: false });
+  assert.deepEqual(pickUp(s, BR, 'cidade', 20261015, none), { found: false, stamped: false, complete: false });
+  assert.equal(s.finds['bracara/cidade'], 20261014);
+  assert.deepEqual(pickUp(s, SJ, 'farnel', 20260620, openSJ), { found: true, stamped: true, complete: false });
+  assert.deepEqual(s.stamps['sao-joao'], [2026]);
+  assert.deepEqual(pickUp(s, SJ, 'rusga', 20260620, openSJ), { found: true, stamped: false, complete: false });
+  assert.deepEqual(s.stamps['sao-joao'], [2026]);
+  assert.deepEqual(pickUp(s, SJ, 'farnel', 20260620, { quiet: true, open: openSJ.open }), { found: false, stamped: false, complete: false });
+  assert.deepEqual(pickUp(s, SJ, 'nope', 20260620, openSJ), { found: false, stamped: false, complete: false });
+  const t = readFestasSave(null).save;
+  const res = BR.finds.map((f) => pickUp(t, BR, f.id, 20261014, none));
+  assert.deepEqual(res.map((r) => r.complete), [false, false, false, false, true]);
+  // a repeat at a found point in a later window adds only the year
+  const u = readFestasSave(null).save;
+  u.finds['sao-joao/farnel'] = 20250623;
+  assert.deepEqual(pickUp(u, SJ, 'farnel', 20260620, openSJ), { found: false, stamped: true, complete: false });
+  assert.equal(u.finds['sao-joao/farnel'], 20250623);
+});
+test('spacingErrors: a person at 7.9 m fails, 8 m passes; a scooter at 5.9 m fails, 6 m passes', () => {
+  const p = [{ set: 's', find: 'f', x: 0, z: 0 }];
+  assert.equal(spacingErrors(p, [{ id: 'a', x: 7.9, z: 0 }], []).length, 1);
+  assert.equal(spacingErrors(p, [{ id: 'a', x: 8, z: 0 }], []).length, 0);
+  assert.equal(spacingErrors(p, [], [{ id: 'b', x: 0, z: 5.9 }]).length, 1);
+  assert.equal(spacingErrors(p, [], [{ id: 'b', x: 0, z: 6 }]).length, 0);
 });
