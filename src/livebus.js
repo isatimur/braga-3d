@@ -14,7 +14,10 @@
 //     the line's colour on the side stripe (the feed has no route colours:
 //     they are hashed from the line number), lit windows at night; drawn
 //     1.3x life size so a 12 m bus reads on the map;
-//   - hover (tap on phones): line, headsign and the next stop.
+//   - hover (tap on phones): line, headsign and the next stop;
+//   - on bridge decks and down the ramps into a tunnel's cutting the bus
+//     follows the street's height (bus-road.js); inside a tunnel it is
+//     hidden until the other portal, as the traffic cars are.
 // Real time: TUB publishes no open GTFS-Realtime feed (its app uses a
 // private API). ?tubkey=KEY (or localStorage.tubKey) is kept as a hook for a
 // future keyed feed: TUB_RT_URL below is null until one exists.
@@ -25,6 +28,9 @@ import { assetUrl } from './data.js';
 import { CITY, dataPath } from './city.js';
 import { createHoverLabel, esc } from './liveair.js';
 import { lisbonClock, PRESET_HOUR, optInKey } from './traffic-model.js';
+import { buildNetwork } from './road-network.js';
+import { CUT_ORDER } from './road-structures.js';
+import { createRoadFollow, profileAt } from './bus-road.js';
 
 const MAX = 150;
 const TUB_RT_URL = null; // a GTFS-RT VehiclePositions URL, when TUB opens one
@@ -76,7 +82,7 @@ function busMaterial(uni) {
   return mat;
 }
 
-export function createLiveBus({ scene, camera, renderer, project, heightAt, mobile = false, live, atmosphere, group }) {
+export function createLiveBus({ scene, camera, renderer, project, heightAt, roads = null, mobile = false, live, atmosphere, group }) {
   const S = 1 / 4;
   const max = mobile ? 80 : MAX;
   const uni = { uBusNight: { value: 0 } };
@@ -89,6 +95,9 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = true;
+  // before the cuttings' opening (road-structures.js), as the traffic: a bus
+  // on the ramp down to a tunnel is under the ground's level
+  mesh.renderOrder = CUT_ORDER.vehicles;
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.visible = false;
   (group || scene).add(mesh);
@@ -145,7 +154,27 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
       start: Int32Array.from(p.trips, (q) => q[0]),
       svc: Int16Array.from(p.trips, (q) => q[1]),
     }));
+    // the stops each shape serves, for the tunnel match (bus-road.js)
+    for (const sh of shapes) sh.stops = [];
+    for (const P of patterns) for (const c of P.d) shapes[P.sh].stops.push(c);
     data = { shapes, routes, days, patterns, stops: j.stops, LANE, trips: patterns.reduce((s, p) => s + p.start.length, 0), valid: j.valid };
+  }
+
+  // the street heights along a shape (bus-road.js), matched the first time a
+  // bus on it is drawn; null where it passes no bridge, cutting or tunnel
+  let follow;
+  function profileOf(sh) {
+    if (sh.profile !== undefined) return sh.profile;
+    if (follow === undefined) {
+      try {
+        follow = roads ? createRoadFollow(buildNetwork(roads, project, heightAt)) : null;
+      } catch (e) {
+        console.info(`[braga] buses: no road heights (${e.message}); they keep to the ground`);
+        follow = null;
+      }
+    }
+    sh.profile = follow ? follow.matchShape(sh.X, sh.Z, sh.C, sh.n, sh.stops) : null;
+    return sh.profile;
   }
 
   // ---- the clock
@@ -187,7 +216,9 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
   let nSel = 0;
   let running = 0;
   let lastSelect = -Infinity;
-  const pos = { x: 0, z: 0, hx: 0, hz: 1, next: 0 };
+  const sHid = new Uint8Array(max); // inside a tunnel
+  const pos = { x: 0, z: 0, hx: 0, hz: 1, c: 0, next: 0 };
+  const road = { y: 0, dy: 0, hidden: 0 };
 
   // where trip (pattern p) is, `rel` seconds after its start; cursors k, g
   // are hints (updated in place through the cur record)
@@ -216,6 +247,7 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
     pos.z = sh.Z[g - 1] + (sh.Z[g] - sh.Z[g - 1]) * w + hx * data.LANE;
     pos.hx = hx;
     pos.hz = hz;
+    pos.c = dist;
     pos.next = P.st[Math.min(k + 1, P.st.length - 1)];
     return pos;
   }
@@ -310,23 +342,31 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
       const at = locate(sP[i], T + sOff[i] - P.start[sT[i]]);
       sK[i] = cur.k;
       sG[i] = cur.g;
-      const y = heightAt(at.x, at.z) + 0.13;
+      // on the street's deck, ramp or tunnel floor where it leaves the ground
+      profileAt(profileOf(data.shapes[P.sh]), at.c, heightAt(at.x, at.z), road);
+      const y = road.y + 0.13;
       sX[i] = at.x;
       sY[i] = y;
       sZ[i] = at.z;
       sNext[i] = at.next;
+      sHid[i] = road.hidden;
       const o = i * 16;
-      e[o] = at.hz;
+      // inside a tunnel: out of sight (a zero matrix) until the other portal
+      const k = road.hidden ? 0 : 1;
+      // +z along the shape, pitched with the ramp; x stays level
+      const cp = k / Math.sqrt(1 + road.dy * road.dy);
+      const sp = road.dy * cp;
+      e[o] = at.hz * k;
       e[o + 1] = 0;
-      e[o + 2] = -at.hx;
+      e[o + 2] = -at.hx * k;
       e[o + 3] = 0;
-      e[o + 4] = 0;
-      e[o + 5] = 1;
-      e[o + 6] = 0;
+      e[o + 4] = -at.hx * sp;
+      e[o + 5] = cp;
+      e[o + 6] = -at.hz * sp;
       e[o + 7] = 0;
-      e[o + 8] = at.hx;
-      e[o + 9] = 0;
-      e[o + 10] = at.hz;
+      e[o + 8] = at.hx * cp;
+      e[o + 9] = sp;
+      e[o + 10] = at.hz * cp;
       e[o + 11] = 0;
       e[o + 12] = at.x;
       e[o + 13] = y;
@@ -345,6 +385,7 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
     count: () => (mesh.visible ? nSel : 0),
     key: (i) => sP[i] * 4096 + sT[i],
     worldPos: (i, v) => {
+      if (sHid[i]) return false;
       v.set(sX[i], sY[i] + 1.2, sZ[i]);
       return true;
     },
@@ -389,7 +430,7 @@ export function createLiveBus({ scene, camera, renderer, project, heightAt, mobi
     busAt(i) {
       if (!data || i >= nSel) return null;
       const P = data.patterns[sP[i]];
-      return { x: sX[i], y: sY[i], z: sZ[i], line: data.routes[P.r].short, headsign: P.h, next: data.stops[sNext[i]]?.[2] };
+      return { x: sX[i], y: sY[i], z: sZ[i], hidden: !!sHid[i], line: data.routes[P.r].short, headsign: P.h, next: data.stops[sNext[i]]?.[2] };
     },
   };
 }

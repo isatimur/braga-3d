@@ -1251,7 +1251,7 @@ export function createLife(ctx) {
     return street;
   }
 
-  const ctxLive = { scene, camera, renderer, project, heightAt, datumM, mobile, reducedMotion, live, model, atmosphere, group };
+  const ctxLive = { scene, camera, renderer, project, heightAt, roads, datumM, mobile, reducedMotion, live, model, atmosphere, group };
   // aircraft and buses: a separate chunk, loaded after the first frame
   let air = null;
   let buses = null;
