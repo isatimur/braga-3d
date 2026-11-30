@@ -8,7 +8,7 @@
 // textContent. Save: localStorage braga-hud-v1 (src/EGM.md).
 import './hud.css';
 import { t } from './i18n.js';
-import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes } from './hud-core.js';
+import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
@@ -487,34 +487,59 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     menuBtn.setAttribute('aria-expanded', 'false');
     if (refocus) menuBtn.focus({ preventScroll: true });
   }
+  // the menu's own chrome (hud-one-v1 Engine rule): group titles and one note
+  const GROUP_TITLES = { play: 'Играть', city: 'Город', settings: 'Настройки' };
+  const notes = new Map(); // key -> text
+  const para = (cls, text) => {
+    const p = document.createElement('p');
+    p.className = cls;
+    p.setAttribute('role', 'presentation');
+    p.textContent = text;
+    return p;
+  };
   function openMenu() {
     menuEl.textContent = '';
-    const list = items.filter((it) => it.modes.includes(mode));
-    if (!list.length) return;
-    for (const it of list) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'hud-menu-item';
-      b.textContent = it.label;
-      if (it.checked) {
-        b.setAttribute('role', 'menuitemcheckbox');
-        b.setAttribute('aria-checked', String(!!it.checked()));
-      } else b.setAttribute('role', 'menuitem');
-      b.addEventListener('click', () => {
-        const before = openId;
-        closeMenu(false);
-        it.onPress?.();
-        if (openId === before) menuBtn.focus({ preventScroll: true });
-      });
-      menuEl.appendChild(b);
+    const groups = menuModel(items, mode);
+    if (!groups.length) return;
+    const note = [...notes.values()][0];
+    if (note) menuEl.appendChild(para('hud-menu-note', note));
+    for (const { group, items: list } of groups) {
+      if (groups.length > 1) menuEl.appendChild(para('hud-menu-group', t(GROUP_TITLES[group])));
+      for (const it of list) menuEl.appendChild(menuItem(it));
     }
     try { menuEl.showPopover(); } catch { return; }
     const r = menuBtn.getBoundingClientRect();
-    menuEl.style.top = `${Math.round(r.bottom + 6)}px`;
+    const top = Math.round(r.bottom + 6);
+    menuEl.style.top = `${top}px`;
+    menuEl.style.maxHeight = `calc(var(--vvh, 100dvh) - ${top + 8}px - var(--sa-b, 0px))`;
     menuEl.style.right = `${Math.round(innerWidth - r.right)}px`;
     menuOpen = true;
     menuBtn.setAttribute('aria-expanded', 'true');
     menuEl.querySelector('button')?.focus({ preventScroll: true });
+  }
+  function menuItem(it) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hud-menu-item';
+    b.dataset.menuId = it.id;
+    // the icon is an SVG string from code, never user text; an item with no
+    // icon keeps an empty box so the labels line up
+    const ic = document.createElement('span');
+    ic.className = 'hud-menu-icon';
+    ic.setAttribute('aria-hidden', 'true');
+    if (it.icon) ic.innerHTML = it.icon;
+    b.append(ic, document.createTextNode(it.label));
+    if (it.checked) {
+      b.setAttribute('role', 'menuitemcheckbox');
+      b.setAttribute('aria-checked', String(!!it.checked()));
+    } else b.setAttribute('role', 'menuitem');
+    b.addEventListener('click', () => {
+      const before = openId;
+      closeMenu(false);
+      it.onPress?.();
+      if (openId === before) menuBtn.focus({ preventScroll: true });
+    });
+    return b;
   }
   menuBtn.addEventListener('click', () => (menuOpen ? closeMenu() : openMenu()));
   menuEl.addEventListener('keydown', (e) => {
@@ -533,13 +558,19 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   };
   document.addEventListener('pointerdown', onDocDown, true);
   const menu = {
-    add({ id, label, icon = null, modes = ['walk'], checked = null, onPress }) {
-      const it = { id, label, icon, modes, checked, onPress };
+    // group: 'play' | 'city' | 'settings'; within a group, order then insertion
+    add({ id, label, icon = null, group = 'settings', order = 0, modes = ['walk'], checked = null, onPress }) {
+      const it = { id, label, icon, group, order, modes, checked, onPress };
       items.push(it);
       return () => {
         const i = items.indexOf(it);
         if (i >= 0) items.splice(i, 1);
       };
+    },
+    // one note per key (text null clears it); the menu shows the first set text
+    note(key, text) {
+      if (text == null) notes.delete(key);
+      else notes.set(key, String(text));
     },
     close: () => closeMenu(),
   };
@@ -547,6 +578,8 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   menu.add({
     id: 'hand',
     label: t('Для левши'),
+    group: 'settings',
+    order: 10,
     modes: ['walk', 'game'],
     checked: () => hand === 'left',
     onPress: () => {

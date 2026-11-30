@@ -57,6 +57,11 @@ export const messages = {
   // HUD v2 (src/hud.js, ?hud=2; docs/specs/play-mobile-v1.md 3.15)
   'Другие действия': ['Mais ações', 'More actions'],
   'Для левши': ['Modo canhoto', 'Left-handed'],
+  // the HUD menu groups and its note (docs/specs/hud-one-v1.md, Strings, Phase 3);
+  // the city group reuses 'Город'. pt-PT not yet reviewed by a native speaker.
+  'Играть': ['Jogar', 'Play'],
+  'Настройки': ['Definições', 'Settings'],
+  'Предпросмотр: часть текстов не проверена': ['Pré-visualização: alguns textos não estão revistos', 'Preview: some texts are not reviewed'],
   'Стик — идти, за кольцо — бегом, проведите по экрану — смотреть': ['Joystick para andar, arraste para lá do anel para correr, deslize para olhar', 'Stick to walk, drag past the ring to run, swipe to look'],
   // context button labels (phase 2) and the game menu (phase 3); 8 characters at most
   'Говорить': ['Falar', 'Talk'],

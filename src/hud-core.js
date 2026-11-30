@@ -105,6 +105,26 @@ export function keyClashes(pairs) {
   return [...byKey].filter(([, owners]) => owners.length > 1).map(([kbd, owners]) => ({ kbd, owners }));
 }
 
+// The HUD menu (hud-one-v1, Changes to the shell 3): the items of the mode,
+// sorted by group (play, city, settings), then order, then insertion. An item
+// with no group (or an unknown one) is in settings. Empty groups are left out.
+export const MENU_GROUPS = ['play', 'city', 'settings'];
+export function menuModel(items, mode) {
+  const byGroup = new Map(MENU_GROUPS.map((g) => [g, []]));
+  items.forEach((it, i) => {
+    if (!(it.modes ?? ['walk']).includes(mode)) return;
+    const g = MENU_GROUPS.includes(it.group) ? it.group : 'settings';
+    byGroup.get(g).push({ it, i });
+  });
+  const out = [];
+  for (const [group, list] of byGroup) {
+    if (!list.length) continue;
+    list.sort((a, b) => (a.it.order ?? 0) - (b.it.order ?? 0) || a.i - b.i);
+    out.push({ group, items: list.map((x) => x.it) });
+  }
+  return out;
+}
+
 // objective kinds per mode, in order (spec 3.7; festas daily and set,
 // play-mobile-v2 3.8)
 const KINDS = { walk: ['mission', 'daily', 'set'], game: ['game'], map: [] };

@@ -515,7 +515,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     mount('bl', '.walk-stick');
     viewBtn.setAttribute('aria-label', t('От первого лица'));
     viewBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
-    if (onReport) hud.menu.add({ id: 'report', label: t('Исправить карту'), modes: ['walk'], onPress: () => onReport() });
+    if (onReport) hud.menu.add({ id: 'report', label: t('Исправить карту'), group: 'settings', order: 30, modes: ['walk'], onPress: () => onReport() });
     if (placeInfo) {
       placeBody = document.createElement('div');
       placeBody.className = 'walk-place-body';

@@ -74,10 +74,16 @@ const hostOf = (url) => {
   }
 };
 
+// a calendar page with two rings: the tool and the walk menu item
+const CAL = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" /><path d="M2.2 6.6h11.6M5.4 1.8v2.8M10.6 1.8v2.8" /></svg>';
+
 // ctx: { entries, now: () => Date (the scene clock), onGo: (entry) =>
-// Promise<boolean>, onOpen: () => void, toast: ui.toast }. The panel is
-// never shown in walk mode: main.js closes it in startMode and on walk entry.
-export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
+// Promise<boolean>, onOpen: () => void, toast: ui.toast, hud, getMode }.
+// Without hud the panel is never shown in walk mode: main.js closes it in
+// startMode and on walk entry. Under hud (docs/specs/hud-one-v1.md, The
+// calendar) the list and cards open as the HUD sheet 'calendar', from the
+// map tool and from the walk menu; "Go there" shows in map mode only.
+export function mountCalendar({ entries: list, now, onGo, onOpen, toast, hud = null, getMode = () => 'map' }) {
   const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const range = (e) => {
     try {
@@ -95,8 +101,7 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
   btn.title = cityT('Праздники и события: {city}');
   btn.setAttribute('aria-controls', 'calendar');
   btn.setAttribute('aria-expanded', 'false');
-  // a calendar page with two rings
-  btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.2" y="3.2" width="11.6" height="10.6" rx="1.6" /><path d="M2.2 6.6h11.6M5.4 1.8v2.8M10.6 1.8v2.8" /></svg>';
+  btn.innerHTML = CAL;
   btn.append(el('span', 'mode-label', t('В городе')));
   mountTool(btn, 'modes', { closes: true });
 
@@ -113,6 +118,8 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
   closeBtn.setAttribute('aria-label', t('Закрыть'));
   head.append(title, closeBtn);
   const body = el('div', 'calendar-body');
+  // under hud this node is the sheet's content (the .calendar-sheet rules)
+  if (hud) body.classList.add('calendar-sheet');
   panel.append(head, body);
   document.body.append(panel);
 
@@ -181,7 +188,8 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
     const dated = !!(e.start && e.end);
     if (dated) card.append(el('p', 'calendar-card-date', range(e)));
     card.append(el('p', 'calendar-blurb', e.blurb?.[language] ?? ''));
-    if (dated && e.visit) {
+    // "Go there" in map mode only (hud-one-v1 D9); without hud getMode is 'map'
+    if (dated && e.visit && getMode() === 'map') {
       const go = el('button', null, t('Перенестись туда'));
       go.type = 'button';
       go.id = 'calendar-go';
@@ -208,7 +216,23 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
     if (fine.matches) back.focus({ preventScroll: true });
   }
 
+  // under hud: the bookkeeping of close(); the shell calls it on ×, Esc, the
+  // one-sheet rule and setMode, so the next tap opens the sheet again
+  function onClose() {
+    if (!open) return;
+    open = false;
+    btn.setAttribute('aria-expanded', 'false');
+    opener = null;
+  }
   function show() {
+    if (hud) {
+      // the map exclusion rule (main.js onSheet) closes the legacy panels
+      open = true;
+      btn.setAttribute('aria-expanded', 'true');
+      renderList();
+      hud.open('calendar', body, { height: 'peek', title: t('В городе'), onClose, focus: fine.matches ? (body.querySelector('.calendar-item') ?? false) : false });
+      return;
+    }
     onOpen?.();
     open = true;
     panel.hidden = false;
@@ -218,6 +242,11 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
   }
   function close({ focus = true } = {}) {
     if (!open) return;
+    if (hud) {
+      onClose();
+      hud.close('calendar'); // its onClose returns at once: open is false
+      return;
+    }
     const inside = panel.contains(document.activeElement);
     open = false;
     panel.hidden = true;
@@ -227,11 +256,14 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast }) {
   }
   btn.addEventListener('click', () => (open ? close() : show()));
   closeBtn.addEventListener('click', () => close());
-  // Esc closes the panel before main.js sees the key (as guide.js does)
+  // the walk menu item (hud-one-v1, The calendar)
+  hud?.menu.add({ id: 'calendar', label: t('В городе'), group: 'city', order: 10, icon: CAL, modes: ['walk'], onPress: () => (open ? close() : show()) });
+  // Esc closes the panel before main.js sees the key (as guide.js does);
+  // under hud the shell's Esc closes the sheet
   window.addEventListener(
     'keydown',
     (e) => {
-      if (e.key !== 'Escape' || !open || document.querySelector('dialog[open]')) return;
+      if (hud || e.key !== 'Escape' || !open || document.querySelector('dialog[open]')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       close();

@@ -9,8 +9,8 @@
 // and panel in .learn-root and listens for L and Escape. With the HUD v2
 // shell (hud, ?hud=2; play-mobile-v1.md 3.2, 3.5, 3.6) the chip is the
 // `learn-look` action (L, priority 10), the panel is the `learn` sheet, the
-// book is a HUD menu item and the badge sits in `tr`; learn has no key
-// listener of its own.
+// book is a HUD menu item and the review mark a menu note (hud-one-v1, D7:
+// no badge in `tr`); learn has no key listener of its own.
 import './learn.css';
 // no import of data.js or traffic-model.js: either one made Rollup move
 // city.js from a shared chunk into the main chunk (+1.4 kB gzip, over the
@@ -23,6 +23,8 @@ const LANG = 'pt-PT';
 const SCAN_S = 0.25;
 // data.js assetUrl: the file under the app base
 const assetUrl = (path) => import.meta.env.BASE_URL + path;
+// the phrase book's HUD menu icon (hud-one-v1, Phase 3)
+const BOOK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v9.5H5A1.5 1.5 0 0 1 3.5 12zM6 6h4M6 8.5h2.5"/></svg>';
 // traffic-model.js lisbonClock(date).hour: the Lisbon hour, fractional (learn is Braga-only)
 let hourFmt = null;
 function lisbonHour(date) {
@@ -117,14 +119,16 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   const smDialog = document.querySelector('.sm-dialog');
   const footer = () => (gate.mark ? el('p', 'learn-footer', U('not_reviewed')) : null);
 
-  // HUD: no own chip or book button; the badge in tr, the book in the menu
+  // HUD: no own chip, book button or badge; the book is a menu item and the
+  // review mark a menu note (hud-one-v1, Review mark)
   let menuOff = null;
   if (hud) {
     chip.remove();
     book.remove();
-    badge.dataset.hudMode = 'walk';
-    hud.slot('tr').prepend(badge);
+    badge.remove();
   }
+  // the menu note; Phase 5 adds the fed words (needsMark)
+  const markNote = () => hud?.menu.note('learn', gate.mark ? t('Предпросмотр: часть текстов не проверена') : null);
 
   // ---- speech: an exact pt-PT voice or none
   let voice = null; // set by onVoices below, once everything it redraws exists
@@ -265,7 +269,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     dueEl.textContent = String(n);
     if (hud) {
       menuOff?.();
-      menuOff = hud.menu.add({ id: 'learn-book', label: `${U('book')} · ${n}`, modes: ['walk'], onPress: openBook });
+      menuOff = hud.menu.add({ id: 'learn-book', label: `${U('book')} · ${n}`, group: 'play', order: 20, icon: BOOK_ICON, modes: ['walk'], onPress: openBook });
     }
   }
   refreshBook();
@@ -385,6 +389,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       hud.close('learn');
       hud.action.clear('learn-look');
       menuOff?.();
+      hud.menu.note('learn', null);
     }
     badge.remove();
     root.remove();
@@ -415,7 +420,13 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       voice = pickVoice(vs, LANG);
       redraw();
     }));
-    detach = missions.addExtra(data.mission, { open, pass }, () => dispose());
+    // the mission lines the player reads carry the review mark (hud-one-v1
+    // D7). Under the HUD only: without it the legacy badge stays, and the
+    // page without ?hud=2 does not change
+    const m = structuredClone(data.mission);
+    if (hud && gate.mark) for (const f of ['title', 'goal', 'ask', 'done', 'dropped'])
+      for (const k of ['pt', 'en', 'ru']) if (typeof m[f]?.[k] === 'string') m[f][k] += ' · ' + data.ui.badge_unreviewed[k];
+    detach = missions.addExtra(m, { open, pass }, () => dispose());
     debug.learn = dbg = {
       get state() {
         return { gate: 'start', mark: gate.mark, voice: voice?.lang ?? null, items: store.list().length, due: store.dueCount(today()), drawn: [...drawn] };
@@ -426,6 +437,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
       store: () => store.data(),
       openBook,
     };
+    markNote();
   } catch (e) {
     dispose();
     throw e;
