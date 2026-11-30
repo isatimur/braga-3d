@@ -243,7 +243,21 @@ in `scripts/` import them.
 - `game.js` - `createGame(ctx)`.
 - `game-hud.js` - `createGameHud(opts)`.
 - `game-audio.js` - `createGameAudio()`.
-- `game-vfx.js` - `createGameVfx({ scene })`.
+- `game-vfx.js` - `createGameVfx({ scene, scale = 1 })` (`scale` multiplies
+  point size, spread, up, speed and gravity once; the cloud is hidden while
+  idle).
+- `beam.js` - `beam(color, radiusM, heightM)` (the light column of missions
+  and festas).
+- `street-missions-data.js` (pure) - `PEOPLE`, `MISSIONS`, `SCOOTERS`,
+  `MISSIONS_SAVE`.
+- `festas-core.js` (pure; imports `calendar-core.js`) - `festasErrors`,
+  `festasWarnings`, `readFestasSave`, `windowsAt`, `stampQuiz`, `quizOrder`,
+  `cadernetaModel` (`docs/specs/play-mobile-v2.md` 6.3).
+- `festas-store.js` (imports only `festas-core.js`, `learn-core.js`) -
+  `loadFestasDoc({ url, dev, host, params })`, `store` (`read`, `update`).
+- `caderneta.js` (lazy chunk, only with `?festas=1`) -
+  `installCaderneta({ hud, city, mountTool, docLoad, now, onEvent })` returns
+  `{ open(section, id), model, dispose }`.
 - `game-progress.js` - `createGameProgress(city)`.
 - `walk.js` - `EYE`, `NEAR`, `createWalk(opts)`.
 - `walk-collide.js` (pure) - `createCollider(polys, cell, also)`.
@@ -440,6 +454,10 @@ in `scripts/` import them.
 - `[learn.js:loadData]` Only with `?learn=1` on Braga's `/play`:
   `data/learn.json` (`cache: 'no-cache'`, 5 s `AbortSignal.timeout`).
   `vercel.json` serves it with `X-Robots-Tag: noindex`.
+- `[festas-store.js:loadFestasDoc]` Only with `?festas=1` on Braga:
+  `data/festas.json` (`cache: 'no-cache'`), once per page.
+- `[caderneta.js:open]` Only with `?festas=1`: `data/quest.json`
+  (`cache: 'no-cache'`), once, on the first Caderneta open.
 - `[share.js:module top level]` Registers `./sw.js` as a service worker in
   production builds.
 - `[social.js:connect]` Only with `?social=1`: one WebSocket to
@@ -471,7 +489,17 @@ in `scripts/` import them.
   `braga-learn-v1` (`learn-core.js:createStore`, only with `?learn=1`:
   `{ v: 1, items: { 'p:<id>' | 'g:<id>': { box, due, added, n, lapses } },
   errands: { <id>: { tries, passes } } }`) and `braga-learn-v1-bad` (one copy
-  of a save that did not parse).
+  of a save that did not parse), `braga-festas-v1` (`festas-store.js`, the
+  only owner, only with `?festas=1`: `{ v: 1, finds, stamps, quiz, daily,
+  today, days }`, `docs/specs/play-mobile-v2.md` 5) and `braga-festas-v1-bad`
+  (one copy of a save that did not parse). `braga-street-missions-v1` is
+  `{ <mission id>: best points }`.
+- Festas flags (`main.js:start`, `docs/specs/play-mobile-v2.md` 6.8, 11.1):
+  `?festas=1` under the HUD v2 shell, Braga only, loads `festas-store.js`
+  and `caderneta.js` and mounts the Caderneta (HUD menu item and tools
+  button); `?unreviewed=1` opens the review gate on a public host, with the
+  footer mark. `window.__braga.caderneta` is the Caderneta handle, unset
+  without the flag.
 - Learn flags (`main.js:start`, `learn.js`; `docs/specs/learn-v1.md` 1):
   `?learn=1` on Braga's `/play` loads learn (not saved); `?unreviewed=1`
   lets the review gate start on a public host, always with the "not

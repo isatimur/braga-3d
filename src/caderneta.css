@@ -1,0 +1,51 @@
+/* The Caderneta (src/caderneta.js, ?festas=1; docs/specs/play-mobile-v2.md
+   3.7, 6.5): the `caderneta` sheet of the HUD, dark glass like the other
+   sheets. The quiz reuses the quest class names (quest-options,
+   quest-option, is-right, is-tried); quest.css is not loaded here, so the
+   rules are scoped to .cad. Sheet text is 14 px or more (check-hud [3]). */
+/* opaque: in map mode the place list and chips sit right behind the sheet */
+.hud-sheet:has(.cad) { background: #1a1510; }
+.cad { font: 400 15px/1.45 var(--sans); color: var(--text); padding-bottom: 8px; }
+.cad-sec { margin: 0 0 14px; }
+.cad-h { margin: 12px 0 6px; font: 700 14px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.cad-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 0 0 4px; padding: 8px 12px;
+  text-align: left; font: 500 15px/1.3 var(--sans); color: var(--text);
+  background: rgba(240, 222, 192, 0.06); border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.cad-row::after { content: ''; margin-left: auto; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--text-2); border-bottom: 2px solid var(--text-2); transform: rotate(45deg); transition: transform 0.15s; }
+.cad-row[aria-expanded='true']::after { transform: rotate(-135deg); }
+.cad-detail { margin: 0 0 8px; padding: 4px 12px 8px; border-left: 2px solid var(--gold-soft); }
+.cad-detail[hidden] { display: none; }
+.cad-line { margin: 0 0 4px; padding: 6px 12px; font-size: 15px; }
+.cad-find { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.cad-find:last-of-type { border-bottom: 0; }
+.cad-find.is-unfound { color: var(--text-3); }
+.cad .fc-word { margin: 0 0 2px; font: 700 17px/1.25 var(--sans); color: var(--gold); }
+.cad .is-unfound .fc-word { color: var(--text-3); }
+.cad .fc-text { margin: 0 0 2px; font-size: 15px; }
+.cad .cad-gl { color: var(--text-2); font-size: 14px; }
+.cad-src { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
+.cad a { color: var(--gold); text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 44px; line-height: 44px; }
+.cad-btn {
+  min-height: 44px; margin: 6px 0 0; padding: 8px 14px; font: 600 14px/1 var(--sans); color: var(--text);
+  background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.cad-quiz { margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.cad-q { margin: 0 0 6px; font: 600 15px/1.35 var(--sans); }
+.cad-q.cad-gl { font-weight: 400; }
+.cad .quest-options { display: grid; gap: 7px; }
+.cad .quest-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px;
+  text-align: left; font: 500 15px/1.3 var(--sans); color: var(--text);
+  background: rgba(240, 222, 192, 0.06); border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer;
+}
+.cad .quest-option:hover:not(:disabled) { border-color: var(--gold); }
+.cad .quest-option:disabled { cursor: default; }
+.cad .quest-option-sub { font-size: 14px; color: var(--text-2); }
+.cad .quest-option.is-right { background: rgba(79, 138, 76, 0.28); border-color: var(--moss); }
+.cad .quest-option.is-tried { color: var(--text-3); background: transparent; border-style: dashed; }
+.cad .quest-option.is-tried .quest-option-text { text-decoration: line-through; }
+.cad-status { margin: 8px 0 0; font-size: 15px; font-weight: 600; }
+.cad-status:empty { display: none; }
+.cad .fc-foot, #hud-sheets .fc-foot { margin: 8px 0 0; font-size: 14px; font-style: italic; color: var(--text-2); }

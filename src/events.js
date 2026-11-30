@@ -16,6 +16,8 @@
 //                                      a street mission (street-missions.js; route = mission id)
 //            'walk_start'              walk mode starts (main.js walk onEnter); type = the
 //                                      HUD layout class, or 'legacy' without ?hud=2
+//            'festa_set_done'          a festas set quiz stamped in the Caderneta (?festas=1;
+//                                      route = set id, attempt = tries, type = 'gold' | 'plain')
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
 //   stop     landmark id of the stop, e.g. 'se-braga'

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel } from '../src/festas-core.js';
+import { festasErrors, festasWarnings, readFestasSave, windowsAt, planeM, stampQuiz, quizOrder, cadernetaModel, lisbonDay } from '../src/festas-core.js';
 import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 
 const root = new URL('../', import.meta.url);
@@ -299,6 +299,12 @@ test('quizOrder: fixed for a day; three days put the answer at three places', ()
   const at = [20261013, 20261014, 20261015].map((d) => quizOrder(QUIZ, d).indexOf(QUIZ.answer));
   assert.equal(new Set(at).size, 3);
   for (const set of DOC.sets.filter((x) => x.quiz)) assert.notEqual(set.quiz.options[0].token, set.quiz.answer);
+});
+
+test('lisbonDay: the Lisbon wall date, Monday 0', () => {
+  assert.deepEqual(lisbonDay(new Date('2026-10-13T12:00:00+01:00')), { ymd: 20261013, weekday: 1 });
+  assert.deepEqual(lisbonDay(new Date('2026-06-23T23:30:00Z')), { ymd: 20260624, weekday: 2 }); // 00:30 in Lisbon (WEST)
+  assert.deepEqual(lisbonDay(new Date('2027-03-20T22:00:00Z')), { ymd: 20270320, weekday: 5 });
 });
 
 // ---- phase 2: the Caderneta model

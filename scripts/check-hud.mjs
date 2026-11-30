@@ -84,7 +84,7 @@ const urlFor = (state, lang) => {
   if (state === 'game') return `${BASE}${q}#game&${HASH}`;
   return `${BASE}play${q}#walk&${HASH}`;
 };
-const isWalkState = (s) => !['map', 'map-place', 'game'].includes(s);
+const isWalkState = (s) => !['map', 'map-place', 'game', 'map-caderneta'].includes(s);
 
 // runs in the page: the fault measure of spec 1.1
 export const measure = (touch) => {
@@ -288,10 +288,14 @@ if (REPORT) {
 // game; learn v1 phase 4: learn (&learn=1: badge, Look, the learn sheet, the
 // phrase book item, the errand in the mission sheet; skipped with a note
 // while src/learn.js does not exist)
-const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn'];
+// festas (docs/specs/play-mobile-v2.md 6.9): phase 2 festas-off, caderneta,
+// map-caderneta. Each runs in its own context (seeded saves, a pinned clock).
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta'];
+const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES];
 const gateUrl = (state, lang) => {
-  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : ''].filter(Boolean).join('&');
-  if (state === 'map') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
+  const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
+  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas].filter(Boolean).join('&');
+  if (state === 'map' || state === 'map-caderneta') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
   if (state === 'map-place') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
   return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
@@ -317,6 +321,10 @@ async function runGate() {
     for (const lang of LANGS) {
       for (const state of states) {
         const tag = `${state} ${sizeId} ${lang}`;
+        if (FESTAS_STATES.includes(state)) {
+          await runFestas(sizeId, lang, state, tag);
+          continue;
+        }
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -1289,6 +1297,143 @@ async function gateGame(G) {
   ok(cycle.walked && cycle.gameInWalk === 0, `${tag}: [12] walk after a game shows no data-hud-mode="game" node (${cycle.gameInWalk})`);
   ok(cycle.again && cycle.objective === 'game', `${tag}: [12] after a second game entry the objective kind is "${cycle.objective}"`);
   ok(cycle.walkInGame === 0 && !cycle.report, `${tag}: [12] game after a walk shows no "walk" node (${cycle.walkInGame}) and no Report item (${cycle.report})`);
+}
+
+// ------------------------------------------------------------ festas (play-mobile-v2 6.9)
+const FESTAS_FOOT = { en: 'Text not yet reviewed by a native speaker', pt: 'Texto ainda não revisto por um falante nativo', ru: 'Текст ещё не проверен носителем языка' };
+const FESTAS_WRONG = { en: 'Not yet. Try another answer.', pt: 'Ainda não. Tenta outra resposta.', ru: 'Пока нет. Попробуйте другой ответ.' };
+const CADERNETA = { en: 'Stamp book', pt: 'Caderneta', ru: 'Кадернета' };
+const SAVE_KEYS = ['braga-street-missions-v1', 'braga-quests-braga', 'braga-game-braga', 'braga-festas-v1'];
+const BRACARA_FINDS = Object.fromEntries(['cidade', 'miliario', 'fonte', 'museu', 'termas'].map((f) => [`bracara/${f}`, 20261010]));
+const FESTAS_SEED = {
+  'braga-street-missions-v1': { pasteis: 450 },
+  'braga-quests-braga': { v: 3, last: 'two-thousand-years', routes: { 'two-thousand-years': { visited: { 'termas-romanas': 1 }, tries: { 'termas-floor-heating': ['furnace-hot-air'] }, stamps: { 'termas-romanas': 'gold' } } } },
+  'braga-game-braga': { found: { s1: 1, s2: 1 }, score: 0, best: 1200, bestCombo: 3 },
+};
+// the clock cells are Lisbon wall times, passed with the offset
+const FESTAS_CLOCK = { 'festas-off': '2026-10-14T12:00:00+01:00', caderneta: '2026-10-14T12:00:00+01:00', 'map-caderneta': '2026-10-14T12:00:00+01:00' };
+const readSaves = (page) => page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), SAVE_KEYS);
+// a tap or click on a node that may sit in a scrolling sheet
+async function tapIn(G, sel) {
+  await G.page.locator(sel).first().scrollIntoViewIfNeeded();
+  await tapSel(G, sel);
+}
+async function openCadMenu(G) {
+  await tapSel(G, '#hud .hud-menu-btn');
+  await G.page.waitForTimeout(250);
+  const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
+  const i = items.indexOf(CADERNETA[G.lang]);
+  if (!ok(i >= 0, `${G.tag}: the HUD menu holds "${CADERNETA[G.lang]}" (${items.join(', ')})`)) return false;
+  await tapSel(G, `#hud-menu [role^=menuitem]:nth-child(${i + 1})`);
+  return until(G.page, () => window.__braga.hud.openId === 'caderneta' && !!document.querySelector('.cad'), null, 8000);
+}
+async function cadFooter(G) {
+  const f = await G.page.evaluate(() => [...document.querySelectorAll('.cad .fc-foot')].map((p) => p.textContent.trim()));
+  ok(f.length >= 1 && f.every((s) => s === FESTAS_FOOT[G.lang]), `${G.tag}: the Caderneta festas sections end with the footer "${FESTAS_FOOT[G.lang]}" (${f.length}: ${f[0]})`);
+  await G.page.locator('.cad .fc-foot').first().scrollIntoViewIfNeeded();
+  const vis = await G.page.evaluate(() => { const r = document.querySelector('.cad .fc-foot').getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; });
+  ok(vis, `${G.tag}: the footer is on screen once scrolled to`);
+  await G.page.evaluate(() => { document.querySelector('.hud-sheet-body').scrollTop = 0; });
+}
+
+async function runFestas(sizeId, lang, state, tag) {
+  const ctx = await newCtx(browser, sizeId);
+  const touch = !!SIZES[sizeId].hasTouch;
+  const seed = state === 'festas-off' ? {} : { ...FESTAS_SEED, ...(state === 'map-caderneta' ? { 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } } : {}) };
+  await ctx.addInitScript((seed) => {
+    for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
+    window.__festasEv = [];
+    window.addEventListener('p3d:event', (e) => window.__festasEv.push(e.detail));
+  }, seed);
+  const page = await ctx.newPage();
+  const errors = [];
+  const urls = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('request', (r) => urls.push(r.url()));
+  const G = { page, tag, sizeId, touch, lang, errors };
+  try {
+    await page.clock.setFixedTime(new Date(FESTAS_CLOCK[state]));
+    await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
+    await waitPage(page, isWalkState(state) ? 'walk' : 'map');
+    if (state === 'festas-off') await gateFestasOff(G, urls);
+    if (state === 'caderneta') await gateCaderneta(G);
+    if (state === 'map-caderneta') await gateMapCaderneta(G);
+    ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
+  } catch (e) {
+    ok(false, `${tag}: ${String(e).slice(0, 160)}`);
+    try { await page.screenshot({ path: join(SHOTS, `gate-${state}.${sizeId}.${lang}-fail.png`) }); } catch { /* gone */ }
+  }
+  await ctx.close();
+}
+
+async function gateFestasOff(G, urls) {
+  const { page, tag, sizeId, touch } = G;
+  ok(await page.evaluate(() => window.__braga.walk?.active && window.__braga.hud?.state.mode === 'walk'), `${tag}: walk entry under ?hud=2 without festas`);
+  await page.waitForTimeout(1500);
+  await tapSel(G, '#hud .hud-menu-btn');
+  await page.waitForTimeout(250);
+  const items = await page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));
+  await page.keyboard.press('Escape');
+  ok(!items.includes(CADERNETA[G.lang]), `${tag}: no Caderneta menu item (${items.join(', ')})`);
+  ok(await page.evaluate(() => !document.getElementById('caderneta-toggle') && !window.__braga.caderneta), `${tag}: no Caderneta tools button and no __braga.caderneta`);
+  const bad = urls.filter((u) => /festas|caderneta|quest\.json/.test(u));
+  ok(bad.length === 0, `${tag}: no festas.json, quest.json or festas chunk request${bad.length ? ' — ' + bad.join(', ') : ''}`);
+  const ev = await page.evaluate(() => window.__festasEv.map((d) => d.name).filter((n) => /^festa_|^daily_done$/.test(n)));
+  ok(ev.length === 0, `${tag}: no festa_* or daily_done event (${ev.join(', ')})`);
+  await common(page, tag, sizeId, touch, ' (festas-off)');
+}
+
+async function gateCaderneta(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  if (!ok(await until(page, () => !!window.__braga.caderneta, null, 20000), `${tag}: __braga.caderneta exists`)) return;
+  const before = await readSaves(page);
+  if (!ok(await openCadMenu(G), `${tag}: the menu item opens the caderneta sheet`)) return;
+  const m = await page.evaluate(() => ({
+    secs: [...document.querySelectorAll('.cad-sec')].map((s) => s.dataset.sec),
+    rows: Object.fromEntries([...document.querySelectorAll('.cad-sec')].map((s) => [s.dataset.sec, [...s.querySelectorAll('.cad-row, .cad-line')].map((r) => r.textContent.trim())])),
+    height: window.__braga.hud.state.height,
+  }));
+  ok(m.secs.join() === 'festas,traditions,missions,routes,azulejo,words', `${tag}: sections in order (${m.secs.join(', ')})`);
+  ok(/450/.test(m.rows.missions[0]) && m.rows.missions.slice(1).every((r) => /—$/.test(r)), `${tag}: missions rows equal the save (${m.rows.missions.join(' | ')})`);
+  ok(/ 1\/5 /.test(m.rows.routes[0]) && /1$/.test(m.rows.routes[0]) && / 0\/5 /.test(m.rows.routes[1]), `${tag}: routes rows equal the quest save (${m.rows.routes.join(' | ')})`);
+  ok(/2/.test(m.rows.azulejo[0]) && /1200/.test(m.rows.azulejo[0]), `${tag}: azulejo row equals the game save (${m.rows.azulejo[0]})`);
+  ok(m.rows.festas.length === 2 && m.rows.festas.every((r) => / 0\/5$/.test(r)) && m.rows.traditions.length === 6, `${tag}: festas rows 0/5 and six traditions (${m.rows.festas.join(' | ')})`);
+  await cadFooter(G);
+  await common(page, tag, sizeId, touch, ' (caderneta sheet)');
+  await shot(page, `caderneta.${sizeId}.${lang}`);
+  await page.keyboard.press('Escape');
+  ok(await until(page, () => window.__braga.hud.openId === null, null, 3000), `${tag}: Escape closes the Caderneta`);
+  const after = await readSaves(page);
+  const fest = (s) => { const o = s ? JSON.parse(s) : {}; return JSON.stringify([o.finds ?? {}, o.stamps ?? {}, o.quiz ?? {}]); };
+  ok(SAVE_KEYS.slice(0, 3).every((k) => before[k] === after[k]) && fest(before['braga-festas-v1']) === fest(after['braga-festas-v1']), `${tag}: the missions, quest and game saves and festas finds, stamps and quiz are unchanged`);
+}
+
+async function gateMapCaderneta(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  if (!ok(await until(page, () => !!window.__braga.caderneta && !!document.getElementById('caderneta-toggle'), null, 20000), `${tag}: __braga.caderneta and the tools button exist`)) return;
+  if (!(await page.locator('#caderneta-toggle').isVisible())) await tapSel(G, '#tools-toggle');
+  await tapSel(G, '#caderneta-toggle');
+  if (!ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && window.__braga.hud.state.mode === 'map' && !!document.querySelector('.cad'), null, 8000), `${tag}: the tools button opens the Caderneta in map mode`)) return;
+  await tapIn(G, '.cad-row[data-id="bracara"]');
+  const q = await page.evaluate(() => ({ expanded: document.querySelector('.cad-row[data-id="bracara"]').getAttribute('aria-expanded'), tokens: [...document.querySelectorAll('.cad-quiz button[data-token]')].map((b) => b.dataset.token) }));
+  ok(q.expanded === 'true' && q.tokens.length === 3 && q.tokens.includes('fim-seculo-i-ac'), `${tag}: the bracara row (5/5) holds the quiz (${q.tokens.join(', ')})`);
+  await cadFooter(G);
+  await tapIn(G, '.cad-quiz button[data-token="seculo-xv"]');
+  const w = await page.evaluate(() => { const b = document.querySelector('.cad-quiz button[data-token="seculo-xv"]'); return { tried: b.classList.contains('is-tried'), disabled: b.disabled, status: document.querySelector('.cad-quiz [role=status]').textContent.trim() }; });
+  ok(w.tried && w.disabled && w.status === FESTAS_WRONG[lang], `${tag}: a wrong answer is .is-tried and disabled; status "${w.status}"`);
+  await common(page, tag, sizeId, touch, ' (map-caderneta sheet)');
+  await shot(page, `map-caderneta.${sizeId}.${lang}`);
+  await tapIn(G, '.cad-quiz button[data-token="fim-seculo-i-ac"]');
+  const r = await page.evaluate(() => ({
+    stamp: JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').quiz?.['bracara-fundacao']?.stamp,
+    ev: window.__festasEv.filter((d) => d.name === 'festa_set_done').map((d) => ({ route: d.route, attempt: d.attempt, type: d.type })),
+    right: document.querySelector('.cad-quiz button[data-token="fim-seculo-i-ac"]').classList.contains('is-right'),
+    locked: [...document.querySelectorAll('.cad-quiz button[data-token]')].every((b) => b.disabled),
+  }));
+  ok(r.stamp === 'plain' && r.right && r.locked, `${tag}: right on the second try: stamp ${r.stamp}, .is-right ${r.right}, options locked ${r.locked}`);
+  ok(r.ev.length === 1 && r.ev[0].route === 'bracara' && r.ev[0].attempt === 2 && r.ev[0].type === 'plain', `${tag}: festa_set_done ${JSON.stringify(r.ev)}`);
+  await page.evaluate(() => document.getElementById('walk-toggle').click());
+  ok(await until(page, () => window.__braga.walk?.active && window.__braga.hud.state.mode === 'walk' && window.__braga.hud.openId === null, null, 90000), `${tag}: walk entry closes the Caderneta`);
 }
 
 // gate mode runs here, after every helper above exists

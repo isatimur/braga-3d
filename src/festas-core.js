@@ -28,6 +28,18 @@ const dayUTC = (n) => Date.UTC(Math.floor(n / 10000), (Math.floor(n / 100) % 100
 // days since 1970-01-01 of a yyyymmdd (3.6)
 export const dayIndex = (ymd) => dayUTC(ymd) / 86400000;
 
+// The Lisbon wall date of an instant: { ymd, weekday (Monday 0) }, as
+// lisbonClock (traffic-model.js) gives them. A copy, because traffic-model.js
+// imports city.js, and importing it from a festas chunk moves city.js into
+// the main entry (+1.6 kB gzip, over the 1 kB budget of spec 11.4).
+let dayFmt = null;
+const WD = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+export function lisbonDay(date) {
+  dayFmt ||= new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Lisbon', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const p = Object.fromEntries(dayFmt.formatToParts(date).map((x) => [x.type, x.value]));
+  return { ymd: +p.year * 10000 + +p.month * 100 + +p.day, weekday: WD[p.weekday] ?? 0 };
+}
+
 // metres between [lat, lon] points on the plane of geo.js toMetres, lat0 fixed
 export function planeM(a, b, lat0) {
   const dx = (b[1] - a[1]) * Math.cos((lat0 * Math.PI) / 180) * 111320;

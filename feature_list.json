@@ -1335,7 +1335,8 @@
       ],
       "evidence": [
         "2026-11-30 phase 0 (preview :5531): npm test 312/312; npm run verify OK (1 skipped); check-social --port 8797 all passed (steps z..m); check-hud --states talk,mission,ride,game OK (1131 assertions); check-walk --budget only: desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191)",
-        "2026-11-30 phase 1: npm test 340/340; npm run check:festas -- --strict exit 0 (4 sets, 10 finds, 6 words, 19 daily, 15 sources, 0 warnings; also --today 2027-12-01); npm run check:pt exit 0 against a local LanguageTool 6.6 (178 texts, 8 new lt-exceptions); npm run verify OK with PASS calendar (0 warnings) and PASS festas"
+        "2026-11-30 phase 1: npm test 340/340; npm run check:festas -- --strict exit 0 (4 sets, 10 finds, 6 words, 19 daily, 15 sources, 0 warnings; also --today 2027-12-01); npm run check:pt exit 0 against a local LanguageTool 6.6 (178 texts, 8 new lt-exceptions); npm run verify OK with PASS calendar (0 warnings) and PASS festas",
+        "2026-11-30 phase 2 (preview :5531): npm test 341/341; npm run verify OK (PASS festas); check-hud --states festas-off,caderneta,map-caderneta at 4 sizes x en,pt,ru OK (519 assertions); bundle (vite gzip): main entry 419.76 kB (phase 1 build 419.29, +0.47), caderneta chunk 3.28 kB + festas-store shared chunk 1.87 kB = 5.15 kB (limit 6); screenshots read: /tmp/festas-hud/caderneta.phone-p.pt.png, caderneta.phone-l.en.png, caderneta.desktop.pt.png, map-caderneta.phone-p.pt.png, map-caderneta.desktop.ru.png"
       ],
       "notes": "braga-065 was the next free id at phase 0 (braga-060, -063 and -064 passing on main 68d3b0c). Branch feat/festas. Festas read the wall clock, never the calendar visit clock. Not public until a native pt-PT reviewer signs data/festas.json (review gate); ru text drafted by the builder (D17)."
     }

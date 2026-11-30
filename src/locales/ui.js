@@ -1,5 +1,30 @@
 // Source-language keys keep the original Russian edition intact.
 export const messages = {
+  // festas and the Caderneta (festas.js, caderneta.js; docs/specs/play-mobile-v2.md 10.2;
+  // the footer and 'Маршруты' are shared). pt-PT, not yet reviewed by a native speaker.
+  'Взять': ['Apanhar', 'Pick up'],
+  'Отметить': ['Carimbar', 'Stamp'],
+  'Ответить': ['Responder', 'Answer'],
+  'Кадернета': ['Caderneta', 'Stamp book'],
+  'Праздники': ['Festas', 'Festivals'],
+  'Традиции': ['Tradições', 'Traditions'],
+  'Миссии': ['Missões', 'Missions'],
+  'Азулежу': ['Azulejo', 'Azulejo'],
+  'Слова': ['Palavras', 'Words'],
+  'Эта неделя': ['Esta semana', 'This week'],
+  'Дней на этой неделе: {n}': ['Dias esta semana: {n}', 'Days this week: {n}'],
+  'Рекорд: {n}': ['Recorde: {n}', 'Best: {n}'],
+  'Найдено: {n}': ['Encontrados: {n}', 'Found: {n}'],
+  'Золото: {n}': ['Ouro: {n}', 'Gold: {n}'],
+  'Задание выполнено': ['Tarefa feita', 'Task done'],
+  'Задание дня': ['Tarefa do dia', 'Daily task'],
+  'Находки': ['Achados', 'Finds'],
+  'Штамп {year}': ['Carimbo de {year}', '{year} stamp'],
+  'Золотой штамп': ['Carimbo de ouro', 'Gold stamp'],
+  'Штамп': ['Carimbo', 'Stamp'],
+  'Пока нет. Попробуйте другой ответ.': ['Ainda não. Tenta outra resposta.', 'Not yet. Try another answer.'],
+  'Источник': ['Fonte', 'Source'],
+  'Послушать': ['Ouvir', 'Listen'],
   // the calendar of traditions and events (calendar.js, docs/specs/calendar.md 4.4;
   // 'Сейчас' and 'Закрыть' are shared). pt-PT, not yet reviewed by a native speaker.
   'В городе': ['Na cidade', 'In the city'],

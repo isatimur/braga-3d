@@ -133,6 +133,12 @@ async function start() {
     }
   }
   debug.hud = hud;
+  // festas and the Caderneta (docs/specs/play-mobile-v2.md 6.8): ?festas=1
+  // under the HUD v2 shell, Braga only. Without it nothing loads.
+  const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || (CITY.festas_default === true && params.get('festas') !== '0'));
+  let festasDocLoad = null, cadernetaLoad = null;
+  const festasEmit = (name, d) => emit(name, { city: CITY.id, route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: language });
+  const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
   mark('start');
   // The optional layers (layer-defs.js, from lisboa-3d): ?layers= > the
@@ -1554,6 +1560,11 @@ async function start() {
   walkBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8.6" cy="2.9" r="1.4" /><path d="M8.2 5.2 6.4 9l1.9 1.6.6 3.4M6.4 9l-1.5 4.9M8.2 5.2l2.4 1.9 1.6.3M7.6 6.3 5.4 7.2l-.6 1.9" /></svg><span class="mode-label">${t('Пешком')}</span>`;
   mountTool(walkBtn, 'modes', { closes: true });
   walkBtn.addEventListener('click', () => (walk?.active ? walk.stop() : startMode('walk')));
+  // the Caderneta: the HUD menu in walk mode and a tools button, also in map mode on /
+  if (FESTAS) {
+    festasDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/festas.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })).catch(() => ({ doc: null, mark: false }));
+    cadernetaLoad = import('./caderneta.js').then((m) => (debug.caderneta = m.installCaderneta({ hud, city: CITY.id, mountTool, docLoad: festasDocLoad, now: festasNow, onEvent: festasEmit }))).catch(() => null);
+  }
   // History routes: a few landmarks each, one question per stop (quest.js, data/quest.json)
   const questCtx = () => ({
     ...modeCtx,
