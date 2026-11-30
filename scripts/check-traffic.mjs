@@ -95,7 +95,7 @@ for (const wi of net.tunnels) {
   r.len += w.len / S;
   tn.set(key, r);
 }
-console.log(`road tunnels: ${net.tunnels.length} ways, ${net.portals.length} portals`);
+console.log(`road tunnels: ${net.tunnels.length} ways, ${net.portals.length} portals, ${net.cuts.length} in a cutting`);
 for (const [k, r] of [...tn].sort((a, b) => b[1].len - a[1].len)) console.log(`  ${k}: ${r.n} ways, ${r.len.toFixed(0)} m`);
 
 // ---- raised approach ramps (drawn with an embankment in roads.js)
@@ -241,7 +241,8 @@ for (let f = 0; f < secs * 30; f++) {
       oneWaySteps++;
       if ((w.ow === 1 && !fwd) || (w.ow === -1 && fwd)) against++;
     }
-    if (!p.hidden && p.y < proj.heightAt(p.x, p.z) - 1.2 * S && !w.tunnel) under++;
+    // under the ground only in a tunnel or on the ramp of its cutting
+    if (!p.hidden && p.y < proj.heightAt(p.x, p.z) - 1.2 * S && !w.tunnel && !w.cutting) under++;
     // the body faces the way it drives: within 60 degrees of the lane
     headSteps++;
     const hd = p.hx * p.sx + p.hz * p.sz;

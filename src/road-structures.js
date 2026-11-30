@@ -8,9 +8,11 @@
 //     slab edge, parapets, piers down to the ground every ~20 m, abutments
 //     at raised ends; style 'arch' draws granite spandrel walls over round
 //     arches instead (the medieval bridges on the Cávado);
-//   portalGeometry(T, p, opts)     a tunnel portal: head wall, pilasters, wing
-//     walls, a dark mouth, and a short hood over the first metres of the
-//     tunnel, where the vehicles disappear (road-network.js HID).
+//   cuttingGeometry, tunnelStructures   a tunnel's approach cutting
+//     (tunnel-cuts.js): ramp, retaining walls, parapets, the portal face
+//     with a dark opening in a stone frame.
+
+import { cutStations } from './tunnel-cuts.js';
 
 const M = 1 / 4; // world units per metre
 
@@ -223,60 +225,129 @@ export function bridgeGeometry(T, pts, opts) {
   return (T.idx.length - tris0) / 3;
 }
 
-// p: { x, z, y, dx, dz } portal on the road (y: road surface), d: into the
-// tunnel. opts: { halfW, col, dark, cap }
-export function portalGeometry(T, p, { halfW, col, dark = [0.01, 0.01, 0.012], cap = col, hoodM = 11 }) {
-  const { x, z, y, dx, dz } = p;
-  const vx = -dz; // across
-  const vz = dx;
-  const H = 5.4 * M; // clear height
-  const TOP = 7.4 * M; // head wall top
-  const w = halfW + 0.6 * M;
-  const t = 0.9 * M;
-  const back = [-dx, 0, -dz];
-  // head wall above the opening
-  orientedBox(T, x - dx * t * 0.5, z - dz * t * 0.5, y + H, y + TOP, dx, dz, t * 0.5, w + 1.1 * M, col);
-  // pilasters
-  for (const sgn of [1, -1]) orientedBox(T, x - dx * t * 0.5 + vx * (w + 0.55 * M) * sgn, z - dz * t * 0.5 + vz * (w + 0.55 * M) * sgn, y - 0.6 * M, y + TOP, dx, dz, t * 0.5, 0.55 * M, col);
-  // wing walls splaying out from the portal, falling toward the ends
-  for (const sgn of [1, -1]) {
-    const bx = x + vx * (w + 1.1 * M) * sgn;
-    const bz = z + vz * (w + 1.1 * M) * sgn;
-    const ex = bx - dx * 7 * M + vx * 3 * M * sgn;
-    const ez = bz - dz * 7 * M + vz * 3 * M * sgn;
-    const out = [vx * sgn - dx * 0.4, 0, vz * sgn - dz * 0.4];
-    quad(T, [bx, y - 0.6 * M, bz], [ex, y - 0.6 * M, ez], [ex, y + 1 * M, ez], [bx, y + TOP, bz], col, out);
-    quad(T, [bx, y - 0.6 * M, bz], [ex, y - 0.6 * M, ez], [ex, y + 1 * M, ez], [bx, y + TOP, bz], col, [-out[0], 0, -out[2]]);
-    quad(T, [bx, y + TOP, bz], [ex, y + 1 * M, ez], [ex + vx * 0.5 * M * sgn, y + 1 * M, ez + vz * 0.5 * M * sgn], [bx + vx * 0.5 * M * sgn, y + TOP, bz + vz * 0.5 * M * sgn], cap, [0, 1, 0]);
+// A tunnel's cutting (tunnel-cuts.js): the approach ramps down between
+// retaining walls to the portal face, a dark opening in a stone frame. The
+// terrain has no hole, so the inside is drawn in three parts:
+//   IN   floor, walls, face, frame, the dark mouth: all under the ground,
+//        drawn before it (roads.js: renderOrder CUT_ORDER.inside);
+//   P    the opening at the walls' top, depth only, drawn next (CUT_ORDER.
+//        punch): the ground, the streets and the squares drawn after it fail
+//        the depth test there, so the inside shows through;
+//   OUT  the parapets and the coping round the opening, drawn as usual.
+// st: cutStations (from the face outward); rim(x, z): the height of the top
+// ground layer. Returns the walk outline (parapets included), [[x, z], ...].
+export const CUT_ORDER = { inside: -4, vehicles: -3, punch: -2 };
+const PARAPET_H = 1.0;
+const PARAPET_W = 0.4;
+export function cuttingGeometry(IN, P, OUT, st, rim, { half, wall, col, floor, line, frame, dark }) {
+  const n = st.length;
+  if (n < 2) return null;
+  const pw = PARAPET_W * M;
+  const at = (q, off) => [q.x + q.nx * off, q.z + q.nz * off];
+  const rims = st.map((q) => [rim(...at(q, wall)), rim(...at(q, -wall))]);
+  // at the shallow end on a cross slope the floor stays under the lower rim
+  st.forEach((q, k) => {
+    q.y = Math.min(q.y, Math.min(rims[k][0], rims[k][1]) - 0.02 * M);
+  });
+  for (let k = 0; k + 1 < n; k++) {
+    const a = st[k];
+    const b = st[k + 1];
+    const ra = rims[k];
+    const rb = rims[k + 1];
+    const aL = at(a, wall);
+    const aR = at(a, -wall);
+    const bL = at(b, wall);
+    const bR = at(b, -wall);
+    // floor and its edge lines
+    quad(IN, [aL[0], a.y, aL[1]], [bL[0], b.y, bL[1]], [bR[0], b.y, bR[1]], [aR[0], a.y, aR[1]], floor, [0, 1, 0]);
+    for (const sgn of [1, -1]) {
+      const o0 = sgn * (half - 0.35 * M);
+      const o1 = sgn * (half - 0.2 * M);
+      const p0 = at(a, o0);
+      const p1 = at(a, o1);
+      const q1 = at(b, o1);
+      const q0 = at(b, o0);
+      const e = 0.01 * M;
+      quad(IN, [p0[0], a.y + e, p0[1]], [p1[0], a.y + e, p1[1]], [q1[0], b.y + e, q1[1]], [q0[0], b.y + e, q0[1]], line, [0, 1, 0]);
+    }
+    // the walls, faces in, from the floor to the rim; the punch over the gap
+    quad(IN, [aL[0], a.y, aL[1]], [bL[0], b.y, bL[1]], [bL[0], rb[0], bL[1]], [aL[0], ra[0], aL[1]], col, [-a.nx, 0, -a.nz]);
+    quad(IN, [aR[0], a.y, aR[1]], [bR[0], b.y, bR[1]], [bR[0], rb[1], bR[1]], [aR[0], ra[1], aR[1]], col, [a.nx, 0, a.nz]);
+    quad(P, [aL[0], ra[0], aL[1]], [bL[0], rb[0], bL[1]], [bR[0], rb[1], bR[1]], [aR[0], ra[1], aR[1]], col, [0, 1, 0]);
+    // parapets: as high as the drop (up to 1 m), on the ground outside the gap
+    for (const [sgn, side] of [[1, 0], [-1, 1]]) {
+      const ha = Math.min(PARAPET_H * M, Math.max(0.15 * M, ra[side] - a.y - 0.2 * M));
+      const hb = Math.min(PARAPET_H * M, Math.max(0.15 * M, rb[side] - b.y - 0.2 * M));
+      const ai = at(a, sgn * wall);
+      const bi = at(b, sgn * wall);
+      const ao = at(a, sgn * (wall + pw));
+      const bo = at(b, sgn * (wall + pw));
+      const outN = [a.nx * sgn, 0, a.nz * sgn];
+      quad(OUT, [ai[0], ra[side], ai[1]], [bi[0], rb[side], bi[1]], [bi[0], rb[side] + hb, bi[1]], [ai[0], ra[side] + ha, ai[1]], col, [-outN[0], 0, -outN[2]]);
+      quad(OUT, [ao[0], ra[side] - 0.4 * M, ao[1]], [bo[0], rb[side] - 0.4 * M, bo[1]], [bo[0], rb[side] + hb, bo[1]], [ao[0], ra[side] + ha, ao[1]], col, outN);
+      quad(OUT, [ai[0], ra[side] + ha, ai[1]], [bi[0], rb[side] + hb, bi[1]], [bo[0], rb[side] + hb, bo[1]], [ao[0], ra[side] + ha, ao[1]], frame, [0, 1, 0]);
+    }
   }
-  // the dark mouth, a little way in
-  const mx = x + dx * 0.6 * M;
-  const mz = z + dz * 0.6 * M;
-  const hood = hoodM * M;
-  // hood: roof, walls; dark inside, the portal's stone outside, an earth cover
-  const ex = x + dx * hood;
-  const ez = z + dz * hood;
-  const L0 = [x + vx * w, z + vz * w];
-  const R0 = [x - vx * w, z - vz * w];
-  const L1 = [ex + vx * w, ez + vz * w];
-  const R1 = [ex - vx * w, ez - vz * w];
-  quad(T, [L0[0], y + H, L0[1]], [L1[0], y + H, L1[1]], [R1[0], y + H, R1[1]], [R0[0], y + H, R0[1]], dark, [0, -1, 0]);
-  quad(T, [L0[0], y - 0.2 * M, L0[1]], [L1[0], y - 0.2 * M, L1[1]], [L1[0], y + H, L1[1]], [L0[0], y + H, L0[1]], dark, [-vx, 0, -vz]);
-  quad(T, [R0[0], y - 0.2 * M, R0[1]], [R1[0], y - 0.2 * M, R1[1]], [R1[0], y + H, R1[1]], [R0[0], y + H, R0[1]], dark, [vx, 0, vz]);
-  // the far end of the hood: a black wall (the tunnel goes on in the dark)
-  quad(T, [L1[0], y - 0.2 * M, L1[1]], [R1[0], y - 0.2 * M, R1[1]], [R1[0], y + H, R1[1]], [L1[0], y + H, L1[1]], dark, back);
-  // the dark road surface inside the hood
-  quad(T, [L0[0] + dx * 0.6 * M, y + 0.02 * M, L0[1] + dz * 0.6 * M], [L1[0], y + 0.02 * M, L1[1]], [R1[0], y + 0.02 * M, R1[1]], [R0[0] + dx * 0.6 * M, y + 0.02 * M, R0[1] + dz * 0.6 * M], dark, [0, 1, 0]);
-  // outside of the hood: walls and an earth-and-grass cover
-  const wo = w + 1.1 * M;
-  const L0o = [x + vx * wo, z + vz * wo];
-  const R0o = [x - vx * wo, z - vz * wo];
-  const L1o = [ex + vx * wo, ez + vz * wo];
-  const R1o = [ex - vx * wo, ez - vz * wo];
-  quad(T, [L0o[0], y - 0.6 * M, L0o[1]], [L1o[0], y - 0.6 * M, L1o[1]], [L1o[0], y + TOP - 0.8 * M, L1o[1]], [L0o[0], y + TOP, L0o[1]], col, [vx, 0, vz]);
-  quad(T, [R0o[0], y - 0.6 * M, R0o[1]], [R1o[0], y - 0.6 * M, R1o[1]], [R1o[0], y + TOP - 0.8 * M, R1o[1]], [R0o[0], y + TOP, R0o[1]], col, [-vx, 0, -vz]);
-  quad(T, [L0o[0], y + TOP, L0o[1]], [L1o[0], y + TOP - 0.8 * M, L1o[1]], [R1o[0], y + TOP - 0.8 * M, R1o[1]], [R0o[0], y + TOP, R0o[1]], cap, [0, 1, 0]);
-  quad(T, [L1o[0], y - 0.6 * M, L1o[1]], [R1o[0], y - 0.6 * M, R1o[1]], [R1o[0], y + TOP - 0.8 * M, R1o[1]], [L1o[0], y + TOP - 0.8 * M, L1o[1]], cap, [dx, 0, dz]);
-  void mx;
-  void mz;
+  // the portal face across the cutting at station 0, facing outward
+  const f = st[0];
+  const tx = f.tx;
+  const tz = f.tz;
+  const out = [tx, 0, tz];
+  const top = Math.min(rims[0][0], rims[0][1]);
+  const ho = half + 0.3 * M; // half width of the opening
+  const H = Math.min(4.8 * M, top - f.y - 0.9 * M); // clear height
+  const fL = at(f, wall);
+  const fR = at(f, -wall);
+  const oL = at(f, ho);
+  const oR = at(f, -ho);
+  // beside the opening, and the head wall over it
+  quad(IN, [fL[0], f.y, fL[1]], [oL[0], f.y, oL[1]], [oL[0], top, oL[1]], [fL[0], rims[0][0], fL[1]], col, out);
+  quad(IN, [oR[0], f.y, oR[1]], [fR[0], f.y, fR[1]], [fR[0], rims[0][1], fR[1]], [oR[0], top, oR[1]], col, out);
+  quad(IN, [oL[0], f.y + H, oL[1]], [oR[0], f.y + H, oR[1]], [oR[0], top, oR[1]], [oL[0], top, oL[1]], col, out);
+  // the stone frame round the opening, standing 0.2 m proud of the face
+  const fw = 0.45 * M;
+  const fd = 0.1 * M;
+  const cx = f.x + tx * fd;
+  const cz = f.z + tz * fd;
+  for (const sgn of [1, -1]) orientedBox(IN, cx + f.nx * (ho + fw / 2) * sgn, cz + f.nz * (ho + fw / 2) * sgn, f.y, f.y + H + fw, tx, tz, fd, fw / 2, frame);
+  orientedBox(IN, cx, cz, f.y + H, f.y + H + fw, tx, tz, fd, ho + fw, frame);
+  // the dark mouth: 10 m of tunnel behind the face, its roof under the
+  // ground there (the ground may fall behind the face)
+  const D = 10 * M;
+  const bx = f.x - tx * D;
+  const bz = f.z - tz * D;
+  const mL = [bx + f.nx * ho, bz + f.nz * ho];
+  const mR = [bx - f.nx * ho, bz - f.nz * ho];
+  const y0 = f.y;
+  const y1 = f.y + H;
+  const yb = Math.max(y0 + 0.5 * M, Math.min(y1, rim(...mL) - 0.5 * M, rim(...mR) - 0.5 * M, rim(bx, bz) - 0.5 * M));
+  quad(IN, [oL[0], y0, oL[1]], [mL[0], y0, mL[1]], [mL[0], yb, mL[1]], [oL[0], y1, oL[1]], dark, [-f.nx, 0, -f.nz]);
+  quad(IN, [oR[0], y0, oR[1]], [mR[0], y0, mR[1]], [mR[0], yb, mR[1]], [oR[0], y1, oR[1]], dark, [f.nx, 0, f.nz]);
+  quad(IN, [oL[0], y1, oL[1]], [mL[0], yb, mL[1]], [mR[0], yb, mR[1]], [oR[0], y1, oR[1]], dark, [0, -1, 0]);
+  quad(IN, [oL[0], y0, oL[1]], [mL[0], y0, mL[1]], [mR[0], y0, mR[1]], [oR[0], y0, oR[1]], dark, [0, 1, 0]);
+  quad(IN, [mL[0], y0, mL[1]], [mR[0], y0, mR[1]], [mR[0], yb, mR[1]], [mL[0], yb, mL[1]], dark, out);
+  // a parapet along the top of the face, on the ground over the tunnel
+  orientedBox(OUT, f.x - tx * pw * 0.5, f.z - tz * pw * 0.5, top - 0.4 * M, top + PARAPET_H * M, tx, tz, pw * 0.5, wall + pw, col);
+  // the walk outline: parapets and the face's parapet
+  const outline = [];
+  for (let k = 0; k < n; k++) outline.push(at(st[k], wall + pw));
+  for (let k = n - 1; k >= 0; k--) outline.push(at(st[k], -(wall + pw)));
+  const backL = at(f, -(wall + pw));
+  const backR = at(f, wall + pw);
+  outline.push([backL[0] - tx * pw, backL[1] - tz * pw], [backR[0] - tx * pw, backR[1] - tz * pw]);
+  return outline;
+}
+
+// Every cutting of a network: stations every 2 m, the geometry into IN, P
+// and OUT (see cuttingGeometry). rim(x, z): top ground layer; lift: the road
+// ribbon's lift over Y. Returns the walk outlines.
+export function tunnelStructures(net, IN, P, OUT, rim, lift, colours) {
+  const polys = [];
+  for (const cut of net.cuts || []) {
+    const st = cutStations(net, cut, 0.5);
+    for (const q of st) q.y += lift;
+    const poly = cuttingGeometry(IN, P, OUT, st, rim, { half: cut.half, wall: cut.wall, ...colours });
+    if (poly) polys.push(poly);
+  }
+  return polys;
 }
