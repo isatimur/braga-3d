@@ -830,3 +830,16 @@ A loop over five open items for the walking-height look. One item per iteration;
 - An earlier gate run had one fail, talk phone-l en "[12] objective back in 504 ms (≤ 500)", while two other Playwright runs shared the machine; the quiet rerun passed. The 0.5 s budget is tight under load.
 - Screenshots (read): /tmp/hud3-final/{talk-peek,mission,game,chat-full}.phone-p.en.png, {talk-panel,mission,game,chat-panel}.phone-l.en.png, {talk-panel,mission,game,chat-panel}.desktop.en.png, map.phone-p.en.png, game-help-peek and game-finale phone-p.
 - Deviations: on phone-l the map list is a left panel, not a 30 dvh sheet (one row would not fit under the tabs and chips); on a desktop with a mouse `br` shows in game mode (the actions need a home; spec 3.2 shows `br` only with `anyCoarse`); the map fixes also cover the scale label, search key, Layers / Retry and the card meta, all on the phase 0 list.
+
+### 2026-11-30 — Learning v1 phase 0: id, anchors, gzip baseline (branch feat/learn-v1, feature braga-063)
+
+- Spec: `docs/specs/learn-v1.md` revision 4 (EGM rounds 1-5; round 5's two Majors are in the text: line 532 skips the data cases without `data/learn.json`, line 571 runs `check-walk.mjs --budget off`), committed with `git add -f` (docs/ is gitignored); the review files stay untracked in the main checkout.
+- Prerequisites: roadmap items 2 (walk budget), 2a (verify runs the unit tests: `scripts/verify.mjs` step "unit tests" runs `npm test` first) and 3 (perf port) are merged in main 2234178.
+- Feature id: braga-063 (the spec expected braga-041; braga-062 was the last id, no branch claims 063).
+- Anchors found again by code text on 2234178 (spec line → now):
+  - `main.js`: `const LITE = perf.lite` :67 → :74; `const PLAY` :74 → :84; `let missions` / `let missionsLoad` :723 → :821-822; walk `street: () => life?.street?.built ?? null` :1299 → :1419; the missions loader `if (PLAY && CITY.walk_districts?.length && !missionsLoad)` :1312-1316 → :1443-1448 (now passes `hud`); `debug.walk = walk` :1327 → :1460; page keydown :1514 → :1647, `walk.onKey` hand-off :1522 → :1656; `missions?.update(dt)` :1925 → :2059; `debug.frames` :1961 → :2096; `createLife({ ... lite: LITE ... })` :2150 → :2288; `outlines` :256 → :285.
+  - `life.js`: `get street()` :1372; `setStreet(on)` :1334-1338 → :1380-1384 (`street.object.visible = !!on`); `retryStreet()` :1341-1344 → :1387-1390.
+  - `street-missions.js` (HUD v2 changed it): `MISSIONS` :65; `UI.close` :119; `say()` :289; `hush()` :314; `talk()` :319 (find at :325); `start()` :339; `end()` :348; walk-away rule :481; run block :499-526 (`stopBeam.visible = true` :502, `dist` :505, reach :519); `state` :536.
+  - `streetscape.js`: `FURNITURE` :486; `built = build(...)` :573; `const F = {}` / key loop :1341-1342; `KEEP` :1622. `pois.js`: `ICON` :297, `SIGN_KINDS` :299. `check-walk.mjs`: options :44-51 (`BUDGET` default `on`), `PLAYWRIGHT_CORE` :64-66, lane check :131.
+- Gzip baseline (success measure 6), `npm run build` on 2234178: `dist/static/index-B8pCjYvO.js` 1,087.21 kB, vite gzip 415.81 kB; `gzip -9c | wc -c` 410 967 bytes (the spec's 370 323 is from 2026-11-26).
+- Proof: npm test 268/268; npm run verify OK (1 check skipped, data not produced yet).
