@@ -1,5 +1,17 @@
 // Source-language keys keep the original Russian edition intact.
 export const messages = {
+  // the calendar of traditions and events (calendar.js, docs/specs/calendar.md 4.4;
+  // 'Сейчас' and 'Закрыть' are shared). pt-PT, not yet reviewed by a native speaker.
+  'В городе': ['Na cidade', 'In the city'],
+  'Праздники и события: {city}': ['Festas e eventos: {city}', 'Festivals and events: {city}'],
+  'Скоро': ['Em breve', 'Coming soon'],
+  'Даты уточняются': ['Datas por confirmar', 'Dates to be confirmed'],
+  'К списку': ['Voltar à lista', 'Back to the list'],
+  'Перенестись туда': ['Ir lá', 'Go there'],
+  'Сцена показывает день события: {date}. Выход из прогулки вернёт сегодня.': ['A cena mostra o dia do evento: {date}. Ao sair do passeio, volta o dia de hoje.', 'The scene shows the day of the event: {date}. Leaving the walk brings back today.'],
+  'Источник: {source}, проверено {date}': ['Fonte: {source}, consultada em {date}', 'Source: {source}, checked {date}'],
+  'Дата ещё не подтверждена на официальном сайте': ['Data ainda não confirmada no site oficial', 'Date not yet confirmed on the official site'],
+  'Текст ещё не проверен носителем языка': ['Texto ainda não revisto por um falante nativo', 'Text not yet reviewed by a native speaker'],
   'Открытия': ['Descobrir', 'Discover'],
   // cinema and story modes (tour.js, story.js)
   'Режимы просмотра': ['Modos de visualização', 'Viewing modes'],

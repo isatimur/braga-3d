@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { crowdAt, listAt, calendarErrors, freshnessWarnings, SEASON_KEYS, TIME_KEYS } from '../src/calendar-core.js';
 import { pedestrianDemand, CROWD_CURVES } from '../src/demand.js';
+import { messages } from '../src/locales/ui.js';
 
 const root = new URL('../', import.meta.url);
 const HAS = existsSync(new URL('data/calendar.json', root));
@@ -160,6 +161,16 @@ test('SEASON_KEYS and TIME_KEYS equal the source arrays', () => {
   const arr = (text, name) => JSON.parse(new RegExp(`export const ${name} = (\\[[^\\]]*\\])`).exec(text)[1].replaceAll("'", '"'));
   assert.deepEqual(SEASON_KEYS, arr(src('src/seasons.js'), 'SEASONS'));
   assert.deepEqual(TIME_KEYS, arr(src('src/scene.js'), 'TIMES'));
+});
+test('the calendar strings (spec 4.4) have pt and en', () => {
+  const keys = ['В городе', 'Праздники и события: {city}', 'Сейчас', 'Скоро', 'Даты уточняются', 'К списку', 'Закрыть', 'Перенестись туда',
+    'Сцена показывает день события: {date}. Выход из прогулки вернёт сегодня.', 'Источник: {source}, проверено {date}',
+    'Дата ещё не подтверждена на официальном сайте', 'Текст ещё не проверен носителем языка'];
+  for (const k of keys) {
+    const m = messages[k];
+    assert.ok(Array.isArray(m) && m[0]?.trim() && m[1]?.trim(), `no pt / en for ${k}`);
+    for (const ph of ['{city}', '{date}', '{source}']) if (k.includes(ph)) assert.ok(m[0].includes(ph) && m[1].includes(ph), `${k}: ${ph} missing in a translation`);
+  }
 });
 test('source scan: people.js holds no festival date', () => {
   assert.ok(!/623|624/.test(src('src/people.js')));

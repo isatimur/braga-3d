@@ -289,9 +289,10 @@ export function createLive({ atmosphere, weather, reducedMotion = false, onPersi
   // make the buses jump back every second).
   let fixedNow = null;
   let fixedAt = 0;
+  let savedClock = null; // a calendar visit (visitAt) keeps the clock it replaced
   const qNow = query.get('now');
   if (qNow) {
-    const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(qNow) ? qNow : `${qNow}${lisbonOffset(new Date(qNow + 'Z'))}`);
+    const d = wallInstant(qNow);
     if (!isNaN(d)) {
       fixedNow = d;
       fixedAt = performance.now();
@@ -530,6 +531,23 @@ export function createLive({ atmosphere, weather, reducedMotion = false, onPersi
     get status() {
       return status;
     },
+    // a calendar visit (main.js beginVisit): the clock runs from a Lisbon
+    // wall time; the clock it replaced is kept for endVisit. Neither ticks
+    // the sun nor touches the atmosphere.
+    visitAt(wall) {
+      const d = wallInstant(wall);
+      if (isNaN(d)) return false;
+      savedClock ??= { fixedNow, fixedAt };
+      fixedNow = d;
+      fixedAt = performance.now();
+      return true;
+    },
+    // puts back exactly the clock from before the visit; safe to call twice
+    endVisit() {
+      if (!savedClock) return;
+      ({ fixedNow, fixedAt } = savedClock);
+      savedClock = null;
+    },
     // tests: a fixed clock, and a canned reading instead of the network
     setNow(d) {
       fixedNow = d ? new Date(d) : null;
@@ -550,6 +568,13 @@ export function createLive({ atmosphere, weather, reducedMotion = false, onPersi
       return weather.name !== 'clear' ? `weather=${weather.name}` : '';
     },
   };
+}
+
+// an ISO instant with an offset as it is; a wall time (2026-06-23T21:00) in
+// the city time zone. The offset is taken at the UTC reading of the wall
+// time, so in the hour after a daylight-saving switch it can be one hour off.
+function wallInstant(s) {
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s}${lisbonOffset(new Date(s + 'Z'))}`);
 }
 
 // "+01:00" / "+00:00": the Lisbon UTC offset at an instant

@@ -36,7 +36,7 @@ import { installShare } from './share.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
 import { createLife } from './life.js';
-import { loadCalendar, calendarCrowdAt } from './calendar.js';
+import { loadCalendar, calendarCrowdAt, mountCalendar } from './calendar.js';
 import { createSeasons } from './seasons.js';
 import { createFlyKeys } from './fly.js';
 import { createTiles } from './tiles.js';
@@ -433,6 +433,12 @@ async function start() {
   let tiles = null;
   let life = null;
   let seasons = null;
+  // the calendar (calendar.js): a running "Go there" visit ({ time, debugTime },
+  // section 4.3 of docs/specs/calendar.md), the panel handle, the guide handle
+  let visit = null;
+  let cal = null;
+  let guide = null;
+  Object.defineProperty(debug.calendar, 'visit', { get: () => (visit ? { ...visit } : null) });
   function buildNatureLayer() {
     // Trees keep off streets, buildings, water and every landmark
     // (outline, fitted plan and model box).
@@ -950,7 +956,8 @@ async function start() {
     else if (active >= 0) parts.push(`place=${landmarks[active].id}`);
     // the route shows daylight but the link keeps the visitor's own light
     const held = quest?.heldLight;
-    const time = held ? held.time : atmosphere.time;
+    // a calendar visit keeps the visitor's own time mode in the link
+    const time = held ? held.time : visit ? visit.time : atmosphere.time;
     if (time !== DEFAULT_TIME) parts.push(`time=${time}`);
     // until life and the seasons exist (deferLayers), keep what the link said
     const was = life && seasons ? null : new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -959,12 +966,17 @@ async function start() {
       if (h) parts.push(h);
     } else for (const k of ['weather', 'live']) if (was.has(k)) parts.push(`${k}=${was.get(k)}`);
     if (seasons) {
-      if (debug.season && debug.season !== debug.seasons?.today) parts.push('season=' + (debug.season === 'fall' ? 'autumn' : debug.season));
+      // the visitor's own season (a calendar visit shows another)
+      const own = seasons.chosen ?? debug.season;
+      if (own && own !== debug.seasons?.today) parts.push('season=' + (own === 'fall' ? 'autumn' : own));
     } else if (was.has('season')) parts.push(`season=${was.get('season')}`);
     return parts.join('&');
   }
   function applyHash() {
     const q = new URLSearchParams(location.hash.replace(/^#/, ''));
+    // the hash never carries a visit: a navigated hash ends it first, so it
+    // compares with the visitor's own state
+    if (visit) endVisit();
     const tm = q.get('time');
     // (while a history route shows daylight, the hash carries the visitor's
     // held light: that one is not a new choice)
@@ -1071,6 +1083,7 @@ async function start() {
   // route panel holds the right-hand side.
   function select(i) {
     if (i == null || i < 0) return;
+    cal?.close();
     cancelModeLoad();
     if (tour) stopTour();
     if (i !== active) emit('landmark_selected', { city: CITY.id, stop: landmarks[i].id, lang: language });
@@ -1159,6 +1172,7 @@ async function start() {
   function openRoute(id) {
     const r = routeById.get(id);
     if (!r) return;
+    cal?.close();
     cancelModeLoad();
     if (tour) stopTour();
     ui.callout.hide();
@@ -1244,6 +1258,45 @@ async function start() {
     atmosphere.setTime(name, { animate: !reducedMotion });
     debug.time = name;
   };
+  // ---- the calendar's "Go there" (calendar.js, docs/specs/calendar.md 4.3):
+  // a walk at the event's place that shows its season, time and date on top
+  // of the visitor's own state, saves nothing, and puts that state back when
+  // the walk ends or a hashchange comes
+  async function goThere(entry) {
+    if (!life || !seasons || !entry?.visit || walk?.active) return false;
+    const l = landmarks[indexById.get(entry.place?.landmark)];
+    if (!l) return false;
+    const [lat, lon] = entry.place.at ?? [l.lat, l.lon];
+    const ok = await startMode('walk', { at: project(lat, lon), heading: (entry.place.heading_deg * Math.PI) / 180 });
+    if (!ok || !walk?.active) return false;
+    beginVisit(entry.visit);
+    return true;
+  }
+  function beginVisit(v) {
+    visit = { time: atmosphere.time, debugTime: debug.time };
+    life.live.hold(true); // first: the preset below must not end live mode
+    life.live.visitAt(v.at);
+    seasons.setSeason(v.season, { visit: true });
+    modeTime(v.time);
+  }
+  // safe to call twice; the caller writes the hash
+  function endVisit() {
+    if (!visit) return;
+    const v = visit;
+    visit = null;
+    life.live.endVisit(); // the clock
+    seasons.setSeason(seasons.chosen, { visit: true }); // the visitor's season
+    if (TIMES.includes(v.time)) modeTime(v.time); // a preset before: put it back
+    debug.time = v.debugTime;
+    life.live.hold(false, true); // live mode: ticks the sun back; a preset: only clears held
+  }
+  // the calendar panel opens: the place card, a route, the search and the guide close
+  function closeOthers() {
+    if (active >= 0) close();
+    if (route) exitRoute();
+    search.close();
+    guide?.setOpen(false, { focus: false });
+  }
   const modeCtx = {
     camera,
     rig,
@@ -1254,7 +1307,9 @@ async function start() {
     setTime: modeTime,
     getTime: () => atmosphere.time,
     onExit: () => {
-      setTime(atmosphere.time, { writeHash: false }); // buttons and storage follow
+      // buttons and storage follow a preset; in live mode they already hold
+      // the visitor's preset, and setTime would end live mode
+      if (atmosphere.time !== 'live') setTime(atmosphere.time, { writeHash: false });
       setHash(currentHash());
     },
   };
@@ -1441,6 +1496,9 @@ async function start() {
           bounds: terrain.bounds,
           water: () => nature?.waterRings ?? null,
           onEnter: () => {
+            // the calendar panel is closed on walk entry, also when it was
+            // reopened while the walk chunk loaded (round 5 readiness-5-1)
+            cal?.close({ focus: false });
             document.body.classList.add('is-walk');
             hud?.setMode('walk');
             // walk-mode toasts go to the HUD toast line (4.3)
@@ -1468,6 +1526,7 @@ async function start() {
             }
           },
           onExit: () => {
+            endVisit(); // a calendar visit ends with the walk
             walkProfile.revert();
             if (hud) ui.setToastSink(null);
             hud?.setMode('map');
@@ -1544,9 +1603,12 @@ async function start() {
     mountTool(questBtn, 'modes', { closes: true });
     questBtn.addEventListener('click', () => (quest?.active ? quest.stop() : startMode('quest')));
   }
-  // arg: the history route's id (#quest=<id>)
+  // arg: the history route's id (#quest=<id>); for walk, { at, heading }
+  // from the calendar's "Go there". The walk branch returns a promise of
+  // whether the walk started (false on a newer request or a load error).
   function startMode(name, arg) {
     const request = ++modeRequest;
+    cal?.close({ focus: false }); // walk mode hides #tools-toggle: no focus move
     modeLoading = name === 'cinema' ? null : name;
     if (intro?.active) intro.skip();
     if (tour) stopTour();
@@ -1584,27 +1646,36 @@ async function start() {
       cinema.stop();
       story?.stop();
       game?.stop();
-      ensureWalk().then((instance) => {
-        if (request !== modeRequest) return;
+      return ensureWalk().then((instance) => {
+        if (request !== modeRequest) return false; // a newer mode request: no toast
         modeLoading = null;
-        // From the city overview (a link straight to #walk, or the button
-        // before any zoom) the view target is no chosen place: it lay 1.2 km
-        // out of the centre, on a wide empty square. Then the walk starts at
-        // the map origin, which is the middle of the old town.
-        const overview = camera.position.distanceTo(rig.controls.target) > 250;
-        // the game page starts where its first walk district says
-        const d = PLAY && overview ? CITY.walk_districts?.[0] : null;
-        const at = d?.start ? project(d.start[0], d.start[1]) : overview ? { x: 0, z: 0 } : null;
-        if (!instance.start(at, d?.start ? d.headingDeg * (Math.PI / 180) : null)) ui.toast(t('Здесь нет улицы рядом. Выберите другое место.'), 4000);
+        let at, heading;
+        if (arg?.at) {
+          at = arg.at;
+          heading = arg.heading ?? null;
+        } else {
+          // From the city overview (a link straight to #walk, or the button
+          // before any zoom) the view target is no chosen place: it lay 1.2 km
+          // out of the centre, on a wide empty square. Then the walk starts at
+          // the map origin, which is the middle of the old town.
+          const overview = camera.position.distanceTo(rig.controls.target) > 250;
+          // the game page starts where its first walk district says
+          const d = PLAY && overview ? CITY.walk_districts?.[0] : null;
+          at = d?.start ? project(d.start[0], d.start[1]) : overview ? { x: 0, z: 0 } : null;
+          heading = d?.start ? d.headingDeg * (Math.PI / 180) : null;
+        }
+        const ok = instance.start(at, heading);
+        if (!ok) ui.toast(t('Здесь нет улицы рядом. Выберите другое место.'), 4000);
         setHash(currentHash());
+        return ok;
       }).catch(() => {
         if (request === modeRequest) {
           modeLoading = null;
           ui.toast(t('Не удалось загрузить прогулку'), 4000);
           setHash(currentHash());
         }
+        return false;
       });
-      return;
     } else if (name === 'game') {
       cinema.stop();
       story?.stop();
@@ -2316,6 +2387,11 @@ async function start() {
       seasons = createSeasons({ renderer, scene, camera, atmosphere, nature, fx, weather: life?.weather, terrain, ui, reducedMotion, mobile: LITE, lite: LITE, debug });
     });
     mark('life');
+    // the "In the city" tool: once life and the seasons exist, so the list
+    // reads the scene clock and "Go there" never waits for the city
+    if (life && seasons) calendarLoad.then((entries) => {
+      if (entries.length) cal = mountCalendar({ entries, now: () => life.live.now(), onGo: goThere, onOpen: closeOthers, toast: ui.toast });
+    });
     if (CITY.balcony_coder) {
       import('./balcony-coder.js').then(({ createBalconyCoder }) => {
         coder = createBalconyCoder({ scene, camera, project, heightAt, footprints: city.footprints, config: CITY.balcony_coder, city: CITY.id, hud, getWalk: () => walk, getNight: () => atmosphere.night, isHidden: () => !!(game?.active || intro?.active) });
@@ -2445,7 +2521,7 @@ async function start() {
   // the talking guide (guide.js, api/guide.js) is parked until later; ?guide=1 turns it on for testing
   if (new URLSearchParams(location.search).get('guide') === '1') {
     import('./guide.js').then(({ createGuide }) => {
-      createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug });
+      guide = createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug });
     }).catch(() => ui.toast(t('Не удалось загрузить гида'), 4000));
   }
 }

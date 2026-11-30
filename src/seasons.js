@@ -23,7 +23,9 @@
 //     (effects.js).
 //
 // Default: the real season in Braga for today's date. Saved in localStorage
-// and in the hash as season= (when it differs from today's season).
+// and in the hash as season= (when it differs from today's season). A
+// calendar visit (setSeason(name, { visit: true })) shows a season without
+// saving it; the hash keeps the visitor's own (chosen).
 //
 // Quality «авто · 2x»: auto follows the device pixel ratio (main.js caps it
 // at 2); 2x renders two drawing-buffer pixels per CSS pixel everywhere.
@@ -98,8 +100,9 @@ export function createSeasons({ renderer, scene, camera, atmosphere, nature, fx,
   const today = seasonForDate();
   const weights = [0, 1, 0, 0];
   let target = PRESETS.summer;
-  let season = 'summer';
-  const SW = WEATHER_UNIFORMS.seasonW.value;
+  let season = 'summer'; // the season shown
+  let chosen = 'summer'; // the visitor's own season (a calendar visit shows another)
+  const SW =WEATHER_UNIFORMS.seasonW.value;
   const SN = WEATHER_UNIFORMS.seasonSnow.value;
   SN.z = (SNOW_LINE_M - (terrain?.datum ?? 0)) * S;
 
@@ -129,9 +132,13 @@ export function createSeasons({ renderer, scene, camera, atmosphere, nature, fx,
   mount(qualityUI.box, 'display');
 
   // ---- season
-  function apply(name, { save = true, instant = reducedMotion } = {}) {
+  // visit: a calendar visit shows a season without saving it and without
+  // changing the visitor's own (chosen), which the hash keeps
+  function apply(name, { save = true, instant = reducedMotion, visit = false } = {}) {
     const key = norm(name);
     if (!Object.hasOwn(PRESETS, key)) return false;
+    if (visit) save = false;
+    else chosen = key;
     season = key;
     target = PRESETS[key];
     if (instant) for (let i = 0; i < 4; i++) weights[i] = target[i];
@@ -289,7 +296,7 @@ export function createSeasons({ renderer, scene, camera, atmosphere, nature, fx,
     sinceHash += dt;
     if (sinceHash > 1) {
       sinceHash = 0;
-      if (season !== today && readHash() !== season) writeHash(season, false);
+      if (chosen !== today && readHash() !== chosen) writeHash(chosen, false);
     }
     sinceStats += dt;
     if (sinceStats > 1) {
@@ -316,7 +323,11 @@ export function createSeasons({ renderer, scene, camera, atmosphere, nature, fx,
 
   return {
     update,
-    setSeason: (name) => apply(name),
+    // { visit: true }: show a season for a calendar visit, saving nothing
+    setSeason: (name, { visit = false } = {}) => apply(name, visit ? { save: false, visit: true } : {}),
+    get chosen() {
+      return chosen;
+    },
     setQuality: (mode) => setQuality(mode),
     leaves,
     get season() {
