@@ -2389,8 +2389,8 @@ async function gateDressNatal(sizeId, lang, tag) {
       await play3SiteAsserts(page, st, [site.id], (w) => step(4, w), gapLog);
       console.log(`note ${tag}: ${site.id} buildMs ${st.buildMs}, ${st.draw.calls} calls, siteTris ${st.siteTris[site.id]}, ${st.props} props shown`);
       if (site.id === 'natal/souto') {
-        const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda').map((p) => B.walk.free(p.x, p.z)); });
-        ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland centres of natal/souto are walk.free`));
+        const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda' || p.kind === 'arco-natal').map((p) => B.walk.free(p.x, p.z)); });
+        ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland and arch centres of natal/souto are walk.free`));
       }
     }
     console.log(`info ${tag} gap/hgap (m) ${JSON.stringify(gapLog)}`);

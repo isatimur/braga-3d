@@ -419,7 +419,7 @@ function project([lat, lon]) {
 // the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
 // [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
-  'arvore-natal': [3000, 1500, 240, 120], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  'arvore-natal': [1400, 800, 400, 200], 'arco-natal': [520, 340, 64, 32], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
 };
 const tris = (k) => {
@@ -444,12 +444,12 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.ok(lite.body.n <= bl, `${kind} lite body ${lite.body.n} over ${bl}`);
     assert.ok(desk.body.n + desk.bulbs.n <= bd + nd * 8, `${kind} desktop ${desk.body.n + desk.bulbs.n} over its row`);
     assert.ok(lite.body.n + lite.bulbs.n <= bl + nl * 8, `${kind} lite ${lite.body.n + lite.bulbs.n} over its row`);
-    // the bulb count of the table, desktop and lite: 240, 16, 12, 0, 48, 64, 8, 0 on desktop
+    // the bulb count of the table, desktop and lite: 400, 64, 16, 12, 0, 48, 64, 8, 0 on desktop
     assert.equal(desk.octa, nd, `${kind} desktop bulbs`);
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 48, 64, 240]);
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 48, 64, 64, 400]);
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {

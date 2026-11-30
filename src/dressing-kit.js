@@ -28,18 +28,15 @@ const NO = { emit: 0 }; // gold and glass body parts: no daytime glow
 // them) and the strings read as lights from the street. Bigger than that, a
 // bulb on a phone is a chunk (the 0.28 m of rev. 5.1 was).
 const HOT = new THREE.Color(PALETTE.window).multiplyScalar(1.9);
-// the lit green of the tree's night skin: the palette greens, scaled so that the
-// landmarks' glow (colour * emit * 0.5) reads as a green tree and stays under
-// the bulbs' own glow
-const LIT = new THREE.Color(PALETTE.foliage).multiplyScalar(1.5);
-const LIT_DARK = new THREE.Color(PALETTE.foliageDark).multiplyScalar(1.4);
+// the night skin of the tree: warm white with a touch of gold, dimmer than the
+// bulbs (emit 0.55 against 1), so the bulbs read as points on a lit net
+const SKIN = new THREE.Color(PALETTE.window).lerp(new THREE.Color(PALETTE.gold), 0.25).multiplyScalar(1.5);
 // the rink: pale blue ice (the palette water, lightened), and a lit film by night
 const ICE = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.55);
 const ICE_LIT = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.35).multiplyScalar(0.9);
 const bulbR = (lite) => (lite ? 0.22 : 0.2);
 // a lit surface of the stalls, in the hour-gated lights mesh: a warm panel
-// behind the bulbs, so a stall reads as lit from 60 m (the row of the kit
-// table counts it: banca body 204 + 96 bulb triangles + 36 here, under 396)
+// behind the bulbs, so a stall reads as lit from 60 m
 function glow(k, w, h, d, x, y, z) {
   k.box(w, h, d, HOT, x, y, z, { emit: 0.7, mat: MAT.flat, jit: 0 });
 }
@@ -58,34 +55,107 @@ function bulb(k, x, y, z, r, dx = 0, dz = 1) {
 // the j-th bulb of n is kept: all on desktop, every second one on lite
 const keep = (j, lite) => !lite || j % 2 === 0;
 
-// ---- arvore-natal: circle 3.5, 18 m. Tiers: [bottom r, top r, height, base y]
-const TIERS = [[3.5, 2.4, 4.5, 2.0], [2.9, 1.8, 4.0, 5.5], [2.3, 1.2, 3.6, 8.6], [1.7, 0.7, 3.2, 11.5], [1.1, 0, 3.2, 14.2]];
-// the largest tier radius at a height
-function treeR(y) {
-  let r = 0;
-  for (const [rb, rt, h, y0] of TIERS) if (y >= y0 && y <= y0 + h) r = Math.max(r, rb + (rt - rb) * ((y - y0) / h));
-  return r;
+// ---- arvore-natal: circle 3.5, 18 m. Braga é Natal's tree is a tall cone of
+// warm-white lights with a lit gold star and a lit gate at its foot (the
+// owner's 2025 video). So the body is one smooth dark-green cone (five
+// stacked frusta, bottom r 3.5 at y 2.0 to the tip at y 17.4) with 12 vertical
+// light strings; by night a warm lit skin and a helix of bulbs, equally spaced
+// along its path, turn it into a cone of lights.
+const CONE = { y0: 2.0, y1: 17.4, r0: 3.5, n: 5 };
+const coneR = (y) => (y <= CONE.y0 ? CONE.r0 : y >= CONE.y1 ? 0 : CONE.r0 * (1 - (y - CONE.y0) / (CONE.y1 - CONE.y0)));
+// `n` points at equal arc length on a helix of `turns` turns over y0..y1, `off` m outside the cone
+function helix(n, turns, y0, y1, off) {
+  const steps = 4000, pts = [];
+  let len = 0, prev = null;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, y = y0 + (y1 - y0) * t, a = t * turns * TAU, R = coneR(y) + off;
+    const p = [Math.cos(a) * R, y, Math.sin(a) * R];
+    if (prev) len += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]);
+    pts.push({ p, a, len });
+    prev = p;
+  }
+  const out = [];
+  let k = 0;
+  for (let j = 0; j < n; j++) {
+    const want = (len * (j + 0.5)) / n;
+    while (k < pts.length - 1 && pts[k].len < want) k++;
+    out.push({ x: pts[k].p[0], y: pts[k].p[1], z: pts[k].p[2], a: pts[k].a });
+  }
+  return out;
 }
 function arvoreNatal(k, b, prop, { lite }) {
-  const seg = lite ? 12 : 24;
+  const seg = lite ? 12 : 24, H = (CONE.y1 - CONE.y0) / CONE.n;
   k.cyl(3.4, 3.4, SKIRT, seg, 'wood', 0, -SKIRT, 0);
   k.cyl(0.5, 0.5, 2.5, 12, 'wood', 0, 0, 0);
-  TIERS.forEach(([rb, rt, h, y0], i) => {
-    k.cyl(rt, rb, h, seg, i % 2 ? 'foliage' : 'foliageDark', 0, y0, 0, { smooth: true });
-    // the night skin: the same tier 0.07 m wider, open at both ends, in the
-    // lights mesh (drawn only while the lights are on), so by night the tree is
-    // a lit green tree and not a black cone with bulbs on it
-    b.cyl(rt + 0.07, rb + 0.07, h, seg, i % 2 ? LIT : LIT_DARK, 0, y0, 0, { open: true, smooth: true, emit: 1, mat: MAT.flat, jit: 0.04 });
-  });
-  k.ico(0.4, 0, 'gold', 0, 17.6, 0, NO); // the star: top 18.0 (TREE_H, a look choice)
-  b.ico(0.5, 0, HOT, 0, 17.6, 0, { emit: 1, mat: MAT.flat, jit: 0 }); // the star by night (20 triangles)
-  const r = bulbR(lite) * (lite ? 1.0 : 1.2);
-  for (let j = 0; j < 240; j++) {
-    const t = j / 239, y = 2.3 + 14.7 * t, a = t * 10 * TAU, R = treeR(y) + 0.1;
-    if (keep(j, lite)) bulb(b, Math.cos(a) * R, y, Math.sin(a) * R, r, Math.cos(a), Math.sin(a));
-    // 20 ornaments (10 on lite) at every 12th bulb position, 0.15 m further out
-    if (j % 12 === 0 && keep(j / 12, lite)) k.ico(0.2, 0, (j / 12) % 2 ? 'gold' : 'flowerRed', Math.cos(a) * (R + 0.15), y, Math.sin(a) * (R + 0.15), (j / 12) % 2 ? NO : {});
+  for (let i = 0; i < CONE.n; i++) {
+    const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
+    k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
+    // the night skin: the same frustum 0.08 m wider, open at both ends, in the lights mesh
+    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.55, mat: MAT.flat, jit: 0.03 });
   }
+  // 12 vertical light strings (6 on lite) on the cone, unlit by day
+  const strings = lite ? 6 : 12;
+  for (let i = 0; i < strings; i++) {
+    const a = (i / strings) * TAU, r0 = coneR(2.4) + 0.12, r1 = coneR(17.0) + 0.12;
+    k.segment([Math.cos(a) * r0, 2.4, Math.sin(a) * r0], [Math.cos(a) * r1, 17.0, Math.sin(a) * r1], 0.07, 0.07, 'cream');
+  }
+  k.ico(0.4, 0, 'gold', 0, 17.6, 0, NO); // the star: top 18.0 (TREE_H, a look choice)
+  b.ico(0.6, 0, HOT, 0, 17.55, 0, { emit: 1, mat: MAT.flat, jit: 0 }); // the star by night (20 triangles)
+  // the gate at the foot: two piers and an arch 3.15 m in front of the axis, lit by night
+  const gz = 3.15, gr = 1.25, gy = 3.0;
+  for (const x of [-gr, gr]) k.box(0.4, gy, 0.5, 'cream', x, 0, gz);
+  for (let i = 0; i < 6; i++) {
+    const a0 = (i / 6) * Math.PI, a1 = ((i + 1) / 6) * Math.PI;
+    k.segment([gr * Math.cos(a0), gy + gr * Math.sin(a0), gz], [gr * Math.cos(a1), gy + gr * Math.sin(a1), gz], 0.5, 0.4, 'cream', { ext: 0.05 });
+  }
+  glow(b, 2.1, gy + 0.6, 0.06, 0, 0, gz - 0.1); // the lit doorway
+  const r = bulbR(lite) * (lite ? 1.0 : 1.2);
+  // 20 gate bulbs (10 on lite): 5 up each pier, 10 along the arch
+  for (let j = 0; j < 20; j++) {
+    if (!keep(j, lite)) continue;
+    if (j < 10) bulb(b, j < 5 ? -gr : gr, 0.5 + (j % 5) * 0.55, gz + 0.3, r);
+    else { const a = ((j - 10 + 0.5) / 10) * Math.PI; bulb(b, gr * Math.cos(a), gy + gr * Math.sin(a), gz + 0.3, r); }
+  }
+  // 380 bulbs (190 on lite) on a helix of 16 turns, equally spaced along it
+  helix(380, 16, 2.4, 17.0, 0.12).forEach((p, j) => {
+    if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a));
+    // 12 ornaments (6 on lite) at every 32nd bulb position, a little further out
+    if (j % 32 === 0 && keep(j / 32, lite)) k.ico(0.2, 0, (j / 32) % 2 ? 'gold' : 'flowerRed', p.x + Math.cos(p.a) * 0.15, p.y, p.z + Math.sin(p.a) * 0.15, (j / 32) % 2 ? NO : {});
+  });
+}
+
+// ---- arco-natal: no footprint, spans the street (local x). A light portal:
+// two piers with gold pinnacles, an arch of boxes between them, and a crown
+// with a lit star and ring. The owner's 2025 video shows such a portal of warm
+// bulbs over a street of the old town. It carries no text: the motif is the star.
+function arcoNatal(k, b, prop, { lite }) {
+  const hw = (prop.size?.w_m ?? 8) / 2, pierTop = 6.0, rise = 2.4, n = lite ? 7 : 14;
+  for (const x of [-hw, hw]) {
+    k.box(1.1, 0.8, 1.1, 'granite', x, -SKIRT, 0);
+    k.box(0.8, pierTop, 0.8, 'cream', x, 0.2, 0);
+    k.cone(0.55, 1.6, 4, 'gold', x, pierTop + 0.2, 0, NO);
+  }
+  const at = (i) => { const a = (i / n) * Math.PI; return [-hw * Math.cos(a), pierTop + rise * Math.sin(a), 0]; };
+  for (let i = 0; i < n; i++) {
+    k.segment(at(i), at(i + 1), 0.45, 0.5, 'cream', { ext: 0.06 });
+    b.segment(at(i), at(i + 1), 0.55, 0.3, HOT, { ext: 0.06, emit: 0.7, mat: MAT.flat, jit: 0 }); // the lit band of the arch
+  }
+  // the crown: a pediment block over the keystone and a star of four gold bars
+  const cy = pierTop + rise + 1.9;
+  k.box(1.4, 1.5, 0.5, 'cream', 0, pierTop + rise - 0.3, 0);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI, c = Math.cos(a), s = Math.sin(a);
+    k.segment([-c * 1.5, cy - s * 1.5, 0.05], [c * 1.5, cy + s * 1.5, 0.05], 0.14, 0.14, 'gold', NO);
+    b.segment([-c * 1.5, cy - s * 1.5, 0.12], [c * 1.5, cy + s * 1.5, 0.12], 0.2, 0.2, HOT, { emit: 0.8, mat: MAT.flat, jit: 0 });
+  }
+  const r = bulbR(lite) * 1.3;
+  let j = 0;
+  const lamp = (x, y) => { if (keep(j++, lite)) bulb(b, x, y, 0.4, r); };
+  for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * Math.PI; lamp(-hw * Math.cos(a), pierTop + rise * Math.sin(a)); } // 24 along the arch
+  for (const x of [-hw, hw]) for (let i = 0; i < 8; i++) lamp(x, 0.6 + i * 0.7); // 8 up each pier
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; lamp(Math.cos(a) * 1.6, cy + Math.sin(a) * 1.6); } // the 8 tips of the star
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; lamp(Math.cos(a) * 0.8, cy + Math.sin(a) * 0.8); } // the ring round its heart
+  for (const x of [-hw, hw]) for (const y of [pierTop + 0.9, pierTop + 1.7]) lamp(x, y); // 4 on the pinnacles
 }
 
 // ---- grinalda: no footprint, hangs across the street. A wire of 5 boxes
@@ -102,23 +172,30 @@ function grinalda(k, b, prop, { lite }) {
   }
 }
 
-// ---- banca: circle 1.8. A 3.0 x 2.0 m stall under a maroon roof.
+// ---- banca: circle 1.8. A 3.0 x 2.0 m wooden hut: plank walls, a maroon
+// pitched roof, a red-and-white valance and red-and-white front posts (the
+// stalls of the owner's 2025 video are wooden huts with red-white trim).
 function banca(k, b, prop, { lite }) {
   k.box(3.0, 0.8, 2.0, 'wood', 0, -SKIRT, 0);
-  for (const x of [-1.4, 1.4]) for (const z of [-0.9, 0.9]) k.box(0.1, 2.3, 0.1, 'wood', x, 0, z);
+  for (const x of [-1.4, 1.4]) k.box(0.1, 2.3, 0.1, 'wood', x, 0, -0.9); // back posts
+  for (const x of [-1.4, 1.4]) { // front posts: candy red and white (one red post on lite)
+    if (lite) k.box(0.12, 2.3, 0.12, 'flowerRed', x, 0, 0.9);
+    else { k.box(0.12, 1.15, 0.12, 'flowerRed', x, 0, 0.9); k.box(0.12, 1.15, 0.12, 'white', x, 1.15, 0.9); }
+  }
   k.box(3.0, 2.0, 0.08, 'wood', 0, 0.2, -0.96);
   k.box(3.0, 0.9, 0.5, 'wood', 0, 0.2, 0.75);
-  k.box(3.4, 0.12, 2.4, 'maroon', 0, 2.3, 0);
-  for (let i = 0; i < 6; i++) k.box(0.57, 0.05, 0.8, i % 2 ? 'maroon' : 'white', -1.425 + 0.57 * i, 2.2, 1.2);
+  k.segment([0, 3.0, 0], [0, 2.3, 1.35], 3.4, 0.1, 'maroon'); // the pitched roof: ridge at y 3.0, eaves at y 2.3
+  k.segment([0, 3.0, 0], [0, 2.3, -1.35], 3.4, 0.1, 'maroon');
+  const nv = lite ? 4 : 8, vw = 3.2 / nv; // the valance under the front eave
+  for (let i = 0; i < nv; i++) k.box(vw, 0.28, 0.04, i % 2 ? 'white' : 'flowerRed', -1.6 + vw * (i + 0.5), 2.0, 1.2);
   if (!lite) {
     k.box(0.4, 0.3, 0.4, 'flowerRed', -0.9, 1.1, 0.75);
     k.box(0.4, 0.3, 0.4, 'gold', 0, 1.1, 0.75, NO);
     k.box(0.4, 0.3, 0.4, 'cream', 0.9, 1.1, 0.75);
   }
-  for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -1.5 + j * (3 / 11), 2.2, 1.25, bulbR(lite));
+  for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -1.5 + j * (3 / 11), 2.4, 1.38, bulbR(lite)); // on the eave, above the valance
   glow(b, 2.8, 1.0, 0.05, 0, 1.2, -0.9); // the lit inside, on the back wall
-  glow(b, 3.4, 0.2, 0.06, 0, 2.05, 1.3); // the lit eave under the awning
-  if (!lite) glow(b, 2.9, 0.05, 1.8, 0, 2.2, 0); // the lit ceiling
+  glow(b, 2.9, 0.05, 1.8, 0, 2.2, 0); // the lit ceiling
 }
 
 // ---- casa-pai-natal: circle 2.5. A cream house 4.0 x 3.0 m, maroon gable roof, no bulbs.
@@ -199,25 +276,33 @@ function pistaGelo(k, b, prop, { lite }) {
   for (let j = 0; j < 8; j++) if (keep(j, lite)) bulb(b, -1.4 + j * 0.4, 2.45, -7.35, bulbR(lite));
 }
 
-// ---- bolo-rei-gigante: circle 2. A ring cake on a round table, no bulbs.
+// ---- bolo-rei-gigante: rectangle 8 x 2.2. The long table of the Praça do
+// Município where the giant bolo-rei is cut and served (the owner's 2025
+// video): a white cloth on trestles, a red runner, the ring cake in the
+// middle, and trays of cut slices along the table. No bulbs.
 function boloReiGigante(k, b, prop, { lite }) {
-  const seg = lite ? 12 : 24;
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * TAU + Math.PI / 4;
-    k.cyl(0.1, 0.1, 1.38, lite ? 4 : 6, 'wood', Math.cos(a) * 1.6, -SKIRT, Math.sin(a) * 1.6);
+  const seg = lite ? 12 : 24, L = 8.0;
+  const legs = lite ? [-3.7, 3.7] : [-3.7, 0, 3.7];
+  for (const x of legs) for (const z of [-0.8, 0.8]) k.box(0.12, 1.38, 0.12, 'wood', x, -SKIRT, z);
+  k.box(L, 0.1, 2.0, 'white', 0, 0.78, 0); // the cloth
+  k.box(L - 0.4, 0.03, 0.6, 'flowerRed', 0, 0.88, 0); // the runner
+  const trays = lite ? [-2.4, 2.4] : [-3.2, -2.4, -1.6, 1.6, 2.4, 3.2];
+  for (const x of trays) {
+    k.box(0.6, 0.04, 0.9, 'cream', x, 0.91, 0);
+    for (const z of [-0.2, 0.2]) k.box(0.5, 0.14, 0.25, 'terracotta', x, 0.95, z);
   }
-  k.cyl(2.0, 2.0, 0.12, seg, 'white', 0, 0.78, 0);
-  k.lathe([[0.65, 0], [1.85, 0], [1.85, 0.8], [1.6, 0.95], [0.9, 0.95], [0.65, 0.8]], seg, 'terracotta', 0, 0.9, 0, { smooth: true });
+  k.lathe([[0.4, 0], [0.98, 0], [0.98, 0.5], [0.82, 0.62], [0.55, 0.62], [0.4, 0.5]], seg, 'terracotta', 0, 0.91, 0, { smooth: true });
   const fruit = ['flowerRed', 'gold', 'foliage'];
   const n = lite ? 6 : 12;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * TAU, c = fruit[i % 3];
-    k.ico(0.18, 0, c, Math.cos(a) * 1.25, 1.85, Math.sin(a) * 1.25, c === 'gold' ? NO : {});
+    k.ico(0.12, 0, c, Math.cos(a) * 0.7, 1.58, Math.sin(a) * 0.7, c === 'gold' ? NO : {});
   }
 }
 
 export const BUILD = {
   'arvore-natal': arvoreNatal,
+  'arco-natal': arcoNatal,
   grinalda,
   banca,
   'casa-pai-natal': casaPaiNatal,
