@@ -37,6 +37,7 @@ import { join } from 'node:path';
 import { cityArg } from './city-lib.mjs';
 import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing, toXY, toLL, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { remainderRings } from './remainder.mjs';
+import { loadRoadMask, clipOutOfStreets } from './road-overlap.mjs';
 import { stableOrder } from './stable-order.mjs';
 
 const RAW = cachePath('ms-raw');
@@ -65,6 +66,7 @@ if (args.includes('--dry-run')) {
 // 280 core houses stood half inside an OSM one; 15 % drops them
 const OVERLAP = 0.15;
 const MIN_M2 = 12;
+const STREET_PIECE_M2 = 40; // a piece left by cutting an outline at a street
 const SIMPLIFY_M = 1;
 const NEAR_M = 150;
 // the historic centre (Braga: the Sé); it changes heights and blob filtering
@@ -612,6 +614,45 @@ function build() {
     }
   }
 
+  // ---- streets: an outline that lies on a carriageway or a pedestrian area
+  // (scripts/road-overlap.mjs: ON_STREET) is cut at the street. The ML model
+  // outlines a whole row and the street between its houses, and a remainder
+  // piece may take in the street as well. The pieces clear of the street (0.5 m
+  // of kerb) go on as outlines of their own; a sliver goes. A road tunnel or a
+  // bridge is no street here, so a house under a deck stays whole.
+  const roadMask = loadRoadMask();
+  c.streetCut = 0;
+  c.streetPieces = 0;
+  c.streetGone = 0;
+  const clipStreet = (P) => {
+    const rings = clipOutOfStreets(roadMask, P.xy);
+    if (!rings) return [P];
+    const out = [];
+    for (const ring of rings) {
+      let ll = ring.map((p) => toLL(p).map(r5));
+      ll = ll.filter((p, i) => {
+        const n = ll[(i + 1) % ll.length];
+        return p[0] !== n[0] || p[1] !== n[1];
+      });
+      if (ll.length < 3) continue;
+      const Q = polyOf(ll, { ll, msH: P.msH, rem: P.rem });
+      Q.area = Math.abs(area(Q.xy));
+      if (Q.area < STREET_PIECE_M2) continue;
+      Q.c = centroidXY(Q.xy);
+      Q.cLL = toLL(Q.c);
+      out.push(Q);
+    }
+    c.streetCut++;
+    c.streetPieces += out.length;
+    if (!out.length) c.streetGone++;
+    return out;
+  };
+  {
+    const pieces = cand.flatMap(clipStreet);
+    cand.length = 0;
+    cand.push(...pieces);
+  }
+
   const kept = [];
   const dups = []; // dropped as a duplicate: the remainder pass looks at them again
   const msIdx = makeIndex(50);
@@ -693,18 +734,22 @@ function build() {
           return p[0] !== n[0] || p[1] !== n[1];
         });
         if (ll.length < 3) continue;
-        const Q = polyOf(ll, { ll, msH: P.msH, rem: true });
-        Q.area = Math.abs(area(Q.xy));
-        if (Q.area < REMAINDER_MIN_M2) continue;
-        Q.c = centroidXY(Q.xy);
-        Q.cLL = toLL(Q.c);
-        // the same tests an outline of its own would meet
-        if (inCorridor(Q) || centreBlob(Q) || overlaps(Q, blockers)) continue;
-        msIdx.add(Q);
-        kept.push(Q);
-        c.remainder++;
-        c.remainderHa += Q.area / 1e4;
-        any = true;
+        const Q0 = polyOf(ll, { ll, msH: P.msH, rem: true });
+        Q0.area = Math.abs(area(Q0.xy));
+        if (Q0.area < REMAINDER_MIN_M2) continue;
+        Q0.c = centroidXY(Q0.xy);
+        Q0.cLL = toLL(Q0.c);
+        // a piece on a street is cut at it, and what is left must still be a house
+        for (const Q of clipStreet(Q0)) {
+          if (Q !== Q0 && Q.area < REMAINDER_MIN_M2) continue;
+          // the same tests an outline of its own would meet
+          if (inCorridor(Q) || centreBlob(Q) || overlaps(Q, blockers)) continue;
+          msIdx.add(Q);
+          kept.push(Q);
+          c.remainder++;
+          c.remainderHa += Q.area / 1e4;
+          any = true;
+        }
       }
       if (any) c.remainderFrom++;
     }
@@ -737,7 +782,17 @@ function build() {
   }
 
   // ---- write the core
-  const coreList = stable(coreP, prevCore).map((P) => {
+  // A building cut at a street or gone leaves a place: a new outline takes the
+  // nearest free place within 30 m, the rest go last, and a hole left over is
+  // closed from the end (scripts/stable-order.mjs), so the others keep their index.
+  const keyXY = (key) => {
+    const v = key.split(';').map((s) => toXY(s.split(',').map((n) => +n / 1e5)));
+    return [v.reduce((s, p) => s + p[0], 0) / v.length, v.reduce((s, p) => s + p[1], 0) / v.length];
+  };
+  const prevCoreKeys = [...prevCore.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: keyXY(key)[0], y: keyXY(key)[1] }));
+  const coreSo = stableOrder(prevCoreKeys, coreP.map((P) => ({ key: keyOf(P.ll), x: P.c[0], y: P.c[1] })));
+  c.coreOrder = { kept: coreSo.kept, redrawnInPlace: coreSo.changed, added: coreSo.added, moved: coreSo.moved, gone: coreSo.gone };
+  const coreList = coreSo.order.map((j) => coreP[j]).map((P) => {
     if (!prevCore.has(keyOf(P.ll))) c.newCore++;
     return { p: P.ll, h: P.hOut, k: P.traced ? 'dgt' : 'ms' };
   });
@@ -763,9 +818,9 @@ function build() {
     const prev = prevTile(T.x, T.y);
     // a ring building the OSM tiles now draw is dropped: its place goes to a
     // new building, else to the last one, so the rest keep their index
-    const prevKeys = [...prev.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: NaN, y: NaN }));
+    const prevKeys = [...prev.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: keyXY(key)[0], y: keyXY(key)[1] }));
     const nextList = T.list;
-    const so = stableOrder(prevKeys, nextList.map((P) => ({ key: keyOf(P.ll), x: 0, y: 0 })));
+    const so = stableOrder(prevKeys, nextList.map((P) => ({ key: keyOf(P.ll), x: P.c[0], y: P.c[1] })));
     for (const P of so.order.map((j) => nextList[j])) {
       if (!prev.has(keyOf(P.ll))) c.newRing++;
       out.b.push([Math.round(P.hOut * 10), 0, ...enc(P.ll, o)]);

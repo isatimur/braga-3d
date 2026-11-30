@@ -22,6 +22,7 @@
     "check:osm": "node scripts/check-osm.mjs",
     "check:land": "node scripts/check-land.mjs",
     "check:coverage": "node scripts/check-coverage.mjs",
+    "check:roads": "node scripts/check-roads.mjs",
     "check:models": "node scripts/count-tris.mjs",
     "check:report": "node scripts/check-report.mjs",
     "check:social": "node scripts/check-social.mjs",

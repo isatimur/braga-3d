@@ -59,6 +59,13 @@ const checks = [
     needs: [`${dataDir}/footprints.json`, `${dataDir}/landmarks.json`],
   },
   { name: 'traffic', cmd: ['node', 'scripts/check-traffic.mjs', '--city', CITY], needs: [`${dataDir}/roads.json`] },
+  // no Microsoft or traced building stands on a carriageway or a pedestrian area
+  // (Braga fails; the other cities, whose MS data was not cut at the streets yet, only report)
+  {
+    name: 'buildings off the street',
+    cmd: ['node', 'scripts/check-roads.mjs', '--city', CITY, ...(CITY === 'braga' ? [] : ['--report'])],
+    needs: [`${dataDir}/roads.json`, `${dataDir}/buildings-ms.json`],
+  },
   // roads.json against an independent OSM pull in the walk districts; measure
   // only (prints the coverage table). Needs the cached pull, so CI skips it.
   { name: 'osm coverage', cmd: ['node', 'scripts/check-osm.mjs', '--city', CITY], needs: [`${dataDir}/roads.json`, `${dataDir}/.cache/osm-check-raw.json.gz`] },
