@@ -4,8 +4,10 @@
 // 25.2 m edge of the church outline, OSM w121590117), origin at the centre
 // of the outline box. Outline: the front block x -12.6..12.6, z 13.5..18.8;
 // the nave x -9.3..9.1, z -6.8..13.5; the chancel x -6.2..5.6 to z -18.8.
-// The Oratorian convent (w121590125, 36.8 x 45.3 m) lies west of the church
-// (x -49.4..-12.6, z -26.5..18.8), today the UMinho music faculty.
+// The Oratorian convent (w121590125, 36.8 x 45.3 m) lies east of the church
+// (x -49.4..-12.6, z -26.5..18.8; the front faces north, so -x is east: in
+// OSM the convent runs from lon -8.42118 to -8.42067, the church from
+// -8.42149 to -8.42118), today the UMinho music faculty.
 // From data/dimensions.json and congregados.jpg (about 31 px/m): André
 // Soares front of 1761-66 in grey granite, 25.2 m wide. Lower storey with
 // the round-headed door and three lattice windows, cornice at 13.4 m; second
@@ -241,7 +243,8 @@ function convent(k, P) {
   k.hipRoof(W, D, RISE, 'terracotta', (x0 + x1) / 2, EAVE, z0 + D / 2, { over: 0.6, mat: MAT.tile });
   k.hipRoof(D, Dz, RISE, 'terracotta', x0 + D / 2, EAVE, (z0 + z1) / 2, { over: 0.6, mat: MAT.tile });
   k.hipRoof(D, Dz, RISE, 'terracotta', x1 - D / 2, EAVE, (z0 + z1) / 2, { over: 0.6, mat: MAT.tile });
-  // windows: three floors on the street front (+z), two on the west end and back
+  // windows: three floors on the street front (+z), two on the east end (-x)
+  // and back; the west end (+x) stands against the church
   const bay = (len, n) => (len - 2) / n;
   const face = (ry, cx, cz, len, floors) => {
     k.push({ x: cx, z: cz, ry });
@@ -268,14 +271,17 @@ function convent(k, P) {
   face(0, (x0 + x1) / 2, z1, W, 3);
   face(Math.PI, (x0 + x1) / 2, z0, W, 2);
   face(-Math.PI / 2, x0, (z0 + z1) / 2, Dz, 2);
-  // courtyard faces: plain rows
+  // courtyard faces: plain rows on all four sides of the court
   const xm = (x0 + x1) / 2;
+  const zm = (z0 + z1) / 2;
   face(Math.PI, xm, z1 - D, W - 2 * D, 2);
   face(0, xm, z0 + D, W - 2 * D, 2);
+  face(Math.PI / 2, x0 + D, zm, Dz - 2 * D, 2);
+  face(-Math.PI / 2, x1 - D, zm, Dz - 2 * D, 2);
   void bay;
   // a cloister well in the court
-  k.box(W - 2 * D, 0.1, Dz - 2 * D, 'sand', xm, 0, (z0 + z1) / 2, { mat: MAT.smooth });
-  k.cyl(0.9, 1.0, 0.9, 10, G, xm, 0.1, (z0 + z1) / 2);
+  k.box(W - 2 * D, 0.1, Dz - 2 * D, 'sand', xm, 0, zm, { mat: MAT.smooth });
+  k.cyl(0.9, 1.0, 0.9, 10, G, xm, 0.1, zm);
 }
 
 function congregados(k, { footprint }) {
