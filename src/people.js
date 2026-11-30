@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { S } from './geo.js';
 import { createCrowdModels } from './crowd-models.js';
+import { createBikes } from './vehicle-models.js';
 
 // a person nearer the camera than this is a rigged model (crowd-models.js)
 const MODEL_NEAR = 35 * S;
@@ -35,7 +36,8 @@ export { pedestrianDemand, DEMAND_MAX } from './demand.js';
 // ------------------------------------------------------------ the figures
 // metres, standing on y = 0, facing +z; rounded, in the style of the
 // visitor's figure (walk-figure.js). aPart: 0 shirt, 1 / 2 legs, 3 / 4
-// arms, 5 skin, 6 hair, 7 hips, 8 / 9 shoes, 10 / 11 hands. The build bakes
+// arms, 5 skin, 6 hair, 7 hips, 8 / 9 shoes, 10 / 11 hands, 12 the cyclist's
+// plain bike (hidden once the bike models have loaded). The build bakes
 // the proportions; the material's hip / shoulder pivots must match them.
 // Light mode draws every person as the adult.
 const BUILDS = ['adult', 'child', 'elderly', 'shopper', 'cyclist'];
@@ -150,12 +152,13 @@ function buildGeometry(build, lite) {
     head(1.42, 0.1, 0.94);
     box(0.27, 0, 0.1, 0.3, 0.9, 0.13, 6); // the cane
   } else if (build === 'cyclist') {
-    // the bike: frame, wheels and bars, dark (part 6)
-    box(-0.035, 0, 0.5, 0.035, 0.34, 0.58, 6);
-    box(-0.035, 0, -0.58, 0.035, 0.34, -0.5, 6);
-    box(-0.04, 0.3, -0.52, 0.04, 0.72, 0.55, 6);
-    box(-0.24, 0.72, 0.5, 0.24, 0.78, 0.58, 6);
-    box(-0.08, 0.78, -0.24, 0.08, 0.83, 0.02, 6);
+    // the plain bike: frame, wheels and bars, dark (part 12). It shows
+    // until the bike models (vehicle-models.js) have loaded
+    box(-0.035, 0, 0.5, 0.035, 0.34, 0.58, 12);
+    box(-0.035, 0, -0.58, 0.035, 0.34, -0.5, 12);
+    box(-0.04, 0.3, -0.52, 0.04, 0.72, 0.55, 12);
+    box(-0.24, 0.72, 0.5, 0.24, 0.78, 0.58, 12);
+    box(-0.08, 0.78, -0.24, 0.08, 0.83, 0.02, 12);
     // the rider, leaning forward: torso, pedalling legs, arms to the bars, head
     capsule(0, 0.78, 1.38, 0.165, 0.115, 0, { radial: 8, cap: 0.1, z0: 0.02, z1: 0.24 });
     capsule(-0.09, 0.28, 0.88, 0.07, 0.075, 1, { z0: 0.16, z1: 0.06 });
@@ -197,11 +200,13 @@ function peopleMaterial(uniforms, hipM, shoulderM) {
   mat.customProgramCacheKey = () => `people-walk:${hipM}:${shoulderM}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uPTime = uniforms.uPTime;
+    sh.uniforms.uPBike = uniforms.uPBike ?? { value: 1 };
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 uniform float uPTime;
+uniform float uPBike; // 1: the plain bike shows; 0: a bike model stands in
 attribute float aPart;
 attribute vec4 iAnim; // phase, walking 0..1, seated 0..1, cadence
 attribute vec4 iLook; // trousers rgb, skin 0..2
@@ -215,6 +220,7 @@ vec3 rotX(vec3 p, float pivot, float a) {
       .replace(
         '#include <begin_vertex>',
         `vec3 transformed = vec3(position);
+if (aPart > 11.5) transformed *= uPBike;
 {
   float walk = iAnim.y;
   float sit = iAnim.z;
@@ -249,6 +255,7 @@ vec3 rotX(vec3 p, float pivot, float a) {
 #endif
   vec3 col = pt < 0.5 || (pt > 2.5 && pt < 4.5) ? shirt : (pt < 2.5 || pt > 6.5) ? iLook.rgb : pt < 5.5 ? skin : hair;
   if (pt > 7.5) col = pt < 9.5 ? vec3(0.035, 0.03, 0.028) : skin; // shoes, hands
+  if (pt > 11.5) col = vec3(0.05, 0.045, 0.04); // the plain bike
   vColor = vec4(col, 1.0);
 }`,
       );
@@ -450,7 +457,7 @@ const MAX_MARKET = 500;
 //   type, weight, sampleLane, linkStart, links, nLanes }
 // spots: { x, y, z, yaw, sit, t, kind, ref } arrays
 export function createPeople({ lanes, spots, max, lite, shadows = false }) {
-  const uniforms = { uPTime: { value: 0 } };
+  const uniforms = { uPTime: { value: 0 }, uPBike: { value: 1 } };
   const group = new THREE.Group();
   group.name = 'people';
 
@@ -463,6 +470,9 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     group.add(pool.mesh);
   }
   const models = lite ? null : createCrowdModels(group);
+  // the cyclists' bikes as models (light mode has no cyclists)
+  const bikes = lite ? null : createBikes(group, { shadows });
+  const BIKE_CAM = 200; // the bike models load once the view comes this close (camDist, world units)
   // every human kind routes to a build (all to the one cheap build in lite)
   const POOL_OF_KIND = ['adult', 'child', 'elderly', 'shopper', 'cyclist'].map((b) => (lite ? 'adult' : b));
   const STATURE = { adult: [0.96, 1.05], child: [0.94, 1.06], elderly: [0.97, 1.03], shopper: [0.96, 1.05], cyclist: [1, 1] };
@@ -836,6 +846,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
       wasOn = false;
       shown = 0;
       models?.hide();
+      bikes?.hide();
       for (const b of builds) pools[b].count = 0;
       if (dogPool) dogPool.count = 0;
       return;
@@ -864,6 +875,11 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     const close = !!models && camDist < MODEL_CAM;
     if (close) models.want();
     models?.begin();
+    if (bikes) {
+      if (camDist < BIKE_CAM) bikes.want();
+      uniforms.uPBike.value = bikes.ready ? 0 : 1;
+      bikes.begin();
+    }
     const NEAR2 = MODEL_NEAR * MODEL_NEAR;
     for (let i = 0; i < active; i++) {
       if (dt > 0) step(i, dt);
@@ -883,9 +899,16 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
         }
       }
       const b = POOL_OF_KIND[wkind[i]];
-      write(pools[b], p.x, p.y, p.z, p.hx, p.hz, wsc[i], wst[i], wshirt[i], wpants[i], wskin[i], wph[i], 1, 0, wcad[i]);
+      let y = p.y;
+      if (bikes && wkind[i] === 4) {
+        // the bike model under the rider, who sits a little higher on it
+        const lift = bikes.add(i, p.x, p.y, p.z, p.hx, p.hz, wsc[i]);
+        if (lift > 0) y += lift * S * wsc[i];
+      }
+      write(pools[b], p.x, y, p.z, p.hx, p.hz, wsc[i], wst[i], wshirt[i], wpants[i], wskin[i], wph[i], 1, 0, wcad[i]);
       n++;
     }
+    bikes?.end(camDist);
     // the people who stay, nearest cells first is not needed: the cap is high
     shownStaying = 0;
     const share = demand / DEMAND_MAX;

@@ -36,6 +36,7 @@ import { buildNetwork, createFlow } from './road-network.js';
 import { CUT_ORDER } from './road-structures.js';
 import { createStreetscape } from './streetscape.js';
 import { sceneBufferSize } from './scene.js';
+import { loadVehicle } from './vehicle-models.js';
 
 // shared by the materials here: night 0..1 and the emissive boost (above
 // the bloom threshold when post-processing is on)
@@ -155,8 +156,8 @@ function box(w, h, d, x, y, z, color, glow = 0) {
 
 // A lit material with vertex colours, and an emissive term at night from
 // aGlow (lit windows) plus an optional lamp shader chunk.
-function lifeMaterial({ roughness = 0.7, metalness = 0, lamps = '' } = {}) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
+function lifeMaterial({ roughness = 0.7, metalness = 0, lamps = '', vertexColors = true } = {}) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors, roughness, metalness });
   // the program cache keys on onBeforeCompile's source, which every life
   // material shares: without this, cars and vans would share one lamp band
   mat.customProgramCacheKey = () => `life:${lamps}`;
@@ -357,6 +358,28 @@ const lampChunk = (y0, y1) => `
   totalEmissiveRadiance += lamp * band * uLifeNight * uLifeGlow * 1.6;
 }`;
 
+// A vehicle model's material (vehicle-models.js): the colour map times the
+// instance's paint, the lamps of lifeMaterial. roofM > 0: an instance with
+// iRoof 1 is a taxi, its roof (up-facing, above roofM metres) sea green over
+// the black paint, as the taxis of Portugal are.
+function modelMaterial({ map, lamps, roofM = 0 }) {
+  const mat = lifeMaterial({ roughness: 0.42, metalness: 0.15, lamps, vertexColors: false });
+  mat.map = map;
+  mat.customProgramCacheKey = () => `life-model:${lamps}:${roofM}`;
+  const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh) => {
+    base(sh);
+    if (!roofM) return;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float iRoof;\nvarying float vRoof;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRoof = iRoof * step(${(roofM * S).toFixed(4)}, position.y) * step(0.5, normal.y);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vRoof;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vColor.rgb, vec3(0.1, 0.48, 0.32), vRoof);');
+  };
+  return mat;
+}
+
 function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
   const zones = CAR_FREE().map(([la, lo, r]) => ({ ...project(la, lo), r: r * S }));
   const blocked = (x, z) => zones.some((q) => (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r);
@@ -431,6 +454,53 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
     m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     return m;
   });
+
+  // ---- the vehicles near the camera as models (vehicle-models.js): a
+  // hatchback for the cars, a van for the vans; the lorries and everything
+  // farther away stay boxes. The files load once the camera comes close; a
+  // file that fails leaves that type as boxes.
+  const NEAR_R = (mobile ? 60 : 140) * S;
+  const NEAR_CAP = mobile ? [12, 6, 0] : [40, 16, 0]; // per type: at most this many models (about 2400 triangles each)
+  const NEAR_CAM = 400; // camDist (world units) under which the models load
+  const NEAR = [
+    { file: 'hatchback', name: 'traffic-cars-near', roofM: 1.4 },
+    { file: 'van', name: 'traffic-vans-near', roofM: 0 },
+  ];
+  const near = [null, null, null]; // per type: the model's InstancedMesh
+  const nearN = [0, 0, 0];
+  let roofs = null; // the hatchback's iRoof: 1 marks a taxi
+  let nearAsked = false;
+  const NEAR2 = NEAR_R * NEAR_R;
+  // one black car in three is a taxi (no draw of rnd: the flow stays as it was)
+  const isTaxi = (i) => vt[i] === 0 && vc[i] === 2 && i % 3 === 0;
+  function wantNear() {
+    nearAsked = true;
+    NEAR.forEach((def, type) => {
+      loadVehicle(def.file)
+        .then(({ geometry, map }) => {
+          const geo = geometry.clone();
+          geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count), 1));
+          if (def.roofM) {
+            roofs = new THREE.InstancedBufferAttribute(new Float32Array(NEAR_CAP[type]), 1).setUsage(THREE.DynamicDrawUsage);
+            geo.setAttribute('iRoof', roofs);
+          }
+          const m = new THREE.InstancedMesh(geo, modelMaterial({ map, lamps: LAMPS[type], roofM: def.roofM }), NEAR_CAP[type]);
+          m.name = def.name;
+          m.renderOrder = CUT_ORDER.vehicles;
+          m.frustumCulled = false;
+          m.castShadow = false;
+          m.receiveShadow = true;
+          m.count = 0;
+          m.visible = false;
+          m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          m.setColorAt(0, PAINT[0]);
+          m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+          group.add(m);
+          near[type] = m;
+        })
+        .catch((e) => console.warn(`[braga] life: vehicle model ${def.file} failed`, e));
+    });
+  }
 
   // Night light streaks, one per vehicle, as in a long exposure: a
   // screen-space quad from the vehicle back along its path, at least 22 px
@@ -557,6 +627,8 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
     const bodies = camDist < 2800;
     const showLights = night > 0.02;
     counts[0] = counts[1] = counts[2] = 0;
+    nearN[0] = nearN[1] = 0;
+    if (!nearAsked && camDist < NEAR_CAM) wantNear();
     let nl = 0;
     const cx = camera.position.x;
     const cz = camera.position.z;
@@ -576,9 +648,13 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
       if (p.hidden) continue;
       if (!inView(frustum, p.x, p.y, p.z, 3)) continue;
       const t = vt[i];
-      if (bodies && counts[t] < caps[t] && (p.x - cx) ** 2 + (p.z - cz) ** 2 < 2800 * 2800) {
-        const m = meshes[t];
-        const k = counts[t]++;
+      const d2 = (p.x - cx) ** 2 + (p.z - cz) ** 2;
+      // close by: the model, while it has an instance free; else the box
+      const asModel = bodies && d2 < NEAR2 && near[t] && nearN[t] < NEAR_CAP[t];
+      if (asModel || (bodies && counts[t] < caps[t] && d2 < 2800 * 2800)) {
+        const m = asModel ? near[t] : meshes[t];
+        const k = asModel ? nearN[t]++ : counts[t]++;
+        if (asModel && t === 0) roofs.array[k] = isTaxi(i) ? 1 : 0;
         const e = m.instanceMatrix.array;
         const o = k * 16;
         // +z of the vehicle along the travel direction, pitched with the
@@ -629,6 +705,24 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
       }
       // shadows only in a close-up, where a car's shadow is more than a pixel
       m.castShadow = camDist < 260;
+      const nm = near[t];
+      if (!nm) continue;
+      nm.count = nearN[t];
+      nm.visible = nearN[t] > 0;
+      if (nearN[t]) {
+        nm.instanceMatrix.clearUpdateRanges();
+        nm.instanceMatrix.addUpdateRange(0, nearN[t] * 16);
+        nm.instanceMatrix.needsUpdate = true;
+        nm.instanceColor.clearUpdateRanges();
+        nm.instanceColor.addUpdateRange(0, nearN[t] * 3);
+        nm.instanceColor.needsUpdate = true;
+        if (t === 0) {
+          roofs.clearUpdateRanges();
+          roofs.addUpdateRange(0, nearN[t]);
+          roofs.needsUpdate = true;
+        }
+      }
+      nm.castShadow = !mobile && camDist < 260;
     }
     lights.visible = nl > 0;
     if (nl) {
@@ -640,7 +734,7 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
       }
       lmat.uniforms.uView.value.set(width, height);
     }
-    visible = counts[0] + counts[1] + counts[2];
+    visible = counts[0] + counts[1] + counts[2] + nearN[0] + nearN[1];
   }
 
   let laneLen = 0;
