@@ -280,7 +280,7 @@ Where a Microsoft outline covers a whole row and OSM maps only some of its house
 
 `scripts/check-coverage.mjs` compares the drawn buildings with other open sources. It reads them from a cache or from `/tmp`; none of their data is in the site: Overture Maps buildings 2026-11-18.0 (ODbL for the OSM and Microsoft parts; it holds no building here that those two do not) and the GHSL built-up surface GHS-BUILT-S R2023A, 10 m, epoch 2018 (European Commission JRC, CC BY 4.0).
 
-Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Open Buildings (no cover of Portugal), EUBUCCO (its Portugal data is OSM), Google Maps, Google 3D tiles and Apple data (forbidden).
+Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Maps, Google 3D tiles and Apple data (forbidden).
 
 ## Street mission characters
 

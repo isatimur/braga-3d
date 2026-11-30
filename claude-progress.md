@@ -986,7 +986,7 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Proof: npm test 358/358; verify OK; the four guide-related states 990 ok; regression tablet/desktop 2300 ok, phones 2657 ok (2 fails fixed above), chat 301 ok; phase-2.json `--zero guide-all` clean; budget 282 / 167, all flags 285 / 170; main +98 B, guide chunk 7 382 B.
 - Next: Phase 3 (F5, F15, F8 pill, F14 menu).
 
-### 2026-11-30 — Complete buildings (branch feat/complete-buildings, braga-067)
+### 2026-11-30 — Complete buildings (branch feat/complete-buildings, braga-068)
 
 - Owner report: an empty lawn next to Avenida Central and the Congregados Basilica. Three causes. (1) OSM maps about 6 buildings in that block; Microsoft has one 27 028 m² outline, which the build drops as block-sized; Overture holds nothing more. (2) The app hid every house whose centre lies in the fitted model box of a landmark; the box of the open site `avenida-central` is 449.6 x 74.4 m and hid 12 OSM houses. (3) `makeMasks` read the open street lines of a landmark as closed polygons.
 - Fix in the app: `src/main.js` `buildingPlans` leaves out sites with `exclude_outline: false`; `src/buildings-ms.js` skips parts with `closed === false`.
