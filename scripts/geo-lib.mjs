@@ -39,6 +39,17 @@ export const MIRRORS = [
 
 export const wait = ms => new Promise(res => setTimeout(res, ms));
 
+// A mirror whose database stopped answers with an old map (one served the
+// OSM of five months before: the ring lost its newer buildings). A reply is
+// stale when its OSM state (osm3s.timestamp_osm_base) is more than
+// MAX_BASE_AGE_DAYS older than the moment of the query (`at`, ms). A reply
+// without the stamp passes.
+export const MAX_BASE_AGE_DAYS = 7;
+export const staleBase = (base, at) => {
+  const t = Date.parse(base || '');
+  return Number.isFinite(t) && Number.isFinite(at) && at - t > MAX_BASE_AGE_DAYS * 86400e3;
+};
+
 // POST a query; cycle through mirrors for `rounds` rounds with growing back-off.
 // `allowEmpty` lets a query legitimately return zero elements. `tries` caps
 // the number of requests (1 = one polite request, no loop). A mirror that
@@ -74,6 +85,7 @@ export async function overpass(query, { rounds = 4, allowEmpty = false, label = 
         if (j.remark && /error|timed out|runtime/i.test(j.remark)) throw new Error(`remark: ${j.remark}`);
         if (!Array.isArray(j.elements)) throw new Error('no elements array');
         if (!allowEmpty && j.elements.length === 0) throw new Error('empty response');
+        if (staleBase(j.osm3s?.timestamp_osm_base, Date.now())) throw new Error(`stale database (OSM of ${j.osm3s.timestamp_osm_base})`);
         return full ? { elements: j.elements, osm_base: j.osm3s?.timestamp_osm_base ?? null } : j.elements;
       } catch (e) {
         lastErr = e;

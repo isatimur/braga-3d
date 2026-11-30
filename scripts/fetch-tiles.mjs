@@ -7,6 +7,12 @@
 //
 // Node 22, no dependencies. Run: node scripts/fetch-tiles.mjs [--city <id>] [--fetch | --build] [--only x_y,...] [--dry-run]
 //   (default city: braga, see cities/<id>.json; default: fetch what is missing, then build)
+//   --stale <YYYY-MM-DD>  fetch again every reply cached before that day (a refresh; a re-run goes on where it stopped)
+//   --serial              one Overpass query at a time (default: 2)
+//   --blocks              fetch: one query per block of 7 x 6 tiles instead of one per tile (8 queries, not
+//                         312), cut into the same per-tile replies; easier on the servers when they are busy
+//   --fresh               build: buildings in OSM order (default: a building the written tile has keeps
+//                         its index, new ones go last; the app seeds a facade with that index)
 // Paths below are for Braga; another city writes under its own data dir.
 // Two phases:
 //   fetch  per-tile Overpass queries (buildings, streets, rails, waterways;
@@ -22,8 +28,9 @@ import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, unlink
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { cityArg } from './city-lib.mjs';
-import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, wait, simplify, simplifyRing, ringArea, tagHeight, toXY, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, wait, staleBase, simplify, simplifyRing, ringArea, tagHeight, toXY, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { osmExtras } from '../src/facades.js';
+import { stableOrder } from './stable-order.mjs';
 
 const OUT_DIR = dataPath('tiles');
 const RAW_DIR = cachePath('tiles-raw');
@@ -42,7 +49,11 @@ const MIRRORS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
 ];
-const CONCURRENCY = 2;
+const CONCURRENCY = args.includes('--serial') ? 1 : 2;
+const FRESH = args.includes('--fresh');
+const BLOCKS = args.includes('--blocks');
+const STALE = args.includes('--stale') ? args[args.indexOf('--stale') + 1] : null;
+if (STALE !== null && !/^\d{4}-\d{2}-\d{2}/.test(STALE || '')) throw new Error('--stale needs a date: YYYY-MM-DD');
 const PAD = 0.003; // degrees around a tile for the line and building queries
 const MAX_TILE_BYTES = 600 * 1024;
 const G = TILE_GRID;
@@ -118,6 +129,10 @@ async function overpass(query, label) {
       const j = JSON.parse(await r.text());
       if (j.remark && /error|timed out|runtime|memory/i.test(j.remark)) throw new Error(`remark: ${j.remark.slice(0, 120)}`);
       if (!Array.isArray(j.elements)) throw new Error('no elements array');
+      // a mirror whose database stopped (one answered with the OSM of five
+      // months before, and the map lost the newer buildings) is a failure
+      const base = j.osm3s?.timestamp_osm_base;
+      if (staleBase(base, Date.now())) throw new Error(`stale database (OSM of ${base})`);
       return { elements: j.elements, mirror: url, ms: Date.now() - t0, osmBase: j.osm3s?.timestamp_osm_base };
     } catch (e) {
       lastErr = e;
@@ -138,6 +153,26 @@ function loadManifest() {
 const rawFile = (key) => join(RAW_DIR, `${key}.json.gz`);
 const readRaw = (key) => JSON.parse(gunzipSync(readFileSync(rawFile(key))).toString('utf8'));
 
+// The elements of a block reply that a query for one tile returns: those
+// with a vertex in the tile's padded box, or a segment through it (Overpass
+// selects a way by its nodes and segments, a relation by its members). The
+// reply's order stays, so a tile's list is the one its own query gives.
+function splitBlock(elements, box) {
+  const b = { s: +f5(box.s - PAD), w: +f5(box.w - PAD), n: +f5(box.n + PAD), e: +f5(box.e + PAD) };
+  const touches = (g) => {
+    if (!Array.isArray(g)) return false;
+    for (let i = 0; i < g.length; i++) {
+      const p = g[i];
+      if (!p) continue;
+      if (p.lat >= b.s && p.lat <= b.n && p.lon >= b.w && p.lon <= b.e) return true;
+      const q = g[i + 1];
+      if (q && clipSeg([p.lat, p.lon], [q.lat, q.lon], b)) return true;
+    }
+    return false;
+  };
+  return elements.filter((el) => (el.type === 'relation' ? (el.members || []).some((m) => touches(m.geometry)) : touches(el.geometry)));
+}
+
 async function fetchAll() {
   mkdirSync(RAW_DIR, { recursive: true });
   const man = loadManifest();
@@ -147,12 +182,26 @@ async function fetchAll() {
     man.done = {};
   }
   const save = () => writeFileSync(MANIFEST, JSON.stringify(man, null, 1));
-  const jobs = [
-    ...CHUNKS.map((c) => ({ key: c.key, q: areaQuery(bstr(c.box)) })),
-    ...TILES.filter((t) => !ONLY || ONLY.has(t.key)).map((t) => ({ key: t.key, q: lineQuery(bstr(tileBox(t.x, t.y), PAD)) })),
-  ].filter((j) => !(man.done[j.key]?.ok && existsSync(rawFile(j.key))));
+  // due: not cached, cached before --stale, or cached from a stale mirror
+  const due = (key) => {
+    const d = man.done[key];
+    if (!d?.ok || !existsSync(rawFile(key))) return true;
+    if (STALE && String(d.at) < STALE) return true;
+    return staleBase(d.osm, Date.parse(d.at));
+  };
+  const tileJobs = TILES.filter((t) => (!ONLY || ONLY.has(t.key)) && due(t.key));
+  // --blocks: one query per 7 x 6-tile block for the tiles of it that are
+  // due, cut into the same per-tile replies here (see splitBlock)
+  const lineJobs = BLOCKS
+    ? [...Map.groupBy(tileJobs, (t) => `${Math.floor(t.x / CHUNK_W)}_${Math.floor(t.y / CHUNK_H)}`)].map(([k, tiles]) => {
+        const boxes = tiles.map((t) => tileBox(t.x, t.y));
+        const box = { s: Math.min(...boxes.map((b) => b.s)), w: Math.min(...boxes.map((b) => b.w)), n: Math.max(...boxes.map((b) => b.n)), e: Math.max(...boxes.map((b) => b.e)) };
+        return { key: `lines-${k}`, q: lineQuery(bstr(box, PAD)).replace('[timeout:180]', '[timeout:300]'), tiles };
+      })
+    : tileJobs.map((t) => ({ key: t.key, q: lineQuery(bstr(tileBox(t.x, t.y), PAD)) }));
+  const jobs = [...CHUNKS.filter((c) => due(c.key)).map((c) => ({ key: c.key, q: areaQuery(bstr(c.box)) })), ...lineJobs];
   const total = CHUNKS.length + TILES.length;
-  console.log(`fetch: ${jobs.length} queries to run (${total - jobs.length} of ${total} cached)`);
+  console.log(`fetch: ${jobs.length} queries to run (${tileJobs.length} of ${TILES.length} tiles and ${CHUNKS.filter((c) => due(c.key)).length} of ${CHUNKS.length} area chunks are due)`);
   let next = 0;
   let failed = 0;
   const t0 = Date.now();
@@ -161,6 +210,19 @@ async function fetchAll() {
       const job = jobs[next++];
       try {
         const res = await overpass(job.q, job.key);
+        if (job.tiles) {
+          const at = new Date().toISOString();
+          for (const t of job.tiles) {
+            const els = splitBlock(res.elements, tileBox(t.x, t.y));
+            const gz = gzipSync(JSON.stringify(els));
+            writeFileSync(rawFile(t.key), gz);
+            man.done[t.key] = { ok: true, elements: els.length, gz: gz.length, ms: res.ms, mirror: new URL(res.mirror).host, osm: res.osmBase, at, block: job.key };
+          }
+          save();
+          console.log(`[${id}] ${job.key}: ${res.elements.length} elements for ${job.tiles.length} tiles, ${(res.ms / 1000).toFixed(1)} s via ${new URL(res.mirror).host}, OSM ${res.osmBase}`);
+          await wait(1500);
+          continue;
+        }
         const gz = gzipSync(JSON.stringify(res.elements));
         writeFileSync(rawFile(job.key), gz);
         man.done[job.key] = { ok: true, elements: res.elements.length, gz: gz.length, ms: res.ms, mirror: new URL(res.mirror).host, osm: res.osmBase, at: new Date().toISOString() };
@@ -170,7 +232,8 @@ async function fetchAll() {
         console.log(`[${id}] ${job.key}: ${res.elements.length} elements, ${(gz.length / 1024).toFixed(0)} KB gz, ${(res.ms / 1000).toFixed(1)} s via ${new URL(res.mirror).host}  (${n}/${total}, ~${Math.round(((total - n) * rate) / 60)} min left)`);
       } catch (e) {
         failed++;
-        man.done[job.key] = { ok: false, error: e.message, at: new Date().toISOString() };
+        // a refresh that fails keeps the older good reply
+        if (!(man.done[job.key]?.ok && existsSync(rawFile(job.key)))) man.done[job.key] = { ok: false, error: e.message, at: new Date().toISOString() };
         save();
         console.error(`[${id}] ${job.key}: GAVE UP (${e.message})`);
       }
@@ -531,7 +594,7 @@ function loadJunctions() {
   return dense;
 }
 
-function buildTile(t, elements, areaPolys, level, junctions) {
+function buildTile(t, elements, areaPolys, level, junctions, prevB = null) {
   const box = tileBox(t.x, t.y);
   const o = [q5(box.s), q5(box.w)];
   const tol = [
@@ -656,7 +719,31 @@ function buildTile(t, elements, areaPolys, level, junctions) {
     out.a.push([AK.indexOf(p.k), ...rings]);
     counts.areas++;
   }
-  return { json: JSON.stringify(out), counts, level };
+  // Buildings the written tile already has keep their index: the app seeds
+  // a building's facade and roof with it (src/tile-worker.js). New ones go
+  // last (stable-order.mjs).
+  let stable = null;
+  if (prevB?.length && out.b.length) {
+    const rec = (b) => {
+      let x = 0, y = 0, sx = 0, sy = 0, n = 0;
+      for (let i = 2; i + 1 < b.length; i += 2) {
+        x += b[i];
+        y += b[i + 1];
+        sx += x;
+        sy += y;
+        n++;
+      }
+      // 1e-5 deg -> metres (about; only nearness counts)
+      return { key: b.slice(2).join(','), x: (sx / n) * 0.83, y: (sy / n) * 1.11 };
+    };
+    stable = stableOrder(prevB.map(rec), out.b.map(rec));
+    if (stable.order.some((j, i) => j !== i)) {
+      const to = new Map(stable.order.map((j, i) => [j, i]));
+      out.b = stable.order.map((j) => out.b[j]);
+      if (out.bx) out.bx = out.bx.map((e) => [to.get(e[0]), ...e.slice(1)]).sort((p, q) => p[0] - q[0]);
+    }
+  }
+  return { json: JSON.stringify(out), counts, level, stable };
 }
 
 function buildAll() {
@@ -669,6 +756,7 @@ function buildAll() {
   let total = 0;
   let missing = 0;
   const want = new Set();
+  const order = { kept: 0, changed: 0, added: 0, moved: 0, gone: 0 };
   for (const t of TILES) {
     if (ONLY && !ONLY.has(t.key)) continue;
     if (!existsSync(rawFile(t.key))) {
@@ -676,14 +764,22 @@ function buildAll() {
       continue;
     }
     const els = readRaw(t.key);
+    const file = join(OUT_DIR, `${t.key}.json`);
+    // the written tile: its buildings keep their index (--fresh: OSM order)
+    let prevB = null;
+    if (!FRESH && existsSync(file)) {
+      const old = JSON.parse(readFileSync(file, 'utf8'));
+      const box = tileBox(t.x, t.y);
+      if (old.o?.[0] === q5(box.s) && old.o?.[1] === q5(box.w)) prevB = old.b || null;
+    }
     let res;
     for (let level = 0; level < 4; level++) {
-      res = buildTile(t, els, areaPolys, level, junctions);
+      res = buildTile(t, els, areaPolys, level, junctions, prevB);
       if (res.json.length <= MAX_TILE_BYTES) break;
     }
     if (res.json.length > MAX_TILE_BYTES) console.warn(`${t.key}: ${(res.json.length / 1024).toFixed(0)} KB even at the coarsest level`);
+    if (res.stable) for (const k of Object.keys(order)) order[k] += res.stable[k];
     const empty = !res.counts.buildings && !res.counts.lines && !res.counts.areas && !res.counts.water;
-    const file = join(OUT_DIR, `${t.key}.json`);
     if (empty) {
       if (existsSync(file)) unlinkSync(file);
       continue;
@@ -701,6 +797,8 @@ function buildAll() {
     for (const f of readdirSync(OUT_DIR)) if (/^\d+_\d+\.json$/.test(f) && !want.has(f)) unlinkSync(join(OUT_DIR, f));
   }
   const fetched = TILES.filter((t) => man.done[t.key]?.ok).length;
+  const old = Object.entries(man.done).filter(([, d]) => d.ok && staleBase(d.osm, Date.parse(d.at)));
+  if (old.length) console.warn(`WARNING: ${old.length} cached replies came from a mirror with an old database (${old.slice(0, 8).map(([k, d]) => `${k} ${String(d.osm).slice(0, 10)}`).join(', ')}${old.length > 8 ? ', ...' : ''}); a fetch run gets them again`);
   const doc = {
     v: 2,
     source: '© OpenStreetMap contributors, ODbL 1.0 (Overpass API)',
@@ -719,6 +817,7 @@ function buildAll() {
   const big = index.reduce((m, t) => (t.bytes > m.bytes ? t : m), { bytes: 0 });
   console.log(`build: ${index.length} tiles written, ${(total / 1048576).toFixed(1)} MB (${(doc.gz / 1048576).toFixed(1)} MB gzip), largest ${big.x}_${big.y} ${(big.bytes / 1024).toFixed(0)} KB; ${missing} tiles without raw data; coverage ${doc.coverage.pct} %`);
   console.log('counts', doc.counts);
+  console.log(`buildings against the written tiles: ${order.kept} keep their index, ${order.changed} redrawn in place, ${order.added} new, ${order.gone} gone, ${order.moved} moved to close a gap`);
 }
 
 if (DO_FETCH) await fetchAll();
