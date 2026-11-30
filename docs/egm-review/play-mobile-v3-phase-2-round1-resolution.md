@@ -1,0 +1,41 @@
+# Resolution of EGM round 1: Phase 2 spec (Mochila core, store, data)
+
+Target: `docs/specs/play-mobile-v3-phase-2.md`, now Rev. 2. Findings: `docs/egm-review/play-mobile-v3-phase-2-round1.md`. Resolved 2026-11-30 on `spec/play-v3`. Only docs changed.
+
+Result: 20 findings, 19 FIXED, 1 CONTESTED (F12: the pinned values are correct; the spec was still hardened). No source file changed.
+
+| Id | Sev | Status | What changed in Rev. 2 |
+|---|---|---|---|
+| F1 | Blocker | FIXED | Verified: `learn-core.js` has no `normPt` (grep of `src/` and `scripts/`). Only hud-one's spec plans one (`s.trim().toLocaleLowerCase('pt-PT')`, `hud-one-v1.md:1018`). Chose to define `normPt` in `mochila-core.js` with that body, not to edit `learn-core.js` (Non-Goal kept). `souvenirWords` normalises the festas lines itself and takes `glossaryPt` as a `Set` built by the caller with the core's `normPt`. `mochila-check.js` imports nothing. The test pins `normPt('o Bolo-Rei') === 'o bolo-rei'`. Run in node on the real data: of the 12 words only `martelinho` and `bolo-rei` match a festas line; none matches the glossary; 10 remain. |
+| F2 | Blocker | FIXED | Phase 3 "Icons" does list 34 ids (12 + 9 + 3 + 5 + 5; counted). Rev. 2 copies the list into Phase 2 ("Icon ids"), names the five extras (`stamp`, `find`, `postcard`, `cat`, `dog`), and says image icons win over the parent's SVG keys (P3-D9). M11 now pins `icons` to that exact ordered list. |
+| F3 | Blocker | FIXED | `check-play3.mjs` already prints `notices` as `note:` and `--strict` ignores them (`check-play3.mjs:101-105`; `dressing.test.mjs:504-513` asserts exit 0 under `--strict`). The planned-set message is now a notice from `mochilaNotices` (P2-D10). `dressing.test.mjs` stays unchanged and green; Gate 2 and the Files note say so. The Phase 8 and Phase 11 `--strict` worry is gone. |
+| F4 | Major | FIXED | The check exports `mochilaErrors` (`string[]`, as in the parent) and `mochilaNotices`. The adapter `checkMochila` is specified: it replaces `'mochila.json': null`, reads `festas.json` and `dressing.json` with `readData`, takes `missionIds` from `MISSIONS`, and returns `{ errors, warnings: [], notices, summary }`. `ctx` is `{ festasDoc, missionIds, dressingDoc }`. `landmarks` and `glossary` are dropped (no rule used them). |
+| F5 | Major | FIXED | A new "Inputs" paragraph gives the real `cadernetaModel` shape (`festas-core.js:305-335`, verified: `festas[].{set, found, stamps, quiz, finds}`, `missions`, `routes`, `azulejo`, `words`). Each model field now has a source: `stamps.sets` from `festas[]` (`quiz`, `years = stamps`), `shards = azulejo.found`, `met` = save pet with `n >= 1`, `missions.done/total` from `missions[].best`, books `count`. Null tolerance is specified for each caderneta key. Fixtures come from the real `cadernetaModel`, the real `festas.json` and `MISSIONS`. The pets doc and landmarks inputs read only `residents[].id` and `id`. |
+| F6 | Major | FIXED | `badgesFor(model, doc)`. Thresholds live in the data `rule` objects (single home); M12 pins the objects. Order: `doc.badges`, years ascending. The year key string becomes a number. `sorte` has one shape (`{ off, years }`). The model sets `badges` last, so nothing is self-referential. The `natal-year` rule lists its three items in data. |
+| F7 | Major | FIXED | Verified: `calendar.json` rows `braga-e-natal` carry `year: 2026` and `2027`. `year` in `grant` and `sorteTap` is the festival season (the calendar row `year`), passed by the caller; the core reads no date for it. New CUJ 8 and tests: grants on 20261220, 20270103 and 20270105 with `year` 2026 earn `natal-2026`. |
+| F8 | Major | FIXED | `stroke`: `point = ymd > p.last`, `last = max(last, ymd)`; no point on an earlier day. `sorteTap`: the day resets only when `night > day.ymd`; an earlier night uses the stored day, so the cap never reopens. Forward clock jumps are an accepted, recorded trade-off (local save, no ranking). Tests cover alternating days and nights. |
+| F9 | Major | FIXED | New P2-D9: `setVisitGuard(isVisit)` in the store; while true, `update` does not call `fn`, writes nothing, returns `undefined`. `resetStore` clears it. Phase 3 calls it at install and asserts the refusal. Failure mode recorded. New CUJ 7, store tests, R5 and pointer 10. |
+| F10 | Major | FIXED | The 2 200 B is declared a ceiling (6 000 B chunk minus 3 800 B for Phase 3), with `festas-store.js` at 716 B as the only measured comparable. Gate 5 adds a measure-first step and an ordered cut list: move `souvenirWords` to Phase 5; drop model icons; simplify `years` cleaning; then stop and record, never raise the limit. New risk P2-R7. |
+| F11 | Major | FIXED | Verified: `esbuild` is not a dependency (Vite 8.3.1 uses Rolldown 1.2.11; `node_modules/.bin/rolldown` exists). The gate now uses one entry file and `rolldown ... --minify --platform browser --external ./festas-core.js`, so the core is counted once with Vite's own minifier. Ran the same command on `festas-store.js`: 716 B. The diff criterion is `git diff --name-only main -- src` equals four named files (core, store, check, `EGM.md`), plus an empty `grep mochila src/main.js src/hud.js`. |
+| F12 | Major | CONTESTED (pins hold) | Ran the parent formula (`play-mobile-v3.md:599`) in node: `hash01(0, 20260623) = 0.3053499434608966`, `hash01(1, 20260623) = 0.7942745592445135`, `hash01(7, 20270623) = 0.6048219206277281`. All three match the spec to the last digit. The spec now repeats the formula, states that `i` and `seed` are integers, and records that the values were recomputed. |
+| F13 | Major | FIXED | Verified: `galao` is `data/learn.json` `mission.id`; `learn.js:279` sets `mid = data.mission?.id` and passes it to `tryKind` (305) and `pass` (331). It is not in `MISSIONS` (`pasteis`, `corrida`, `guitarra`, `chave`). The spec says so and cites the lines. M7 pins `errand === 'galao'`. |
+| F14 | Major | FIXED | Verified: `natal-braga` is in `data/festas.json:20` (no quote) and `sources.md:9`; `sj-n24` and `sj-farturas` are in `sources.md:11,14` only. A "Source rows" table gives origin, url and the exact `quote` of each row. M2 requires a non-empty `quote`. |
+| F15 | Nit | FIXED | Non-object sections are empty with `bad: null`; `valid ymd` defined with month and day check (`20261399` fails); `__proto__` skipped and `Object.hasOwn` used; `years[year]` starts at `{ total: 0, best: 0 }`; `resetStore` clears the bad-copied flag; Phase 3 loads `mochila.json` itself; the stale v1-over-v2 rollback is recorded as P2-R6. |
+| F16 | Nit | FIXED | Exact `check-pt` edit (array line 109, the `glossary` regex for `items[].word`, placeholder replaced by `1`). Exact `check-hud` edit at lines 2275-2276 with the new message. The `\|` is explained. Gates 4 and 7 are one edit. |
+| F17 | Nit | FIXED | M10 reads "any prop of any site" (`sets[].sites[].props[].kind`); M13 says `kind === 'festive'`; M6 and M7 list companion fields and types; fixtures are clones of the real file with one mutation. |
+| F18 | Nit | FIXED | `VISIT_M` re-export dropped; the core imports only `lisbonDay`. |
+| F19 | Nit | FIXED | `ui.entry_natal` is named as the one fact in `ui`, backed by the third `natal-braga` quote; a test pins that the quote contains `Praça da República`. |
+| F20 | Nit | FIXED | The adapter replaces the `'mochila.json': null` entry (F4); `ctx` no longer carries landmarks, so the `loadLandmarks()` question is gone. `update` writes nothing when `fn` throws, now stated in the Store section. |
+
+## Scope narrowed
+
+- No edit to `learn-core.js` (F1): `normPt` is local.
+- No new check API beyond `mochilaNotices` (F3): the existing notice channel is used.
+- No change to `dressing.test.mjs` (F3).
+- No new loader or extra mechanism for the visit guard (F9): one setter and one `if` in `update`.
+- Cut list for bytes (F10) names `souvenirWords` as the first thing to move to Phase 5.
+
+## Open after round 1
+
+- The real byte count is unknown until the core is written. The spec gives the command and the cut list. Phase 3 still has to add the pointers (`normPt` for `glossaryPt`, `setVisitGuard` at install, the gate assertion that `update` is refused in a visit). They are listed as parent pointers 9 and 10.
+- Round 2 should check that the Phase 3 spec and the parent still agree with pointers 9 to 11.

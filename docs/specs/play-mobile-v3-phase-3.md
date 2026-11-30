@@ -1,16 +1,35 @@
 # Spec: Play mobile v3, Phase 3 — the Mochila sheet, key B, menu entry, Caderneta `buildModel()`
 
-Status: **Rev. 1, draft for its own EGM review** (Detailed Implementation › Per-phase review rule of [`play-mobile-v3.md`](play-mobile-v3.md) Rev. 5.1). Written 2026-11-30 on `spec/play-v3` at main `90ae44e`. Builds on [`play-mobile-v3-phase-2.md`](play-mobile-v3-phase-2.md) (the core, the store, `data/mochila.json`). This file changes no source file. Where it differs from the parent after the review, this file wins; the pointers are at the end.
+Status: **Rev. 2, EGM round 1 resolved** (findings and answers in [`docs/egm-review/play-mobile-v3-phase-3-round1-resolution.md`](../egm-review/play-mobile-v3-phase-3-round1-resolution.md); Detailed Implementation › Per-phase review rule of [`play-mobile-v3.md`](play-mobile-v3.md) Rev. 5.1). Written 2026-11-30 on `spec/play-v3`. The source tree it describes is main `90ae44e` (the specs sit one commit above it, `044e8e6`). This spec file changes no other file; the build changes the files in "Files". Builds on [`play-mobile-v3-phase-2.md`](play-mobile-v3-phase-2.md) (the core, the store, `data/mochila.json`). Where this file differs from the parent after the review, this file wins; the pointers are at the end.
 
-Finding ids are `<reviewer>-<round>-<n>`; the parent table says what each finding is.
+Finding ids are `<reviewer>-<round>-<n>`; `X-<n>` is the second reviewer pass. The parent table says what each finding is.
+
+## Prerequisites
+
+Phase 3 starts only when Phase 2 is built and merged. Check: `git ls-files src/mochila-core.js src/mochila-store.js data/mochila.json scripts/mochila.test.mjs` lists all four, and `node --test scripts/mochila.test.mjs` passes. The names below are the Phase 2 contract as of Rev. 2 (commit `c223d24`). If the Phase 2 text changes a name, the builder follows the final Phase 2 text and fixes this table in the same commit.
+
+| Phase 2 item | What Phase 3 uses | Where |
+|---|---|---|
+| `src/mochila-core.js` | `mochilaModel({ doc, save, caderneta, learn, petsDoc, festasDoc, landmarks })`. The input named `learn` is the learn **summary** (`{ total, have, due, byCat, errands }`) or null, never the learn instance. Phase 3 names it `learnSummary` in its own code. | `mochila.js` |
+| `src/mochila-store.js` | `store.read()` only. Phase 3 never calls `store.update`. | `mochila.js` |
+| `data/mochila.json` | `review.status`; `icons`; `books[{ id, icon }]`; `items[{ id, word, gloss, sentence, hint, source, icon, years }]`; `finds[{ key, icon }]`; `badges[{ id, title, hint, icon }]`; `sources[{ id, url }]`; `ui.{ no_learn, open_book, open_caderneta, open_map, years, empty, where, visit_line }`. The keys `ui.due` (Phase 5), `ui.level` (Phase 6) and `ui.entry_natal` (Phase 4) are not used here. | `mochila.js` |
+| model fields | `books[{ id, avail, count }]`, `items[{ id, have, n, years, from }]`, `finds[{ set, id, have, icon }]`, `stamps` (null, or `{ sets: [{ set, quiz, years }], routes: [{ id, gold, done, total }], shards }` with `shards` a number), `places[{ id, have, kind, ymd }]`, `words`, `badges[{ id, family, year, have }]`. | per-section table below |
+| `scripts/mochila.test.mjs` | exists after Phase 2; Phase 3 appends cases (new in Phase 2, "edit" here). | Files |
+| `scripts/check-play3.mjs` | Phase 2 made it read `mochila.json`; Phase 3 adds the icon rule. | Files |
+| `scripts/check-hud.mjs` `gatePlay3Off` | Phase 2 changed the regex to `/\/(dressing\|mochila)/`; Phase 3 adds rows. | Gates |
+| `vercel.json`, `check-pt` | Phase 2 did both; no Phase 3 edit. | none |
+
+Two Phase 2 facts that this spec relies on (both hold in Phase 2 Rev. 2; a later change must keep them): (a) `mochilaModel` treats a null `caderneta.festas` (a festas doc that failed to load) as empty, so `stamps.sets` is `[]` and no call throws (Phase 2 "Inputs"); `stamps.shards` is the number `caderneta.azulejo.found`; (b) `doc.icons` holds the 34 ids of the table below in that order, including `cat` and `dog`, which Phase 6 draws (X-12).
 
 ## Overview
 
-Phase 3 puts the backpack on screen. A new HUD sheet, `mochila`, shows eight sections (Livros, Lembranças, Achados, Carimbos, Amigos, Postais, Palavras, Emblemas). In walk mode the player opens it with key B or with "⋯" › Mochila (group Play, before the Caderneta). In map mode a tools button opens it. The sheet reads every collection and writes nothing.
+Phase 3 puts the backpack on screen. A new HUD sheet, `mochila`, shows seven sections (Livros, Lembranças, Achados, Carimbos, Postais, Palavras, Emblemas). Amigos joins in Phase 6. In walk mode the player opens it with key B or with "⋯" › Mochila (group Play, before the Caderneta). In map mode a tools button opens it. The sheet reads every collection and writes nothing.
 
-The phase also adds `buildModel()` to the Caderneta, so the Mochila reads the festas, missions, quest and game saves through the Caderneta's own readers. It adds a key option to `menu.add`, the one canonical string table of the Mochila, and the icon manifest (34 image icons, made later, each with a fallback glyph).
+The phase also adds `buildModel()` to the Caderneta, so the Mochila reads the festas, missions, quest and game saves through the Caderneta's own readers. It adds a key option to `menu.add`, the one canonical string table of the Mochila, and the icon manifest (32 image icons made later, each with a fallback glyph; `cat` and `dog` wait for Phase 6).
 
-The part is behind `?play3=mochila` (or `play3=1`). It needs `hud=2` and `festas=1`, which the flag implies (parent D1). Without the flag nothing loads.
+The part is behind `?play3=mochila` (or `play3=1`). It needs `hud=2` and `festas=1`, which the flag implies (parent D1; `main.js:129-135, 151`). On `/play` the flag also turns learn on (`LEARN`, `main.js:135`). Without the flag nothing loads.
+
+**Notation.** `ui.<k>` is `doc.ui.<k>` of `data/mochila.json`, a Line shown with `L()`. `t('…')` is a ru-keyed row of `src/locales/ui.js`. `L(line)` is the line in the UI language (en when empty); `G(line)` is the gloss language (en in a pt or en UI, ru in a ru UI). `fill(s, vars)` replaces `{name}` placeholders. `mochila.js` holds its own copies of `el`, `L`, `G`, `fill` (about 250 B); it does not import them from `caderneta.js`.
 
 ## Goals and Non-Goals
 
@@ -18,19 +37,20 @@ The part is behind `?play3=mochila` (or `play3=1`). It needs `hud=2` and `festas
 
 | # | Goal | Measure |
 |---|---|---|
-| G1 | One sheet shows every collection and its empty slots. | Gate states `mochila` (12 cells) and `map-mochila` (12 cells) |
+| G1 | One sheet shows every collection and its empty slots. | Gate states `mochila` and `map-mochila` (12 cells each: 4 sizes × 3 languages) |
 | G2 | Key B opens and closes the sheet on a keyboard; the menu entry and the tools button do the same on touch. | The same states; `hud-core.test.mjs` for the pure key rule |
-| G3 | Counts equal the saves, and opening the sheet changes no save. | Byte-equality assert on six keys |
+| G3 | Counts equal the saves, and opening the sheet changes no save. | Projection equality on the Caderneta precedent keys; `braga-mochila-v1` absent; a source test that `mochila.js` cannot write |
 | G4 | Each string has one home, in three languages. | The canonical table below; `mochilaErrors` and a `ui.js` test |
-| G5 | The sheet works with no image file and with no learn. | Fallback glyphs; the `no_learn` line; gate step with the icons blocked |
+| G5 | The sheet works with no image file, with no learn and with a failed festas doc. | Fallback glyphs; the `no_learn` line; gate steps 11 and the `mochila-nodoc` state |
 
 ### Non-Goals
 
-- Postcard toast, sights, the burst (Phase 4). Pets and the card (Phases 6, 7). Souvenir grants by Look and tap (Phases 9, 11).
-- `action.set({ icon })` (parent Shell additions). Its first user is `pet-stroke` in Phase 7, so it moves there (P3-D8).
-- Joining `mochila.words()` to learn's `festasWords` (P3-D7; Phase 5 does it).
-- Generating the 34 icon images. This file lists them and says how they are made; the owner runs that step.
-- Any change of a save, of `festas-core.js`, of `learn*.js` or of the scene.
+- Postcard toast, sights, the burst (Phase 4). Souvenir grants by Look and tap (Phases 9, 11).
+- **Moved to Phase 5:** the word rings, the `due` badge and line, `words()`, `refresh()`, the join of `souvenirWords` to learn (P3-D7), and the four ring-title `ui.js` rows. Reason: `learn.summary` does not exist on main, so none of it can run or be tested today (X-3).
+- **Moved to Phase 6:** the Amigos section, `petsDoc`, `COAT_HEX`, the cat and dog art and masks, the `Друзья` row (X-12). **Moved to Phases 7 and 9:** the `pet-stroke` C and `sorte-tap` H rows of `KEYS_HUD` (the Phase 3 test adds only B).
+- `action.set({ icon })` (Phase 7, P3-D8).
+- Generating the 32 icon images. This file lists them and says how they are made; the owner runs that step.
+- Any change of a save, of `festas-core.js`, of `learn-core.js` or of the scene. The one change in `learn.js` is the word `openBook` added to the object it returns (P3-D11).
 
 ## Decisions (defaults)
 
@@ -38,131 +58,234 @@ The owner said "don't ask". The default is in bold. D-rows of the parent that bi
 
 | # | Question | Options |
 |---|---|---|
-| P3-D1 | Key B | **`menu.add({ kbd })`. In walk mode a key press runs `menuKeyTarget(items, mode, code, openId)` (new, pure, in `hud-core.js`). It returns the item whose `kbd` matches, whose `modes` include the mode, and only when no sheet is open or the open sheet has the item's own id. When the open sheet is the item's own, the key closes it. Any other open sheet blocks the key, so B never replaces a mission dialogue.** / B always opens (a mission dialogue would vanish) / a new action (B is not a context action) |
-| P3-D2 | Where the Mochila installs | **In `main.js` inside `if (FESTAS)` after the Caderneta line, when `play3.has('mochila')`. It needs the Caderneta, so `MOCHILA = FESTAS && play3.has('mochila')`. If `data/mochila.json` fails or is not reviewed without `unreviewed=1`, nothing installs: no menu item, no tools button.** / install at boot with no doc (an empty sheet) |
-| P3-D3 | Doc load | **Reuse `loadFestasDoc` from `festas-store.js` with the `mochila.json` URL. It already does the fetch and the review gate (`learnAllowed`). No new loader.** / a copy of the gate (a second place to fix) |
-| P3-D4 | Book slots | **One tap does the action: Caderneta opens the Caderneta sheet (one sheet at a time), Guia opens the phrase book, Mapa leaves the walk. No detail line, as CUJ 5 says. `mapa` is absent in map mode. `guia` is disabled and shows `no_learn` when learn is off or has no `openBook`.** / select first, then a button (two taps for a shortcut) |
-| P3-D5 | Photos | **Postcards show the `postcard` icon in the slot and the landmark photo only in the detail, one image at a time, with its credit (author, licence). 30 photos in a grid would load about 30 files of 100 KB or more.** / photos as slot art |
-| P3-D6 | Empty slots | **A dashed outline and the dimmed icon, so the player sees what to look for. The item name is not shown, except as the slot's `aria-label` and in the detail on tap.** / a question mark (hides the goal) |
-| P3-D7 | `words()` and learn | **Built and unit-tested (Phase 2 `souvenirWords`), not wired. `learn` takes `festasWords` and `syncWords()` from hud-one Phase 5 (branch `feat/hud-integration`), and its `feedWords` may accept only the `f:` and `w:` prefixes. Phase 5 edits `learn-core.js` and adds `m:` there, so Phase 5 does the join.** / join now (a change of `learn-core.js` outside Phase 3) |
+| P3-D1 | Key B | **`menu.add({ kbd })`. In walk mode a key press runs `menuKeyTarget(items, mode, code, openId)` (new, pure, in `hud-core.js`). It returns the item whose `kbd` matches, whose `modes` include the mode, and only when no sheet is open or the open sheet has the item's own id. When the open sheet is the item's own, the key closes it. Any other open sheet blocks the key, so B never replaces a mission dialogue. With the "⋯" menu open, B closes the menu first, then does the same.** / B always opens (a mission dialogue would vanish) / a new action (B is not a context action) |
+| P3-D2 | Where the Mochila installs | **In `main.js`, after the Caderneta line, when `MOCHILA = FESTAS && play3.has('mochila')`. The install waits for the doc (`r?.doc`), the festas doc and the Caderneta handle, then adds the menu item and the tools button. A missing, failed or unreviewed `data/mochila.json` installs nothing: no menu item, no tools button.** / install at boot with no doc (an empty sheet) |
+| P3-D3 | Doc load | **Reuse `loadFestasDoc` from `festas-store.js` with the `mochila.json` URL. It does the fetch and the review gate (`learnAllowed`). No new loader. It logs `festas: no data`, so the Mochila adds its own `console.info('[braga] mochila: no doc')` when `r.doc` is null.** / a copy of the gate (a second place to fix) |
+| P3-D4 | Book slots | **One tap does the action: Caderneta opens the Caderneta sheet (one sheet at a time), Guia opens the phrase book, Mapa leaves the walk. An enabled book shows no detail. A disabled book (`aria-disabled="true"`, still focusable, its click handler runs) shows its reason in the books section's `div.mo-detail`: `ui.no_learn` for Guia, `ui.open_caderneta` for a Caderneta that did not load. `mapa` is absent in map mode. Guia is enabled only in walk mode and when `typeof learn?.openBook === 'function'`.** / select first, then a button (two taps for a shortcut) |
+| P3-D5 | Photos | **Postcards show the `postcard` icon in the slot and the landmark photo only in the detail, one image at a time, with its credit. 30 photos in a grid would load about 30 files of 100 KB or more.** / photos as slot art (30 requests on open) |
+| P3-D6 | Empty slots | **A dashed outline and the dimmed icon, so the player sees what to look for. The item name is not shown, except as the slot's `aria-label` and in the detail on tap.** / a question mark (hides the goal; a player cannot tell what to look for) |
+| P3-D7 | `words()` and learn | **Not built in Phase 3.** Phase 2 has `souvenirWords` and its tests. Phase 5 wires it: `learn` takes `festasWords` and `syncWords()` from hud-one Phase 5, its `feedWords` may accept only `f:` and `w:`, so Phase 5 adds `m:` in `learn-core.js`, adds `words()` to the Mochila and builds the glossary set. / build `words()` now (dead code, and a sync API over a promise doc) |
 | P3-D8 | `action.set({ icon })` | **Moves to Phase 7.** / keep in Phase 3 (dead code for four phases) |
-| P3-D9 | Image icons | **34 transparent WebP files, 96 px, in `assets/mochila/<id>.webp`, loaded lazily. A missing or failed file draws a fallback glyph. A missing file is a warn in `check-play3`, not a build error; `--strict` (Phase 11) fails on it. This replaces the parent's "hand-drawn SVG, no image file".** / hand-drawn SVG only (the owner asked for images) |
-| P3-D10 | Section Amigos before Phase 6 | **Hidden while `petsDoc` is null (no `pets.json`). It appears with Phase 6. CUJ 5 lists it; until Phase 6 the sheet has seven sections.** / twenty empty slots with no names |
+| P3-D9 | Image icons | **32 transparent WebP files, 96 px, in `assets/mochila/<id>.webp`, one per id (see "Trade-off"). A missing or failed file draws a fallback glyph. A missing file is a warn in `check-play3`; `--strict` (already in that script; Phase 11 runs it) exits 1 on it. This replaces the parent's "hand-drawn SVG, no image file". Origin: owner request in chat, 2026-11-30.** / hand-drawn SVG only |
+| P3-D10 | Section Amigos | **Not in Phase 3. The sheet has seven sections; Phase 6 adds Amigos with `petsDoc`.** / a hidden section behind a null `petsDoc` (dead code until Phase 6) |
+| P3-D11 | How the Mochila reaches `openBook` | **Add `openBook` to the object `createLearn` returns (`learn.js:416`, `const api = { update, dispose }` becomes `{ update, dispose, openBook }`). The function exists at `learn.js:208` and the menu item `learn-book` already calls it (`:272`); only `debug.learn` exposes it today (`:438`).** / read `window.__braga.learn.openBook` (production code on a debug handle) / leave Guia disabled until Phase 5 (a dead book) |
+| P3-D12 | While `open()` waits | **`open()` ignores a call while one is pending (`busy`), and drops its result when another sheet opened meanwhile.** / newer call wins, as the Caderneta does (a second B would never close the sheet) |
 
 ## CUJs
 
 1. **Open the backpack (CUJ 5 of the parent).** Phone 390×844, `/play?play3=mochila&unreviewed=1`, walk mode, seeded saves. The player taps "⋯" › Mochila. The sheet opens full height with sections Livros, Lembranças, Achados, Carimbos, Postais, Palavras, Emblemas, in that order. Held slots are bright. Empty slots have a dashed outline.
 2. **A held souvenir.** The player taps `pastel`. The slot has `aria-pressed="true"`. Under the grid: "o pastel", the gloss, one sentence with its translation, Ouvir. A tap on `guitarra` (empty) shows "Ainda não tens isto." and "Termina a missão do Sr. Armando."
 3. **A book.** The player taps the Caderneta book. The Mochila closes and the Caderneta opens. B on a keyboard, with the Caderneta open, does nothing.
-4. **Key B.** Desktop, nothing open. B opens the sheet; B again closes it; Esc closes it; B inside a text field does nothing; B with the mission dialogue open does nothing.
+4. **Key B.** Desktop, nothing open. B opens the sheet; B again closes it; Esc closes it; B inside a text field does nothing; B with the mission dialogue open does nothing; B with the "⋯" menu open closes the menu and opens the sheet.
 5. **Map mode.** `/`, map mode, a place card open. The tools button "Mochila" opens the sheet and the place card closes (hud-one G4). The Mapa book is absent.
-6. **No learn.** On `/` (no learn), Palavras shows "Abre o guia de conversação em /play." and no button; the Guia book is disabled.
-7. **No image.** Every `assets/mochila/*.webp` request fails. Each slot shows its category glyph. No error is thrown.
+6. **No learn.** On `/` (no learn), Palavras shows "Abre o guia de conversação em /play." and no button; the Guia book is disabled and, pressed, shows that line.
+7. **No image.** Every `assets/mochila/*.webp` request fails. Each slot shows its fallback glyph. No error is thrown.
 8. **A visit.** In a calendar visit the sheet shows `ui.visit_line` under the head ("Visita: o progresso não fica guardado"). Phase 4 proves this in its `postal` visit step, since a visit needs the calendar.
+9. **A failed doc.** `data/mochila.json` fails: no menu item and no tools button. `data/festas.json` fails: the sheet opens, Achados are all empty, Carimbos shows only the route and shard slots.
 
 ## Contracts
 
 ### `installMochila` (`src/mochila.js`, lazy chunk)
 
 ```text
-installMochila({ hud, city, mountTool, docLoad, festasDoc, landmarks, learn, petsDoc, cadernetaModel,
-                 openCaderneta, openPhraseBook, goMap, iconUrl, wallNow, isVisit, onEvent })
-  -> { open(section?), refresh(), model(), words(), dispose() }
+installMochila({ hud, mountTool, doc, mark, festasDoc, caderneta, landmarks, getLearn, goMap,
+                 assetUrl, isVisit, onEvent })
+  -> { open(section?), model(), dispose() }
 ```
 
 | Option | Type | Value from `main.js` |
 |---|---|---|
-| `docLoad` | promise `{ doc, mark }` | `loadFestasDoc({ url: assetUrl('data/mochila.json'), … })` |
-| `festasDoc` | `() => promise` | the festas doc: `() => festasDocLoad.then((r) => r?.doc ?? null)` |
-| `landmarks` | array | the `landmarks` of `main.js` (30 rows of `data/landmarks.json`) |
-| `learn` | `() => learn \| null` | `() => learn` (`main.js` `let learn`; it exists only on `/play` after the first walk entry) |
-| `petsDoc` | `() => doc \| null` | `() => null` until Phase 6 |
-| `cadernetaModel` | `() => promise` | `() => cadernetaLoad.then((c) => c?.buildModel?.() ?? null)` |
-| `openCaderneta` | `() => promise` | `() => cadernetaLoad.then((c) => c?.open())` |
-| `openPhraseBook` | `() => void` | `() => learn?.openBook?.()` |
+| `doc`, `mark` | the resolved `{ doc, mark }` of `loadFestasDoc` for `data/mochila.json` | `r.doc`, `r.mark` (`doc` is never null here) |
+| `festasDoc` | festas doc or null | `fd?.doc ?? null` (`fd` is the resolved `festasDocLoad`) |
+| `caderneta` | the Caderneta handle or null | the resolved `cadernetaLoad` (`.catch(() => null)` already, `main.js:1638`) |
+| `landmarks` | array | the `landmarks` of `main.js:202`: 30 localized rows; the fields used are `id`, `name` (localized by `localizeLandmark`, `i18n.js:70`), `image`, `image_credit` |
+| `getLearn` | `() => learn \| null` | `() => learn` (the `let learn` of `main.js:899`; it exists only on `/play`, after the first walk entry loads the learn chunk, `main.js:1598`) |
 | `goMap` | `() => void` | `() => { if (walk?.active) walk.stop(); }` |
-| `iconUrl` | `(id) => string` | `(id) => assetUrl('assets/mochila/' + id + '.webp')` |
-| `wallNow`, `isVisit`, `onEvent` | as in the parent | `wallNow`, `() => !!visit`, `festasEmit` |
+| `assetUrl` | `(path) => string` | `assetUrl` of `main.js:33` (`data.js:10`; not imported in the chunk, which would pull `data.js` in) |
+| `isVisit` | `() => bool` | `() => !!visit` (`main.js:498`) |
+| `onEvent` | `(name, d) => void` | `festasEmit` (`main.js:169`); see "Event" |
 
-- **hud-one API it needs, by exact name.** On main today (checked): `hud.menu.add({ id, label, icon, group, order, modes, checked, onPress })`, `hud.open(id, el, { height, title, focus })`, `hud.close(id)`, `hud.onSheet(cb)`, `hud.openId`, `mountTool(btn, 'modes', { closes: true })`. From hud-one Phase 5 (feature branch, not on main): `learn.openBook()` and, for Phase 5 only, `createLearn({ festasWords })` and `learn.syncWords()`. Phase 3 needs none of the Phase 5 names to build or pass: it feature-detects `typeof learn?.openBook === 'function'`. `learn.summary` is a v3 Phase 5 name; Phase 3 uses `learn.summary?.() ?? STAND_IN` with `STAND_IN = { total: 0, have: 0, due: 0, byCat: {}, errands: {} }` (the Phase 2 contract, P2-R1) when `learn` is present, and `null` when it is not. A stand-in with `total: 0` hides the category rings and keeps the Guia book.
-- The footer class: the festas code on main writes `p.fc-foot` (see `festas.js`, `caderneta.js`). The Mochila appends one `p.fc-foot` with the row `Текст ещё не проверен носителем языка` at the end of the body when `mark` is true. If hud-one Phase 5 renames the class to `hud-foot` before this phase is built, the builder uses the name that `festas.js` uses on the integrated main.
-- **Install.** Adds the menu item `{ id: 'mochila', label: t('Рюкзак'), icon: BAG_SVG, group: 'play', order: 5, kbd: 'B', modes: ['walk'], onPress: () => open() }`. The Caderneta item has order 10 and the phrase-book item order 20, so Mochila is first in the group. Builds the tools button `button#mochila-toggle.tool.mode-btn` (title and label `t('Рюкзак')`, the `BAG_SVG` icon) and mounts it as the Caderneta does. `dispose()` removes both, closes the sheet if open.
-- **`open(section = null)`.** A `gen` counter as the Caderneta has (`my = ++gen`; a newer call wins). Awaits `docLoad`, `festasDoc()` and `cadernetaModel()`, then builds `mochilaModel({ doc, save: store.read(), caderneta, learn, petsDoc, festasDoc, landmarks })` (Phase 2) with `learn` as above. Renders the body, then `hud.open('mochila', body, { height: 'full', title: t('Рюкзак'), focus: true })`, then `onEvent('mochila_open', { stop: section })`. `section` is one of the eight ids; it scrolls that `section` into view. No `SHEET_MODES` entry, so the sheet closes on a mode change, as the Caderneta does.
-- `refresh()` builds and caches the model without rendering (for `words()`); `model()` returns the last model or null; `words()` returns `souvenirWords({ doc, model, festasDoc, glossaryPt })` from the cached model, or `[]` (P3-D7).
-- The sheet writes nothing, not even `seen`. `store` is used with `read()` only.
+Every name used in the `main.js` entry (`learn`, `walk`, `visit`, `landmarks`, `assetUrl`, `festasEmit`, `festasNow`) is declared inside `start()` (`main.js:102`) before line 1638, so the install site sees them (X-7). The sheet reads no clock (it writes nothing and shows saved dates), so there is no `now` option; the clock of the app is `festasNow` (`main.js:170`, `new Date()`, the wall clock) and Phase 4 passes it.
+
+- **hud-one API it needs, by exact name, all on main (checked):** `hud.menu.add({ id, label, icon, group, order, modes, checked, onPress })` (Phase 3 adds `kbd`), `hud.open(id, el, { height, title, focus })`, `hud.close(id)`, `hud.openId`, `hud.mode`, `mountTool(btn, 'modes', { closes: true })`. `learn.openBook` is on main (`learn.js:208`) but not on the returned object until P3-D11. `learn.summary` is **absent on main**: the Phase 5 name is not built, so `learnSummary = learn ? (learn.summary?.() ?? STAND_IN) : null` always takes the stand-in `STAND_IN = { total: 0, have: 0, due: 0, byCat: {}, errands: {} }` (the Phase 2 contract, P2-R1) today.
+- **Learn states** (one predicate, `canBook = hud.mode === 'walk' && typeof getLearn()?.openBook === 'function'`):
+
+| State | Where it occurs | Guia book | Palavras |
+|---|---|---|---|
+| learn present, walk mode | `/play` with `play3=mochila`, after the first walk entry | enabled; press runs `learn.openBook()` | the button `ui.open_book` (enabled), no ring, no line |
+| learn absent or map mode | `/`, or `/play` before the first walk entry, or `/play` in map mode | disabled; press shows `ui.no_learn` in the books detail | the line `ui.no_learn`, no button |
+
+  `ui.no_learn` ("open the phrase book at /play") is true in both rows of the second state: the phrase book opens only in walk mode on `/play` (`learn-book` has `modes: ['walk']`, `learn.js:272`). So no "not yet loaded" line is needed (design_critic-1-4).
+- The footer class: the festas code on main writes `p.fc-foot` (`festas.js:189`, `caderneta.js:104`). The Mochila appends one `p.fc-foot` with `t('Текст ещё не проверен носителем языка')` as the last child of `div.mo` when `mark` is true. `mochila.css` carries its own `.mo .fc-foot` rule (14 px, italic, `var(--text-2)`), because `festas.css:18` styles it only under `.fc`, and the `#hud-sheets .fc-foot` rule lives in `caderneta.css:51`.
+- **Install.** Adds the menu item `{ id: 'mochila', label: t('Рюкзак'), icon: BAG_SVG, group: 'play', order: 5, kbd: 'B', modes: ['walk'], onPress: () => open() }`. The Caderneta item has order 10 and the learn item order 20, so Mochila is first in the group even though it installs later. Builds the tools button `button#mochila-toggle.tool.mode-btn` (`title` and label `t('Рюкзак')`, the `BAG_SVG` icon), mounted as the Caderneta does. The Mochila owns no `menu.note` (the Caderneta owns the `festas` note). It subscribes to `onVoices` (`pickVoice(vs, 'pt-PT')`) as the Caderneta does. `dispose()` removes both entries, unsubscribes from `offVoices`, closes the sheet if open.
+- **`open(section = null)`.**
+
+```text
+if (busy) return; busy = true; const before = hud.openId;
+try {
+  const cm = caderneta ? await caderneta.buildModel() : null;      // the only await
+  if (hud.openId && hud.openId !== before && hud.openId !== 'mochila') return;   // another sheet won
+  learn = getLearn(); learnSummary = learn ? (learn.summary?.() ?? STAND_IN) : null;
+  model = mochilaModel({ doc, save: store.read(), caderneta: cm, learn: learnSummary, petsDoc: null, festasDoc, landmarks });
+  render body; hud.open('mochila', body, { height: 'full', title: t('Рюкзак'), focus: true });
+  onEvent('mochila_open', { type: SECTIONS.includes(section) ? section : null });
+  scroll the section into view
+} finally { busy = false; }
+```
+
+  No `SHEET_MODES` entry, so the sheet closes on a mode change, as the Caderneta does (`hud.js` `setMode`). `buildModel()` never rejects (see below); a null result is the "Caderneta did not load" case.
+- `model()` returns the last model or null. The sheet writes nothing, not even `seen`: `store` is used with `read()` only, and a test asserts that `src/mochila.js` and `src/mochila-icons.js` contain none of `localStorage`, `setItem`, `.update(`.
+
+### Event
+
+`onEvent` is `festasEmit` (`main.js:169`): it maps `d.set` to `route`, `d.find` to `stop`, `d.type` to `type` and drops other keys. The section id is not a place or a find, so `mochila_open` carries it in **`type`**: `onEvent('mochila_open', { type: section })`, `route` and `stop` null. `events.js` gains in its header list: `'mochila_open'  the Mochila sheet opens (?play3=mochila; type = the section id it scrolled to, or null)`, and `scripts/events.test.mjs` gains a case: `emit('mochila_open', { type: 'postcards' })` gives `type: 'postcards'` and null `route`, `stop`. The gate checks the mapping through `window.__festasEv` (steps 1 and 6).
 
 ### Body (DOM)
 
-One `div.mo` with these children in order (Amigos only when `friends.length > 0`):
+One `div.mo` with these children in order:
 
 | `data-sec` | Title (ui.js row) | Slots | Count text |
 |---|---|---|---|
-| `books` | Книги | 3 books: Caderneta, Guia (a `due` badge when `count > 0`), Mapa (walk only) | none |
+| `books` | Книги | 3 books: Caderneta, Guia, Mapa (walk only) | none |
 | `souvenirs` | Сувениры | 12 `items`, doc order | `{have} из {total}` |
 | `finds` | Находки | 10 `finds`, festas order | `{have} из {total}` |
-| `stamps` | Штампы | per festive set: quiz stamp, then one slot per stamp year; per route: gold; azulejo shards | none |
-| `friends` | Друзья | one per resident | `{met} из {total}` |
-| `postcards` | Открытки | 30 landmarks in file order, then sights | `{have} из {total}` |
-| `words` | Слова | 7 rings, then one button | `{have} из {total}` of learn |
-| `badges` | Значки | 8 fixed entries and the year entries | `{families earned} из 10` |
+| `stamps` | Штампы | the slots of the stamps rule below | none |
+| `postcards` | Открытки | 30 landmarks in file order (sights: Phase 4) | `{have} из {total}` |
+| `words` | Слова | the learn button or the `no_learn` line | none |
+| `badges` | Значки | the entries of `model.badges` | `{families earned} из 10` (families with at least one entry that is `have`) |
 
-- Markup: `section.mo-sec[data-sec]` with `h3.mo-h` (title and count); `ul.mo-grid` of `li > button.mo-slot[data-id][aria-pressed]`; one `div.mo-detail[role="status"]` per section, after the grid, empty until a slot is pressed. A press clears the detail of every other section, so one detail shows at a time. Books use `ul.mo-books` with `button.mo-slot.mo-book`, which has a visible caption (14 px). Rings are `li.mo-ring` (not buttons).
-- A slot is at least 64 × 64 CSS px. Columns by layout class: 4 on `phone-p`, 6 on `phone-l` and `tablet`, 8 on `desktop`. Every text in the sheet is 14 px or more.
-- A slot has `aria-label` = the item's `word.pt` (or the pet name, or the landmark name) plus the state: held, or the `empty` line. A held slot also shows `n` (a corner count) when `n > 1`. An empty slot has class `is-empty`.
-- Detail content:
+**Per-section rules** (X-2). Icon ids come from `doc.icons` through the field named; a slot whose id is not in `doc.icons`, or whose file fails, draws the glyph of `glyphFor(id)`.
+
+| Section | Model field | `data-id` | Icon id | Held when | Aria label (name) |
+|---|---|---|---|---|---|
+| `books` | `model.books[i]` | `book.id` (`caderneta`, `guia`, `mapa`) | `doc.books.find(b => b.id === id).icon` (`book-caderneta`, `book-guia`, `book-mapa`) | not a collection: `avail` false means disabled (and Guia needs `canBook`) | `ui.open_caderneta`, `ui.open_book`, `ui.open_map` |
+| `souvenirs` | `model.items[i]` | `item.id` | `doc.items.find(...).icon` | `have` | `word.pt` |
+| `finds` | `model.finds[i]` | `<set>/<id>` | `find.icon` (from `doc.finds`, key `<set>/<id>`: the festas find id to icon id table, `sao-joao/alho-porro` to `find-alho-porro`, `sao-joao/martelinho` to `martelinho`, … in Phase 2); the generic `find` when `find.icon` is missing | `have` | the find's `word.pt` from `festasDoc`, else the key |
+| `stamps` | `model.stamps` | see below | `stamp` for stamp and route slots; `azulejo` for the shard slot | see below | the detail line |
+| `postcards` | `model.places[i]` (`kind: 'landmark'`; sights are absent in Phase 3, `doc.sights` is `[]`) | `place.id` | the fixed id `postcard` for held and empty slots | `have` | `landmark.name` |
+| `badges` | `model.badges[i]` | `badge.id` (`natal-2026`, `natal`, …) | `doc.badges.find(b => b.id === badge.family).icon`; ten families share five icons (`badge-bichos`, `-postais`, `-palavras`, `-festa`, `-livro`), so a badge slot shows its **title as a visible caption** (14 px, up to two lines), as books do | `have` | `title` |
+
+- **Stamps rule.** Per festive set of `model.stamps.sets` (festas: `sao-joao`, `bracara`): one slot `data-id="<set>:quiz"` (held when `quiz !== null`), then one held slot `data-id="<set>:<year>"` per year of `years`. Per `model.stamps.routes[i]`: one slot `data-id="route:<id>"`, held when `gold > 0`. One slot `data-id="shards"`, held when `shards > 0`. Route titles are in the Caderneta only; the slot shows counts (accepted). `model.stamps` null (no Caderneta): the section is left out.
+- Badge title: `title` with `{year}` filled by `badge.year`; when `year` is null the text ` {year}` is removed (`Natal`, `São João`), so no clock is read.
+- The `finds` and `stamps` sections need no festas doc to render: with `festasDoc` null every find is empty and `stamps.sets` is `[]` (Phase 2 "Inputs": a null `festas` is empty; the renderer also reads `stamps?.sets ?? []`).
+
+**Markup.** `section.mo-sec[data-sec]` with `h3.mo-h` (title and count); `ul.mo-grid` of `li > button.mo-slot[data-id][aria-pressed]`; one `div.mo-detail[role="status"]` per section, after the grid, empty until a slot is pressed. A press clears the detail of every other section, so one detail shows at a time. Books use `ul.mo-books` with `button.mo-slot.mo-book` and a visible caption. Badges use `ul.mo-grid.mo-badges` with a visible caption.
+
+**Icon element.** `img.mo-ic[width=40][height=40][alt=""][decoding=async]` with `src = assetUrl('assets/mochila/' + id + '.webp')`. There is no `loading="lazy"`: a lazy image that is off screen never fires `error`, so a gate cannot tell a missing file from an unseen one (implementation_readiness-1-3). The sheet requests each unique id once (at most 32 files, at most 110 000 B, only when the sheet opens, never on the walk path). On `error`, the `img` is replaced by `svg` from `GLYPHS[glyphFor(id)]`.
+
+- A slot is at least 64 × 64 CSS px. Columns by layout class (`html[data-hud]`, set at `hud.js:153`): 4 on `phone-p`, 6 on `phone-l` and `tablet`, 8 on `desktop`. Every text in the sheet is 14 px or more.
+- A slot has `aria-label` = the name (last column above) plus the state: held, or the `ui.empty` line. A held slot also shows `n` (a corner count) when `n > 1`. An empty slot has class `is-empty`.
+- Detail content (`ymd` of a save is an integer such as 20261001; date text = `new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))`, `locale` from `i18n.js:15`):
 
 | Section | Held | Empty |
 |---|---|---|
-| `souvenirs` | `word.pt` (`.mo-word`), `gloss` in the UI language, `sentence.pt` and, when the UI language is not pt, its translation, `ui.years` when `years` is not empty (`list` = the years joined by ", "), the source host as a link (`rel="noopener"`), Ouvir | `ui.empty`, then `hint` |
-| `finds` | the festas find `word.pt` and `sentence.pt` (from `festasDoc`), its source link | `ui.empty`, then `ui.where` with `place` = the landmark name of the find's `anchor` when that id is a landmark, else nothing |
-| `stamps` | one line: `Штамп` / `Золотой штамп` / `Штамп {year}` / `Золото: {n}` / `Азулежу`, `Найдено: {n}` | the same line with `—` |
-| `friends` | the pet name, the breed `label`, `ui.level` | `ui.empty` |
-| `postcards` | the name (`name_pt`; `name_ru` in ru), the visit date (`Intl.DateTimeFormat(locale, { dateStyle: 'long' })` of the saved ymd), the landmark photo (`landmarks.image`, `loading="lazy"`, 240 px wide) with `figcaption` = author and licence | the name, then `ui.where` with the landmark name only if it is not the title; the `postcard` icon dimmed |
-| `badges` | `title` (`{year}` filled), `hint` | `title`, `hint` |
+| `souvenirs` | `word.pt` (`.mo-word`), `gloss` via `L` (the UI language), `sentence.pt` and, when the UI language is not pt, `G(sentence)`, `ui.years` with `{list}` = the years joined by ", " when `years` is not empty, the source host as a link when `source` is not null (the `sources` row `url`, only when it is `https:`; `rel="noopener"`, `target="_blank"`), Ouvir | `ui.empty`, then `hint` via `L` |
+| `finds` | the festas find's `word.pt` and `sentence.pt` (from `festasDoc`), `G` of both when the UI language is not pt, its source link as above | `ui.empty`, then `ui.where` with `{place}` = `landmark.name` of the find's `anchor` when that id is a landmark (all ten anchors are), else no line |
+| `stamps` | one line: set stamp slots `<L(set.title)> · Штамп` or `Золотой штамп` (quiz) or `Штамп {year}`; route slots `<done>/<total> · Золото: {n}`; shard slot `Найдено: {n}` | the same line with `—` for the value |
+| `postcards` | `landmark.name`, the visit date, the landmark photo (`img` with `src = assetUrl(landmark.image)`, `loading="lazy"`, width 240) with `figcaption` = `image_credit.author` and `image_credit.license`; at most one photo in the section at a time | the name, then `ui.where` with `{place}` = the name only if it differs from the title (so no line today), the `postcard` icon dimmed |
+| `badges` | `title`, `hint` via `L` | `title`, `hint` |
 
-- Language rule, as the Caderneta: the pt text is always shown first; the translation is `G` (en in a pt or en UI, ru in a ru UI); explanations are in the UI language (`L`).
-- Ouvir calls `speak(text, voice)` from `speech.js` with the pt-PT voice, as the Caderneta does; the button is absent when no voice exists.
-- Palavras: with `words` null and `learn` null, the line `ui.no_learn` and no button. With `words.total > 0`, seven rings (category title from the rows below, a conic ring filled `have / total`, and `have/total` as text) and the button `ui.open_book` (disabled and absent when `openBook` is missing). With `words.total === 0` (stand-in), only the button. The `ui.due` line shows under the button when `words.due > 0`.
+- All doc text goes in by `textContent`. Source links are built with `a.href` only when `new URL(url).protocol === 'https:'` (Phase 2 rule M2 already demands an https url); other values draw no link.
+- Language rule, as the Caderneta: the pt text is always shown first; the translation is `G`; explanations are in the UI language (`L`).
+- Ouvir calls `speak([word.pt, sentence.pt].join('. '), voice, 'pt-PT')` (three arguments, as `caderneta.js:144`); the button is absent when `voice` is null.
+- Palavras: see the learn-state table above. No ring, no count, no `due` line in Phase 3.
 - Under the head, `p.mo-visit` holds `ui.visit_line` when `isVisit()` is true.
+- **Null sources.** `caderneta` null or `buildModel()` null: the Caderneta book is disabled (its press shows `ui.open_caderneta`), `stamps` is left out, and finds and the mission, game and daily souvenirs are empty. `festasDoc` null: see above. `learn` null: the table above. None of these throws.
 
 ### `caderneta.js`: `buildModel()`
 
-Today `open()` does everything: it loads the doc and the quest, reads the saves, calls `cadernetaModel`, renders. Phase 3 splits the first part out.
+Today `open()` does everything: it loads the doc and the quest, reads the saves, calls `cadernetaModel`, renders (`caderneta.js:71-93`). Phase 3 splits the first part out.
 
 ```text
-async function load() -> { doc, mark, model, routes, ymd } | null     // the body of open() up to cadernetaModel(…)
-buildModel = async () => (await load())?.model ?? null                // no render, no hud call, does not touch `gen`
+async function load() -> { doc, mark, model, routes, ymd }   // always an object; doc may be null, model never
+buildModel = async () => (await load()).model                // no render, no hud call, does not touch `gen` or `last`
 open(section, id): const my = ++gen; const r = await load(); if (my !== gen) return; last = r.model; render …
 ```
 
-`installCaderneta` returns `{ open, model, buildModel, dispose }`. `open()` behaves exactly as today: the Caderneta gate states (`caderneta`, `map-caderneta`) pass unchanged. `buildModel` leaves `last` as it is. The step in `mochila` asserts `await __braga.caderneta.buildModel()` deep-equals `__braga.caderneta.model()` after a Caderneta open with the same saves.
+- `load()` owns, in this order: the awaits of `docLoad` and `loadQuest()` (both already caught), `now()` and `ymd = lisbonDay(now()).ymd`, `createQuestProgress` and `createGameProgress` (new each call, as today), `readMissions()`, `store.read()`, and the `cadernetaModel(…)` call. Its five fields are exactly the arguments `render` takes today. The `gen` check stays in `open()`.
+- **Read-only (verified).** `store.read()` writes only the one-time `-bad` copy of a damaged festas save (the same as `open()` today); `createQuestProgress(...).state` and `createGameProgress(...).state` only read (`quest-progress.js:155`, `game-progress.js:30`); `readMissions()` uses `getItem`. So `buildModel()` writes no save.
+- `installCaderneta` returns `{ open, model, buildModel, dispose }`. `open()` behaves as today: the gate states `caderneta` and `map-caderneta` pass unchanged. A clock tick at midnight can change `ymd` between two calls; the gate pins the clock (`page.clock.setFixedTime`, as `runFestas` does), and it asserts equality only after a Caderneta `open()` (below).
 
 ### Shell: `hud.js` and `hud-core.js`
 
-| Change | Where | Rule |
+| # | File and place | Exact edit |
 |---|---|---|
-| `menu.add({ …, kbd })` stores `kbd`; `kbdSeen.set(id, { id, kbd })`, so `keyClashes` sees it | `hud.js` `menu.add` | the owner of a key is the id prefix before the first `-`; `mochila` has no `-` |
-| `menuItem(it)` appends `kbd.hud-menu-kbd` with the letter when `it.kbd` is set | `hud.js` | CSS hides it under `@media (pointer: coarse)` |
-| `onKey`: after the action match finds none, `const mi = menuKeyTarget(items, mode, e.code, openId)`; if `mi`: `openId === mi.id ? close(openId) : mi.onPress?.()`, `e.preventDefault()` | `hud.js` | actions keep priority (no action uses B); `isField` and the `dialog[open]` guards stay |
-| `export function menuKeyTarget(items, mode, code, openId) -> item \| null` | `hud-core.js` | `it.kbd && code === 'Key' + it.kbd && (it.modes ?? ['walk']).includes(mode) && (openId == null \|\| openId === it.id)`; first match in insertion order |
+| 1 | `hud.js` `menu.add` (`:562`) | add `kbd = null` to the destructured options and to `it`: `const it = { id, label, icon, group, order, modes, checked, kbd, onPress }; if (kbd) kbdSeen.set(id, { id, kbd });`. The returned remover also runs `if (kbd) kbdSeen.delete(id);`, so a removed item no longer counts for `keyClashes`. `kbdSeen` (`:274`) is declared before `menu`; the owner of a key is the id prefix before the first `-` (`mochila` has none). |
+| 2 | `hud.js` `menuItem(it)` (`:520`) | after `b.append(ic, document.createTextNode(it.label));` add `if (it.kbd) { const k = document.createElement('kbd'); k.className = 'hud-menu-kbd'; k.textContent = it.kbd; k.setAttribute('aria-hidden', 'true'); b.append(k); }` |
+| 3 | `hud.js` `onKey` (`:594`) | replace `const a = pickAction(match, openId); if (!a) return; a.onPress?.(); e.preventDefault();` with `const a = pickAction(match, openId); if (a) { a.onPress?.(); e.preventDefault(); return; } const mi = menuKeyTarget(items, mode, e.code, openId); if (!mi) return; closeMenu(); if (openId === mi.id) close(openId); else mi.onPress?.(); e.preventDefault();`. The guards above stay (`dialog[open]`, `mode !== 'walk'`, `e.repeat`, modifier keys, `isField`). Actions keep priority (no action uses B). `closeMenu()` returns at once when the menu is shut, and returns focus to the "⋯" button when it was open, so the sheet's `opener` is that button. |
+| 4 | `hud-core.js` | `export function menuKeyTarget(items, mode, code, openId) -> item \| null`: `it.kbd && code === 'Key' + it.kbd && (it.modes ?? ['walk']).includes(mode) && (openId == null \|\| openId === it.id)`; first match in insertion order. `onKey` only calls it in walk mode, so the `modes` test never fails there; it keeps the function correct on its own. Add the import in `hud.js:11`. |
+| 5 | `hud.css` | `.hud-menu-kbd { margin-left: auto; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font: inherit; color: var(--text-2); }` and `@media (hover: none) and (pointer: coarse) { .hud-menu-kbd { display: none; } }`. The hint hides only on pure touch devices (hybrid devices keep it). Key matching is by `e.code` (position), so on a non-QWERTY layout the letter may differ from the printed key: the same as the action chips. |
 
-`scripts/hud-core.test.mjs`: `KEYS_HUD` gains `{ id: 'pet-stroke', kbd: 'C' }`, `{ id: 'sorte-tap', kbd: 'H' }`, `{ id: 'mochila', kbd: 'B' }` (the fixtures live there, not in `hud-core.js`); `NON_HUD` is unchanged (D2). New cases for `menuKeyTarget`: no match; walk match; a map-only item in walk (null); another sheet open (null); the item's own sheet open (the item); two items, first wins. The "no HUD row uses a non-HUD key" and "no clash" tests pass with the new rows.
+`scripts/hud-core.test.mjs`: `KEYS_HUD` gains `{ id: 'mochila', kbd: 'B' }` (the fixtures live there, not in `hud-core.js`); `NON_HUD` is unchanged (D2). New cases for `menuKeyTarget`: no match; walk match; a map-only item in walk (null); another sheet open (null); the item's own sheet open (the item); two items, first wins. The "no HUD row uses a non-HUD key" and "no clash" tests pass with the new row.
 
-`main.js` (+1 000 B at most for the entry): `const MOCHILA = FESTAS && play3.has('mochila')`; after the Caderneta line, `mochilaLoad = MOCHILA ? import('./mochila.js').then(...) : null` with its own `catch` that leaves the part off and logs `console.warn('[braga] mochila off', e)`; `debug.play3.mochila` is the getter of the parent. No frame-loop line: the sheet needs no `update`.
+### `main.js`
 
-`events.js`: `mochila_open` (`stop` = the section id or null) in the header list, and a case in `scripts/events.test.mjs`.
+`main.js` (+1 000 B gzip at most, with `hud.js` and `hud-core.js`; see Gates, item 8). Near `main.js:152` declare `let mochila = null, mochilaLoad = null;`. Add `const MOCHILA = FESTAS && play3.has('mochila');` after `FESTAS`. In the `debug.play3` object (`main.js:161`, it exists because `play3.size > 0`) add `get mochila() { return mochila; }`: the handle `{ open, model, dispose }`, or **null** before the load ends, when the part is off, when the doc is missing, or when the load failed. After the Caderneta lines (`main.js:1638`), inside `if (FESTAS)`:
+
+```js
+if (MOCHILA) {
+  mochilaLoad = Promise.all([
+    import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })),
+    festasDocLoad,
+    cadernetaLoad,
+    import('./mochila.js'),
+  ]).then(([r, fd, cad, m]) => {
+    if (!r?.doc) { console.info('[braga] mochila: no doc'); return null; }
+    return m.installMochila({
+      hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks,
+      getLearn: () => learn, goMap: () => { if (walk?.active) walk.stop(); },
+      assetUrl, isVisit: () => !!visit, onEvent: festasEmit,
+    });
+  }).then((m) => { mochila = m; }).catch((e) => { mochila = null; console.warn('[braga] mochila off', e); });
+}
+```
+
+`loadFestasDoc` never rejects (it returns `{ doc: null }`), so the explicit `r?.doc` test is the failure path. `mochilaDocLoad` is not a separate variable: the doc is fetched inside this chain, so a page without the flag never requests it. The menu item and the tools button exist only after `installMochila` returns, so a failed or unreviewed doc leaves neither. No frame-loop line: the sheet needs no `update`.
+
+`src/learn.js`: `const api = { update, dispose, openBook };` (P3-D11).
+
+`events.js`: see "Event".
 
 ### Icons
 
-Each icon is a transparent WebP, **96 × 96 px** (hard cap 128 px), stored in `assets/mochila/<id>.webp`, served as a static file and requested only when its slot is on screen (`img[loading=lazy][decoding=async]`, `width`/`height` 40, `alt=""`; the slot button carries the name). Source art is made with the Codex image skill (`codex-gpt-image-2-5-flare`, transparent PNG, 1024 px), then resized to 96 px and saved as WebP with alpha. Nothing is generated by this spec.
+Each icon is a transparent WebP, **96 × 96 px** (hard cap 128 px), stored in `assets/mochila/<id>.webp`. Source art is made with the Codex image skill (`codex-gpt-image-2-5-flare`, transparent PNG, 1024 px), then resized to 96 px and saved as WebP with alpha. Nothing is generated by this spec.
+
+**Trade-off: 32 files, one atlas, or inline SVG** (X-10).
+
+| Option | Requests | Bytes | Offline and cache | Verdict |
+|---|---|---|---|---|
+| 32 WebP files (chosen) | at most 32 on the first open, one per unique id; 1 for 30 postcards | at most 110 000 B | `/assets/` is served immutable and the service worker is cache-first for `/assets/` (`public/sw.js`, `CACHE_FIRST`), so the second open is free and works offline; no precache list to edit | the owner can replace one icon alone; a missing one falls back alone |
+| One atlas (6 × 6 grid of 96 px, about 100 KB) | 1 | about the same | one file, but all-or-nothing: one weak icon means a new atlas and a new cache entry | needs CSS sprite offsets and a slicing tool; no partial arrival |
+| Inline SVG (hand-drawn) | 0 | about 1 KB per icon in the chunk, so 32 KB against the 3 800 B budget | in the chunk | does not fit the budget; the parent chose it before the budget was set |
 
 **One style for all.** Flat vector icon. One object, centred, filling about 80% of the canvas, three-quarter view where natural. Solid fills, no gradients, no texture, no glow, no drop shadow. A uniform outline about 5% of the height in warm cream `#f1e8da` (the HUD `--text`). Palette: cream `#f1e8da`, gold `#e0a948` (the HUD `--gold`), terracotta `#c8553d`, deep teal `#2f7f86`, leaf green `#6f9a4a`, and one dark `#2a2118` for small details. No text, no letters, no numbers, no border or frame. Transparent background. Each icon reads at 40 CSS px on the opaque sheet `#1a1510`. A shared prompt prefix carries this paragraph; each prompt adds only the subject.
 
-**Budget.** Per file: target 3 000 B, hard cap 4 500 B. All 34 files: at most 110 000 B. Requested on demand, never on the walk path.
+**Budget.** Per file: target 3 000 B, hard cap 4 500 B. All files: at most 110 000 B (32 files at the target is 96 000 B).
 
-**Fallback.** `src/mochila-icons.js` holds `GLYPHS` (inline 24 × 24 SVG, one `path`, `stroke="currentColor"`, `fill="none"`, stroke width 1.75, the style of `hud.js` `ICONS`) for the kinds `souvenir`, `find`, `stamp`, `badge`, `book`, `postcard`, `cat`, `dog`, `bag`, and the function `glyphFor(id)` that maps an icon id to its kind (by the prefixes and the table below). On `img` `error`, or when `doc.icons` lacks the id, the slot swaps the `img` for the glyph. The glyph is at most 900 B gzip in total. `BAG_SVG` (menu and tools button) is the `bag` glyph at 16 × 16.
+**Fallback (`src/mochila-icons.js`).**
 
-**Pets.** `cat` and `dog` are single-colour white silhouettes (sitting, side view, no inner detail) used as CSS masks: `mask-image: url(...)` on a `span` whose `background` is the coat colour `base`, with the `second` colour as a 2 px inset ring. `COAT_HEX` in `mochila-icons.js`: `preto #2b2b2e`, `branco #f1ece2`, `cinzento #8c9199`, `laranja #d9822b`, `castanho #7a4f2c`, `fulvo #c9a063`. Phase 6 imports the same table. An unmet pet draws the silhouette in `#6b6258`.
+```js
+export const GLYPHS = {   // 24 × 24, one path each; the svg element carries
+  // fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+  souvenir: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6-4.5-4.2 6.1-.7z',  // a star
+  find:     'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',                       // a token with a plus
+  stamp:    'M8 14h8l1 4H7zM5 18h14v2H5zM10 14v-3a2 2 0 1 1 4 0v3',                       // a rubber stamp
+  badge:    'M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 15 7 21l5-2.5 5 2.5-1.5-6',        // a medal
+  book:     'M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10',             // a book
+  postcard: 'M3 6h18v12H3zM3 7l9 6 9-6',                                                  // a postcard
+};
+export function glyphFor(id) {
+  if (id.startsWith('find')) return 'find';          // find, find-alho-porro, …
+  if (id.startsWith('badge-')) return 'badge';
+  if (id.startsWith('book-')) return 'book';
+  return { stamp: 'stamp', postcard: 'postcard' }[id] ?? 'souvenir';   // the 12 souvenir ids, `martelinho` (also a find icon), `cat`, `dog`, and any unknown id
+}
+export const BAG_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6h8l.7 8H3.3zM6 6V4.8a2 2 0 0 1 4 0V6" /></svg>';
+```
+
+The paths above are the first draft; the builder may redraw them for looks if each stays one path and the module stays inside the budget. `BAG_SVG` carries no stroke attributes, as `BOOK_SVG` in `caderneta.js` does: the menu CSS (`hud.css:636`, 16 px, stroke 1.4) and the tools CSS (`style.css:260`, 12 px, stroke 1.4) draw it. The slot glyphs are their own style (stroke 1.75 on a 24 grid at 40 px), not the style of `hud.js` `ICONS` (a 16 px grid, stroke 2 and 1.4 by CSS). A test asserts that every id of `doc.icons` gives a key of `GLYPHS` through `glyphFor`.
+
+**Byte allocation (gzip, minified), a budget not a measurement.** `mochila.js` plus `mochila-icons.js` at most 3 800 B: render, detail and slot builders about 1 700 B; install, menu item, tools button, `open()` about 500 B; stamps, badges and book rules about 400 B; `GLYPHS` (six paths) and `glyphFor` about 550 B; slack about 650 B.
 
 | Id | Subject | Kind (fallback) |
 |---|---|---|
@@ -195,17 +318,28 @@ Each icon is a transparent WebP, **96 × 96 px** (hard cap 128 px), stored in `a
 | `book-caderneta` | a small notebook with a ribbon bookmark | book |
 | `book-guia` | a small phrase book with a speech bubble on the cover | book |
 | `book-mapa` | a folded map with a pin | book |
-| `stamp` | a round rubber stamp seal | stamp |
-| `find` | a round token with a star | find |
-| `postcard` | a blank postcard with a postmark circle | postcard |
-| `cat` | a sitting cat silhouette, side view | cat |
-| `dog` | a sitting dog silhouette, side view | dog |
+| `stamp` | a round rubber stamp seal (every stamp and route slot) | stamp |
+| `find` | a round token with a star (the find slot whose `icon` is missing) | find |
+| `postcard` | a blank postcard with a postmark circle (every postcard slot) | postcard |
+| `cat` | **Phase 6.** A sitting cat silhouette, side view. In `doc.icons` from Phase 2; its image and the mask rule come with the pets. | (souvenir glyph until then) |
+| `dog` | **Phase 6.** A sitting dog silhouette, side view. As `cat`. | (souvenir glyph until then) |
 
-The ids are exactly the `icons` array of `data/mochila.json` (Phase 2). The `find-*` subjects follow the word of each find in `data/festas.json`; the builder checks that file and fixes a subject that does not match its word.
+That is 34 ids: 12 souvenirs, 9 finds, 5 badges, 3 books, `stamp`, `find`, `postcard`, `cat`, `dog`. The ids are exactly the `icons` array of `data/mochila.json` (Phase 2); Phase 3 makes the first 32 images. The `find-*` subjects follow the word of each find in `data/festas.json`; the builder checks that file and fixes a subject that does not match its word.
 
-**How the owner runs it** (one agent, after Phase 3 passes; not part of the build gate): for each id, one skill call with the shared prefix plus the subject; check the alpha channel (the skill does); resize to 96 px with Lanczos and write WebP quality 82 with alpha, by a one-off script kept outside the repo; build a contact sheet of all 34 on `#1a1510` and on `#ffffff`; `Read` the sheet and each file that looks wrong; replace weak ones. Commit the files with the manifest check below green.
+**How the owner runs it** (one agent, after Phase 3 passes; not part of the build gate): for each of the 32 ids, one skill call with the shared prefix plus the subject; check the alpha channel (the skill does); resize to 96 px with Lanczos and write WebP quality 82 with alpha, by a one-off script kept outside the repo; build a contact sheet of all 32 on `#1a1510` and on `#ffffff`; `Read` the sheet and each file that looks wrong; replace weak ones. Commit the files with the manifest check below green.
 
-**`check-play3.mjs` icon rule** (new, with this phase). For each id of `doc.icons`: the file `assets/mochila/<id>.webp` is missing: warn (one line with the count and the first five ids). The file exists but is not a WebP with an alpha chunk (`RIFF`, `WEBP`, `VP8X` with the alpha flag), or its canvas is over 128 px in either side, or it is over 4 500 B, or the sum is over 110 000 B: error. A file in `assets/mochila/` that is not in `doc.icons`: error.
+**`check-play3.mjs` icon rule** (new, with this phase; reads the directory with `fs`, no dependency; the script today checks one doc at a time, so the rule is a separate function that runs after the `mochila.json` check). For each id of `doc.icons`: the file `assets/mochila/<id>.webp` is missing: warn (one line with the count and the first five ids; `cat` and `dog` show here until Phase 6). The file exists and fails any of these: error. The first 30 bytes are read:
+
+| Check | Bytes (little-endian) | Fails when |
+|---|---|---|
+| container | 0-3 `RIFF`, 8-11 `WEBP` | not both |
+| format | 12-15 | none of `VP8X`, `VP8L` (plain `VP8 ` has no alpha) |
+| `VP8X` alpha | byte 20, flag `0x10` | flag clear |
+| `VP8X` canvas | width - 1 in bytes 24-26, height - 1 in bytes 27-29 (24 bits each) | width or height over 128 |
+| `VP8L` canvas and alpha | byte 20 is `0x2F`; width - 1 = `b21 \| (b22 & 0x3F) << 8`; height - 1 = `(b22 >> 6) \| b23 << 2 \| (b24 & 0x0F) << 10`; alpha hint = `(b24 >> 4) & 1` | width or height over 128, or the hint is 0 |
+| size | file length | over 4 500 B, or the sum of all files over 110 000 B |
+
+A file in `assets/mochila/` that is not in `doc.icons`: error. `--strict` (already in the script) turns the missing-file warn into exit 1; Phase 11 runs it.
 
 ## Strings (the one canonical table)
 
@@ -215,7 +349,7 @@ This is the single table of every Mochila string for Phases 3 and later. A strin
 - `Открыть` / "Abrir" is dropped (nothing uses it). The `ui.js` row `Визит: прогресс не сохраняется` of Phase 4 is dropped: the one home of that text is `data/mochila.json` `ui.visit_line` (Phase 2), used by the sheet here and by the toast in Phase 4.
 - structural-5-9: the Phase 9 toast "Boa sorte! Sorte +1" becomes **"Sorte +1"**, the row `Удача +1` of the parent table. The action label "Sorte!" already says the wish. CUJ 8 reads "Sorte +1" at the pointer step.
 
-New `ui.js` rows (ru key → pt-PT, en). pt-PT is unreviewed:
+New `ui.js` rows (ru key to pt-PT, en). pt-PT is unreviewed:
 
 | ru key | pt-PT | en | Used for |
 |---|---|---|---|
@@ -223,77 +357,98 @@ New `ui.js` rows (ru key → pt-PT, en). pt-PT is unreviewed:
 | Книги | Livros | Books | section title |
 | Сувениры | Lembranças | Souvenirs | section title |
 | Штампы | Carimbos | Stamps | section title |
-| Друзья | Amigos | Friends | section title |
 | Открытки | Postais | Postcards | section title |
 | Значки | Emblemas | Badges | section title |
 | {have} из {total} | {have} de {total} | {have} of {total} | the count after a title |
-| Улица | Rua | Street | word ring (`rua`) |
-| Магазины | Lojas | Shops | word ring (`lojas`) |
-| Еда | Comida | Food | word ring (`comida`) |
-| Животные | Animais | Animals | word ring (`animais`) |
 
-Existing rows reused with no change: `Кадернета`, `Находки`, `Слова`, `Карта`, `Золото: {n}`, `Штамп {year}`, `Золотой штамп`, `Штамп`, `Азулежу`, `Найдено: {n}`, `Послушать` (Ouvir), `Источник`, `Город` (ring `cidade`), `Праздники` (ring `festa`), `Природа` (ring `natureza`), `Текст ещё не проверен носителем языка`. Book captions: Caderneta = `Кадернета`; Guia = `ui.open_book`; Mapa = `Карта`. `title` and `aria-label` of the Caderneta and Mapa books are `ui.open_caderneta` and `ui.open_map`.
+Phase 5 adds the four ring rows (`Улица`, `Магазины`, `Еда`, `Животные`); Phase 6 adds `Друзья` (Amigos).
 
-Every `ui.js` key needs its ru source in the file and pt-PT and en values; a test in `scripts/mochila.test.mjs` loads `src/locales/ui.js` and asserts the 12 new keys exist with non-empty pt and en and equal `{…}` placeholders. All 8 section titles in each language are at most 12 characters (the heading line does not wrap on `phone-p` at 390 px: asserted in the gate state).
+Existing rows reused with no change: `Кадернета`, `Находки`, `Слова`, `Карта`, `Золото: {n}`, `Штамп {year}`, `Золотой штамп`, `Штамп`, `Азулежу`, `Найдено: {n}`, `Послушать` (Ouvir), `Источник`, `Текст ещё не проверен носителем языка`. Book captions: Caderneta = `Кадернета`; Guia = `ui.open_book`; Mapa = `Карта`. `title` and `aria-label` of the Caderneta and Mapa books are `ui.open_caderneta` and `ui.open_map`.
 
-The word rings have 7 categories and 7 titles: the 4 new rows and 3 reused rows above.
+Every `ui.js` key needs its ru source in the file and pt-PT and en values; a test in `scripts/mochila.test.mjs` loads `src/locales/ui.js` and asserts the 7 new keys exist with non-empty pt and en and equal `{…}` placeholders. All 7 section titles in each language are at most 12 characters (the heading line does not wrap on `phone-p` at 390 px: asserted in the gate state).
 
 ## Files
 
 | File | Change | Why |
 |---|---|---|
-| `src/mochila.js` | new, lazy chunk | `installMochila`, render |
-| `src/mochila-icons.js` | new | `GLYPHS`, `glyphFor`, `COAT_HEX`, `BAG_SVG` |
-| `src/mochila.css` | new | grid, slots, detail, rings; ≤ 2 000 B gzip; opaque sheet `.hud-sheet:has(.mo) { background: #1a1510 }` as `.cad` has |
+| `src/mochila.js` | new, lazy chunk | `installMochila`, render; `import './mochila.css'` at its top, as `caderneta.js` does, so Vite loads the CSS with the chunk |
+| `src/mochila-icons.js` | new | `GLYPHS`, `glyphFor`, `BAG_SVG` |
+| `src/mochila.css` | new | grid, slots, detail, books, badges, `.mo .fc-foot`; at most 2 000 B gzip; opaque sheet `.hud-sheet:has(.mo) { background: #1a1510 }` as `.cad` has; columns by `html[data-hud='…']` |
 | `src/caderneta.js` | edit | `load()`, `buildModel()` |
-| `src/hud.js`, `src/hud-core.js`, `src/hud.css` | edit | `kbd` on `menu.add`, `menuKeyTarget`, `.hud-menu-kbd` |
-| `scripts/hud-core.test.mjs` | edit | fixtures and `menuKeyTarget` cases |
-| `src/main.js` | edit | `MOCHILA`, the lazy install, `debug.play3.mochila` getter |
-| `src/locales/ui.js` | edit | the 12 rows |
-| `src/events.js`, `scripts/events.test.mjs` | edit | `mochila_open` |
-| `scripts/check-hud.mjs` | edit | states `mochila`, `map-mochila`; `play3-off` rows |
+| `src/learn.js` | edit | one word: `openBook` on the returned object (P3-D11) |
+| `src/hud.js`, `src/hud-core.js`, `src/hud.css` | edit | the five rows of the Shell table |
+| `scripts/hud-core.test.mjs` | edit | the `mochila` B row and `menuKeyTarget` cases |
+| `src/main.js` | edit | `MOCHILA`, the `.then` install, `debug.play3.mochila` getter |
+| `src/locales/ui.js` | edit | the 7 rows |
+| `src/events.js`, `scripts/events.test.mjs` | edit | `mochila_open` (header list and case) |
+| `scripts/check-hud.mjs` | edit | the edit points below |
 | `scripts/check-play3.mjs` | edit | the icon rule |
-| `scripts/mochila.test.mjs` | edit | the `ui.js` rows test |
-| `assets/mochila/*.webp` | later, by the owner step | 34 icons |
+| `scripts/mochila.test.mjs` | edit (new in Phase 2) | the `ui.js` rows test; `glyphFor` over `doc.icons`; the read-only source test |
+| `assets/mochila/*.webp` | later, by the owner step | 32 icons |
+| `docs/evidence/play-mobile-v3/phase-3.json`, `docs/evidence/play-mobile-v3/shots/mochila.*.png` | new, `git add -f` | evidence (Gates, item 9) |
+| `docs/specs/play-mobile-v3.md`, `docs/specs/hud-one-v1.md` | one-line pointer edits | the pointers at the end of this file |
 | `src/EGM.md`, `feature_list.json`, `claude-progress.md` | edit | files, id, evidence |
 
-The unfinished hud-one work does not block this list: it needs `menu.add({ group, order })` (on main) and nothing from Phase 5.
+`scripts/check-hud.mjs` edit points (X-8; line numbers are main `90ae44e`):
+
+| # | Where | Edit |
+|---|---|---|
+| 1 | `FESTAS_STATES` (`:466`) | add `'mochila', 'map-mochila', 'mochila-nodoc'`; this adds `festas=1&unreviewed=1` in `gateUrl` and routes the states to `runFestas` (`:516`) |
+| 2 | `STATE_FLAGS` (`:476`) | `mochila: 'play3=mochila'`, `'map-mochila': 'play3=mochila'`, `'mochila-nodoc': 'play3=mochila'`. `learn=1` needs no flag: `play3=mochila` makes `PLAY3_MORE` true, and `LEARN` is true on `/play` (`main.js:135`); on `/` there is no learn (the no-learn branch) |
+| 3 | `gateUrl` (`:490-491`) | add `state === 'map-mochila'` to the branch that appends `#place=se-braga&${HASH}` (the `map-place` line), not to the `map-caderneta` line: the step opens the place card first |
+| 4 | `FESTAS_CLOCK` (`:1615`) | `mochila`, `'map-mochila'`, `'mochila-nodoc'`: `'2026-10-14T12:00:00+01:00'` |
+| 5 | seeds | after `SJ_FINDS` (`:1636`) add the constant below, and in `runFestas`'s `seed` table (`:1659`) map the three states to it |
+| 6 | `SAVE_KEYS` (`:1607`) | append `'braga-learn-v1'` and `'braga-mochila-v1'` after the four keys (the Caderneta check uses `slice(0, 3)` and `braga-festas-v1` by name, so it is unaffected) |
+| 7 | `runFestas` (`:1683-1691`) | before `page.goto`: `if (state === 'mochila-nodoc') await page.route('**/data/mochila.json', (r) => r.fulfill({ status: 404, body: '' }));`; after `waitPage`: `if (state === 'mochila') await gateMochila(G); if (state === 'map-mochila') await gateMapMochila(G); if (state === 'mochila-nodoc') await gateMochilaNoDoc(G);` |
+| 8 | `gatePlay3Off` | the new rows of Gates, item 6 |
+
+```js
+const MOCHILA_SEED = {
+  ...FESTAS_SEED,   // missions pasteis 450; quest gold stamp 'termas-romanas'; game found s1 and s2, best 1200
+  'braga-festas-v1': { v: 1, finds: { ...SJ_FINDS, 'bracara/cidade': 20261010 }, stamps: { 'sao-joao': [2025] } },
+  'braga-mochila-v1': { v: 1, items: { martelinho: { first: 20260623, years: [2026] } }, places: { 'se-braga': 20261001, 'arco-porta-nova': 20261001 } },
+};
+```
 
 ## Gates
 
-1. `npm test` passes: `hud-core.test.mjs` (the new cases), `events.test.mjs`, the `ui.js` rows test. `npm run verify` passes.
+1. `npm test` passes: `hud-core.test.mjs` (the new cases), `events.test.mjs`, `mochila.test.mjs` (the `ui.js` rows test, `glyphFor` over `doc.icons`, the read-only source test: `src/mochila.js` and `src/mochila-icons.js` contain none of `localStorage`, `setItem`, `.update(`). `npm run verify` passes.
 2. `node scripts/check-play3.mjs` passes (the icon warn prints while the files are absent).
-3. **`mochila` (check-hud).** Joins `FESTAS_STATES`, so it runs through `runFestas` at four sizes and three languages. URL `play?intro=0&lang=<l>&hud=2&play3=mochila&unreviewed=1#walk…`; `STATE_FLAGS.mochila = 'play3=mochila'`. Clock `2026-10-14T12:00:00+01:00`. Seed: `FESTAS_SEED` (missions `pasteis` 450; quest gold stamp; game found 2, best 1200) plus `braga-festas-v1` with the five `sao-joao` finds and the `bracara/cidade` find, one stamp year, and `braga-mochila-v1` `{ v: 1, items: { martelinho: { first: 20260623, years: [2026] } }, places: { 'se-braga': 20261001, 'arco-porta-nova': 20261001 } }`. Steps, each an `ok()`:
-   1. Open: key B on desktop, "⋯" then `[data-menu-id="mochila"]` on touch sizes. `hud.openId === 'mochila'`, the sheet height is full, the title is the language's `Рюкзак`. On desktop the menu item shows the letter B.
+3. **`mochila` (check-hud).** One of the `FESTAS_STATES`, so it runs through `runFestas` at four sizes and three languages (a *cell* is one size and one language). URL `play?intro=0&lang=<l>&hud=2&festas=1&unreviewed=1&play3=mochila#walk…`. Clock `2026-10-14T12:00:00+01:00`. Seed: `MOCHILA_SEED`. The gate waits for `window.__braga.walk.active`, `window.__braga.learn` (set by `learn.js` one microtask before `main.js` stores `learn`) and `window.__braga.play3.mochila` to be an object. Steps, each an `ok()`:
+   1. Open: key B on desktop, "⋯" then `[data-menu-id="mochila"]` on touch sizes. `hud.openId === 'mochila'`, the sheet height is full, the title is the language's `Рюкзак`. On desktop `[data-menu-id="mochila"] kbd.hud-menu-kbd` has the text `B` and is visible; on touch it is hidden. `window.__festasEv` holds one `mochila_open` with `type` null, `route` null, `stop` null.
    2. Sections in order `books, souvenirs, finds, stamps, postcards, words, badges` (no `friends`); headings are the language's titles with no wrap on `phone-p`.
-   3. Counts equal the seeds: souvenirs 3 of 12 (`pastel` by the mission, `martelinho`, and `azulejo` by the game shards), finds 6 of 10, postcards 2 of 30; the held slots lack `is-empty`; the others have it.
+   3. Counts equal the seeds: souvenirs 3 of 12 (`pastel` by the mission, `martelinho` by the save, `azulejo` by the game shards), finds 6 of 10, postcards 2 of 30, badges 0 of 10; stamps has 6 slots of which 3 are held (`sao-joao:2025`, `route:two-thousand-years`, `shards`); the held slots lack `is-empty`; the others have it.
    4. Layout: every `.mo-slot` is at least 64 × 64; the first row of `postcards` holds 4, 6, 6, 8 slots at `phone-p`, `phone-l`, `tablet`, `desktop`; no slot or caption overflows; the existing sheet-text assert ([3]: 14 px+) passes.
-   5. Detail: press `pastel` (held): `aria-pressed="true"`, the detail holds `o pastel`, the gloss in the language, the sentence, the Ouvir button only if a voice exists; press `guitarra` (empty): `ui.empty` and the `hint` in the language, and the `pastel` detail is cleared.
-   6. Books: press the Caderneta book: `hud.openId === 'caderneta'` and `.mo` is gone; reopen the Mochila; press Guia: with `debug.learn.openBook` present, `hud.openId === 'learn'`; without it the slot has `aria-disabled="true"` and its detail is `ui.no_learn`. Mapa press in walk leaves the walk (`walk.active` false) in a last sub-step.
-   7. Words: with learn on (`play`), the ring section or the button-only form shows; the `due` line shows only when `due > 0`.
-   8. Keys (desktop): B closes the open sheet; B opens it again; Esc closes; with a text field focused (a test `<input>` appended to the body) B does nothing; with `hud.open('mission', …)` open B does nothing.
-   9. Saves: the raw strings of `braga-festas-v1`, `braga-learn-v1`, `braga-street-missions-v1`, `braga-quests-braga`, `braga-game-braga`, `braga-mochila-v1` read after the walk settles (2 s) equal their values after all steps above; `braga-mochila-v1-bad` does not exist. `await __braga.caderneta.buildModel()` deep-equals `__braga.caderneta.model()` after a Caderneta open.
-   10. Footer: with `unreviewed=1`, one `.fc-foot` is the last child of `.mo`.
-   11. Images: a route that aborts `**/assets/mochila/*.webp` leaves every slot with a glyph (`svg` child, no broken `img`) and no page error; without the route, a missing file (Phase 3 has none yet) gives the same result, so this step passes before the images exist.
-   12. `debug.play3.draw` has the same `{ calls, tris }` before the open and after the close.
+   5. Detail: press `pastel` (held): `aria-pressed="true"`, the detail holds `o pastel`, the gloss in the language, the sentence, the Ouvir button only if a voice exists; press `guitarra` (empty): `ui.empty` and the `hint` in the language, and the `pastel` detail is cleared. Press the postcard `se-braga`: the detail holds the date `new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 1))` (computed in the page), one `img` for the photo; press `arco-porta-nova`: still one photo, and the requests for `assets/img/*` rose by at most one per press.
+   6. Books: press the Caderneta book: `hud.openId === 'caderneta'` and `.mo` is gone; reopen the Mochila (`window.__braga.play3.mochila.open('postcards')`: one more `mochila_open` with `type === 'postcards'`); press Guia: it is enabled (not `aria-disabled`) and `hud.openId === 'learn'`. The no-`openBook` branch is the same predicate as the no-learn branch; the learn object is a closure variable that the gate cannot stub, so that branch is proved in `map-mochila` (learn absent).
+   7. Words: `[data-sec="words"]` holds one enabled `button` with the text `ui.open_book` of the language, no `.mo-ring`, no `.mo-nolearn` line (learn present, stand-in summary). The Guia book shows no count.
+   8. Keys (desktop): B closes the open sheet; B opens it again; Esc closes it; B with the "⋯" menu open closes the menu (`hud.state.menuOpen` false) and opens the sheet; with a text field focused (a test `<input>` appended to the body) B does nothing; with `hud.open('mission', div)` open B does nothing. Race: in one `page.evaluate`, call `play3.mochila.open()` and then `hud.open('mission', div, {})` synchronously; after the load settles, `hud.openId === 'mission'` and `.mo` is absent.
+   9. Saves: with the walk running, the reads taken before step 1 and after step 8 satisfy the Caderneta precedent (`check-hud.mjs:1746`): `braga-street-missions-v1`, `braga-quests-braga` and `braga-game-braga` are byte-equal, and the finds, stamps and quiz of `braga-festas-v1` are equal; `braga-mochila-v1` is equal to its seed; `braga-mochila-v1-bad` is absent. `braga-learn-v1` and the festas `daily`, `today`, `days` fields are not compared, because the live walk may write them (design_critic-1-5); the read-only proof for the Mochila itself is the source test of Gates 1. `buildModel`: after a Caderneta `open()` (clock pinned), `await __braga.caderneta.buildModel()` deep-equals `__braga.caderneta.model()`; then `localStorage.setItem('braga-game-braga', …)` with a third shard: `buildModel()` shows `azulejo.found === 3` while `model()` still shows 2 (it did not touch `last`); a second `open()` makes them equal again.
+   10. Footer: with `unreviewed=1`, one `.fc-foot` is the last child of `.mo`, 14 px or more.
+   11. Images: a route that aborts `**/assets/mochila/*.webp` leaves every `.mo-slot` with an `svg` child and no `.mo img` (the gate waits until `.mo img` is gone) and no page error; without the route, a missing file (Phase 3 has none yet; the dev server answers with a non-image) gives the same result, so this step passes before the images exist. The requests for `assets/mochila/*.webp` are at most 32 and have no repeated URL.
+   12. The scene graph is unchanged: `__braga.scene.children.length` is equal before the open, with the sheet open, and after the close. (`debug.play3.draw` reads `dressing?.state.draw` and is always zero with `play3=mochila` alone, so it proves nothing here; the draw budget is Gates, item 8.)
    13. `common()` (the shared sheet asserts), no page error, a screenshot `mochila.<size>.<lang>` that the agent `Read`s.
-4. **`map-mochila`.** Joins `FESTAS_STATES`; `gateUrl` builds the map URL as for `map-caderneta` (`?intro=0&lang=<l>&…&play3=mochila`). Opens `place=se-braga` first, then the tools button `#mochila-toggle` (the tools sheet first on `phone-p`, as `openToolsSheet` does): `hud.openId === 'mochila'`, `hud.state.mode === 'map'`, `LEGACY_PANELS` finds nothing (hud-one G4), the `books` section has two slots (no Mapa), walk entry (`#walk-toggle`) closes the sheet. Screenshot read by the agent.
-5. **`play3-off`** (Phase 1 state) gains rows (Phase gates item 7): no request matches `/mochila/` (data file, chunk, image); `document.getElementById('mochila-toggle')` is null; with the menu open, no `[data-menu-id="mochila"]`; B opens nothing. A second pass with `?hud=2&festas=1&learn=1` and `play3=dress` does the same (the part is not in the list).
-6. `node scripts/check-hud.mjs` gate mode, the default states at four sizes and three languages, passes unchanged (this phase edits `hud.js`, which every HUD state uses).
-7. **Budgets.** Gate 1: the sheet is DOM, 0 calls and 0 triangles (step 12). Gate 2 at `p-day` (13 May, day) with `--query 'play3=mochila&hud=2&festas=1&learn=1&unreviewed=1'`, no `--expect-play3` (no part draws on that day, parent Gates), and at `p-natal` with `--query 'play3=1&hud=2&festas=1&learn=1&unreviewed=1' --expect-play3`; each with its reference run (the same without `play3`), saved with `tee` as `phase-3-walk-<pair>-<ref|play3>.txt`. All against the absolute limits. The full `check-walk` and `check-social` are not needed (no `walk.js` or `people.js` change). Chunk bytes by the parent command: `mochila` chunk (core, store and sheet, not CSS) ≤ 6 000 B, `mochila.js` plus `mochila-icons.js` ≤ 3 800 B (Phase 2 used ≤ 2 200 B); `mochila.css` ≤ 2 000 B; main entry +1 000 B at most over main `90ae44e` (`hud.js` and `main.js` together).
-8. Evidence `docs/evidence/play-mobile-v3/phase-3.json` (test counts, bytes, the `mochila` cell results, the `phase-3-walk-*` files, the screenshots read) and `git add -f`.
+   14. Last action: press the Mapa book: `walk.active` is false and `hud.state.mode === 'map'`.
+4. **`map-mochila`.** One of the `FESTAS_STATES`; URL `?intro=0&lang=<l>&hud=2&festas=1&unreviewed=1&play3=mochila#place=se-braga&…`, seeded as `mochila`. Waits for the Sé card, then the tools button `#mochila-toggle` (the tools sheet first on `phone-p`, as `openToolsSheet` does): `hud.openId === 'mochila'`, `hud.state.mode === 'map'`, `LEGACY_PANELS` finds nothing (hud-one G4), the `books` section has two slots (no Mapa), Guia is `aria-disabled="true"` and its press shows `ui.no_learn` in the books detail, `[data-sec="words"]` holds the `ui.no_learn` line and no button, walk entry (`#walk-toggle`) closes the sheet. Screenshot read by the agent.
+5. **`mochila-nodoc`** (new). Two passes in one cell, same seed. Pass A: `page.route('**/data/mochila.json', 404)`: `window.__braga.play3.mochila` is null, `#mochila-toggle` is null, with the menu open there is no `[data-menu-id="mochila"]`, B opens nothing (`hud.openId` stays null), the Caderneta item still shows, no page error. Pass B (a second page in the same context, `**/data/festas.json` answered 404): the part installs, the sheet opens, the sections are `books, souvenirs, finds, stamps, postcards, words, badges`, finds has 0 held, no page error. The unreviewed gate is the one of `loadFestasDoc`, tested with festas.
+6. **`play3-off`** (Phase 1 state) gains rows (Phase gates item 7): no request matches `/mochila/` (data file, chunk, image); `document.getElementById('mochila-toggle')` is null; with the menu open, no `[data-menu-id="mochila"]`; B opens nothing. A second pass with `?hud=2&festas=1&learn=1` and `play3=dress` does the same (the part is not in the list).
+7. `node scripts/check-hud.mjs` gate mode, the default states at four sizes and three languages, passes unchanged (this phase edits `hud.js`, which every HUD state uses).
+8. **Budgets.** Gate 1: the sheet is DOM; step 12 shows no scene change. Gate 2 at `p-day` (13 May, day) with `--query 'play3=mochila&hud=2&festas=1&learn=1&unreviewed=1'`, no `--expect-play3` (no part draws on that day, parent Gates), and at `p-natal` with `--query 'play3=1&hud=2&festas=1&learn=1&unreviewed=1' --expect-play3`; each with its reference run (the same without `play3`), saved with `tee` as `phase-3-walk-<pair>-<ref|play3>.txt`. All against the absolute limits. The full `check-walk` and `check-social` are not needed (no `walk.js` or `people.js` change). Chunk bytes by the parent command, gzip: the `mochila` chunk (core, store and sheet, not CSS) at most 6 000 B; `mochila.js` plus `mochila-icons.js` at most 3 800 B (Phase 2 used at most 2 200 B); `mochila.css` at most 2 000 B; the main JS entry at most 1 000 B over the build of main `90ae44e` (`main.js`, `hud.js` and `hud-core.js` together; the baseline is recorded in the evidence); the main CSS asset at most 300 B over (the `hud.css` rows).
+9. Evidence `docs/evidence/play-mobile-v3/phase-3.json` (test counts, bytes, the `mochila`, `map-mochila` and `mochila-nodoc` cell results, the `phase-3-walk-*` files, the screenshots read) and `git add -f`.
 
 ## Risks
 
 | # | Sev | Lik | Risk | Mitigation |
 |---|---|---|---|---|
-| P3-R1 | M | M | hud-one Phase 5 is not merged, so `openBook` is missing. | Feature detect; the Guia book is disabled and shows `no_learn`; gate step 6 has both branches. |
+| P3-R1 | M | L | The Phase 5 branch changes the object `createLearn` returns, and the one-word edit conflicts. | The edit is one token on one line; Phase 5 keeps `openBook` in the object. Gate step 6 fails loudly if it is lost. |
 | P3-R2 | M | M | The sheet is long on a phone (30 postcards = 8 rows of 4). | Full height scroll, one detail at a time, counts in the headings; a later phase may collapse sections. Accepted for Phase 3. |
-| P3-R3 | M | M | The 34 images arrive late or look mixed. | Fallback glyphs; warn not error; `--strict` at Phase 11; the owner reads the contact sheet at ship-look. |
-| P3-R4 | L | M | Opening the sheet loads many images. | `loading="lazy"`; at most 110 000 B for all 34; never on the walk path; step 12 shows no draw change. |
-| P3-R5 | M | L | `kbd` in the menu changes key handling for every HUD state. | The rule is one pure function with tests; actions keep priority; the default gate states run unchanged (Gates, item 6). |
-| P3-R6 | M | L | `buildModel()` and `open()` race (the Caderneta's `gen`). | `buildModel` never touches `gen` or `last`; the step compares the two models. |
+| P3-R3 | M | M | The 32 images arrive late or look mixed. | Fallback glyphs; warn not error; `--strict` at Phase 11; the owner reads the contact sheet at ship-look. |
+| P3-R4 | L | M | Opening the sheet loads up to 32 images at once. | At most 110 000 B for all; once per id; cache-first in the service worker; never on the walk path; gate step 11 counts requests. |
+| P3-R5 | M | L | `kbd` in the menu changes key handling for every HUD state. | The rule is one pure function with tests; actions keep priority; the default gate states run unchanged (Gates, item 7). |
+| P3-R6 | M | L | `buildModel()` and `open()` race (the Caderneta's `gen`). | `buildModel` never touches `gen` or `last`; step 9 compares the two models and checks a changed save. |
 | P3-R7 | L | M | pt-PT text is unreviewed. | Every Line is `reviewed: false`; without `unreviewed=1` the doc is not shown (P3-D2); ship-text signs `mochila.json` (parent Rollout). |
+| P3-R8 | M | L | The `load()` split changes the Caderneta `open()`. | `open()` keeps the `gen` check and the render; the `caderneta` and `map-caderneta` states run unchanged (Gates, item 7); the diff is a move, not a rewrite. |
+| P3-R9 | L | M | A sheet (mission dialogue) opens while `open()` waits. | `before` is read first and checked after the await; `busy` ignores a second call; gate step 8 runs the race. |
 
 ## Deferred findings (parent table)
 
@@ -301,9 +456,9 @@ The unfinished hud-one work does not block this list: it needs `menu.add({ group
 - **impl-4-3:** settled in Phases 2 and 3; no draft rule remains for the Mochila.
 - **structural-5-9:** settled for the Mochila (Strings); the Phase 7 `{ m, f }` case stays with Phase 7.
 - **`menu.add` options after 066/3:** `group` and `order` are on main; Phase 3 adds only `kbd` (P3-D1).
-- **`KEYS_HUD` and `NON_HUD`:** edited in `scripts/hud-core.test.mjs`; `hud-core.js` gains only `menuKeyTarget`.
-- **structural-5-7:** the `play3-off` rows are in Gates, item 5. **structural-5-8:** ids are decoded at the top. **structural-5-11:** cells hold one fact; the gate steps are a list.
+- **`KEYS_HUD` and `NON_HUD`:** edited in `scripts/hud-core.test.mjs` (Phase 3 adds the B row only); `hud-core.js` gains only `menuKeyTarget`.
+- **structural-5-7:** the `play3-off` rows are in Gates, item 6. **structural-5-8:** ids are decoded at the top. **structural-5-11:** cells hold one fact; the gate steps are a list.
 
 ## Pointers for the parent and for hud-one
 
-(1) Parent Phase 3 files: `action.set({ icon })` moves to Phase 7; `hud-core.js` gains `menuKeyTarget`. (2) The parent "Icons" bullet of Part `mochila` (hand-drawn SVG, no image file) is replaced by P3-D9 and the Icons section here. (3) The Phase 4 `ui.js` row `Визит: прогресс не сохраняется` is dropped. (4) CUJ 8 and the HUD hooks toast read "Sorte +1". (5) CUJ 5 lists Amigos from Phase 6. (6) `hud-one-v1.md` Keys table gains the rows C (`pet-stroke`), H (`sorte-tap`) and B (menu `mochila`).
+(1) Parent Phase 3 files: `action.set({ icon })` moves to Phase 7; `hud-core.js` gains `menuKeyTarget`; `KEYS_HUD` gains only the B row in Phase 3 (C and H come with Phases 7 and 9). (2) The parent "Icons" bullet of Part `mochila` (hand-drawn SVG, no image file) is replaced by P3-D9 and the Icons section here. (3) The Phase 4 `ui.js` row `Визит: прогресс не сохраняется` is dropped. (4) CUJ 8 and the HUD hooks toast read "Sorte +1". (5) CUJ 5 and the parent "eight sections" read seven sections until Phase 6 (Amigos); the word rings and the `due` badge arrive in Phase 5. (6) `hud-one-v1.md` Keys table gains the row B (menu `mochila`); the rows C (`pet-stroke`) and H (`sorte-tap`) come with Phases 7 and 9. (7) `learn.js` returns `openBook` (P3-D11); hud-one Phase 5 keeps it. (8) The parent Part `mochila` bullets for `installMochila` and `words()` (`play-mobile-v3.md:535-536`) and the dependency row at `:1047` name Phase 3 for the `words()` feed and `openPhraseBook`: Phase 3 builds neither; the option list of this file replaces the parent signature (`getLearn`, `caderneta`, resolved `doc`), and Phase 5 builds `words()`.
