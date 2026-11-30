@@ -2,9 +2,22 @@
 
 Owner request (2026-11-30, in short): pets to stroke for "carinho"; every object teaches its Portuguese word; a backpack (mochila) with slots; the famous places of Braga highlighted; the city dressed by the real date (Braga é Natal, São João, Semana Santa); the São João martelinho, which raises "sorte". The owner said "don't ask": this spec takes defaults and lists them (Decisions).
 
-Status: draft 1, 2026-11-30. Not reviewed (no EGM round yet). Main at `86efe4d`. No source file changed for this spec. Read-only inputs: `play-mobile-v1.md` Rev. 5.1, `play-mobile-v2.md` Rev. 5.1, `hud-one-v1.md` Rev. 5.1, `learn-v1.md`, `calendar.md`, `walk-budget.md`, the code on `main`.
+Status: Rev. 2, 2026-11-30. EGM round 1 resolved (`docs/egm-review/play-mobile-v3-round1-resolution.md`). Main at `86efe4d`. No source file changed for this spec. Read-only inputs: [`play-mobile-v1.md`](play-mobile-v1.md) Rev. 5.1, [`play-mobile-v2.md`](play-mobile-v2.md) Rev. 5.1, [`hud-one-v1.md`](hud-one-v1.md) Rev. 5.1, [`learn-v1.md`](learn-v1.md), [`calendar.md`](calendar.md), [`walk-budget.md`](walk-budget.md), the code on `main`.
 
 Base: v1 gave the HUD shell, v2 gave festas (Caderneta, Achados, Tarefa do dia), hud-one-v1 gives one HUD for every feature. v3 adds play on top. It does not copy festas, learn or the calendar; it extends them.
+
+Ids from other specs carry their spec name: "hud-one G7", "v2 §3.10". The ids G1–G9 in this spec are goals only. The two rollout gates are **ship-look** and **ship-text** (Rollout).
+
+### Change log
+
+| Rev. | Date | Change |
+|---|---|---|
+| 1 | 2026-11-30 | First draft. |
+| 2 | 2026-11-30 | EGM round 1: 3 Blockers, 57 Majors, 57 Nits resolved. Phases 0 and 1 made buildable (concrete points, site positions, the `when` grammar, the scene clock, the budget probe at the festival sites at night). Scope cut: the dog follow, the cascata and the Parque da Ponte site, the turning wheel, received taps as sorte, 34 unreachable words (3 colour words added), the 60 m pet rule. Changed defaults D1, D2, D5, D8, D12, D15, D17, D19, D21, D22, D24, D25; new defaults D26–D36. |
+
+### Review status
+
+EGM round 1 done (`docs/egm-review/play-mobile-v3-round1.md`, resolution beside it). Round 2 not run.
 
 ## Overview
 
@@ -16,16 +29,16 @@ v3 has five parts. Each part has a short name, used in the flag and in this text
 | Backpack | `mochila` | One sheet with slots: books, souvenirs, festa finds, stamps, pet friends, postcards of famous places, words, badges. |
 | Words | `words` | Look (key L) works on many more objects: churches, crosses, street types, shops, food, pets, festival things. |
 | Pets | `pets` | Cats and dogs live at fixed places. The player strokes them (Carinho), learns their names and becomes their friend. |
-| Martelinho | `sorte` | In the São João window the player wishes luck with a toy hammer, and passers-by do the same. Sorte goes up. |
+| Martelinho | `sorte` | In the São João window the player wishes luck with a toy hammer, and passers-by do the same. Sorte goes up when the player gives a tap. |
 
 Everything is behind `?play3=1`. With the flag off, nothing changes: no fetch, no chunk, no draw call.
 
-One finding changes the plan order. Braga é Natal 2026 runs from 1 December 2026 to 10 January 2027 (`data/calendar.json`, verified). That window opens the day after this spec. The `dress` part has no text to review, so it comes first (Phase 1).
+One finding changes the plan order. Braga é Natal 2026 runs from 1 December 2026 to 10 January 2027 (`data/calendar.json`, verified). That window opens the day after this spec. The `dress` part shows no text at all (no toast, no card, no label; D34), so it can ship at ship-look without the pt-PT reviewer. It comes first (Phases 0 and 1), and Phases 0 and 1 need no hud-one or festas phase.
 
-## Problem
+## Problem Statement
 
 1. The walk has people, missions and tokens, but no small, warm moments. Nothing in the street reacts to the player except eight mission people.
-2. Look (learn-v1) knows 22 words. They cover shops, four kinds of street furniture and two landmarks (`data/learn.json`). The player stands in front of a wayside cross, a fountain or a cat, and Look has no word.
+2. Look (learn-v1) knows 22 words. They cover shops, six kinds of street furniture (bench, tall lamp, lantern, umbrella, table, tree), terraces and two landmarks (`data/learn.json` `bind`). The player stands in front of a wayside cross, a fountain or a cat, and Look has no word.
 3. Progress is a list of rows (the Caderneta). There are no things to own. A festa find is a medal, not a leek or a hammer.
 4. The 30 landmarks are in the scene, but the walk does not point at them, and some famous places are not landmarks at all.
 5. The calendar knows the festivals, and the crowd grows on São João night (`calendarCrowdAt`). The city itself looks the same on 23 June and on 13 May.
@@ -39,11 +52,11 @@ Cost of doing nothing: the game teaches dates and words, but the player cannot f
 |---|---|---|
 | G1 | The city looks like the festival of the day, from data, with sources. | Gate states `dress-natal`, `dress-sao-joao`, `dress-semana-santa`: the expected sites and cortejos draw on the pinned dates and draw nothing on 2026-05-13. |
 | G2 | The player can stroke a pet in one tap on a phone and gets a clear, kind answer. | Gate state `pet-stroke` at four sizes, three languages. |
-| G3 | Look has a word for at least 120 more glossary entries in 9 categories, and each new word reaches the phrase book. | `learn.summary().total >= 142`; gate state `look-words`. |
+| G3 | Look has a word for 95 more glossary entries in 7 categories, every one reachable, and each new word reaches the phrase book. | `learn.summary().total === 117`; `check-learn` proves a source for every bind (Words by category); gate state `look-words`. |
 | G4 | One backpack shows every collection. It stores only what no other module stores. | `mochilaModel` unit tests; gate state `mochila` asserts that the festas, learn, missions, quest and game saves are byte-equal before and after. |
 | G5 | Every landmark of `data/landmarks.json` has a postcard, and the gaps are listed. | Gate state `postal`; the gap table in Content. |
 | G6 | The martelinho is friendly and by consent. | Gate states `sorte-tap`, `sorte-off`; the word rules of Decisions D17. |
-| G7 | Budgets hold: desktop ≤ 329 calls, phone ≤ 191 calls (`perf/budgets.json`), on a normal day and inside each festival window. | Budgets section; `check-walk --budget only` at five dates. |
+| G7 | Budgets hold: desktop ≤ 329 calls, phone ≤ 191 calls (`perf/budgets.json`), on a normal day and inside each festival window, at the walk start and at the festival sites, at night. | Budgets section: gate 1 (exact per part), gate 2 (walk start, five dates), gate 3 (three festival sites, six date-and-hour pairs). |
 | G8 | No fact without a read source; no invented date. | `check:play3`; every claim prop and card names a `sources` row with status V. |
 | G9 | With `play3` off nothing changes. | Gate state `play3-off`. |
 
@@ -53,14 +66,15 @@ Cost of doing nothing: the game teaches dates and words, but the player cannot f
 - Tokens, points, bursts or sound for religious events (v2 §3.10). Semana Santa gets no souvenir, no badge, no martelinho, no pet hearts near a procession.
 - New landmark models. The gap list (Content) names what is missing; each model is its own feature.
 - Rigged or generated 3D models. All new geometry is built in code (Decisions D20).
-- Changing the crowd's leashed dogs (`people.js:718`). They stay scenery (D23).
+- Changing the crowd's leashed dogs (`people.js`, `ND`). They stay scenery (D23).
+- A pet that follows the walker (D33), a cascata or any image of São João Baptista (D22), a turning big wheel (D28), the São João site at the Parque da Ponte (its only source is a Wikipedia page with a "no sources" tag).
 - Dressing for Braga Romana, Noite Branca, Enterro da Gata. Later.
 - The Parada de Natal, the Cortejo Sanjoanino (Rei David, Carro das Ervas, Auto do Carro dos Pastores) and the Cortejo Histórico as 3D parades. They stay reading cards; no route was read.
 - Recorded music, a choir, a funeral march (D16).
 - An avatar costume for the walker (D22).
 - A phone-landscape budget probe (hud-one D13).
 - play3 in Guimarães or Porto. The engine files sync to the forks, but each part mounts only when its data file exists.
-- Making `hud=2`, `festas` or `play3` a default. Gates G-look and G2 decide (Rollout).
+- Making `hud=2`, `festas` or `play3` a default. The gates ship-look and ship-text decide (Rollout).
 
 ## Decisions (defaults)
 
@@ -68,31 +82,42 @@ The owner can change any default before the build. The default is in bold.
 
 | # | Question | Options |
 |---|---|---|
-| D1 | The flag | **`?play3=1` turns on every part and implies `hud=2`, `festas=1` and, on `/play`, `learn=1`. `?play3=dress,pets` turns on a list of parts.** / one flag per part / no implication |
-| D2 | Keys | **C stroke (Carinho), H martelinho (hammer), B backpack (bag).** / Q for the martelinho (next to WASD) / reuse E for stroke (breaks "one letter, one owner") |
-| D3 | Stroke label | **"Carinho" (the owner's word, 7 letters).** / "Festinha" (pt-PT says "fazer festas a um cão"); the pt-PT reviewer decides at G2 |
+| D1 | The flag | **`?play3=1` turns on every part. `?play3=dress,pets` turns on a list of parts; an unknown name is dropped with one `console.warn`; `play3=0` is off. A list with any part other than `dress` implies `hud=2`, `festas=1` and, on `/play`, `learn=1`. `dress` alone implies nothing.** / one flag per part / no implication |
+| D2 | Keys | **C stroke (Carinho), H martelinho (hammer), B backpack (bag). The game mode also reads C and H (`game.js`), but the game sets no HUD action and HUD actions exist only in walk mode, so the key rule of hud-one is per mode; the `hud-core.test.mjs` fixture lists walk-mode keys only (`NON_HUD`: V, M, W, A, S, D).** / Q for the martelinho (next to WASD) / reuse E for stroke (breaks "one letter, one owner") |
+| D3 | Stroke label | **"Carinho" (the owner's word, 7 letters).** / "Festinha" (pt-PT says "fazer festas a um cão"); the pt-PT reviewer decides at ship-text |
 | D4 | Where pets come from | **20 residents with a name and a fixed home, from `data/pets.json`.** / procedural pets at benches and terraces / make the crowd's leashed dogs strokable |
-| D5 | Carinho rule | **One point per pet per Lisbon day. Friendship level 1, 2, 3 after 1, 3, 7 days. Nothing is ever lost.** / a point per stroke (invites grinding) / streaks |
+| D5 | Carinho rule | **One point per pet per Lisbon day (wall clock). Friendship level 1, 2, 3 when `d` (distinct days with a point) reaches 1, 3, 7. Nothing is ever lost.** / a point per stroke (invites grinding) / streaks |
 | D6 | Backpack and Caderneta | **The Mochila is a new sheet and the hub. The Caderneta stays as it is and is the first item in the Mochila.** / merge both into one sheet / replace the Caderneta |
 | D7 | Saves | **One new save, `braga-mochila-v1`, owned by `src/mochila-store.js`. It holds souvenirs, pets, places and sorte. Every other section is a read-only view.** / one save per part |
-| D8 | Where new words live | **In `data/learn.json` `glossary`, with a `cat` field and new `bind` kinds. Keys stay `g:<id>` in `braga-learn-v1`.** / a new words file and a new save (a second phrase book) |
+| D8 | Where new words live | **In `data/learn.json` `glossary`, with a `cat` field on all 117 entries and new `bind` kinds. Keys stay `g:<id>` in `braga-learn-v1`. No new entry may have the `pt` line of a festas find or word (`normPt` equal): those words stay festas words, so no stored `w:`/`f:` key loses its box (D36).** / a new words file and a new save (a second phrase book) |
 | D9 | How souvenirs are earned | **By doing: an in-season Look at a festival prop, a first martelinho, a mission pass. Many are views of other saves.** / coins and a shop |
 | D10 | Famous places | **A postcard per landmark, given at 40 m. Gaps become `sights` (a point, a name, a source) with no model.** / wait for models |
 | D11 | The Christmas tree | **Praça da República. natal.braga.pt says "a árvore de Natal está na Praça da República". The market, the Casa do Pai Natal, the carousel and the wheel are on the Avenida Central.** / the tree on the Avenida Central, as the request says (not what the 2026 programme says) |
-| D12 | Which clock | **The look follows the scene clock (`life.live.now()`), so a calendar visit and `?now=` show a festival. Every save follows the wall clock (`new Date()`), as festas do.** / wall clock for both (a visit shows no dressing) |
+| D12 | Which clock | **The look follows the scene clock: the date of `life.live.now()` (wall time, `?now=` or a visit) and the hour the scene shows (the live hour in live mode, else the preset hour of `PRESET_HOUR`, `traffic-model.js`). It is the clock the crowd already uses (`streetscape.js`, `crowdAt(clk.ymd, clk.hour)`), so the lights, the cortejos and the crowd always agree, and a night preset shows the night dressing. Every save follows the wall clock (`new Date()`), as festas do.** / `life.live.now()` for date and hour (rev. 1: the lights and the sky disagree when the preset differs from the clock) / wall clock for both (a visit shows no dressing) |
 | D13 | Dressing in map mode | **Walk mode first. Map mode in the last phase, by the street-furniture rule (near the camera focus).** / both from Phase 1 / walk only |
 | D14 | "Marchas" | **Braga's programme has cortejos, not marchas (the brochures of 2019, 2023, 2024 and 2025 use only "cortejo"). v3 draws a rusga and a group of gigantones, cabeçudos and bombos, and uses the official words.** / a "marcha" as in Lisbon (not a Braga tradition by the sources read) |
-| D15 | Semana Santa | **A silent procession that the player can watch. No action, no point, no sound within 40 m. Farricocos are plain figures. This relaxes v2 §3.10 from "cards only" to "cards and a silent tableau".** / cards only (v2 rule in full) / with march and choir audio |
+| D15 | Semana Santa | **A silent procession that the player can watch. No action other than Look, no point, no sound within 40 m. Farricocos are plain figures. This relaxes v2 §3.10 from "cards only" to "cards and a silent tableau". A Look card on a procession figure is a card, so v2 allows it.** / cards only (v2 rule in full) / with march and choir audio |
 | D16 | Sound | **Three procedural cues, no file: the martelinho squeak, a bombo beat near a rusga, a purr. No choir and no march: the sources read name no band or choir for the two processions, and say "As matracas dos farricocos vão silenciosas".** / a free-licensed recording with credit / no sound at all |
-| D17 | Martelinho consent | **The player can tap only adults who carry a hammer. A passer-by taps the player at most once in 20 s. A Settings switch turns it off. Words: "tocar", "martelinho", "sorte"; never "bater", "hit", "бить".** / tap anyone / no incoming taps |
+| D17 | Martelinho consent | **Only adults carry a hammer (crowd kinds 0 adult and 3 shopper; `lite` draws every kind as an adult, so a child or elderly kind never carries one). The player can tap only a carrier. A passer-by taps the player at most once in 20 s. A Settings switch turns it off. Words: "tocar", "martelinho", "sorte"; never "bater", "hit", "бить".** / tap anyone / no incoming taps |
 | D18 | What sorte means | **A game word. Cards say only what official text says. "Each tap is a wish of good fortune" comes from a local blog (status P) and stays out of the data until an official source or the reviewer confirms it.** / state it as fact |
-| D19 | São João 2027 | **Wait for a dated calendar row; `check:play3` warns from 1 May 2027.** / a `computed` row for 23–24 June (the feast day is fixed, the programme days are not) |
+| D19 | São João 2027 | **Wait for a dated calendar row. `check:play3` warns from 60 days before the set's `usual_from` day (São João: 17 June, so from 18 April 2027) when the calendar has no dated row for that year (the one warn rule, Phase 0).** / a `computed` row for 23–24 June (the feast day is fixed, the programme days are not) |
 | D20 | 3D assets | **All procedural, in the style of `src/models/kit.js`.** / generated models now (5 Tripo credits each; the credits are nearly spent) |
-| D21 | Rollout gates | **Two gates. G-look (owner looks on a phone, budgets pass) can turn on `dress` alone: it has no text. G2 (pt-PT reviewer) turns on the parts with text.** / one gate for all |
-| D22 | São João figure | **A small statue of São João Baptista inside the cascata prop (the contest rule names it). No costume for the walker.** / a hat or a manjerico for the avatar |
+| D21 | Rollout gates | **Two gates. ship-look (the owner looks on a phone, every budget gate passes) can turn on `dress` alone: it shows no text. ship-text (the pt-PT reviewer signs) turns on the parts with text.** / one gate for all |
+| D22 | São João figure | **None. No cascata and no image of São João Baptista: v2 §3.10 keeps the cascatas as reading cards. No costume for the walker.** / a cascata prop with a small statue (relaxes v2 §3.10; rev. 1) / a hat or a manjerico for the avatar |
 | D23 | Crowd dogs | **Unchanged.** / give them the new pet geometry (breeds for free, more triangles) |
-| D24 | Play in a calendar visit | **Actions work, nothing is saved, one toast says so.** / no play in a visit |
-| D25 | Pets and words during a quiet window | **Pets stay. Hearts and the purr are off inside 60 m of a religious landmark and inside 40 m of a procession. Look cards work everywhere.** / hide pets in quiet windows |
+| D24 | Play in a calendar visit | **Actions work, nothing is saved, one toast says so. Every play3 write (pets, postcards, sorte, souvenirs, `learn.meet`) first asks `isVisit()` (`main.js` `visit`); in a visit it writes nothing. `?now=` without a visit changes only the scene clock: writes follow the wall clock as usual.** / no play in a visit |
+| D25 | Pets during a procession | **Pets stay visible everywhere. Within `QUIET_M` (40 m) of a drawn cortejo of a quiet set, a pet shows no `pet-stroke` action, no hearts and no purr; a screen tap on it does nothing. There is no other quiet rule for pets (no 60 m landmark rule). Look cards work everywhere.** / also no hearts within 60 m of a religious landmark (rev. 1; it silenced five residents for ever) / hide pets in quiet windows |
+| D26 | Natal lights | **The bulbs of a site are their own mesh, shown when the scene hour is inside the set's `lights` hours. Natal: 17:30–08:00 every day of the window (17:30 is the programme hour of the first evening; the other evenings are not sourced, so the hour is a look rule). No sunset table.** / from sunset each day (needs a sun table in the core) / always on |
+| D27 | Scene clock in tests | **The budget probe and the gate states set the hour with the `time=` preset (`--time`, Budgets) and the date with the page clock. A cortejo window must contain a preset hour to be measurable: morning 8.5, day 13, sunset 19, night 23.5.** / live mode in tests (the weather fetch makes runs differ) |
+| D28 | The big wheel | **Stands still, inside the merged site mesh. No extra call.** / turning on desktop as a fifth `dress` call (rev. 1; broke the 4-call site cap) |
+| D29 | Rua do Souto in December | **Keep `natal/souto` as plain garlands (`claim: false`, D11 source for "the streets are lit"). The owner checks at ship-look that the street is lit in 2026; if not, one data edit removes the site.** / cut the site now (the walk start then has no Natal dressing) |
+| D30 | Sorte day and taps | **Only taps the player gives count. A received tap gives the squeak, the sparkles and "Recebeste um martelinho." and no point. The sorte day is the festival night: `nightYmd = lisbonDay(wallNow − 8 h)`, so 23 June 23:00 and 24 June 01:00 are one day. Cap 15 points per night day.** / received taps count (rev. 1; a player standing still earned the badge in about 5 min) / Lisbon midnight (splits the peak night) |
+| D31 | Hammers on carriers | **A hammer is a held prop at a body-fixed point: upright at the right shoulder (0.25 m right, 1.45 m up, along the walker's heading), the same for shader-animated and rigged walkers. It does not follow the arm swing.** / in the hand (needs the shader's arm angle on the CPU and a hook in each rigged model) |
+| D32 | Cortejo size | **Each cortejo lists `roles` with a desktop count `n` and a phone count `n_lite`; Σ`n` ≤ 24 (desktop pool), Σ`n_lite` ≤ 12 (phone pool). Authored, not thinned at run time.** / thin by every second figure (drops the bier carriers) |
+| D33 | Dog follow | **Cut. Every pet stays inside its home circle in every state.** / a follow state with a leash (new movement code and new tests) |
+| D34 | Text of `dress` | **None. The walk-entry line ("Braga é Natal: a árvore está na Praça da República.") belongs to `play3-walk.js` (Phase 4, part `mochila`, ship-text).** / a toast in `dress` (rev. 1; unreviewed text at ship-look) |
+| D35 | Burst and audio owners | **One module each: `src/play3-fx.js` (the shared `Points` cloud: hearts, sparkles, fireworks) and `src/play3-audio.js` (the three cues). `main.js` creates each lazily on the first part that asks.** / each part owns its own (more calls) |
+| D36 | Words that cannot be reached | **Cut. 34 rev. 1 entries had no bind source, shared an anchor with a stronger word (`pickNearest` breaks ties by distance, then glossary order), or were festas words; 3 colour words join for the coat enums. 95 new entries remain.** / a rotation rule for shared anchors (new mechanism) |
 
 ## CUJs
 
@@ -118,7 +143,7 @@ The owner can change any default before the build. The default is in bold.
 
 - **Given**: `/play?play3=1&unreviewed=1`, the walker faces a cruzeiro 6 m away.
 - **When**: the player presses L or taps "Ver".
-- **Then**: the learn card opens with "o cruzeiro", the gloss and Ouvir. `braga-learn-v1.items['g:cruzeiro']` exists. In the Mochila, Palavras shows "Cidade · 1/25".
+- **Then**: the learn card opens with "o cruzeiro", the gloss and Ouvir. `braga-learn-v1.items['g:cruzeiro']` exists. In the Mochila, Palavras shows "Cidade · 1/19" (17 new `cidade` entries plus `se` and `arco`).
 
 ### CUJ 5: Open the backpack
 
@@ -134,15 +159,15 @@ The owner can change any default before the build. The default is in bold.
 
 ### CUJ 7: Christmas in the square
 
-- **Given**: scene clock 2026-12-10 18:30, walk mode at the Praça da República.
+- **Given**: scene clock 2026-12-10 18:30 (live mode on that day, or any preset with an hour past 17:30: sunset, night), walk mode at the Praça da República.
 - **When**: the walker looks at the tree and presses L.
-- **Then**: the tree stands by the Arcada with its lights on. The card reads "a árvore de Natal". On the wall clock inside the window, the Mochila gets the souvenir "Natal em Braga 2026: a árvore". The stalls of the Mercado de Natal stand on the Avenida Central, 250 m east.
+- **Then**: the tree stands in the square with its lights on (the scene hour is past 17:30, D26). The card reads "a árvore de Natal". On the wall clock inside the window, the Mochila gets the souvenir "Natal em Braga 2026: a árvore". The stalls of the Mercado de Natal stand in the Avenida Central garden, about 250 m east of the tree (the site sits east of the Congregados, Seasonal dressing). On a phone only the nearest site draws, so from the square the market is not drawn.
 
 ### CUJ 8: São João night
 
 - **Given**: wall clock 2027-06-23 23:00 (a dated `sao-joao` 2027 row exists), walk mode on the Avenida Central, `sorte` on.
 - **When**: the walker enters the walk; a man with a hammer passes at 1 m; then the player faces a woman with a hammer at 2 m and presses H.
-- **Then**: on entry the toast reads "É São João! Tens um martelinho." The man taps: a squeak, sparkles, "Recebeste um martelinho. Sorte +1". On H: a short hammer arc, a squeak, "Boa sorte! Sorte +1". The status chip reads "Sorte 2". At 3 the Mochila gets "o martelinho" with the year. A walker without a hammer never shows the action.
+- **Then**: on entry the toast reads "É São João! Tens um martelinho." The man taps: a squeak, sparkles, "Recebeste um martelinho." and no point (D30). On H: a short hammer arc, a squeak, "Boa sorte! Sorte +1". The status chip reads "Sorte 1" (the points of this night day). At 3 the Mochila gets "o martelinho" with the year. A walker without a hammer never shows the action.
 
 ### CUJ 9: Turn the martelinhos off
 
@@ -154,13 +179,13 @@ The owner can change any default before the build. The default is in bold.
 
 - **Given**: scene clock 2026-04-03 21:45 (Good Friday), walk mode by the Sé.
 - **When**: the walker comes within 40 m of the Enterro do Senhor.
-- **Then**: figures in dark tunics walk slowly from the Sé, some with fire bowls. There is no sound. No `pet-stroke`, `sorte-tap` or `festa-*` action shows. Look gives "a procissão" with a sourced sentence. Nothing is added to the Mochila.
+- **Then**: farricocos in dark tunics walk slowly from the Sé with their rattles held still, then figures in dark capes and the draped bier. There is no sound. No `pet-stroke`, `sorte-tap` or `festa-*` action shows (D25); Fiel by the west front shows no action. Look at a caped figure gives "a procissão", at a farricoco "o farricoco". Nothing is added to the Mochila.
 
 ### CUJ 11: A visit in November
 
 - **Given**: wall clock 2026-11-30, map mode, "In the city" › São João › "Go there".
 - **When**: the visit walk starts (scene clock 2026-06-23 23:00).
-- **Then**: the lights and the rusga show. The player has a hammer and can tap. The first tap shows once "Visita: o progresso não fica guardado". `braga-mochila-v1` does not change.
+- **Then**: the lights and the rusga show. The player has a hammer and can tap. The first action that would write (a tap, a stroke, a postcard) shows once "Visita: o progresso não fica guardado". `braga-mochila-v1` does not change, and play3 calls no `learn.meet` (D24). A Look in a visit adds its word as learn does today; that is learn's rule, not play3's.
 
 ### CUJ 12: Flag off
 
@@ -168,7 +193,7 @@ The owner can change any default before the build. The default is in bold.
 - **When**: the player walks for a minute.
 - **Then**: no request for `pets.json`, `dressing.json` or `mochila.json`, no play3 chunk, no Mochila item, no new action, the same draw calls.
 
-## Architecture
+## Proposed Architecture
 
 ### Principle
 
@@ -177,30 +202,35 @@ Each part is a pure core with node tests, a store or a data file with one owner,
 ```text
  data                      pure core (node tests)        lazy chunk (browser)         HUD
  ────                      ─────────────────────        ────────────────────         ───
- dressing.json  ─────────▶ dressing-core.js   ────────▶ dressing.js, cortejo.js ──▶ (scene only)
+ dressing.json  ─────────▶ dressing-core.js   ────────▶ dressing.js, cortejo.js ──▶ (scene only, no text)
  calendar.json  ─listAt──▶        ▲                      dressing-kit.js
  pets.json      ─────────▶ pets-core.js       ────────▶ pets.js ─────────────────▶ action pet-stroke (C), sheet pet-card
  learn.json     ─────────▶ learn-core.js (+extra) ────▶ learn.js (+providers) ───▶ action learn-look (L), sheet learn
  mochila.json   ─────────▶ mochila-core.js    ────────▶ mochila.js ──────────────▶ menu Mochila (B), sheet mochila
                                   ▲                      martelinho.js ──────────▶ action sorte-tap (H), status sorte
- braga-mochila-v1 ◀── mochila-store.js (the one owner) ◀── pets.js, martelinho.js, postais tick, dressing looks
+                                  │                      play3-walk.js ──────────▶ toasts: postcard, walk entry
+ braga-mochila-v1 ◀── mochila-store.js (the one owner) ◀── pets.js, martelinho.js, play3-walk.js
+ shared, lazy: play3-fx.js (one Points cloud), play3-audio.js (three cues)
  read-only views: braga-festas-v1 (festas-store), braga-learn-v1 (learn), missions, quests, game
 ```
 
 ### Flag and wiring (`src/main.js`)
 
-- `PLAY3_PARTS = ['dress', 'mochila', 'words', 'pets', 'sorte']`. `play3` is a `Set`: empty when the city is not Braga or `play3=0`; all parts for `play3=1`; the listed parts for a comma list; else `CITY.play3_default` (an array, absent today).
-- `play3.size > 0` and the query has `play3`: `HUD2` is true, `FESTAS` is true, and on `/play` `LEARN` is true (D1). The review gates of festas and learn still run (`learnAllowed`).
-- `dress` needs no HUD. The other parts need `hud`.
-- Chunks load on the first walk entry, after the festas line, each with its own `catch` that leaves the part off. `mochila.js` installs at boot under `hud` (as the Caderneta), so map mode has it.
-- Frame loop, after `festas?.update(dt)`: `dressing?.update(dt); pets?.update(dt); martelinho?.update(dt); play3Walk?.update(dt);`.
-- `debug.play3 = { dressing, pets, mochila, martelinho, get draw() }`. `draw` sums the `state.draw` of the parts.
+`debug` below is `window.__braga` (`main.js`, `const debug = (window.__braga = …)`).
 
-### Clocks (D12)
+- `PLAY3_PARTS = ['dress', 'mochila', 'words', 'pets', 'sorte']`. `play3` is a `Set`: empty when the city is not Braga or `play3=0`; all parts for `play3=1`; the listed parts for a comma list (unknown names dropped, one `console.warn`); else `CITY.play3_default` (an array, absent today). `PLAY` (the `/play` path) is not required: every part works in walk mode on `/` and `/play`; on `/` learn is never created, so words and the pet card's phrase-book line are absent there.
+- `play3` from the query holds a part other than `dress`: `HUD2` is true, `FESTAS` is true, and on `/play` `LEARN` is true (D1). The review gates of festas and learn still run (`learnAllowed`).
+- `dress` needs no HUD, no festas and no learn. The other parts need `hud`; without it they stay off.
+- Chunks load on the first walk entry, after the festas line (`main.js`, `onEnter` of the walk), each with its own `catch` that leaves the part off. `mochila.js` installs at boot under `hud` (as the Caderneta), so map mode has it.
+- Frame loop, after `festas?.update(dt)`: `dressing?.update(dt); pets?.update(dt); martelinho?.update(dt); play3Walk?.update(dt); play3Fx?.update(dt);`.
+- `debug.play3 = { dressing, pets, mochila, martelinho, fx, get draw() }`. `draw` sums `{ calls, tris }` of the parts' `state.draw`; a part that is off adds nothing.
+- Shared helpers in `main.js`, passed to every part that needs them: `sceneClock`, `wallNow`, `isVisit = () => !!visit` (`main.js`, `let visit`), `quietNear = (x, z) => dressing?.quietNear?.(x, z) ?? false`, `getFx = () => (play3Fx ??= createPlay3Fx(…))` and `getAudio`.
 
-- `lookNow = () => life?.live.now() ?? new Date()`: dressing, cortejos, fireworks, the hammers in the crowd.
+### Clocks (D12, D27)
+
+- `sceneClock = () => { const c = life?.model?.clock, s = life?.model?.state; return c && s ? { ymd: c.ymd, hour: s.hour } : null; }`. `life.model` is the traffic model (`life.js` api `model`); `clock.ymd` is the Lisbon date of `live.now()`, `state.hour` is the live hour or `PRESET_HOUR[atmosphere.time]` (`traffic-model.js`). The model updates once a second. `null` (no model): the dressing shows nothing. Used by: dressing, cortejos, fireworks, the hammers in the crowd.
 - `wallNow = () => new Date()`: every write to `braga-mochila-v1`, with `lisbonDay(wallNow())` from `festas-core.js`.
-- `earn = (calendarId) => windowsAt(...)` on the wall clock. In a visit (`look` window open, `earn` window closed) actions give feedback and write nothing (D24).
+- `earn(calendarId)`: `windowsAt(festasDoc, entries, lisbonDay(wallNow()).ymd).open.has(calendarId)`. A windowed write (souvenir, sorte) needs `earn` true and `isVisit()` false. A write with no window (stroke, postcard) needs `isVisit()` false. Otherwise the action gives its feedback and writes nothing (D24).
 
 ### Saves
 
@@ -217,33 +247,34 @@ Each part is a pure core with node tests, a store or a data file with one owner,
   "items":  { "martelinho": { "first": 20270623, "years": [2027] } },   // only items with no other source (Content, "Stored" column)
   "pets":   { "tareco": { "d": 3, "last": 20261203, "n": 9 } },          // d: distinct Lisbon days with a point; n: strokes ever
   "places": { "se-braga": 20261201 },                                    // first visit, Lisbon ymd; landmark ids and sight ids
-  "sorte":  { "off": false, "total": 12, "day": { "ymd": 20270623, "n": 9 }, "years": { "2027": 12 } },
+  "sorte":  { "off": false, "day": { "ymd": 20270623, "n": 9 },        // day: the night day (D30) and its given taps
+              "years": { "2027": { "total": 12, "best": 9 } } },         // best: the highest day count of that year
   "seen":   { "sorte": true, "visit": true } }                           // one-time hints
 ```
 
 - `readMochilaSave(raw) -> { save, bad }`, as `readFestasSave`: bad JSON or `v !== 1` gives an empty save and `bad`; the store copies `bad` once to `braga-mochila-v1-bad`. Fields are cleaned one by one; unknown ids stay (the data may change) and drop out of the model.
 - `store.read()` parses storage on each call. `store.update(fn)` reads, calls `fn(save)`, writes, returns `fn`'s result. Blocked storage keeps one memory copy.
-- Carinho total, friendship level and badges are never stored. `mochilaModel` derives them.
-- Nothing leaves the device.
+- Carinho total, friendship level and badges are never stored. `mochilaModel` derives them; the badge `sao-joao-<year>` reads `sorte.years[year].best >= 15`.
+- The save never leaves the device. The product events of v3 (`pet_stroke`, `sorte_tap`, `place_visit`, `mochila_open`; Analytics) go through `emit` (`events.js`), which sends nothing by itself; a provider sees them only when the city config names one.
 
 ### HUD hooks
 
 | Piece | Id | Text (pt / en / ru) | Key | Priority | Notes |
 |---|---|---|---|---|---|
-| Action | `pet-stroke` | Carinho / Pet / Гладить; `name` = the pet name (none while `mark`) | C | 15 | range 1.8 m; not while riding; not in a mission run |
+| Action | `pet-stroke` | Carinho / Pet / Гладить; `name` = the pet name (none while `mark`) | C | 15 | range 1.8 m; not while riding; not in a mission run; not within 40 m of a quiet cortejo (D25) |
 | Action | `sorte-tap` | Sorte! / Luck! / Удачи! | H | 15 | range 2.2 m, target in a 60° cone; only in the window; not while riding |
 | Action | `learn-look` (exists) | Ver / Look / Смотреть | L | 10 | new candidates through providers |
 | Sheet | `pet-card` | title = the species word | — | — | peek, `focus: false`; closes at 12 m from the pet |
 | Sheet | `mochila` | Mochila / Backpack / Рюкзак | — | — | full, `focus: true`; no `SHEET_MODES` entry, so it closes on a mode change |
-| Menu item | `mochila` | Mochila | B | — | group `play`, order 5 (before the Caderneta), walk mode |
-| Menu item | `sorte-off` | Martelinhos | — | — | group `settings`, `checked`, shown only in the window |
+| Menu item | `mochila` | Mochila / Backpack / Рюкзак | B | — | group `play`, order 5 (before the Caderneta), walk mode |
+| Menu item | `sorte-off` | Martelinhos / Little hammers / Молоточки | — | — | group `settings`, `checked`; `menu.add` has no visibility predicate (`hud.js`), so `martelinho.js` adds the item when the window opens and calls its `off()` when it closes |
 | Tools button | — | Mochila | — | — | map mode, `mountTool(btn, 'modes', { closes: true })` |
-| Status | `sorte` | "Sorte 4" | — | — | `hud.status('sorte', …)` in the window; null outside |
+| Status | `sorte` | "Sorte 4": the given taps of the current night day (D30) | — | — | `hud.status('sorte', …)` in the window; null outside |
 | Toast | — | pet, postcard and sorte lines | — | 1 | the festas rule: never `say` while a sheet is open; the line goes to the card note or waits |
 
 - With equal priority the nearer target wins (`pickAction`). Talk (40), pick (25) and ride (20) outrank both new actions, so missions and festas keep their button on touch.
 - A key fires its own action even when another action is on top (`hud.js:578-580`), so C, H, L, G, E all work side by side on a keyboard.
-- No new objective kind. Discovery uses one toast on walk entry in a window ("Braga é Natal: a árvore está na Praça da República.") and the empty slots of the Mochila.
+- No new objective kind. Discovery uses one toast on walk entry in a window ("Braga é Natal: a árvore está na Praça da República.") and the empty slots of the Mochila. The toast is owned by `play3-walk.js` (Phase 4, part `mochila`): once per walk entry, when `setsAt` on the scene clock gives the set `natal` (line `ui.entry_natal` of `data/mochila.json`). `dress` shows no text (D34). The São João entry line "É São João! Tens um martelinho." is owned by `martelinho.js` (Phase 9). Semana Santa has no entry line.
 - Review mark: one `.hud-foot` at the end of `pet-card` and `mochila` when a shown line has `reviewed: false` (hud-one D7). While `mark`, an action shows no `name`.
 
 ### Shell additions (generic, engine rule of hud-one-v1)
@@ -253,64 +284,97 @@ Each part is a pure core with node tests, a store or a data file with one owner,
 | `menu.add({ kbd })`: in the item's modes the key opens the item; the menu draws the letter on a fine pointer; the pair joins `kbdSeen` | `hud.js` | B for the Mochila; `keyClashes` covers it |
 | `action.set({ icon })`: an SVG string from the caller; `ICONS[id]` stays the fallback | `hud.js` | no feature name in the shell for `pet-stroke`, `sorte-tap` |
 | `walk.onTap(cb) -> off`: a look pointer that moved under 8 px and lasted under 350 ms calls `cb(clientX, clientY)`; the first `cb` that returns true wins | `walk.js` | tap a pet or a person directly |
-| `walk.addBlocker({ x, z, r }) -> off`: a circle the walker cannot enter, next to the `crowdBody` test (`walk.js:375`) | `walk.js` | the tree, stalls and the wheel are solid |
-| `createFigurePool().set(…, { scale, shirt } = {})` | `people.js` | gigantones (scale 2.1) and tunic colours |
-| `people.near(x, z, rU, out) -> n`: walkers inside a radius as `[i, x, y, z, hx, hz, kind]` | `people.js` | hammer carriers and tap targets |
+| `walk.addBlocker({ x, z, r }) -> off`: a circle (scene units) the walker cannot enter, tested in `shove()` next to the `crowdBody` test (`walk.js`); `walk.free(x, z)` is false inside a blocker | `walk.js` | the tree, stalls and the wheel are solid (Phase 1) |
+| `createFigurePool().set(…, { scale, shirt } = {})`: `shirt` writes `instanceColor` for that index and flags `instanceColor.needsUpdate` (`makePool` already allocates it) | `people.js` | gigantones (scale 2.1) and tunic colours (Phase 8) |
+| `people.near(x, z, rU, out) -> n`: walkers inside a radius as `[i, x, y, z, hx, hz, kind]`, scene units; `i` is the crowd slot (a slot is reused when a walker leaves, so a per-target rest is per slot). It reuses `locate(i)` as the test helper `sampleWalkers()` does, but writes into `out` (no allocation) and adds heading and kind | `people.js` | hammer carriers and tap targets (Phase 9); reached as `life.street.built.people` (`life.js`) |
 
-Keys table rows to add (hud-one "Keys"; fixture in `hud-core.test.mjs`): `KeyC` → `pet-stroke`; `KeyH` → `sorte-tap`; `KeyB` → menu `mochila`. No row takes V, M, Enter, Escape or a movement key.
+Keys table rows to add (hud-one "Keys"; fixture `KEYS_HUD` in `hud-core.test.mjs`, Phase 3): `pet-stroke` C; `sorte-tap` H; menu `mochila` B. `NON_HUD` (V, M, W, A, S, D) is the walk-mode list; game-mode keys (H, C in `game.js`) live in another mode (D2). No row takes V, M, Enter, Escape or a movement key.
 
 ### Part `dress`: `dressing-core.js`, `dressing.js`, `dressing-kit.js`, `cortejo.js`
 
 Data `data/dressing.json`:
 
+The Phase 1 file in full (the São João and Semana Santa sets join in Phases 8 and 10; the schema below holds for all):
+
 ```jsonc
 { "v": 1,
-  "sources": [ { "id": "natal-braga", "url": "https://natal.braga.pt/", "status": "V", "read_on": "2026-11-30" } ],
-  "points":  [ { "id": "campo-da-vinha", "at": [41.0, -8.0], "osm": "way/…" } ],          // named places that are not landmarks
+  "sources": [ { "id": "natal-braga", "url": "https://natal.braga.pt/", "status": "V", "read_on": "<Phase 0 date>",
+                 "quote": "a árvore de Natal está na Praça da República e a pista de gelo no Campo da Vinha" } ],
+  "points": [                                                       // named places that are not landmarks
+    { "id": "campo-da-vinha",  "name": "Campo da Vinha",     "at": [41.551735, -8.428701], "osm": "way/287120520" },   // garden centroid, data/footprints.json
+    { "id": "praca-municipal", "name": "Praça do Município", "at": [41.551108, -8.427766], "osm": "way/32198178" },    // square centroid, data/streetscape.json areas
+    { "id": "rua-do-souto",    "name": "Rua do Souto",       "at": [41.550651, -8.425402], "osm": "way/22745037" } ],  // the node shared by the two pedestrian ways, data/roads.json
   "sets": [ {
-    "id": "natal", "calendar_id": "braga-e-natal", "quiet": false,
-    "sites": [ { "id": "natal/republica", "anchor": "praca-republica", "at": [41.0, -8.0], "heading_deg": 56,
-                 "props": [ { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 3.5,
-                              "word": "arvore-de-natal", "claim": true, "source": "natal-braga",
-                              "when": null } ] } ],
-    "cortejos": [ { "id": "rusga", "kind": "rusga", "route": [[41.0, -8.0], [41.0, -8.0]], "figures": 10, "speed_ms": 0.8,
-                    "when": { "day": "peak", "from": "21:00", "to": "02:00" },
-                    "claim": true, "source": "wiki-sao-joao", "route_basis": "look" } ],
-    "sky": [ { "id": "fogo-picoto", "kind": "fireworks", "at": "monte-picoto", "year": 2026,
-               "when": { "day": "2026-06-24", "from": "01:00", "to": "01:20" }, "source": "sj-n24" } ] } ] }
+    "id": "natal", "calendar_id": "braga-e-natal", "quiet": false, "usual_from": "12-01",
+    "lights": { "from": "17:30", "to": "08:00" },                   // D26
+    "sources_for_streets": "natal-braga",                           // the V source for claim:false decoration
+    "sites": [
+      { "id": "natal/republica", "anchor": "praca-republica", "at": [41.55131, -8.42297], "heading_deg": 82,
+        "props": [ { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 3.5, "claim": true, "source": "natal-braga" } ] } ],
+    "cortejos": [], "sky": [] } ] }
 ```
 
-- A set is **on** when its `calendar_id` has a `current` entry in `listAt(entries, ymd)` on the look clock. No entry, no dressing: a year without a dated row shows nothing (D19).
-- `when.day` is `all`, `peak` (inside the entry's `peak`), `start+N`, `end-N` (days from the entry's `start` or `end`), or a full date. A full date needs `year` and a `source`: it is a fact of one programme. `from` and `to` are Lisbon hours; `to` below `from` wraps past midnight.
-- `claim: true` means the prop puts a named real thing at a real place. It needs a V source. `claim: false` (a garland, a pot at a door) needs none, but its set must have one V source for "the streets are decorated".
-- `route_basis: "look"` marks a route that no source gives. The card of that cortejo never names streets.
-- `word` is a glossary id of `data/learn.json`; the prop is then a Look candidate.
+Field rules:
+
+- **Set.** `id`; `calendar_id`; `quiet` (true: the respect rules of v2 §3.10 apply; the term matches festas `kind: 'quiet'`); `usual_from` (`MM-DD`, for the one warn rule); `lights` (`{ from, to }` hours, or absent: no lights mesh); `sources_for_streets` (a V source id, needed when any prop has `claim: false`); `hours_basis` (optional, quiet sets: "2026 programme" when the hours repeat an older programme; `check:play3` warns).
+- A set is **on** when its `calendar_id` has a `current` entry in `listAt(entries, sceneYmd)`. No entry, no dressing: a year without a dated row shows nothing (D19).
+- **Site.** `id` (`<set>/<name>`); one `anchor` (a landmark id or a `points` id); `at` ([lat, lon], the site origin); `heading_deg` (compass bearing of the site's +z axis, 0 north, 90 east); `props`; optional `near_ok: [{ "landmark": id, "source": id }]` (this site may stand within 60 m of that religious landmark; the source places the real thing there).
+- **Prop.** `kind` (a `KINDS` id of `dressing-kit.js`); `dx`, `dz` (metres in the site frame: +z along `heading_deg`, +x to its right); `ry` (degrees, relative to the heading); optional `solid_r` (metres, a walk blocker); optional `size` (kind-specific numbers, e.g. `{ "w_m": 8 }` for a garland's span); `claim`; `source` (when `claim`); optional `word` (a glossary id; Phase 5 on, D36); optional `when`; optional `year` (needed when `when` names a full date).
+- **`when`.** `{ day, from, to }`; absent means every day of the window, all hours.
+  - `day` is one single-day form or a range. Single-day forms: `all`; `peak` (the stamp lies inside the entry's `peak`); `start`, `start+N`; `end`, `end-N` (days from the entry's `start` or `end`); a full date `YYYY-MM-DD`. Range: `{ "from": <single-day form>, "to": <single-day form> }`, both ends inclusive. A full date in either form needs the prop's `year` (the entry year it belongs to) and a `source`: it is a fact of one programme, and the prop is off for an entry of another year.
+  - `from`, `to` are `HH:MM` scene hours, `from` inclusive, `to` exclusive. Absent: all day. `to` ≤ `from` wraps past midnight: the hours from 00:00 to `to` belong to the night of the day before, so the day test runs on `ymd − 1` for them (a rusga `peak`, 21:00–02:00, still draws on 24 June at 01:00).
+- `claim: true` means the prop puts a named real thing at a real place. It needs a V source. `claim: false` (a garland, a pot at a door) needs none, but its set must name `sources_for_streets`.
+- **Cortejo** (Phase 8): `id`, `kind`, `route` ([[lat, lon], …]), `roles` (D32: `[{ "role": "farricoco", "n": 8, "n_lite": 4, "prop": "matraca" }]`, in walking order), `speed_ms`, `when`, `claim`, `source`, `route_basis` (`"look"`: no source gives the route; no card names its streets), `sound` (false in a quiet set).
+- **Sky** (Phase 8): `id`, `kind: "fireworks"`, `at` (a points id or a landmark id), `when`, `year`, `source`.
 
 Pure core `src/dressing-core.js`:
 
 ```js
-export const SITE_NEAR_M = 350, SITE_FAR_M = 450, QUIET_M = 40;
-export function setsAt(doc, entries, ymd) -> [{ set, entry }]
-export function whenOn(when, entry, stamp) -> boolean                    // stamp = stampAt(ymd, hour), calendar-core.js
-export function sitesNear(on, posM, { max }) -> [site]                    // nearest first, hysteresis by the caller
-export function cortejosAt(on, stamp) -> [{ set, cortejo }]
-export function cortejoPose(cortejo, routeM, tSec, i) -> { x, z, yaw, on } // metres; a stream: in at the start, out at the end
+import { SACRED_M } from './festas-core.js';                                  // 60 m, the religious rule
+export const SITE_NEAR_M = 350, SITE_FAR_M = 450, SWAP_M = 60, QUIET_M = 40, POOL = 24, POOL_LITE = 12;
+export function setsAt(doc, entries, ymd) -> [{ set, entry }]                // listAt(entries, ymd).current, doc order
+export function dayOn(day, entry, ymd) -> boolean                              // the single-day forms and the range
+export function whenOn(when, entry, ymd, hour) -> boolean                      // dayOn + the hours, with the midnight wrap
+export function lightsOn(lights, hour) -> boolean                              // the same hour test, no day
+export function propAt(site, prop, lat0) -> [lat, lon]                         // the site frame to lat/lon (planeM scale)
+export function sitesNear(sites, posM, shownIds, { max }) -> [site]           // sites: [{ site, xm, zm }], metres = project(at) / S; posM: the walker, same metres
+export function cortejosAt(on, ymd, hour) -> [{ set, cortejo }]               // Phase 8
+export function cortejoCount(cortejo, lite) -> n                               // Σ n or Σ n_lite (Phase 8)
+export function cortejoPose(cortejo, routeM, tSec, i) -> { x, z, yaw, on }    // metres; a stream (Phase 8)
 export function dressingErrors(doc, ctx) -> string[]
 ```
 
-`dressingErrors` rules: `v === 1`; ids unique; every `calendar_id` is in `ctx.calendarIds`; every `anchor` is a landmark or a `points` id; a site lies within 200 m of its anchor; every `claim` names a V source with `read_on <= today`; a full-date `when` has `year` and a source; a `quiet` set has no `sky`, no prop with `word` of category `festa` that gives a souvenir, and every cortejo has `sound: false`; a non-quiet set keeps every cortejo route and every prop with `claim` at least 60 m from each `religious` landmark and each festas `avoid` point, except props listed in `near_ok` with a source (the arraial at the Parque da Ponte); route length 60–400 m; `figures` ≤ 40; prop kinds are known to `dressing-kit.js` (`KINDS` exported as a plain list for node).
+- Distances use `planeM` of `festas-core.js` (the plane of `geo.js`, `lat0` = the city origin). The 60 m rules measure to the landmark's `lat`/`lon` (its centre), as festas do.
+- `sitesNear`: the sites of the on sets whose `at` lies within `SITE_NEAR_M` of the walker, nearest first, at most `max` (1 on `lite`, 2 else). Hysteresis: a shown site stays shown while it is within `SITE_FAR_M`, unless a site that is not shown is nearer by `SWAP_M` and the cap is full; then the farthest shown site leaves. So a walk between two sites 250 m apart swaps once, not back and forth.
+- `whenOn` order: no `when`, true; the hours fail, false; then `dayOn` on `ymd`, or on `ymd − 1` when the hour lies in the wrapped part.
+
+`dressingErrors(doc, ctx)`, with `ctx = { calendarIds, landmarks: [{ id, lat, lon, category }], avoid: [[lat, lon]], glossaryIds, today, lat0 }` (`check-play3.mjs` reads `data/calendar.json`, `data/landmarks.json`, `data/festas.json` `avoid`, `data/learn.json`). Rules:
+
+1. `v === 1`; ids unique across sources, points, sets, sites, cortejos and sky.
+2. Every `calendar_id` is in `ctx.calendarIds`; `usual_from` is a valid `MM-DD`.
+3. Every `anchor` and sky `at` is a landmark id or a `points` id; every point has `id`, `name`, `at` and `osm`.
+4. A site's `at` lies within 200 m of its anchor.
+5. Every `claim: true` names a source with status V and `read_on <= today`; every set with a `claim: false` prop names `sources_for_streets`, a V source.
+6. A `when` with a full date has the prop's `year` and a `source`. `when.day` parses; `from` and `to` parse as `HH:MM`.
+7. A `word`, when present, is in `ctx.glossaryIds`.
+8. A quiet set has no `sky`, no `lights`, every cortejo has `sound: false`, and no prop gives an item (Mochila items name no quiet set).
+9. A non-quiet set keeps every prop with `claim` (at `propAt`) and every cortejo route (sampled every 5 m) at least `SACRED_M` from each `religious` landmark and each festas `avoid` point, except a site's `near_ok` landmark with a V source.
+10. Route length 60–400 m; Σ`n` ≤ `POOL`, Σ`n_lite` ≤ `POOL_LITE` (D32).
+11. Prop and role prop kinds are in `KINDS` (`dressing-kit.js` exports `KINDS` as a plain list, so node imports it without three.js: `dressing-kit-kinds.js`, a 10-line file).
+
+`check:play3` warn rule (the only one; D19): a set warns when today is 60 days or less before its next `usual_from` and `data/calendar.json` has no dated row of that year for its `calendar_id`; a quiet set with `hours_basis` also warns until the row's year equals the basis year. `node scripts/check-play3.mjs` exits 1 on an error and 0 on a warning; `--strict` exits 1 on a warning too. Phase gates run it without `--strict`; only Phase 11 and a phase that edits the warned set run `--strict`.
 
 Browser part:
 
-- `dressing-kit.js`: one builder per prop kind, `build(kit, prop, { lite })`, in metres with `Kit` (`src/models/kit.js`), as `wayside.js` does. Bulbs are small octahedra with `aEmit = 1`.
-- `dressing.js`: `createDressing({ scene, project, heightAt, material, walk, calendar, lookNow, lite, learnProvider, debug }) -> { update(dt), state, candidates(pos), dispose() }`.
-  - On a 1 s tick: `setsAt`, then `sitesNear` around the walker (`max` 1 on `lite`, 2 else). A new site builds one merged mesh (Kit `build()`), scaled by `S`, at `project(at)` and `heightAt`. A site leaves at `SITE_FAR_M`; its geometry is disposed.
-  - Material: the landmarks' material, passed in as `wayside.js` gets it. Phase 1 checks that `aEmit` glows at night in that material. If it does not, the bulbs of a site go to one extra `MeshBasicMaterial` mesh (one more call per site; the budget has room for it).
-  - `castShadow = false`; `receiveShadow = false`. Scene names: group `dressing`, meshes `dress-<site id>`, `dress-<site id>-lights`.
-  - Solid props call `walk.addBlocker` when the site shows and remove it when it leaves.
-  - `state.draw = { calls, tris }`, counted from the objects.
-- `cortejo.js`: `createCortejo({ scene, lite, reducedMotion })`. One `createFigurePool({ cap })` (one call) and one **dynamic merged props mesh** (one call): each prop is a small template (20–80 triangles) that the CPU writes at its figure's hand or shoulder each frame. No instancing by kind, so the triangle count is exact. Figures take `y` from `heightAt` samples made when the route is built. Under reduced motion the group stands still at the route's middle.
-- Sky: fireworks are one `Points` cloud (`createGameVfx({ scene: group, scale: M })`), bursts 120–200 m above the source point. None under reduced motion.
+- `dressing-kit.js`: one builder per prop kind, `BUILD[kind](body, bulbs, prop, { lite })` where `body` and `bulbs` are two `Kit`s, in metres with `Kit` (`src/models/kit.js`), as `wayside.js` does (`k.push({ x, y, z, ry })`, the kind's boxes and cones, `k.pop()`). Each builder writes its body into the body kit and its bulbs (small octahedra, `emit: 1`) into the lights kit. On `lite` a builder draws at most half the bulbs. Phase 1 kinds and their model sizes (sizes are model choices, not claims): `arvore-natal` (a cone of five tiers, 18 m, a star, 240 bulbs), `grinalda` (a sagging string across `size.w_m`, default 8 m, at 5 m, 16 bulbs), `banca` (a wooden hut 3 × 2 m), `casa-pai-natal` (a hut 4 × 3 m with a gable roof), `carrossel` (a disc, a cone roof, 8 posts, 9 m wide), `roda-gigante` (a ring of 16 cabins on an A-frame, 25 m, standing still, D28), `pista-gelo` (a white slab 20 × 12 m, a rail, a hut), `bolo-rei-gigante` (a ring cake on a table, 4 m).
+- `dressing.js`: `createDressing({ scene, project, heightAt, material, walk, entries, sceneClock, lite, reducedMotion, debug }) -> { update(dt), state, dispose() }`. Phase 5 adds `candidates(pos)`; Phase 8 adds cortejos and sky; Phase 10 adds `quietNear(x, z)`. `entries` is `calendarLoad` (`main.js`, a promise of calendar entries; until it resolves nothing draws, as festas do). `material` is `marks.material`, the landmarks' material (`main.js` passes it to `buildWayside`). The chunk fetches `data/dressing.json` itself (`assetUrl`), once.
+  - On a 1 s tick: `sceneClock()`, `setsAt`, then `sitesNear` around the walker. A new site builds two meshes from its props: the body (`dress-<site id>`) and the bulbs (`dress-<site id>-lights`), each one Kit `build()`, scaled by `S`, placed at `project(at)` with `heightAt`, and `aLid` filled with −1 as `buildWayside` does. A site that leaves disposes both geometries.
+  - Lights: the bulbs glow by `aEmit` in the landmarks' material, which is not night-gated (`landmarks.js`, `totalEmissiveRadiance += vColor * vEmit * 0.5`). So the lights mesh is a separate mesh, visible only while `lightsOn(set.lights, hour)` (D26). Each site is 1 call by day and 2 at night.
+  - `castShadow = false`; `receiveShadow = false`. Scene names: group `dressing`, meshes as above.
+  - Solid props call `walk.addBlocker` when the site shows and the returned `off()` when it leaves.
+  - `state = { sets: [ids], sites: [ids], draw: { calls, tris }, buildMs }`, counted from the visible objects; `buildMs` is the last site build time (R6).
+- `cortejo.js` (Phase 8): `createCortejo({ scene, project, heightAt, lite, reducedMotion })`. One `createFigurePool({ cap: lite ? POOL_LITE : POOL, lite })` (one call; `cortejo.js` sets `receiveShadow = false` and `castShadow = false` on its mesh, since `makePool` turns receive on) and one **dynamic merged props mesh** (one call): each prop is a small template (20–80 triangles) that the CPU writes at its figure's body-fixed point each frame (chest for drums and concertinas, right shoulder for poles, lanterns and rattles, D31). No instancing by kind, so the triangle count is exact. Figures take `y` from `heightAt` samples made when the route is built. Under reduced motion the group stands still at the route's middle.
+- Sky (Phase 8): fireworks are bursts of the shared cloud (`getFx().burst('firework', …)`), 120–200 m above the source point. None under reduced motion.
 - Outside walk mode (until the map phase): the group is hidden and `draw` is zero.
 
 ### Part `mochila`: `mochila-core.js`, `mochila-store.js`, `mochila.js`
@@ -319,69 +383,108 @@ Data `data/mochila.json`: `{ v, review, sources, ui: { … Lines }, items: [ …
 
 ```js
 // src/mochila-core.js (pure)
-export const SAVE_KEY = 'braga-mochila-v1', VISIT_M = 40, DAY_SORTE_MAX = 15, LEVEL_DAYS = [1, 3, 7];
+import { VISIT_M } from './festas-core.js';                                   // 40 m, the postcard radius
+export const SAVE_KEY = 'braga-mochila-v1', DAY_SORTE_MAX = 15, NIGHT_SHIFT_H = 8, LEVEL_DAYS = [1, 3, 7];
 export function readMochilaSave(raw) -> { save, bad }
-export function stroke(save, petId, ymd) -> { point, level, levelUp }          // point: first stroke of that pet today
-export function levelOf(d) -> 0 | 1 | 2 | 3
-export function sorteTap(save, ymd, year) -> { gained, day, total, milestone }  // milestone: 3 | 7 | 15 | null; capped per day
-export function grant(save, itemId, ymd, year) -> boolean                       // true when new or a new year
-export function visit(save, placeId, ymd) -> boolean
-export function mochilaModel({ doc, save, caderneta, learn, pets, festasDoc, landmarks, ymd }) -> model
+export function stroke(save, petId, ymd) -> { point, level, levelUp }          // point: first stroke of that pet on that ymd
+export function levelOf(d) -> 0 | 1 | 2 | 3                                     // d >= 7: 3; >= 3: 2; >= 1: 1
+export function nightYmd(date) -> ymd                                           // lisbonDay(date − 8 h).ymd (D30)
+export function sorteTap(save, nightYmd, year) -> { gained, n, best, milestone } // given taps only; milestone 3 | 7 | 15 | null, once per night day
+export function grant(save, itemId, ymd, year) -> boolean                       // see below
+export function visit(save, placeId, ymd) -> boolean                           // true on the first visit only
+export function mochilaModel({ doc, save, caderneta, learn, petsDoc, festasDoc, landmarks, ymd }) -> model
 export function badgesFor(model) -> [{ id, have }]
 export function mochilaErrors(doc, ctx) -> string[]
 ```
 
-- `caderneta` is the output of `cadernetaModel` (`festas-core.js:305`), built with the Caderneta's own readers. `learn` is `learn.summary()` or null. So the Mochila parses no festas or learn save itself.
+- festas-core's distance constants are imported where a rule shares them, never copied: `VISIT_M` (40, postcards), `PERSON_M` (12, pets from mission people), `SACRED_M` (60, the religious rule of `dressing-core.js` and `martelinho.js`). Rev. 1 redefined them.
+- `grant(save, itemId, ymd, year)`: an item whose data row has `years: true` keeps `{ first, years: [...] }` and returns true when `year` is new; an item with `years: false` keeps `{ first }` and returns true only the first time. `year` is ignored for it.
+- `sorteTap` updates `sorte.day` (a new `nightYmd` resets `n` to 0), adds 1 when `n < DAY_SORTE_MAX`, and updates `years[year].total` and `years[year].best = max(best, n)`. At the cap it returns `gained: false`.
+- `caderneta` is the output of `cadernetaModel` (`festas-core.js`), built by the Caderneta's own readers. Those readers are private to `installCaderneta`, and its `model()` is null before the first open. So Phase 3 adds `buildModel() -> Promise<model>` to the object `installCaderneta` returns: the body of `open()` up to `cadernetaModel(…)`, with no render, factored out and used by `open()` too. `learn` is `learn.summary()` or null. So the Mochila parses no festas or learn save itself.
 - `model = { books: [...], items: [{ id, have, n, years, from }], finds: [{ set, id, have }], stamps: [{ set, years, quiz }], friends: [{ id, d, level }], places: [{ id, have, kind }], words: { total, have, byCat } | null, badges: [...] }`.
-- `mochila.js`: `installMochila({ hud, city, mountTool, docLoad, now, caderneta, learn, petsDoc, onEvent, openCaderneta, openPhraseBook }) -> { open(section?), model(), words(), dispose() }`. It builds the body on each `open`, as the Caderneta does.
-- `words()` gives `[{ key, line }]` for the words that the Mochila knows and learn may not: species and breed words of met pets, words of souvenirs. `learn.js` pulls them through `feedWords` (hud-one D5); `main.js` passes `wordSources: [festas.words, mochila.words]`. A fed line whose `pt` equals a glossary line adds that `g:` key, so there is one card per word.
+- `mochila.js`: `installMochila({ hud, city, mountTool, docLoad, wallNow, isVisit, cadernetaModel: () => cadernetaLoad.then((c) => c?.buildModel() ?? null), learn: () => learn, petsDoc: () => petsDocLoad, onEvent, openCaderneta: () => cadernetaLoad.then((c) => c?.open()), openPhraseBook: () => learn?.openBook() }) -> { open(section?), model(), words(), dispose() }`. Every source is a getter, since learn and the Caderneta load later than the Mochila (`main.js`: learn is created with the missions chunk on `/play` only). It builds the body on each `open`, as the Caderneta does. With no learn (on `/`, or before the first walk), Palavras shows the category rings at 0 with the line "Abre o guia de conversação em /play." and no button. `learn.openBook` is added by hud-one (`hud-one-v1.md`, Content joins).
+- `words()` gives `[{ key, line }]` for the words that the Mochila knows and learn may not: the coat words of met pets that are not glossary entries (none today: every coat word is one, Words by category) and the souvenir words. Keys are `m:<item or word id>`, so they never meet festas' `f:` and `w:` keys. Learn pulls them through hud-one's `festasWords` option; no learn contract changes: `main.js` passes `festasWords: () => [...(festas?.words() ?? []), ...(mochila?.words() ?? [])]` and calls `learn?.syncWords()` when the Mochila model changes. `byCat` rule for fed keys (new in v3; hud-one has none): a fed line that maps to a `g:` key counts under that entry's `cat`; a fed key that stays `f:`, `w:` or `m:` counts in no category and not in `total`.
 - DOM: `section.mo-sec[data-sec]` with an `h3`; `ul.mo-grid`; `button.mo-slot[data-id][aria-pressed]`, at least 64 × 64 px, with an inline SVG icon and a count; `div.mo-detail[role="status"]` under the grid: the pt word with its article, the gloss, one sentence, the source link, Ouvir, and one button when the item opens something. Columns: 4 on phone-p, 6 on phone-l and tablet, 8 on desktop.
-- The postcard tick lives in `src/play3-walk.js` (small, lazy): every 0.5 s it tests the walker against the landmark centres and the `sights` points, calls `visit` through the store, and says the toast line.
+- The postcard tick lives in `src/play3-walk.js` (Phase 4, part `mochila`, small, lazy): `createPlay3Walk({ walk, hud, project, landmarks, sights, store, sceneClock, wallNow, isVisit, dressingDoc, ui, getFx, onEvent }) -> { update(dt), looked(id), dispose() }`. Every 0.5 s it tests the walker against the landmark centres and the `sights` points (`VISIT_M`), calls `visit` through the store (not in a visit), says the toast line, and bursts at a non-religious landmark. It also says the walk-entry line (HUD hooks) and, from Phase 11, takes `looked(id)` for in-season souvenirs.
 
 ### Part `words`: `learn-core.js`, `learn.js`, `data/learn.json`
 
-- Glossary entries get `cat` (one of `rua`, `cidade`, `lojas`, `comida`, `animais`, `festa`, `natureza`, `transportes`, `casa`) and may use new `bind` keys: `wayside: ['cross' | 'shrine']`, `road: ['Rua', 'Avenida', …]` (the first word of the OSM street name), `monument: [ids]`, `area: ['waves' | 'net']`, `stop: true`, `vehicle: ['scooter']`, `pet: ['cat' | 'dog' | breed id]`, `decor: [prop kinds]`, `ambient: ['rain' | 'snow' | 'night' | 'fog']`, `menu: [poi kinds]`.
-- `buildCandidates({ …, extra })`: `extra` is a list of `{ id, kind, x, z, rank }` from providers; an unknown glossary id is dropped. `rank` 0 is an object, 1 the ground under the walker (street type, paving), 2 the air (weather). `pickNearest` compares `rank` first, then distance, so a ground word shows only when no object is in the cone.
-- `createLearn({ …, providers: [fn], wordSources: [fn] })`. A provider is `fn(pos) -> extra[]`. Providers and their owners: `dressing.candidates` (props with `word`), `pets.candidates` (pets, by species), and one in `main.js` for the static layers (wayside crosses, monuments, the road under the walker, bus stops, parked scooters, calçada areas, weather).
-- `menu` words: a POI card shows the entry and, under it, the next unlearned word of that POI kind's menu list. One new food word per Look. So ten cafés teach ten words.
-- `learn.summary() -> { total, have, due, byCat: { [cat]: { total, have } } }` and `learn.meet(id) -> boolean` (adds `g:<id>` with no card) join the `api`.
+- Every glossary entry (the 22 of learn-v1 and the 95 new) gets `cat`, one of `rua`, `cidade`, `lojas`, `comida`, `animais`, `festa`, `natureza`. The 22 existing entries: `lojas` for the 15 with a `poi` bind (café … supermercado); `rua` for `esplanada`, `candeeiro`, `guarda-sol`, `mesa`; `natureza` for `arvore`; `cidade` for `se` and `arco`.
+- New `bind` keys, each with one source and one owner (no other kind is allowed; `check-learn` rejects an unknown key):
+
+| Bind key | Values | Source in the code | Provider owner | Rank |
+|---|---|---|---|---|
+| `road` | `['Rua', 'Avenida', 'Praça', 'Largo', 'Travessa', 'Campo', 'Rossio']` | the first word of the `t.name` of the nearest `data/roads.json` feature within 6 m of the walker | `main.js` static provider | 1 |
+| `area` | `['waves', 'net']` | the walker inside a `data/streetscape.json` `areas` polygon whose pattern (`streetscape.js` `CALCADA`) is waves or net | `main.js` static provider | 1 |
+| `wayside` | `['cross', 'shrine']` | `data/churches.json` `wayside` (`t`), as `wayside.js` reads it | `main.js` static provider | 0 |
+| `monument` | `[ids]` | `cities/braga.json` `monuments` | `main.js` static provider | 0 |
+| `pet` | `[breed ids]` or `['cat']` | the shown residents of `pets.js` | `pets.candidates` | 0 |
+| `coat` | `[colour or pattern ids]` | never a Look target: the pet card calls `learn.meet(id)` for the coat words of the pet it shows | `pets.js` | — |
+| `decor` | `[prop kinds]` | the props of the shown sites with that `kind` | `dressing.candidates` | 0 |
+| `cortejo` | `[role ids]` | the figures of the drawn cortejo with that role | `dressing.candidates` | 0 |
+| `sky` | `['fireworks']` | a firework burst alive | `dressing.candidates` | 2 |
+| `ambient` | `['rain', 'snow', 'fog', 'night']` | `life.weather.name`; `night` when `sceneClock().hour` ≥ 21 or < 6 | `main.js` static provider | 2 |
+| `menu` | `[poi kinds]` | not a Look target: see the `menu` rule | `learn.js` | — |
+| `meet` | `true` | not a Look target: one named call of `learn.meet(id)` (`sorte`: the first given tap) | the caller named in the word table | — |
+
+- `buildCandidates({ …, extra })`: `extra` is a list of `{ id, x, z, rank }` from providers, `x` and `z` in scene units (the units of `project()`, as the built layers); an unknown glossary id is dropped. `rank` comes from the bind key (the table), never from the entry. `pickNearest` compares `rank` first, then distance, so a ground word shows only when no object is in the cone.
+- One anchor, one word: no two entries bind the same landmark, monument, prop kind or role. `check-learn` asserts it, since `pickNearest` breaks ties by distance, then glossary order (`learn-core.js`), and the second word could never show. `o monumento` binds every landmark id of category other than `street` that no other entry binds; `check-learn` asserts that each such landmark has exactly one word.
+- `createLearn({ …, providers: [fn], onLook })` (the option `festasWords` of hud-one stays as it is). A provider is `fn(pos) -> extra[]`. The dressing and pets chunks load after learn or before it, so `learn` also gets `addProvider(fn) -> off`; `main.js` calls it when each chunk resolves and when learn resolves, for the parts already loaded. `onLook(id)` is called by `openCard` after a Look (not from the phrase book) with the glossary id; `main.js` passes `(id) => play3Walk?.looked(id)` (Phase 11).
+- `menu` words: a POI card shows the entry and, under it, the next word of that POI kind's `menu` list that is not in the save, and `learn.meet`s it. One new food word per Look. So ten cafés teach ten words.
+- `learn.summary() -> { total, have, due, byCat: { [cat]: { total, have } }, errands: { [id]: { passes } } }`: `total` and `have` count `g:` keys of the glossary only (phrases are not words); `errands` copies `save.errands[id].passes` (`learn-core.js`), so the Mochila reads the `galao` pass without the learn save. `learn.meet(id) -> boolean` adds `g:<id>` with no card. Both join the `api`, with `addProvider`; hud-one adds `syncWords` and `openBook`.
 - The store, the Leitner boxes, the review screen and the save do not change.
+- On `/` there is no learn (`main.js` creates it in the missions chunk of `/play`): no Look, no `meet`, no phrase book. Pets and the dressing work without it.
 
 ### Part `pets`: `pets-core.js`, `pets.js`, `data/pets.json`
 
-Data `data/pets.json`: `{ v, review, sources, ui: { liked: { m: Line, f: Line }, purr: {…}, shy: {…}, closer: Line, friends: Line }, breeds: [ { id, species: 'cat' | 'dog', label: Line, word: { m: 'gato', f: 'gata' } /* glossary ids */, shape: { h, len, leg, ears, tail, coat, snout } } ], residents: [ { id, name, sex: 'm' | 'f', breed, coat: { base, second, pattern }, collar, at: [lat, lon], home_m: 4, perch_m: 0, pose: 'sit' | 'lie' | 'loaf' | 'stand', shy: false } ] }`.
+Data `data/pets.json`: `{ v, review, sources, ui: { liked, purr, wag, shy, closer, level, days }, breeds: [ { id, species: 'cat' | 'dog', label: Line, word: { m, f } /* glossary ids; a breed word with no feminine form repeats it */, shape: { h, len, leg, ears, tail, coat, snout } } ], residents: [ { id, name, sex: 'm' | 'f', breed, coat: { base, second, pattern }, collar, at: [lat, lon], home_m: 4, perch_m: 0, pose: 'sit' | 'lie' | 'loaf' | 'stand', shy: false } ] }`. `liked`, `purr`, `wag` and `shy` are `{ m: Line, f: Line }` (the article by sex); the others are one Line. Section titles such as "Amigos" are `ui.js` rows, not pet lines.
+
+Coat enums (fixed; `petsErrors` rejects any other value): `base` and `second` are colour ids `preto`, `branco`, `cinzento`, `laranja`, `castanho`, `fulvo` (`second` may be null for `plain`); `pattern` is `plain`, `stripes`, `patches`, `tuxedo`, `calico`, `points` or `socks`. Every colour id and the pattern words `tigrado` (stripes), `malhado` (patches) and `tricolor` (calico) are glossary entries (`coat` bind); `tuxedo`, `points` and `socks` have no word.
 
 ```js
 // src/pets-core.js (pure)
-export const STROKE_M = 1.8, NOTICE_M = 6, SHOW_M = 60, SHY_SPEED = 3, SHY_M = 5, PET_PERSON_M = 12, PET_FIND_M = 6;
+import { PERSON_M } from './festas-core.js';                                  // 12 m from mission people
+export const STROKE_M = 1.8, NOTICE_M = 6, SHOW_M = 60, SHY_SPEED = 3, SHY_M = 5, FIND_M = 6, PET_GAP_M = 4, COME_STOP_M = 1.2;
 export function petsErrors(doc, ctx) -> string[]
 export function step(pet, walker, dt, rnd) -> pet        // rest → notice → calm → greet; shy → away → rest; friend → come
+export function clampHome(pet, x, z) -> [x, z]           // every state: inside the home circle
 export function nearest(pets, walker) -> { pet, d } | null
 export function shown(pets, walker, cap) -> pet[]       // within SHOW_M, nearest first
 ```
 
-- `petsErrors`: ids unique; breed exists; at most 24 residents; each `at` at least 12 m from every `PEOPLE` `at`, 6 m from every festa find, 4 m from every other pet; `home_m` ≤ 6; a `word` is a glossary id.
+- `petsErrors(doc, ctx)`, `ctx = { people: [[lat, lon]], finds: [[lat, lon]], glossaryIds }`: ids unique; breed exists; at most 24 residents; each `at` at least `PERSON_M` from every mission person, `FIND_M` from every festa find, `PET_GAP_M` from every other pet; `home_m` ≤ 6; every breed `word.m` and `word.f` and every coat word is in `glossaryIds` (so Phase 6 needs Phase 5); the coat enums above.
 - One `InstancedMesh`, one geometry: a **parametric quadruped** of 12 boxes (body, neck, head, snout, two ears, four legs, two tail parts), 144 triangles. Per instance: `iShape` (leg length, body length, ear drop, tail lift), `iAnim` (phase, pose blend, wag, walk), `iLook` (second colour and pattern id), `instanceColor` (base coat). The vertex shader scales each part by `aPart` and `iShape` and plays the pose; the fragment shader paints socks, bib, tuxedo, points, stripes and patches from `aPart`, the local position and the pattern id. One program, one draw call, no shadow.
-- Capacity: 8 on `lite`, 16 else. Only residents within 60 m of the walker are written. State runs at 4 Hz on the CPU.
-- Behaviour: `rest` (the authored pose); `notice` (turns to the walker inside 6 m); `calm` after the walker stands or walks slowly for 1 s (then the action shows: the pet chooses); `greet` for 2.5 s after a stroke; `away` for a shy pet when the walker runs at it; `come` for a friend of level 2 or more (walks up to 4 m toward the walker); level 3 dogs walk beside the walker for up to 40 m, then go home. A pet moves only on `walk.free` cells inside its home circle.
-- A stroke calls `store.update((s) => stroke(s, id, ymd))`, opens `pet-card` on the first meeting, and shows the note or toast. Hearts are one burst of 12 points from the shared play3 `Points` cloud.
-- Quiet (D25): `hearts` and `purr` are off inside 60 m of a `religious` landmark and inside `QUIET_M` of a cortejo of a quiet set.
+- Capacity: 8 on `lite`, 16 else. Only residents within 60 m of the walker are written. State runs at 4 Hz on the CPU. The program compiles during the walk load (`renderer.compile` on the pets mesh, hidden), so the first pet in view costs no frame (R6).
+- Behaviour: `rest` (the authored pose); `notice` (turns to the walker inside 6 m); `calm` after the walker stands or walks slowly for 1 s (then the action shows: the pet chooses); `greet` for 2.5 s after a stroke; `away` for a shy pet when the walker runs at it (up to 3 m away); `come` for a friend of level 2 or more (walks toward the walker and stops at `COME_STOP_M` from the walker). In every state the pet stays inside its home circle (`clampHome`, `home_m` ≤ 6) and on `walk.free` cells; a target outside the circle stops at its edge. There is no follow (D33). Level 3 changes only the look: the pet runs to greet at a trot.
+- `createPets({ scene, project, heightAt, walk, hud, store, doc, lite, reducedMotion, learn: () => learn, quietNear, isVisit, wallNow, getFx, getAudio, onEvent, ui }) -> { update(dt), candidates(pos), state, dispose() }`; `state = { shown, draw: { calls, tris } }`.
+- A stroke calls `store.update((s) => stroke(s, id, lisbonDay(wallNow()).ymd))` (not in a visit), opens `pet-card` on the first meeting, calls `learn().meet(word)` and `meet` for the coat words, and shows the note or toast. Hearts are one burst of 12 points (`getFx().burst('hearts', …)`). The purr is `getAudio().play('purr')`.
+- Quiet (D25): while `quietNear(petX, petZ)` is true the pet shows no action, no hearts and no purr, and a tap on it does nothing.
 - `walk.onTap`: the module projects its shown pets to the screen and takes the nearest inside 36 px. In range it strokes; from 1.8 m to 8 m it says "Chega mais perto".
 
 ### Part `sorte`: `martelinho.js` (rules in `mochila-core.js`)
 
-- On when `sao-joao` is on (look clock) and `sorte.off` is false. Earning needs the wall-clock window (D24).
-- Carriers: a walker `i` carries a hammer when `hash(i, nightSeed) < share`; `share` is 0.3 in the window and 0.6 inside the `peak`. Children and the elderly carry one too, but only adults (crowd kinds 0 and 3) can be tapped by the player.
-- Hammers in the crowd: the carriers within 25 m, at most 12 on `lite` and 24 else, drawn by one dynamic merged mesh (40 triangles each), as the cortejo props.
-- Give: target = the nearest adult carrier within 2.2 m and 60° of the facing; a 60 s rest per target; never the same target twice in a row. On H: a 0.4 s arc of one hammer mesh above the target's head, a squeak, sparkles, the toast, `sorteTap`.
-- Get: a carrier that passes within 1.2 m while the walker stands or walks (not running, not riding, no sheet open, no mission run), at most once in 20 s.
-- Never inside 60 m of a `religious` landmark or a festas `avoid` point, and never while a quiet set is on.
-- Milestones of one Lisbon day: 3 gives the souvenir `martelinho` with the year; 7 gives `manjerico`; 15 gives the badge of that year. The day cap is 15.
-- Look: no recoil, no "pow". The target hops once and sparkles rise. Words: D17.
+- `createMartelinho({ scene, people: () => life?.street?.built?.people ?? null, walk, hud, store, sceneClock, wallNow, isVisit, earn, entries, landmarks, avoid, quietNear, getFx, getAudio, lite, reducedMotion, onEvent, ui }) -> { update(dt), state, dispose() }`.
+- On when the set `sao-joao` is on (scene clock) and `sorte.off` is false. Writing needs `earn('sao-joao')` and no visit (D24).
+- Carriers: a crowd slot `i` of kind 0 (adult) or 3 (shopper) carries a hammer when `hash(i, nightSeed) < share`; `nightSeed = nightYmd(scene date)`, so the carriers change each night; `share` is 0.3 in the window and 0.6 inside the `peak`. Kinds 1, 2 and 4 (child, elderly, cyclist) never carry (D17), so on `lite`, where every kind is drawn as an adult, a drawn hammer is always on a tappable carrier. Slots are reused (`people.js`), so the carrier and its 60 s rest belong to the slot.
+- Hammers in the crowd: the carriers within 25 m (from `people.near`), at most 12 on `lite` and 24 else, drawn by one dynamic merged mesh (40 triangles each) at the body-fixed shoulder point (D31). This works the same for shader-animated walkers and for the rigged models within 35 m (`people.js` `MODEL_NEAR`), since both share the walker's position and heading.
+- Give: target = the nearest carrier within 2.2 m and 60° of the facing; a 60 s rest per slot; never the same slot twice in a row. On H: a 0.4 s arc of one hammer mesh above the target's head, a squeak, sparkles, the toast, `sorteTap`. The target does not hop (there is no per-walker animation hook); the sparkles rise from it.
+- Get: a carrier that passes within 1.2 m while the walker stands or walks (not running, not riding, no sheet open, no mission run), at most once in 20 s. Feedback only; no point (D30).
+- Never inside `SACRED_M` of a `religious` landmark centre or a festas `avoid` point, and never while `quietNear` is true or a quiet set is on.
+- Milestones of one night day (D30): 3 gives the souvenir `martelinho` with the year; 7 gives `manjerico`; 15 sets `best` to 15, which gives the badge of that year. The day cap is 15. The first given tap calls `learn().meet('sorte')`.
+- Look: no recoil, no "pow". Words: D17.
 
 ### Budget of the chunks (gzip -9)
 
-Main entry: +1 000 B per phase at most (hud-one G7). New lazy chunks: `dressing` + `dressing-kit` + `cortejo` ≤ 14 000 B; `pets` ≤ 7 000 B; `mochila` ≤ 6 000 B; `martelinho` ≤ 4 000 B; `play3-walk` ≤ 2 000 B. `dressing-core`, `pets-core`, `mochila-core` ride in those chunks, not in the main entry.
+Main entry: +1 000 B per phase at most (hud-one G7). New lazy chunks: `dressing` + `dressing-kit` + `cortejo` ≤ 14 000 B (Phase 1 alone ≤ 9 000 B); `pets` ≤ 7 000 B; `mochila` ≤ 6 000 B; `martelinho` ≤ 4 000 B; `play3-walk` ≤ 2 000 B; `play3-fx` + `play3-audio` ≤ 2 500 B. New CSS (`mochila.css`, `pets.css`) ≤ 2 000 B. `dressing-core`, `pets-core`, `mochila-core` ride in those chunks, not in the main entry.
+
+### Shared modules (D35)
+
+- `src/play3-fx.js` (Phase 7): `createPlay3Fx({ scene, reducedMotion, lite }) -> { burst(kind, x, y, z), update(dt), state, dispose() }`. One `Points` cloud with a fixed pool (256 points), visible only while a burst lives; `kind` is `hearts`, `sparkles` or `firework`. Under reduced motion `burst` does nothing. `state.draw` is `{ calls: 0 | 1, tris: 0 }`.
+- `src/play3-audio.js` (Phase 7): `createPlay3Audio() -> { play(cue, { gain = 1 } = {}), dispose() }`, `cue` is `purr` (Phase 7), `bombo` (Phase 8), `squeak` (Phase 9). WebAudio oscillators and noise, no file. Muted until the first user gesture; muted while the page is hidden.
+
+### Analytics
+
+New `emit` names (`events.js` keeps its seven keys; `stop` carries the id): `mochila_open` (Phase 3, `stop` = the section or null), `place_visit` (Phase 4, `stop` = the place id), `pet_stroke` (Phase 7, `stop` = the pet id), `sorte_tap` (Phase 9, `type` = `give`). Each phase that adds a name documents it in the `events.js` header and `scripts/events.test.mjs`. `dress` emits nothing. No event in a quiet set.
 
 ## Content
 
@@ -394,14 +497,16 @@ All pt text below is a draft, `reviewed: false`, pt-PT AO90. `ru` is drafted by 
 | `natal-braga` (exists in festas) | https://natal.braga.pt/ | V | "De 1 de dezembro de 2026 a 10 de janeiro de 2027"; "O Mercado de Natal e a Casa do Pai Natal estão na Avenida Central de 1 de dezembro a 6 de janeiro"; "com o carrossel e a roda gigante; a árvore de Natal está na Praça da República e a pista de gelo no Campo da Vinha"; Parada de Natal, centro histórico |
 | `sj-luz` | https://saojoaobraga.pt/event/faca-se-luz-2026/ | V | "o acender das luzes das ornamentações que dão cor às ruas da cidade"; 17 June 2026, 22h00, Avenida Central |
 | `sj-n24` | https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/ | V | "Por entre martelos, manjericos e alhos-porros, os bracarenses e visitantes percorreram as ruas da cidade"; "os Grupos de Bombos, Grupos de Zés P'reiras, Gaiteiros, Gigantones, Cabeçudos e Grupos Folclóricos deram vida às ruas e praças de Braga"; fireworks from the Picoto at 01h00 |
-| `sj-brochuras` | https://saojoaobraga.pt/wp-content/uploads/2026/07/Brochura_Sao_Joao_Braga_2025.pdf (and 2019, 2023, 2024) | V | the cortejo names (Histórico, Gigantones e Cabeçudos, Etnográfico, Abertura, Rusgas, Sanjoanino); "noitada de São João onde as marteladas e os alhos porros não faltam" (2019); the cascata: "A figura de São João Baptista, a água e as tradições de São João são indispensáveis" (2024); "01H00 — MONTE PICOTO FOGO DA PONTE" (2025) |
+| `sj-brochuras` | https://saojoaobraga.pt/wp-content/uploads/2026/07/Brochura_Sao_Joao_Braga_2025.pdf | V | the 2025 brochure; Phase 0 adds the 2019, 2023 and 2024 brochures as rows `sj-brochura-2019` … with their own URLs. Quotes: the cortejo names (Histórico, Gigantones e Cabeçudos, Etnográfico, Abertura, Rusgas, Sanjoanino); "noitada de São João onde as marteladas e os alhos porros não faltam" (2019); the cascata: "A figura de São João Baptista, a água e as tradições de São João são indispensáveis" (2024); "01H00 — MONTE PICOTO FOGO DA PONTE" (2025) |
 | `sj-farturas` | https://saojoaobraga.pt/2026/06/22/churraria-yolanda-e-a-fartura-das-festas-de-sao-joao-de-braga-2026/ | V | "doze roulotes de farturas" |
-| `wiki-sao-joao` (exists) | pt.wikipedia, Festa de São João em Braga | V (the page has a "no sources" tag) | "A cidade é extensamente decorada, desde as mais importantes ruas do centro histórico, passando pela … Avenida da Liberdade, e culminando no parque da Ponte"; concertina and cavaquinhos |
-| `wiki-cascata` | https://pt.wikipedia.org/wiki/Cascata_de_São_João | V | "um tipo de altar ou retábulo, de origem popular, dedicado a São João Batista" |
+| `sj-programa` | https://www.saojoaobraga.pt/programa/todo-o-programa/ | V | the closing fireworks on the Avenida Central, 24 June 2026, 23h30 (the `sao-joao` 2026 row of `data/calendar.json` read this page; Phase 0 reads it again) |
+| `wiki-sao-joao` | https://pt.wikipedia.org/wiki/Festa_de_S%C3%A3o_Jo%C3%A3o_em_Braga | **P** in `dressing.json` (the page has a "no sources" tag; festas keeps its own rating) | "A cidade é extensamente decorada, desde as mais importantes ruas do centro histórico …"; concertina and cavaquinhos. Backs no `claim` prop; it may be a set's `sources_for_streets` only together with `sj-luz` |
 | `ss-procissoes` | https://semanasantabraga.com/programa/procissoes/ | V | farricocos "com grosseiras vestes de penitência, descalços e encapuçados", "uns empunhando matracas e outros alçando fogaréus"; Ecce Homo "Quinta-feira Santa, 21h30, sai da igreja da Misericórdia"; Enterro "Sexta-feira Santa, 21h30, sai da Sé catedral"; "As matracas dos farricocos vão silenciosas" |
 | `wiki-semana-santa` | https://pt.wikipedia.org/wiki/Semana_Santa_de_Braga | V | "artisticamente decorada por arcos de rua, pendões, painéis e outdoors"; who walks in the Enterro |
 | `visitbraga-monumentos` | https://visitbraga.travel/highlights/monumentos/ | V | the official list of monuments (gap table) |
 | `webraga-martelinhos` | https://webraga.pt/blog/o-sao-joao-as-suas-origens-pagas-e-os-martelinhos/ | **P** | "cada martelada deve ser levada a bem, e vista como um desejo de boa fortuna" — a local blog; stays out of the data (D18) |
+
+festas already has `sj-cortejo`, `sj-cascatas`, `ss-brochure` and `natal-braga` (`data/festas.json` `sources`). The rows above sit beside them in `data/dressing.json` and `data/mochila.json`; none replaces a festas row. `wiki-cascata` (rev. 1) is dropped with the cascata (D22). The `sources_for_streets` of the set `sao-joao` is `sj-luz` ("as ornamentações que dão cor às ruas da cidade").
 
 Not found in any source read (status U; nothing in v3 states them): a tap "on the head" in official text; the manjerico with a paper flower and a verse, for Braga; named streets for the São João arches; sardines, caldo verde or broa in an official Braga programme; fireworks at midnight (the official hour is 01h00); "marchas" in Braga; a public presépio; rabanadas; a band or a choir in the two processions; purple drapes; any 2027 date for São João, Semana Santa or Braga Romana; the itinerary of either procession; the height of the tree.
 
@@ -423,52 +528,64 @@ Breeds (`shape` values are model sizes, not text claims; `h` is the shoulder hei
 | `labrador` | dog | o labrador | `cao`, `cadela` | 0.56 | strong | drop | otter | short |
 | `rafeiro` | dog | o rafeiro (a mixed-breed dog) | `rafeiro` | 0.40 | middle | half drop | up | short |
 
-The card title is the glossary word; the breed label is a second line. A breed with no glossary word of its own teaches "o cão" or "a cadela".
+The card title is the glossary word; the breed label is a second line. A breed with no glossary word of its own teaches "o cão" or "a cadela". In `data/pets.json` every `word` is `{ m, f }`: `gato` is `{ m: "gato", f: "gata" }`, `castro-laboreiro` is `{ m: "cao", f: "cadela" }`, `podengo` is `{ m: "podengo", f: "podengo" }`.
 
-Coat words (they teach colours; the pattern id is in brackets): preto (plain), branco (plain), cinzento (plain), laranja (plain), castanho (plain), tigrado (stripes), malhado (patches), preto e branco (tuxedo), tricolor (calico; the pet is "a gata"), siamês (points), fulvo (plain, pale), meias brancas (socks).
+The card's coat line names the base colour word and, for stripes, patches and calico, the pattern word ("cinzento, tigrado"); both are `learn.meet` on the first meeting.
 
-Residents (20). Exact `at` values are picked in Phase 6 from footway centrelines by the `petsErrors` rules, and a check-hud run proves each point `walk.free`. Every dog wears a collar, so no dog reads as a stray.
+Residents (20). Exact `at` values are picked in Phase 6 from footway centrelines by the `petsErrors` rules, and a check-hud run proves each point `walk.free`. Every dog wears a collar, so no dog reads as a stray. Coat is `base / second / pattern` (enums under Part `pets`).
 
 | id | Name | Sex | Breed | Coat | Zone (anchor) | Pose | Shy |
 |---|---|---|---|---|---|---|---|
-| `tareco` | Tareco | m | gato | tigrado | Arco da Porta Nova, within 40 m of the walk start | loaf on a step | no |
-| `mimi` | Mimi | f | gato | tricolor | Rua Dom Diogo de Sousa | sit on a sill, 1.1 m | yes |
-| `farrusco` | Farrusco | m | gato | preto | Rua do Souto, west | sit | no |
-| `nata` | Nata | f | gato | branco | Rua do Souto, east | sit on a bench | yes |
-| `riscas` | Riscas | m | gato | cinzento tigrado | by the Sé, north side | lie on a step | no |
-| `pantufa` | Pantufa | f | gato | preto e branco | Jardim de Santa Bárbara | lie | no |
-| `bolacha` | Bolacha | m | gato | laranja | Praça da República, by the Arcada | sit | no |
-| `lua` | Lua | f | gato | siamês | Avenida Central, the garden | sit on a bench | yes |
-| `tigre` | Tigre | m | gato | laranja tigrado | Parque da Ponte | sit | no |
-| `mel` | Mel | f | gato | laranja e branco | Bom Jesus, the stairs | sit on a step | yes |
-| `piloto` | Piloto | m | podengo | fulvo e branco | Rua do Souto, by a café terrace | sit | no |
-| `bolinha` | Bolinha | f | rafeiro | castanho, meias brancas | by the Arco da Porta Nova | lie | no |
-| `fiel` | Fiel | m | castro-laboreiro | tigrado escuro | by the Sé, west front | lie | no |
-| `estrela` | Estrela | f | serra-da-estrela | fulvo | Jardim de Santa Bárbara | sit | no |
-| `pipoca` | Pipoca | f | cao-de-agua | preto | Avenida Central | stand | no |
-| `bobi` | Bobi | m | rafeiro-alentejo | branco malhado | Praça da República | lie | no |
-| `faisca` | Faísca | m | perdigueiro | amarelo | Parque da Ponte | stand | no |
-| `salsicha` | Salsicha | f | teckel | castanho | by the Theatro Circo | sit | no |
-| `max` | Max | m | labrador | preto | Bom Jesus, the top terrace | sit | no |
-| `trovao` | Trovão | m | barbado | cinzento | Sameiro | lie | no |
+| `tareco` | Tareco | m | gato | castanho / preto / stripes | Arco da Porta Nova, within 40 m of the walk start | loaf on a step | no |
+| `mimi` | Mimi | f | gato | branco / laranja / calico | Rua Dom Diogo de Sousa | sit on a sill, 1.1 m | yes |
+| `farrusco` | Farrusco | m | gato | preto / — / plain | Rua do Souto, west | sit | no |
+| `nata` | Nata | f | gato | branco / — / plain | Rua do Souto, east | sit on a bench | yes |
+| `riscas` | Riscas | m | gato | cinzento / preto / stripes | by the Sé, north side | lie on a step | no |
+| `pantufa` | Pantufa | f | gato | preto / branco / tuxedo | Jardim de Santa Bárbara | lie | no |
+| `bolacha` | Bolacha | m | gato | laranja / — / plain | Praça da República, by the Arcada | sit | no |
+| `lua` | Lua | f | gato | branco / castanho / points | Avenida Central, the garden | sit on a bench | yes |
+| `tigre` | Tigre | m | gato | laranja / castanho / stripes | Parque da Ponte | sit | no |
+| `mel` | Mel | f | gato | laranja / branco / patches | Bom Jesus, the stairs | sit on a step | yes |
+| `piloto` | Piloto | m | podengo | fulvo / branco / patches | Rua do Souto, by a café terrace | sit | no |
+| `bolinha` | Bolinha | f | rafeiro | castanho / branco / socks | by the Arco da Porta Nova | lie | no |
+| `fiel` | Fiel | m | castro-laboreiro | castanho / preto / stripes | by the Sé, west front | lie | no |
+| `estrela` | Estrela | f | serra-da-estrela | fulvo / — / plain | Jardim de Santa Bárbara | sit | no |
+| `pipoca` | Pipoca | f | cao-de-agua | preto / — / plain | Avenida Central | stand | no |
+| `bobi` | Bobi | m | rafeiro-alentejo | branco / castanho / patches | Praça da República | lie | no |
+| `faisca` | Faísca | m | perdigueiro | fulvo / — / plain | Parque da Ponte | stand | no |
+| `salsicha` | Salsicha | f | teckel | castanho / — / plain | by the Theatro Circo | sit | no |
+| `max` | Max | m | labrador | preto / — / plain | Bom Jesus, the top terrace | sit | no |
+| `trovao` | Trovão | m | barbado | cinzento / — / plain | Sameiro | lie | no |
 
-Pet lines (`data/pets.json` `ui`; `{o}` is the article by sex, "O" or "A"): liked "{o} {name} gostou. Carinho +1" / "{name} liked that. Carinho +1"; purr (cat) "{o} {name} ronrona." / "{name} purrs."; wag (dog) "{o} {name} abana a cauda." / "{name} wags its tail."; shy "{o} {name} assustou-se. Chega devagar." / "{name} got a fright. Come slowly."; closer "Chega mais perto." / "Come closer."; level "Amizade: nível {n}" / "Friendship: level {n}"; days "Dias juntos: {n}" / "Days together: {n}". A breed card may carry one fact sentence only with a V source (for example the standard on cpc.pt); the draft has none.
+Pet lines (`data/pets.json` `ui`; `{o}` is the article by sex, "O" or "A"; ru drafted by the builder in Phase 7):
+
+| Key | pt | en | ru |
+|---|---|---|---|
+| `liked` | {o} {name} gostou. Carinho +1 | {name} liked that. Carinho +1 | {name} понравилось. Ласка +1 |
+| `purr` (cat) | {o} {name} ronrona. | {name} purrs. | {name} мурлычет. |
+| `wag` (dog) | {o} {name} abana a cauda. | {name} wags its tail. | {name} виляет хвостом. |
+| `shy` | {o} {name} assustou-se. Chega devagar. | {name} got a fright. Come slowly. | {name} испугался. Подходи медленно. |
+| `closer` | Chega mais perto. | Come closer. | Подойди ближе. |
+| `level` | Amizade: nível {n} | Friendship: level {n} | Дружба: уровень {n} |
+| `days` | Dias juntos: {n} | Days together: {n} | Дней вместе: {n} |
+
+A breed card may carry one fact sentence only with a V source (for example the standard on cpc.pt); the draft has none.
 
 ### Words by category
 
-New glossary entries: 126. With the 22 of learn-v1 the total is 148. The table gives the pt word with its article, the en gloss and the bind. Words that festas already teach (`o martelinho`, `o alho-porro`, `a concertina`, `a rusga`, `o farnel`, `o bolo-rei`, `as luzes`, `o museu`, `a fonte`, `as termas`, `o elevador`) keep one card through `feedWords`.
+New glossary entries: **95**. With the 22 of learn-v1 the total is **117** (G3, Phase 5). The table gives the pt word with its article, the en gloss and the bind (Part `words`, the bind table). Words that festas already teach (`o martelinho`, `o alho-porro`, `a concertina`, `a rusga`, `o farnel`, `o Bolo-Rei`, `as luzes`, `a feira`, `o mercado`, `o pudim`, `o elevador`, `a cidade`, `o miliário`, `a fonte`, `o museu`, `as termas`; `data/festas.json` finds and `words`) are not glossary entries, except `o museu`, which learn-v1 already has; they keep one card through `feedWords`. A prop or role whose word is a festas word carries no `word`.
 
-| Category | Words (pt — en · bind) |
+| Category (new / with learn-v1) | Words (pt — en · bind) |
 |---|---|
-| `rua` (16) | a rua — street · road `Rua`; a avenida — avenue · road `Avenida`; a praça — square · road `Praça`; o largo — small square · road `Largo`; a travessa — lane · road `Travessa`; o campo — field, an old open square · road `Campo`; o rossio — common, old square · road `Rossio`; a calçada — stone paving · area `waves`, `net`; o passeio — pavement · sidewalk lane; a passadeira — zebra crossing · road marks (cut if no data); o pilarete — bollard · furniture `bollard`; a paragem — bus stop · stop; a ponte — bridge · structures; o túnel — tunnel · tunnel cuttings; a passagem — passage · `passages.json`; a escadaria — stairway · landmark `bom-jesus` |
-| `cidade` (23) | a igreja — church · `santa-cruz`, `populo`, `congregados`, `sao-marcos`, monument `sao-vicente`; a capela — chapel · `coimbras`, `sao-frutuoso`; o santuário — sanctuary · `bom-jesus`, `sameiro`; o mosteiro — monastery · `tibaes`; o jardim — garden · `santa-barbara`; a arcada — arcade · `praca-republica`; a torre — tower · `torre-menagem`; o teatro — theatre · `theatro-circo`; o palácio — palace · `palacio-raio`, `biscainhos`; o estádio — stadium · `estadio-braga`, `estadio-1-maio`; a universidade — university · `uminho-gualtar`, `ucp-braga`; a escola — school · `dmaria-ii`, `leonardo-da-vinci`; o parque — park · `parque-ponte`; o chafariz — ornamental fountain · monument `fonte-pelicano`; o cruzeiro — wayside cross · wayside `cross`; as alminhas — wayside shrine · wayside `shrine`; a muralha — city wall · `walls.json`; o azulejo — painted tile · `palacio-raio`; o granito — granite · `se-braga` (rank 1); o sino — bell · `congregados`; o claustro — cloister · `tibaes`; o miradouro — viewpoint · `sameiro`, `bom-jesus` (rank 1); o monumento — monument · any landmark with no nearer word (rank 1) |
-| `lojas` (6) | o bar — bar · poi `bar`; o pub — pub · poi `pub`; o snack-bar — snack bar · poi `fast_food`; a loja de lembranças — souvenir shop · poi `gift`; a galeria — gallery · poi `gallery`; a garrafeira — wine shop · poi `wine` |
-| `comida` (24) | menu `cafe`: o galão, a meia de leite — milky coffee, o pingo — espresso with a drop of milk, a torrada — toast, o pastel de nata — custard tart, o sumo de laranja — orange juice, a água — water; menu `pastry`: o pastel — pastry, o bolo — cake, o pão de ló — sponge cake; menu `bakery`: o pão — bread, a broa — maize bread; menu `restaurant`: a sopa — soup, o prato do dia — dish of the day, o bacalhau — salt cod, o arroz — rice, a sobremesa — dessert, o vinho verde — vinho verde; menu `ice_cream`: o gelado — ice cream; menu `supermarket`: a fruta — fruit, o queijo — cheese, o leite — milk; decor: a fartura — fried dough (São João stall), o bolo-rei (festas word) |
-| `animais` (22) | o gato, a gata, o gatinho — kitten, o cão — dog, a cadela — female dog, o cachorro — puppy, o rafeiro — mixed-breed dog, o podengo, o cão de água, o perdigueiro, a trela — lead · the crowd's leashed dogs, a coleira — collar, a cauda — tail, a pata — paw, o pelo — fur, preto, branco, cinzento, tigrado — tabby, malhado — patched, tricolor — calico, o pombo — pigeon · birds |
-| `festa` (25) | Natal: a árvore de Natal — Christmas tree, o mercado de Natal — Christmas market, a casa do Pai Natal — Santa's house, o carrossel — carousel, a roda gigante — big wheel, a pista de gelo — ice rink, a estrela — star, a banca — stall; São João: as ornamentações — festive lights, o manjerico — basil pot, a cascata — São João cascade (a small altar scene), o gigantone — giant figure, o cabeçudo — big-head figure, o bombo — bass drum, o cavaquinho — small guitar, a gaita de foles — bagpipe, o cortejo — parade, o fogo de artifício — fireworks, a roulote — food van, a sorte — luck; Semana Santa: a procissão — procession, o farricoco — penitent (Braga), o fogaréu — fire bowl, a matraca — wooden rattle, o pendão — banner |
-| `natureza` (6) | o rio — river · water rings; a chuva — rain; a neve — snow; o nevoeiro — fog; a noite — night; a folha — leaf · autumn (all `ambient`, rank 2) |
-| `transportes` (3) | a trotinete — scooter · parked mission scooters; o autocarro — bus · bus stop within 6 m (rank 1); o táxi — taxi · the person `taxista` |
-| `casa` (1) | o prédio — building · the nearest house wall when nothing else is in the cone (rank 1) |
+| `rua` (9 / 13) | a rua — street · road `Rua`; a avenida — avenue · road `Avenida`; a praça — square · road `Praça`; o largo — small square · road `Largo`; a travessa — lane · road `Travessa`; o campo — field, an old open square · road `Campo`; o rossio — common, old square · road `Rossio`; a calçada — stone paving · area `waves`, `net`; o pilarete — bollard · furniture `bollard` (not drawn on `lite`, so desktop only) |
+| `cidade` (17 / 19) | a igreja — church · landmark `santa-cruz`, `populo`, `congregados`, `sao-marcos`, monument `sao-vicente`; a capela — chapel · `coimbras`, `sao-frutuoso`; o santuário — sanctuary · `bom-jesus`, `sameiro`; o mosteiro — monastery · `tibaes`; o jardim — garden · `santa-barbara`; a arcada — arcade · `praca-republica`; a torre — tower · `torre-menagem`; o teatro — theatre · `theatro-circo`; o palácio — palace · `palacio-raio`, `biscainhos`; o estádio — stadium · `estadio-braga`, `estadio-1-maio`; a universidade — university · `uminho-gualtar`, `ucp-braga`; a escola — school · `dmaria-ii`, `leonardo-da-vinci`; o parque — park · `parque-ponte`; o chafariz — ornamental fountain · monument `fonte-pelicano`; o cruzeiro — wayside cross · wayside `cross`; as alminhas — wayside shrine · wayside `shrine`; o monumento — monument · every other landmark not of category `street` (one anchor, one word) |
+| `lojas` (6 / 21) | o bar — bar · poi `bar`; o pub — pub · poi `pub`; o snack-bar — snack bar · poi `fast_food`; a loja de lembranças — souvenir shop · poi `gift`; a galeria — gallery · poi `gallery`; a garrafeira — wine shop · poi `wine` (`data/pois.json` has 21, 4, 42, 5, 3 and 1 of them) |
+| `comida` (23 / 23) | menu `cafe`: o galão, a meia de leite — milky coffee, o pingo — espresso with a drop of milk, a torrada — toast, o pastel de nata — custard tart, o sumo de laranja — orange juice, a água — water; menu `pastry`: o pastel — pastry, o bolo — cake, o pão de ló — sponge cake; menu `bakery`: o pão — bread, a broa — maize bread; menu `restaurant`: a sopa — soup, o prato do dia — dish of the day, o bacalhau — salt cod, o arroz — rice, a sobremesa — dessert, o vinho verde — vinho verde; menu `ice_cream`: o gelado — ice cream; menu `supermarket`: a fruta — fruit, o queijo — cheese, o leite — milk; decor: a fartura — fried dough · decor `roulote-farturas` |
+| `animais` (17 / 17) | o gato, a gata, o cão — dog, a cadela — female dog, o rafeiro — mixed-breed dog, o podengo, o cão de água, o perdigueiro (pet, by breed and sex); preto, branco, cinzento, laranja, castanho, fulvo (coat colours); tigrado — tabby, malhado — patched, tricolor — calico (coat patterns) |
+| `festa` (19 / 19) | Natal: a árvore de Natal · decor `arvore-natal`; o mercado de Natal · decor `banca` in a `natal` site; a casa do Pai Natal · decor `casa-pai-natal`; o carrossel · decor `carrossel`; a roda gigante · decor `roda-gigante`; a pista de gelo · decor `pista-gelo`. São João: a banca — stall · decor `banca-sj`; as ornamentações — festive lights · decor `arco-luz`; o manjerico — basil pot · decor `manjerico`; o gigantone — giant figure · cortejo role and decor `gigantone`; o cabeçudo — big-head figure · role and decor `cabecudo`; o bombo — bass drum · role `bombo` (the Zés P'reiras and the rusga drummers); o cavaquinho — small guitar · role `cavaquinho`; a gaita de foles — bagpipe · role `gaiteiro`; o fogo de artifício — fireworks · sky; a sorte — luck · meet (the first given tap). Semana Santa: a procissão — procession · roles `lanterna`, `capa`, `carregador`; o farricoco — penitent (Braga) · role `farricoco`; o pendão — banner · decor `pendao` |
+| `natureza` (4 / 5) | a chuva — rain; a neve — snow; o nevoeiro — fog; a noite — night (all `ambient`, rank 2) |
+
+Rev. 2 count: 126 − 34 cut + 3 added colour words (laranja, castanho, fulvo, needed by the coat enums) = 95. Cut (D36, 34 entries): no bind source in the code (o passeio, a passadeira, a paragem, a ponte, o túnel, a passagem, a muralha, o rio, a folha, a trotinete, o autocarro, o táxi, o prédio, o pombo, a trela, o gatinho, o cachorro); a second word on an anchor that a first word holds (a escadaria, o azulejo, o granito, o sino, o claustro, o miradouro, a estrela, a coleira, a cauda, a pata, o pelo, o cortejo, a roulote, o fogaréu, a matraca); the cascata (D22); and `o bolo-rei` (a festas word). The categories `transportes` and `casa` are empty and dropped. A later spec can bring a word back with a bind source.
 
 New phrases (9): "Posso fazer-lhe festas?" — May I pet him?; "Como se chama?" — What is its name?; "É manso?" — Is he friendly?; "Que giro!" — How cute!; "Boa sorte!" — Good luck!; "Bom São João!" — Happy São João!; "Feliz Natal!" — Merry Christmas!; "Boas Festas!" — Season's greetings!; "Onde fica a Sé?" — Where is the cathedral? The first three hang on the `cão` entry: they are what a visitor says to a dog's owner.
 
@@ -484,7 +601,7 @@ A word is not a fact, so a glossary line needs no source. A `note` that states a
 | Carimbos / Stamps | per festive set: quiz stamp, one slot per stamp year; per route: gold count; azulejo shards | festas, quest and game saves through `cadernetaModel` | no |
 | Amigos / Friends | 20 pets; a met pet shows its coat colours and level | `pets` | yes |
 | Postais / Postcards | 30 landmarks + the sights | `places` | yes |
-| Palavras / Words | 9 category rings with have/total; button "Guia de conversação" | `learn.summary()` | no |
+| Palavras / Words | 7 category rings with have/total; button "Guia de conversação" | `learn.summary()` | no |
 | Emblemas / Badges | 10 (table below) | derived by `badgesFor` | no |
 
 Souvenirs:
@@ -492,25 +609,25 @@ Souvenirs:
 | Item id | pt / en | How the player gets it | Stored |
 |---|---|---|---|
 | `pastel` | o pastel / pastry | mission `pasteis` has a best score | no (missions save) |
-| `galao` | o galão / milky coffee | learn errand `galao` passed once | no (`learn.summary()`) |
+| `galao` | o galão / milky coffee | learn errand `galao` passed once: `learn.summary().errands.galao.passes > 0` | no (`learn.summary()`) |
 | `guitarra` | a guitarra / guitar | mission `guitarra` has a best score | no |
 | `chave` | a chave / key | mission `chave` has a best score | no |
 | `azulejo` | o azulejo / tile | one azulejo shard found | no (game save) |
-| `martelinho` | o martelinho / little hammer | sorte 3 in one day of the São João window | stored, with years |
-| `manjerico` | o manjerico / basil pot | sorte 7 in one day, or an in-season Look at the manjerico stall | stored, with years |
-| `fartura` | a fartura / fried dough | in-season Look at the farturas van | stored |
+| `martelinho` | o martelinho / little hammer | 3 given taps in one night day of the São João window | stored, with years |
+| `manjerico` | o manjerico / basil pot | 7 given taps in one night day, or an in-season Look at a São João stall (`banca-sj`) | stored, with years |
+| `fartura` | a fartura / fried dough | in-season Look at the farturas van | stored, without years |
 | `natal-arvore` | a árvore de Natal / Christmas tree | in-season Look at the tree | stored, with years |
 | `natal-mercado` | o mercado de Natal / Christmas market | in-season Look at a market stall | stored, with years |
 | `natal-gelo` | a pista de gelo / ice rink | in-season Look at the rink | stored, with years |
 | `bolo-rei` | o bolo-rei / king cake | the festas word daily `word-bolo-rei` is done | no (festas save) |
 
-"In-season" is the wall-clock window (D12). Semana Santa gives no item.
+"In-season" is the wall-clock window (D12) and no visit (D24). Semana Santa gives no item. In `data/mochila.json` each item row has `years: true | false` (the `grant` rule).
 
-Badges (derived): `amigo-dos-bichos` (5 pets met); `melhor-amigo` (one pet at level 3); `passeante` (10 postcards); `conhece-braga` (every landmark postcard); `palavras-25`; `palavras-100`; `natal-<year>` (the three Natal items of one year); `sao-joao-<year>` (sorte 15 in one day); `caderneta-cheia` (every festive set has its quiz stamp); `todas-as-missoes` (every mission has a best score).
+Badges (derived): `amigo-dos-bichos` (5 pets met); `melhor-amigo` (one pet at level 3); `passeante` (10 postcards); `conhece-braga` (every landmark postcard); `palavras-25`; `palavras-100` (of the 117 glossary entries); `natal-<year>` (the three Natal items of one year); `sao-joao-<year>` (`sorte.years[year].best >= 15`); `caderneta-cheia` (every festive set has its quiz stamp); `todas-as-missoes` (every mission has a best score).
 
 ### Famous places
 
-Present as landmarks (30, `data/landmarks.json`): Bom Jesus, Sameiro, Sé, Arco da Porta Nova, Jardim de Santa Bárbara, Praça da República (with the Arcada and the Lapa front), Theatro Circo, Palácio do Raio, Torre de Menagem, Santa Cruz, Estádio Municipal, Termas Romanas, Fonte do Ídolo, Tibães, Biscainhos, Avenida Central, Pópulo, UCP, Estádio 1.º de Maio, Parque da Ponte, Forum Braga, UMinho Gualtar, Liceu D. Maria II, São Frutuoso, Museu D. Diogo de Sousa, Capela dos Coimbras, Congregados, Museu Nogueira da Silva, São Marcos, Colégio Leonardo da Vinci. Each gets a postcard.
+Present as landmarks (30, `data/landmarks.json`): Bom Jesus, Sameiro, Sé, Arco da Porta Nova, Jardim de Santa Bárbara, Praça da República (with the Arcada and the Lapa front), Theatro Circo, Palácio do Raio, Torre de Menagem, Santa Cruz, Estádio Municipal, Termas Romanas, Fonte do Ídolo, Tibães, Biscainhos, Avenida Central, Pópulo, UCP, Estádio 1.º de Maio, Parque da Ponte, Forum Braga, UMinho Gualtar, Liceu D. Maria II, São Frutuoso, Museu D. Diogo de Sousa, Capela dos Coimbras, Congregados, Museu Nogueira da Silva, São Marcos, Colégio Leonardo da Vinci. Each gets a postcard. Landmarks have `name_pt` and `name_ru` and no English name: the postcard line uses `name_ru` in ru and `name_pt` in pt and en (proper nouns stay Portuguese, as the place cards do).
 
 Highlight in v3: the postcard toast at 40 m, the Postais slots (an empty slot shows the name, so the player knows where to go), a new `visit` daily for each (festas daily pool, later), and the landmark's common noun through Look.
 
@@ -539,44 +656,46 @@ The "not on the page read" rows need an official source before they enter `sight
 
 ### Seasonal dressing
 
-Positions are given as an anchor and a place rule. Phase 0 picks each `at` from OSM (a square's polygon in `data/streetscape.json` `areas`, a road centreline in `data/roads.json`) and `dressingErrors` checks it.
+Positions below come from the repo data (`data/landmarks.json`, `data/roads.json`, `data/streetscape.json` `areas`, `data/footprints.json`), measured on 2026-11-30 with `planeM`. `dressingErrors` checks the rules; check-hud checks that the walker can reach each site. **Placement rule** (Phases 1, 8, 10): the gate state teleports to each site; when a solid prop's circle holds a building cell or a fountain point (`walk.free` false at its centre or at four points on its rim), the agent moves the site's `at` along `heading_deg` in 5 m steps (at most 30 m) until it passes, and records the move in the phase evidence. That is a data edit, not a decision.
 
-**Set `natal`** (`calendar_id: braga-e-natal`; 2026 row: 1 December 2026–10 January 2027, verified; source `natal-braga`):
+**Set `natal`** (`calendar_id: braga-e-natal`, `usual_from: "12-01"`, `lights` 17:30–08:00 (D26); 2026 row: 1 December 2026–10 January 2027, verified; source `natal-braga`). Phase 1 builds all five sites.
 
-| Site | Anchor | Props | Claim, source |
-|---|---|---|---|
-| `natal/republica` | `praca-republica`, the middle of the square, clear of the fountain | `arvore-natal` (a cone of five tiers, bulbs, a star; model height 18 m, a model size), four light strings to the lamp posts | claim, V |
-| `natal/avenida` | `avenida-central`, the garden axis | 10 `banca` stalls (wood huts) in two rows, `casa-pai-natal`, `carrossel`, `roda-gigante` (stands still on `lite`, turns on desktop as one more mesh) | claim, V |
-| `natal/vinha` | point `campo-da-vinha` | `pista-gelo` (a white slab, a rail, a hut) | claim, V |
-| `natal/municipal` | point `praca-municipal` | `bolo-rei-gigante`, `when: 2026-12-12`, 17:00–20:00 | claim, V (festas `natal-braga`, 2026 only) |
-| `natal/souto` | Rua do Souto, the walk district | `grinalda` light strings across the street, every 15 m | no claim; the owner confirms by eye that the street is lit (else the site is cut) |
+| Site | Anchor, `at`, heading | Props (kind, `dx`, `dz` in metres, `solid_r`) | `when` | Claim, source |
+|---|---|---|---|---|
+| `natal/republica` | `praca-republica`; `[41.55131, -8.42297]` (the landmark point, inside the square polygon); 82° | `arvore-natal` 0, 0, 3.5 | — | claim, `natal-braga` ("a árvore de Natal está na Praça da República") |
+| `natal/avenida` | `avenida-central`; `[41.55156, -8.42000]`, the middle of the garden between the north carriageway (lat 41.5518) and the south footway (41.5513), 68 m east of the landmark point; 82° (the garden axis, from OSM way 363797403) | 10 `banca` at `dx` ±6, `dz` −20, −10, 0, 10, 20, `solid_r` 1.8; `casa-pai-natal` 0, −30, 2.5; `carrossel` 0, 30, 4.5; `roda-gigante` 0, 45, 6 (still, D28) | every prop: `{ "day": { "from": "start", "to": "2027-01-06" } }`, `year` 2026 | claim, `natal-braga` ("na Avenida Central de 1 de dezembro a 6 de janeiro", "com o carrossel e a roda gigante") |
+| `natal/vinha` | point `campo-da-vinha`; its `at`; 0° | `pista-gelo` 0, 0, 6 | — | claim, `natal-braga` ("a pista de gelo no Campo da Vinha"); `near_ok: [{ "landmark": "populo", "source": "natal-braga" }]` (the garden centre is 29 m from the Pópulo church) |
+| `natal/municipal` | point `praca-municipal`; its `at`; 0° | `bolo-rei-gigante` 0, 0, 2 | `{ "day": "2026-12-12" }`, `year` 2026, all day (the source gives the day, not the hour) | claim, `natal-braga` (festas `bolo-rei` sentence: "12 de dezembro, na Praça Municipal") |
+| `natal/souto` | point `rua-do-souto`; its `at`; 82° (the street bearing, west end to east end) | 13 `grinalda` at `dx` 0, `dz` −90 to 90 every 15, `size.w_m` 8, no `solid_r` | — | `claim: false`; `sources_for_streets` `natal-braga`; the owner checks the street at ship-look (D29) |
 
-Lights are on from 17:30 on the first day (the programme hour) and from sunset on the other days (`time` state night or sunset). Props with `when` to 6 January: the market and the Casa do Pai Natal.
+Measured spacing: the avenida site's nearest prop (`casa-pai-natal`, `dz` −30) is 96 m from the Congregados centre, so rule 9 holds without `near_ok` (rev. 1 placed the market on the landmark point, 80 m from the Congregados, and the stalls would have come within 60 m). The republica and avenida sites are about 250 m apart; the walk start (`cities/braga.json` `walk_districts[0].start`) is 174 m from `natal/vinha`, 169 m from `natal/municipal` and 330 m from `natal/souto`, and 544 m from the tree. So at the walk start a desktop shows two sites (vinha and souto, or municipal on 12 December) and a phone shows one.
 
-**Set `sao-joao`** (`calendar_id: sao-joao`; 2026 row: 17–24 June, press; peak 23 June 12:00–24 June 08:00; 2027 row: no dates yet):
+Lights: one lights mesh per site, on 17:30–08:00 scene time (D26). The tree has 240 bulbs (120 on `lite`), a garland 16 (8), the carousel 48 (24), the wheel 64 (32), a stall 12 (6), the rink hut 8 (4).
 
-| Site or cortejo | Anchor | Props or figures | Claim, source |
-|---|---|---|---|
-| `sao-joao/avenida` | `avenida-central` | 8 `arco-luz` (light arches over the walk), 4 `banca` with `manjerico` pots and `martelinho` bins, 2 `roulote-farturas` | lights V (`sj-luz`: lit on the first day at 22:00); the arch shape is the artist's; manjericos and martelos V (`sj-n24`); farturas V |
-| `sao-joao/republica` | `praca-republica` | a standing group: 4 `gigantone`, 4 `cabecudo` | claim, V (`sj-n24`: the Rodopiada at the Praça da República) |
-| `sao-joao/ponte` | `parque-ponte` | `arco-luz` ×4, stalls, one `cascata` (rocks, running water, a small São João Baptista, a lamb, a mill) | decoration V (`wiki-sao-joao`); cascata V (`sj-brochuras`, `wiki-cascata`); `near_ok` for the park; the cascata gives a Look card and no item |
-| `sao-joao/souto` | Rua do Souto | `arco-luz` every 20 m, `manjerico` pots at doors | no claim; the set has V for "as mais importantes ruas do centro histórico" |
-| cortejo `rusga` | a 200 m loop on the Avenida Central | 10 figures: 2 concertinas, 2 cavaquinhos, 2 bombos, 4 dancers; `when`: peak, 21:00–02:00 | the rusgas, concertina and cavaquinhos V (`wiki-sao-joao`); `route_basis: look` |
-| cortejo `bombos` | Praça da República to Rua do Souto, 250 m | 4 gigantones (scale 2.1), 4 cabeçudos, 4 Zés P'reiras with bombos, 1 gaiteiro; `when`: all days, 17:00–20:00 | groups V (`sj-n24`); hours and route `look` |
-| sky `fogo-picoto` | point `monte-picoto` | fireworks, 24 June 01:00–01:20 | V for 2025 and 2026 (`sj-brochuras`, `sj-n24`); `year` bound |
-| sky `fogo-encerramento` | `avenida-central` | fireworks, 24 June 23:30–23:45 | V for 2026 (`data/calendar.json` source note); `year` bound |
+**Set `sao-joao`** (Phase 8; `calendar_id: sao-joao`, `usual_from: "06-17"`, `lights` 21:00–06:00, `sources_for_streets` `sj-luz`; 2026 row: 17–24 June, press; peak 23 June 12:00–24 June 08:00; 2027 row: no dates yet):
 
-Reading cards stay the way to meet the Rei David, the Carro das Ervas and the Auto do Carro dos Pastores (v2).
+| Site or cortejo | Anchor, `at` | Props or roles (n / n_lite) | `when` | Claim, source |
+|---|---|---|---|---|
+| `sao-joao/avenida` | `avenida-central`; the `natal/avenida` `at` | 8 `arco-luz` across the garden every 12 m, 4 `banca-sj` (manjerico pots and hammer bins), 2 `roulote-farturas` | — | arches `claim: false` (`sj-luz`); stalls claim, `sj-n24` ("Por entre martelos, manjericos e alhos-porros"); vans claim, `sj-farturas` |
+| `sao-joao/republica` | `praca-republica`; the landmark point | a standing group: 4 `gigantone`, 4 `cabecudo` (props, not figures) | — | claim, `sj-n24` (the groups "deram vida às ruas e praças") |
+| `sao-joao/souto` | point `rua-do-souto` | `arco-luz` every 20 m (`dz` −80 to 80), `manjerico` pots at 6 doors | — | `claim: false` (`sj-luz`) |
+| cortejo `rusga` | a 200 m loop in the Avenida garden, all of it east of lon −8.4204 (so at least 60 m from the Congregados) | `concertina` 2/2, `cavaquinho` 2/2, `bombo` 2/2, `bailador` 4/4 | `{ "day": "peak", "from": "21:00", "to": "02:00" }` | claim, `sj-brochuras` (the "Rusgas" cortejo name); instruments `look`; `route_basis: look` |
+| cortejo `bombos` | Praça da República → Rua do Souto east end → the `rua-do-souto` point, about 220 m on footway centrelines | `gigantone` 4/2 (scale 2.1), `cabecudo` 4/2, `bombo` 4/4, `gaiteiro` 1/1 | `{ "day": "all", "from": "17:00", "to": "20:00" }` | claim, `sj-n24`; hours and route `look` |
+| sky `fogo-picoto` | point `monte-picoto` (Phase 8 adds it from the OSM peak "Monte do Picoto", with its id) | fireworks | `{ "day": "2026-06-24", "from": "01:00", "to": "01:20" }`, `year` 2026 | `sj-n24`, `sj-brochuras` |
+| sky `fogo-encerramento` | `avenida-central` | fireworks | `{ "day": "2026-06-24", "from": "23:30", "to": "23:45" }`, `year` 2026 | `sj-programa` |
 
-**Set `semana-santa`** (`calendar_id: semana-santa`, `quiet: true`; rows 2026 verified, 2027 and 2028 computed):
+Cut from rev. 1: the `sao-joao/ponte` site (its only source, `wiki-sao-joao`, has a "no sources" tag, and it needed a `near_ok` by the Capela de São João da Ponte) and the cascata (D22). Reading cards stay the way to meet the Rei David, the Carro das Ervas, the Auto do Carro dos Pastores and the cascatas (v2).
 
-| Site or cortejo | Anchor | Props or figures | Claim, source |
-|---|---|---|---|
-| `semana-santa/centro` | Rua do Souto and the Sé front | `pendao` banners on poles and 3 plain `arco-rua`; dark cloth, no lights | V (`wiki-semana-santa`: "arcos de rua, pendões, painéis"); the colour is not sourced, the reviewer confirms it |
-| cortejo `ecce-homo` | from point `misericordia`, the first 200 m of its street | 8 farricocos in front (black tunic, hood, rope belt, bare feet; 4 `matraca`, 4 `fogareu`), then 14 figures with `lanterna`; `when`: `end-3`, 21:30–23:30 | V (`ss-procissoes`); the end hour and the route are `look` |
-| cortejo `enterro` | from `se-braga`, the first 200 m | 6 farricocos (rattles held still), 16 figures in dark capes, 2 `pendao`, one `esquife` (a draped bier with four lanterns; no figure on it); `when`: `end-2`, 21:30–23:30 | V (`ss-procissoes`, `wiki-semana-santa`) |
+**Set `semana-santa`** (Phase 10; `calendar_id: semana-santa`, `quiet: true`, `usual_from: "03-20"`, no `lights`; rows 2026 verified, 2027 and 2028 computed; `hours_basis: "2026 programme"`):
 
-Rules for this set: `sound: false`; no burst; no item; no badge; figures have the crowd's plain build, no face, no joke; the `esquife` shows cloth and lanterns only. For 2027 and 2028 the hours repeat the 2026 programme; the data marks them `hours_basis: "2026 programme"` and `check:play3` warns until a programme of that year is read.
+| Site or cortejo | Anchor, `at` | Props or roles (n / n_lite) | `when` | Claim, source |
+|---|---|---|---|---|
+| `semana-santa/souto` | point `rua-do-souto` | 3 plain `arco-rua`, 6 `pendao` on poles; dark cloth | — | `claim: false`; `sources_for_streets` `wiki-semana-santa` ("artisticamente decorada por arcos de rua, pendões, painéis"); the colour is the reviewer's to confirm |
+| `semana-santa/se` | `se-braga`; a free cell 20–40 m west of the landmark point, in front of the west front | 4 `pendao` | — | the same |
+| cortejo `ecce-homo` | from point `misericordia` (Phase 10 adds it from the OSM church "Igreja da Misericórdia", beside the Sé, with its id), the first 200 m of its street | `farricoco` + `matraca` 4/2, `farricoco` + `fogareu` 4/2, `lanterna` 14/8 | `{ "day": "end-3", "from": "21:30", "to": "00:00" }` | `ss-procissoes` (the start hour and place); the end hour and the route `look` |
+| cortejo `enterro` | from `se-braga`, the first 200 m | `farricoco` + `matraca` (held still) 6/4, `carregador` 4/4 (they carry the `esquife`, a draped bier with four lanterns, no figure on it), `capa` 12/4, `pendao` 2/0 | `{ "day": "end-2", "from": "21:30", "to": "00:00" }` | `ss-procissoes`, `wiki-semana-santa` |
+
+Rules for this set: `sound: false`; no burst; no item; no badge; figures have the crowd's plain build, no face, no joke; the `esquife` shows cloth and lanterns only. The end hour 00:00 is a look rule, chosen so that the night preset (23:30) shows the procession in the gate. For 2027 and 2028 the hours repeat the 2026 programme (`hours_basis`), and `check:play3` warns until a programme of that year is read.
 
 ### Assets that a generated model would improve later
 
@@ -589,14 +708,35 @@ All are optional. Tripo text-to-3D costs 5 Higgsfield credits per model. A gener
 | A cabeçudo | 5 | the same |
 | The carousel | 5 | curved roofs and horses are costly in code |
 | The big wheel | 5 | — |
-| The cascata | 5 | a small scene with many parts |
 | A cat and a dog in a sit pose | 10 | only as close-up portraits; they are not rigged, so the walking pets stay procedural |
 
-Total 45 credits. Order: tree, gigantones, carousel. The martelinho, manjerico, stalls, arches, banners and instruments stay procedural.
+Total 40 credits. `check:models` also caps the total at 600 000 triangles (`count-tris.mjs` `MAX_TOTAL`); today's total is 536 565, so at most about 60 000 triangles of new models fit, not eight models at the per-model maximum. Order: tree, gigantones, carousel. The martelinho, manjerico, stalls, arches, banners and instruments stay procedural.
 
 ### `ui.js` rows (ru key → pt-PT, en)
 
-Rows that exist are reused (`Находки`, `Слова`, `Смотреть`). New rows: Рюкзак → Mochila, Backpack; Гладить → Carinho, Pet; Удачи! → Sorte!, Luck!; Молоточки → Martelinhos, Little hammers; Книги → Livros, Books; Сувениры → Lembranças, Souvenirs; Штампы → Carimbos, Stamps; Друзья → Amigos, Friends; Открытки → Postais, Postcards; Значки → Emblemas, Badges; Открыть → Abrir, Open; Новая открытка: {name} → Postal novo: {name}, New postcard: {name}; Удача {n} → Sorte {n}, Luck {n}; Удача +1 → Sorte +1, Luck +1; Сегодня Сан-Жуан! У тебя есть молоточек. → É São João! Tens um martelinho., It is São João! You have a little hammer.; Тебе пожелали удачи молоточком. → Recebeste um martelinho., Someone wished you luck with a hammer.; Визит: прогресс не сохраняется → Visita: o progresso não fica guardado, Visit: progress is not saved; Браге — Рождество: ёлка на Праса-да-Република. → Braga é Natal: a árvore está na Praça da República., Braga é Natal: the tree is in the Praça da República. Every action label is 8 characters or fewer in each language.
+Rows that exist are reused (`Находки`, `Слова`, `Смотреть`). New rows, each added by the phase that first shows it (`src/locales/ui.js`):
+
+| ru key | pt-PT | en | Phase |
+|---|---|---|---|
+| Рюкзак | Mochila | Backpack | 3 |
+| Книги | Livros | Books | 3 |
+| Сувениры | Lembranças | Souvenirs | 3 |
+| Штампы | Carimbos | Stamps | 3 |
+| Друзья | Amigos | Friends | 3 |
+| Открытки | Postais | Postcards | 3 |
+| Значки | Emblemas | Badges | 3 |
+| Открыть | Abrir | Open | 3 |
+| Новая открытка: {name} | Postal novo: {name} | New postcard: {name} | 4 |
+| Визит: прогресс не сохраняется | Visita: o progresso não fica guardado | Visit: progress is not saved | 4 |
+| Гладить | Carinho | Pet | 7 |
+| Удачи! | Sorte! | Luck! | 9 |
+| Молоточки | Martelinhos | Little hammers | 9 |
+| Удача {n} | Sorte {n} | Luck {n} | 9 |
+| Удача +1 | Sorte +1 | Luck +1 | 9 |
+| Сегодня Сан-Жуан! У тебя есть молоточек. | É São João! Tens um martelinho. | It is São João! You have a little hammer. | 9 |
+| Тебе пожелали удачи молоточком. | Recebeste um martelinho. | Someone wished you luck with a hammer. | 9 |
+
+The Natal entry line is data, not a `ui.js` row: `data/mochila.json` `ui.entry_natal` = { pt: "Braga é Natal: a árvore está na Praça da República.", en: "Braga é Natal: the tree is in the Praça da República.", ru: "В Браге Рождество: ёлка на Праса-да-Република.", reviewed: false } (Phase 4). Every action label is 8 characters or fewer in each language.
 
 ## Budgets
 
@@ -607,14 +747,14 @@ Each part counts its own calls and triangles from its scene objects (`state.draw
 | Part | Calls, phone (`lite`) | Calls, desktop | Triangles, phone | Triangles, desktop | How |
 |---|---|---|---|---|---|
 | `pets` | 1 | 1 | 1 200 | 2 400 | one instanced mesh, 144 triangles each, 8 or 16 shown |
-| `dress` sites | 2 | 4 | 12 000 | 60 000 | 1 site (phone) or 2; one merged mesh per site, plus a lights mesh if `aEmit` cannot glow |
-| `dress` cortejo | 2 | 2 | 8 000 | 22 000 | one figure pool (504 triangles each: 12 or 36 figures) and one merged props mesh |
-| `sorte` | 2 | 2 | 600 | 1 100 | crowd hammers (one merged mesh) and the tap arc |
-| shared burst (hearts, sparkles, fireworks) | 1 | 1 | 0 | 0 | one `Points` cloud, visible only while a burst lives |
+| `dress` sites | 2 | 4 | 12 000 | 60 000 | 1 site (phone) or 2; per site one body mesh and one lights mesh (night only); the wheel is in the body mesh (D28) |
+| `dress` cortejo | 2 | 2 | 7 100 | 14 100 | one figure pool (504 triangles each: 12 or 24 figures, D32) and one merged props mesh (≤ 80 triangles per figure) |
+| `sorte` | 2 | 2 | 600 | 1 100 | crowd hammers (one merged mesh, 12 or 24 × 40) and the tap arc |
+| shared burst (`play3-fx.js`: hearts, sparkles, fireworks) | 1 | 1 | 0 | 0 | one `Points` cloud, visible only while a burst lives |
 | `words`, `mochila`, postcards | 0 | 0 | 0 | 0 | DOM |
-| **Total cap** | **8** | **10** | **21 800** | **85 500** | |
+| **Total cap** | **8** | **10** | **20 900** | **77 600** | |
 
-Worst case with every flag: 170 + 8 = 178 of 191 on the phone, 285 + 10 = 295 of 329 on desktop. The phone triangle room is about 120 000; the cap uses 18 %.
+These caps are the worst case: no part can draw more calls than its row (rev. 1 let a turning wheel add a fifth `dress` call). Worst case with every flag: 170 + 8 = 178 of 191 on the phone, 285 + 10 = 295 of 329 on desktop. The phone triangle room is about 120 000; the cap uses 17 %.
 
 Rules:
 
@@ -623,34 +763,23 @@ Rules:
 - Pets, sites and hammers are written only near the walker (60 m, 350 m, 25 m).
 - Outside walk mode every part reports `draw = { calls: 0, tris: 0 }` (until the map phase).
 
+#### The probe options (Phase 0)
+
+`scripts/check-walk.mjs` gets three options; `--record` refuses each of them (the limits stay the walk-start, 13 May, daytime numbers):
+
+- `--date <ISO instant>`: replaces `probe.date`, the page clock (`page.clock.setFixedTime`, `frame-budget.mjs` `waitWalk`). It sets the wall clock and so the scene date (`live.now()`).
+- `--time <morning|day|sunset|night>`: replaces `time=` in `probe.hash`. It sets the scene hour (`PRESET_HOUR`: 8.5, 13, 19, 23.5; D27). `live=0` stays, so the hour is the preset's.
+- `--site <id>`: after `waitWalk`, teleports the walker to the pose `walk.sites[id]` of `perf/budgets.json` (`{ x, z, yaw }` in scene units, the shape of `probe.start`) with `walk.teleport` and `walk.turn`; the start check then compares with that pose instead of `probe.start`. Phase 0 adds three poses: `praca-republica` (beside the tree site, looking at it), `avenida-central` (west end of the avenida site, looking east along the garden), `se-braga` (the west front, looking at the Enterro start). Each pose is a `walk.free` cell; the agent picks it in Phase 0 and records it.
+
 Gates:
 
 1. **Exact.** In each gate state the check reads `__braga.play3.draw` and each part's `state.draw` and asserts the row of the table.
-2. **Absolute at the walk start.** `check-walk --budget only --query 'play3=1&unreviewed=1' --date <d>` passes the unchanged limits of `perf/budgets.json` at five dates: `2026-05-13T12:00+01:00` (no festival; pets), `2026-12-10T18:30+00:00` (Natal), `2026-06-20T18:00+01:00` (São João day, bombos), `2026-06-23T23:00+01:00` (São João peak, the big crowd), `2026-04-03T21:45+01:00` (Enterro). `--date` is a new option that replaces `probe.date`; `--record` refuses it.
-3. **Other places, report only.** Phase 0 records the baseline with no play3 at the Praça da República, the Avenida Central and the Sé on the same dates. With play3 the count there may not pass `max(limit, baseline + cap)`.
+2. **Absolute at the walk start.** `check-walk --budget only --query 'play3=1&unreviewed=1' --date <d> --time <t>` passes the unchanged limits of `perf/budgets.json` at five pairs: `2026-05-13T12:00+01:00` day (no festival; pets), `2026-12-10T18:30+00:00` night (Natal: vinha and souto lit on desktop), `2026-06-20T18:00+01:00` sunset (São João day, bombos), `2026-06-23T23:00+01:00` night (São João peak, the big crowd), `2026-04-03T21:45+01:00` night (Enterro).
+3. **At the festival sites, hard.** `check-walk --budget only --query 'play3=1&unreviewed=1' --site <id> --date <d> --time <t>` at six triples: `praca-republica` × Natal night, São João sunset, São João peak night; `avenida-central` × Natal night, São João peak night; `se-braga` × Enterro night. Each count (calls and triangles, p95) must pass `max(limit, ceil(baseline × 1.05) + cap)`, where `baseline` is the Phase 0 p95 at the same triple with no play3 (the highest of five runs) and `cap` is the Total cap row of the profile. The 5 % covers crowd noise at a fixed clock. A triple never drops to a weaker rule.
 
-Phase 0 runs gate 2 with no play3 first. If the São João peak crowd alone is over a limit, that is a finding for the calendar feature; play3 then gates that date by rule 3.
+Phase 0 runs gates 2 and 3 with no play3 and stores the numbers (`baseline.json`). A walk-start pair that fails with no play3 is a finding for the calendar feature (the crowd), written down in Phase 0; for that pair gate 2 uses the gate 3 formula with the walk-start baseline. Phases 1 to 11 never raise a limit.
 
-## Risks & Mitigations
-
-| # | Risk | Mitigation |
-|---|---|---|
-| R1 | A tradition is shown wrong (the request and the programme differ: the tree, the marchas, the choirs). | The spec follows the read source and records each difference (D11, D14, D16). Every claim prop needs a V source (`dressingErrors`). The owner lives near Braga and looks at G-look. |
-| R2 | The Semana Santa tableau reads as a game. | A quiet set: no action, sound, burst, item or badge; plain figures; the bier is abstract; the pt-PT reviewer and the owner see it before any default. Rollback: `quiet` sets keep sites and drop cortejos by one data edit. |
-| R3 | The martelinho reads as hitting. | Words and look rules (D17); only willing adults; a switch; no recoil animation; the reviewer checks the three languages. |
-| R4 | A window with no dated calendar row shows nothing (São João 2027, Natal 2027). | `check:play3` warns 60 days before the usual month and fails `--strict`; the Mochila shows last year's items; D19 gives the option. |
-| R5 | The budget probe does not see a festival (it is pinned to 13 May). | `--date` and five probe dates; exact counts per part. |
-| R6 | A site build stalls a frame (Kit merge of 12 000 triangles). | Build the nearest site while the walk loads; build others in an idle callback; `lite` props have fewer bulbs. Measure in Phase 1 (`performance.now()` around `build()`, limit 50 ms on the phone profile). |
-| R7 | Pets or props sit inside a wall or on a road. | Authored points come from footway and square data; check-hud asserts `walk.free` for every pet and every solid prop; a fix is a data-only commit. |
-| R8 | Too many actions on one touch button. | Priorities keep missions and festas on top; pets keep 12 m from mission people and 6 m from finds; the direct tap reaches a pet when another action holds the button. |
-| R9 | 126 new unreviewed pt entries delay G2. | `dress` ships at G-look with no text. The other parts stay in preview until the reviewer signs `learn.json`, `pets.json`, `mochila.json`. `check:pt` covers all three. |
-| R10 | `people.js` and `walk.js` are shared with social and the crowd (impact radius: `main.js`, `social-avatars.js`, `streetscape.js`, `social.js`, `life.js`, `roads.js`). | The changes are additive (new optional arguments, new methods). Phases that touch them run `check-social` and the full `check-walk`. |
-| R11 | The forks get code for parts with no data. | Every part mounts only for Braga and only when its data file loads; `sync-engine.sh` does not copy `data/`. |
-| R12 | A subagent's source reading was wrong. | Phase 0 reads every URL again and stores `read_on`; a row that fails moves to U and its prop leaves the data. |
-
-Rollback: each part has its name in the flag list, so `?play3=` or `play3_default` can drop one part. Each phase is one commit. No phase changes a shipped save.
-
-## Alternatives
+## Alternatives Considered
 
 | Alternative | Why not |
 |---|---|
@@ -658,6 +787,7 @@ Rollback: each part has its name in the flag list, so `?play3=` or `play3_defaul
 | A second phrase book for the new words | Two word lists were finding F7 of the HUD audit. One glossary, one store. |
 | Mochila replaces the Caderneta | The Caderneta is shipped, tested and holds the quiz. A hub that opens it costs one row. |
 | Make the crowd's dogs the pets | They walk at 1.4 m/s with an owner; a stroke would need the pair to stop, inside the lane simulation of `people.js`. Phones draw no crowd dogs at all (`ND = lite ? 0`). |
+| Reuse the crowd's dog geometry and material (`people.js` `dogGeometry()`, `dogMaterial()`) for the pets | Saves a shader, but that dog is one fixed shape with a walk cycle: no breeds, no sit, lie or loaf pose, no coat patterns. The pets need `iShape` and `iLook`. A later spec may move the crowd dogs onto the pet geometry instead (D23). |
 | One instanced mesh per species or per prop kind | More draw calls. A parametric shape (pets) and a CPU-merged mesh (props) cost one call each. |
 | Collapse unused prop kinds in the vertex shader of one instanced mesh | The renderer still counts every triangle of every kind per instance. A merged dynamic mesh counts only what shows. |
 | Dressing by the wall clock only | "Go there" from the calendar would show a plain street on a festival night. The look follows the scene clock; the saves do not. |
@@ -666,20 +796,41 @@ Rollback: each part has its name in the flag list, so `?play3=` or `play3_defaul
 | Recorded choir or march for the processions | The sources name none, and the rattles go silent. A wrong sound is worse than silence. |
 | A new objective chip for the festival | `tc` already holds mission, daily and set, with a "+n" mark. One toast and the Mochila slots guide the player. |
 | A real raycast for taps | Projecting at most 16 pet centres and a few people to the screen is cheaper and needs no scene traversal. |
+| Props in the hand of a walking figure | The arm swing runs in the vertex shader (`people.js` `peopleMaterial`) and close walkers are rigged models; the CPU knows neither arm. A body-fixed point needs neither (D31). |
+
+## Risks & Mitigations
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R1 | A tradition is shown wrong (the request and the programme differ: the tree, the marchas, the choirs). | The spec follows the read source and records each difference (D11, D14, D16). Every claim prop needs a V source (`dressingErrors`). The owner lives near Braga and looks at ship-look. |
+| R2 | The Semana Santa tableau reads as a game. | A quiet set: no action, sound, burst, item or badge; plain figures; the bier is abstract; the pt-PT reviewer and the owner see it before any default. Rollback: `quiet` sets keep sites and drop cortejos by one data edit. |
+| R3 | The martelinho reads as hitting. | Words and look rules (D17); only willing adults; a switch; no recoil animation; the reviewer checks the three languages. |
+| R4 | A window with no dated calendar row shows nothing (São João 2027, Natal 2027). | `check:play3` warns from 60 days before the set's `usual_from` (the one warn rule, Part `dress`); `--strict` fails only in Phase 11 and in a phase that edits that set; the Mochila shows last year's items; D19 gives the option. |
+| R5 | The budget probe does not see a festival (it is pinned to 13 May, daytime, at the walk start). | `--date`, `--time` and `--site`: gate 2 at five pairs, gate 3 at six triples at the festival sites at night; exact counts per part. |
+| R6 | A site build stalls a frame (Kit merge of 12 000 triangles), or a first shader compile does (pets). | Build the nearest site while the walk loads; build others in an idle callback; `lite` props have fewer bulbs. Measure in Phase 1 (`dressing.state.buildMs`, `performance.now()` around the two `build()` calls, limit 50 ms on the phone profile). Pets compile their program during the walk load. |
+| R7 | Pets or props sit inside a wall or on a road. | Authored points come from footway and square data; check-hud asserts `walk.free` for every pet and every solid prop; a fix is a data-only commit. |
+| R8 | Too many actions on one touch button. | Priorities keep missions and festas on top; pets keep 12 m from mission people and 6 m from finds; the direct tap reaches a pet when another action holds the button. |
+| R9 | 95 new unreviewed pt entries delay ship-text. | `dress` ships at ship-look with no text. The other parts stay in preview until the reviewer signs `learn.json`, `pets.json`, `mochila.json`. `check:pt` covers all three. |
+| R10 | `people.js` and `walk.js` are shared with social and the crowd (impact radius: `main.js`, `social-avatars.js`, `streetscape.js`, `social.js`, `life.js`, `roads.js`). | The changes are additive (new optional arguments, new methods). Phases that touch them run `check-social` and the full `check-walk`. |
+| R11 | The forks get code for parts with no data. | Every part mounts only for Braga and only when its data file loads; `sync-engine.sh` does not copy `data/`. |
+| R12 | A subagent's source reading was wrong. | Phase 0 reads every URL again and stores `read_on`; a row that fails moves to U and its prop leaves the data. |
+
+Rollback: each part has its name in the flag list, so `?play3=` or `play3_default` can drop one part. Each phase is one commit. No phase changes a shipped save.
 
 ## Detailed Implementation
 
 Feature id: the next free id at Phase 0 (expected `braga-067`). Branch `feat/play3`. One phase is one agent and one commit. `npm test` and `npm run verify` pass after each phase.
 
-Dependencies: festas (`braga-065`) and One HUD (`braga-066`, phases 3–8: menu groups, `feedWords`, the "+n" mark) are `in-progress` today. Phases 2–11 need both `passing`. Phases 0 and 1 use neither a menu group nor a word feed; the owner may run them first to catch the Natal window (Open question 1). AGENTS.md says one feature at a time, so that choice is the owner's.
+Dependencies: festas (`braga-065`) and One HUD (`braga-066`, phases 3–8: menu groups, `feedWords`, `syncWords`, `openBook`, the "+n" mark) are `in-progress` today. The Depends-on column below is the rule: Phases 2, 3, 4, 5, 7, 9 and 11 need 065 and 066 `passing` (directly or through an earlier phase); Phases 0, 1, 8 and 10 need neither (no menu group, no word feed, no HUD); Phase 6 needs Phase 5 (the breed and coat words), so it needs them too. AGENTS.md says "one feature at a time". Default (Open question 1, taken): Phases 0 and 1 run now, as their own feature `braga-067` `in-progress`, because the Natal window opens on 1 December; 065 and 066 resume after Phase 1, and Phases 2–11 wait for them.
 
 ### Phase gates (every phase)
 
 1. `npm test`, `npm run verify`.
-2. `node scripts/check-play3.mjs --strict` (from Phase 0).
+2. `node scripts/check-play3.mjs` (from Phase 0; errors fail, warnings print). `--strict` only in Phase 11 and in a phase that edits a warned set (Part `dress`, the warn rule).
 3. `node scripts/check-hud.mjs` gate mode with the default states at four sizes and three languages, plus the phase's own states.
-4. Budgets: gate 1 of Budgets for the phase's parts; gate 2 at the dates the phase can change; the bundle command of hud-one G7.
-5. Evidence in `docs/evidence/play-mobile-v3/phase-<n>.json` and screenshots that the agent has read.
+4. Budgets: gate 1 of Budgets for the phase's parts; gates 2 and 3 at the pairs and triples the phase can change; the bundle command of hud-one G7.
+5. A phase that touches `src/walk.js` or `src/people.js` also runs the full `node scripts/check-walk.mjs` (not only `--budget only`) and `node scripts/check-social.mjs` (R10).
+6. Evidence in `docs/evidence/play-mobile-v3/phase-<n>.json` and screenshots that the agent has read.
 
 ### Phases
 
@@ -688,57 +839,102 @@ Dependencies: festas (`braga-065`) and One HUD (`braga-066`, phases 3–8: menu 
 | 0 | Gate, facts, baseline | — | none (no app change) |
 | 1 | Dressing engine and Natal | 0 | `dress` |
 | 2 | Mochila core, store, data | 0, 065, 066 | `mochila` (no UI) |
-| 3 | Mochila sheet | 2 | `mochila` |
+| 3 | Mochila sheet | 2, 065, 066 | `mochila` |
 | 4 | Postcards and sights | 3 | `mochila` |
-| 5 | Words everywhere | 3 | `words` |
-| 6 | Pets in the scene | 0 | `pets` (no play) |
+| 5 | Words everywhere (5a code, 5b data when the diff passes 400 lines) | 3, 065, 066 | `words` |
+| 6 | Pets in the scene | 0, 5 | `pets` (no play) |
 | 7 | Pet play | 3, 5, 6 | `pets` |
 | 8 | São João dressing and cortejos | 1 | `dress` |
 | 9 | Martelinho and sorte | 3, 8 | `sorte` |
 | 10 | Semana Santa | 8 | `dress` |
 | 11 | Souvenirs, map mode, final gate | all | all |
 
-**Phase 0 — gate, facts, baseline.** Files: `scripts/check-walk.mjs`, `scripts/frame-budget.mjs` (`--date`); `scripts/check-play3.mjs` (new; reads the data files that exist, passes when none does); `package.json` (`check:play3`); `scripts/verify.mjs` (step `play3`, `needs` any of the three data files); `feature_list.json`; `docs/evidence/play-mobile-v3/sources.md` (each URL of Sources read again, with the quote and `read_on`), `baseline.json` (five dates at the walk start, three other places, with no play3). Tests: `--date` rejects `--record`; the default run is unchanged. Gate: the five baseline runs are recorded; a date that fails with no play3 is written down as a finding and gated by Budgets rule 3.
+**Phase 0 — gate, facts, baseline.** No app change.
 
-**Phase 1 — dressing engine and Natal.** Files: `src/dressing-core.js`, `src/dressing-kit.js` (props `arvore-natal`, `grinalda`, `banca`, `casa-pai-natal`, `carrossel`, `roda-gigante`, `pista-gelo`, `bolo-rei-gigante`), `src/dressing.js`, `data/dressing.json` (set `natal`, points `campo-da-vinha`, `praca-municipal`), `scripts/dressing.test.mjs`, `src/walk.js` (`addBlocker`), `src/main.js` (flag parse, the `dress` chunk, the frame call), `scripts/check-play3.mjs` (`dressingErrors`), `scripts/check-hud.mjs` (states `play3-off`, `dress-natal`), `src/EGM.md`, `vercel.json` (`noindex` for `/data/dressing.json`). Unit tests: `setsAt` on, off and at the window edges (1 December, 10 January, 11 January); `whenOn` with `start+N`, `end-N`, a full date, a wrap past midnight; `sitesNear` order and `max`; every `dressingErrors` rule with a failing fixture. `dress-natal` (clock 2026-12-10 18:30, teleport to the Praça da República): the site `natal/republica` is in the scene, `draw.calls <= 2`, the tree's blocker stops the walker, `castShadow` false; at 2026-05-13 the group is empty. Budget: gate 2 at the Natal date. This phase has no text and no HUD use.
+- Files:
+  - `scripts/check-walk.mjs`: the options `--date`, `--time`, `--site` (Budgets, the probe options); `--record` with any of them exits 2 with a message, as `--record` with `--query` does today.
+  - `scripts/frame-budget.mjs`: `waitWalk(page, url, probe)` reads `probe.date` as today; `check-walk.mjs` passes a probe copy with the overrides, so `frame-budget.mjs` changes only if a helper is needed for the site teleport (`teleportPose(page, pose)`).
+  - `scripts/frame-budget.test.mjs`: the option parse (a pure `probeFor(base, { date, time, site }, sites)` exported from `check-walk.mjs` or `frame-budget.mjs`): the hash with `time=night` replacing `time=day`; an unknown site id is an error; the default probe is unchanged.
+  - `perf/budgets.json`: `walk.sites` with the three poses (no limit changes).
+  - `scripts/check-play3.mjs` (new): reads `data/dressing.json`, `data/mochila.json` and `data/pets.json` when each exists and runs the `…Errors` function and the warn rule; with none of them it prints "play3: no data" and exits 0. In Phase 0 it only has the file loop; each later phase adds its own `…Errors`.
+  - `package.json`: `"check:play3": "node scripts/check-play3.mjs"`.
+  - `scripts/verify.mjs`: a step `{ name: 'play3', cmd: ['node', 'scripts/check-play3.mjs', '--city', CITY], needs: [] }`. `needs` must be empty: `verify.mjs` skips a step when any listed file is missing, and the script itself handles absent files.
+  - `feature_list.json`: `braga-067` "Play v3 phases 0–1: budget probe at festival sites, Natal dressing behind ?play3=dress (docs/specs/play-mobile-v3.md rev. 2)", `in-progress`.
+  - `docs/evidence/play-mobile-v3/sources.md`: each URL of Sources read again, with the quote, the status and `read_on`. A row that fails moves to U, and its prop leaves the plan (R12).
+  - `docs/evidence/play-mobile-v3/baseline.json`: with no play3, the five walk-start pairs and the six site triples, desktop and phone, five runs each, the p50 and p95 of calls and triangles.
+- Gate: the eleven baselines are recorded; a walk-start pair over a limit with no play3 is written down as a finding (Budgets). `npm test` and `npm run verify` pass; the default `check-walk` run is unchanged.
 
-**Phase 2 — Mochila core, store, data.** Files: `src/mochila-core.js`, `src/mochila-store.js`, `data/mochila.json` (items, badges, `ui`; `sights` empty), `scripts/mochila.test.mjs`, `scripts/check-play3.mjs` (`mochilaErrors`), `scripts/check-pt.mjs` (the new file as an input), `data/lt-exceptions.json`. Unit tests: `readMochilaSave` (bad JSON, wrong `v`, each bad field); `stroke` (first of the day, repeat, next day, levels at 1, 3, 7); `sorteTap` (cap 15, milestones once per day, a new day); `grant` (new, repeat, new year); `visit`; `mochilaModel` with every source null and with full fixtures; `badgesFor`; the store with blocked storage.
+**Phase 1 — dressing engine and Natal.** Part `dress` only; no text, no HUD, no festas, no learn.
 
-**Phase 3 — Mochila sheet.** Files: `src/mochila.js`, `src/mochila.css`, `src/hud.js` (`menu.add({ kbd })`, `action.set({ icon })`), `src/hud-core.js` and `scripts/hud-core.test.mjs` (the Keys fixture with B, C, H), `src/main.js` (install, the tools button), `src/locales/ui.js`, `src/events.js` (`mochila_open`), `scripts/check-hud.mjs` (states `mochila`, `map-mochila`). `mochila`: seeded festas, missions, quest, game and mochila saves; the menu item and key B open the sheet; the eight sections in order; counts equal the saves; a slot tap shows the detail; "a Caderneta" opens the Caderneta; every other save is byte-equal after; slots are 64 px or more; the footer shows while `mark`. `map-mochila`: the tools button opens it; with a place card open first, `LEGACY_PANELS` is null (hud-one G4).
+- Files:
+  - `src/dressing-core.js` (pure, the API under Part `dress`: `setsAt`, `dayOn`, `whenOn`, `lightsOn`, `propAt`, `sitesNear`, `dressingErrors`; the cortejo functions come in Phase 8).
+  - `src/dressing-kit-kinds.js` (the `KINDS` list, node-safe) and `src/dressing-kit.js` (builders `arvore-natal`, `grinalda`, `banca`, `casa-pai-natal`, `carrossel`, `roda-gigante`, `pista-gelo`, `bolo-rei-gigante`).
+  - `src/dressing.js` (`createDressing`, Part `dress`).
+  - `data/dressing.json`: the three points, the source `natal-braga`, the set `natal` with its five sites (Seasonal dressing). No `word` fields yet (the glossary words arrive in Phase 5).
+  - `src/walk.js`: `addBlocker` (Shell additions).
+  - `src/main.js`: the `play3` parse (D1, Flag and wiring), `sceneClock`, the lazy `import('./dressing.js')` on the first walk entry with `{ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug }` and its own `catch`, `dressing?.update(dt)` after `festas?.update(dt)`, `debug.play3 = { dressing, get draw() }`.
+  - `scripts/dressing.test.mjs`, `scripts/check-play3.mjs` (`dressingErrors` and the warn rule), `scripts/check-hud.mjs` (states `play3-off`, `dress-natal`), `vercel.json` (an `X-Robots-Tag: noindex` row for `/data/dressing.json`, as `learn.json` and `festas.json` have), `src/EGM.md` (the new files).
+- Unit tests (`scripts/dressing.test.mjs`):
+  - `setsAt`: on at 20261201 and 20270110, off at 20261130 and 20270111; off in 2027-12 (the 2027 row has no dates, D19).
+  - `dayOn`: `all`; `peak` in and out; `start`, `start+2`; `end`, `end-2`; a full date of the entry's year and of another year (off); a range `{ from: "start", to: "2027-01-06" }` on 20270106 (on) and 20270107 (off).
+  - `whenOn`: hours `from` inclusive, `to` exclusive; a wrap 21:00–02:00 at 01:00 tests the day before (a `day` that held yesterday and not today is on); `to: "00:00"` means until midnight.
+  - `lightsOn` with 17:30–08:00 at 13 (off), 19 (on), 23.5 (on), 8.5 (off).
+  - `propAt`: `dx`, `dz` at heading 0 and 90 move north and east by the given metres (±0.1 m).
+  - `sitesNear`: order; `max`; hysteresis (a shown site stays at 400 m; a new site 70 m nearer replaces it when the cap is full; one 50 m nearer does not).
+  - `dressingErrors`: one failing fixture per rule 1–11, and the real `data/dressing.json` gives `[]`. Rule 9 on the real data: `natal/vinha` passes only through its `near_ok`; moving `natal/avenida` to the landmark point fails it.
+- Gate state `play3-off` (CUJ 12, dress part): `/play?hud=2&festas=1&learn=1`, no `play3`: no request for `dressing.json`, no `dressing` chunk, `__braga.play3` undefined, the same draw calls as before (the default walk-start count, ±0).
+- Gate state `dress-natal`: page clock 2026-12-10T18:30Z, URL `/play?play3=dress#walk&time=night&live=0`, teleport to the `praca-republica` site pose.
+  - `__braga.play3.dressing.state.sets` is `['natal']`; `sites` holds `natal/republica`.
+  - `draw.calls` is 2 on the phone (one site, body and lights) and at most 4 on desktop; `draw.tris` is within the Total cap row.
+  - The scene holds `dress-natal/republica` and `dress-natal/republica-lights`, both `castShadow` false and `receiveShadow` false; the lights mesh is visible.
+  - A walk into the tree stops at `solid_r` (the walker's distance to the tree centre stays ≥ 3.5 m − 0.3 m after 3 s of forward input).
+  - The same page with `time=day`: the lights mesh is hidden, `draw.calls` is 1 on the phone.
+  - The page clock at 2026-05-13: `sets` is empty and `draw` is `{ calls: 0, tris: 0 }`.
+  - Every site of the set, one teleport each: its solid props pass the placement rule (Seasonal dressing).
+  - `state.buildMs` ≤ 50 on the phone profile for every site (R6).
+  - Screenshots at night of the tree, the market and the Rua do Souto garlands, read by the agent.
+- Budgets: gate 1 for `dress` sites; gate 2 at the Natal pair; gate 3 at the two Natal triples (`praca-republica`, `avenida-central`). Phase 1 runs the full `check-walk` and `check-social` (it touches `walk.js`).
+- After the gate: ship-look may turn on `play3_default: ["dress"]` for December 2026 (Rollout).
 
-**Phase 4 — postcards and sights.** Files: `src/play3-walk.js` (the visit tick), `data/mochila.json` (`sights`, each with a source read in this phase), `scripts/check-hud.mjs` (state `postal`), `src/events.js` (`place_visit`). `postal`: teleport to 45 m and then 35 m from the Sé: no toast, then the toast in the UI language and `places['se-braga']`; no burst at a religious landmark, a burst at the Arco da Porta Nova; a second visit writes nothing.
+**Phase 2 — Mochila core, store, data.** Files: `src/mochila-core.js`, `src/mochila-store.js`, `data/mochila.json` (items, badges, `ui`; `sights` empty), `scripts/mochila.test.mjs`, `scripts/check-play3.mjs` (`mochilaErrors`), `scripts/check-pt.mjs` (the new file as an input), `data/lt-exceptions.json`, `vercel.json` (`noindex` for `/data/mochila.json`). Unit tests: `readMochilaSave` (bad JSON, wrong `v`, each bad field); `stroke` (first of the day, repeat, next day, levels at `d` 1, 3, 7); `nightYmd` (23 June 23:00 and 24 June 01:00 give 20270623; 24 June 09:00 gives 20270624); `sorteTap` (cap 15, milestones once per night day, a new night day resets `n`, `best` keeps the maximum); `grant` (new, repeat, new year with `years: true`; a second year with `years: false` returns false); `visit`; `mochilaModel` with every source null and with full fixtures; `badgesFor` (`sao-joao-2027` from `best` 15); the store with blocked storage.
 
-**Phase 5 — words everywhere.** Files: `src/learn-core.js` (`extra`, `rank`), `src/learn.js` (`providers`, `wordSources`, `summary`, `meet`, the `menu` rule), `data/learn.json` (the 126 entries, the 9 phrases, `cat` on all 148), `src/main.js` (the static-layer provider), `scripts/learn.test.mjs`, `scripts/check-learn.mjs`, `scripts/check-pt.mjs` run, `scripts/check-hud.mjs` (state `look-words`). Unit tests: `buildCandidates` with `extra`; `rank` order in `pickNearest`; an unknown id dropped; `summary` by category; the `menu` rule gives the next unlearned word. `look-words`: Look at a cruzeiro, at the Arcada, on a "Rua" with nothing in the cone, at a café twice (two food words); `learn.summary().total >= 142`. This phase may split in two commits (5a code, 5b data) if the diff passes 400 lines.
+**Phase 3 — Mochila sheet.** Files: `src/mochila.js`, `src/mochila.css`, `src/caderneta.js` (`buildModel()`, Part `mochila`), `src/hud.js` (`menu.add({ kbd })`, `action.set({ icon })`), `src/hud-core.js` and `scripts/hud-core.test.mjs` (`KEYS_HUD` gains `pet-stroke` C, `sorte-tap` H, `mochila` B; `NON_HUD` unchanged, D2), `src/main.js` (install with the getters of Part `mochila`, the tools button), `src/locales/ui.js` (the Phase 3 rows), `src/events.js` (`mochila_open`), `scripts/check-hud.mjs` (states `mochila`, `map-mochila`). `mochila`: seeded festas, missions, quest, game and mochila saves; the menu item and key B open the sheet; the eight sections in order; counts equal the saves; a slot tap shows the detail; "a Caderneta" opens the Caderneta; every other save is byte-equal after; slots are 64 px or more; the footer shows while `mark`. `map-mochila`: the tools button opens it; with a place card open first, `LEGACY_PANELS` is null (hud-one G4).
 
-**Phase 6 — pets in the scene.** Files: `src/pets-core.js`, `src/pets.js` (geometry, shader, placement, `rest` and `notice`), `data/pets.json`, `scripts/pets.test.mjs`, `scripts/check-play3.mjs` (`petsErrors`), `scripts/check-hud.mjs` (state `pets-scene`), `vercel.json`. Unit tests: every `petsErrors` rule; `shown` cap and order; `step` for `rest` and `notice`. `pets-scene`: at the walk start `pets.state.shown >= 1`; every resident point `walk.free`; `draw` is `{ calls: 1, tris: 144 × shown }`; no shadow. Budget: gate 2 at 13 May. Screenshots of a cat and three breeds, read by the agent.
+**Phase 4 — postcards and sights.** Files: `src/play3-walk.js` (`createPlay3Walk`: the visit tick, the Natal entry line), `src/main.js` (the lazy import on walk entry under `mochila`, `play3Walk?.update(dt)`), `data/mochila.json` (`sights`, each with a source read in this phase; `ui.entry_natal`), `src/locales/ui.js` (the Phase 4 rows), `scripts/check-hud.mjs` (states `postal`, `natal-entry`), `src/events.js` (`place_visit`). `postal`: teleport to 45 m and then 35 m from the Sé: no toast, then the toast in the UI language and `places['se-braga']`; no burst at a religious landmark, a burst at the Arco da Porta Nova; a second visit writes nothing; in a visit nothing is written and the visit line shows once. `natal-entry`: scene clock 2026-12-10, `/play?play3=1`: the entry line shows once; with `play3=dress` alone it does not.
 
-**Phase 7 — pet play.** Files: `src/pets.js` (states `calm`, `greet`, `away`, `come`; the action; the card; the burst), `src/pets.css`, `src/walk.js` (`onTap`), `src/main.js` (`wordSources` with `mochila.words`), `src/events.js` (`pet_stroke`), `scripts/check-hud.mjs` (states `pet-stroke`, `pet-shy`). `pet-stroke`: CUJ 1 and CUJ 3 with a pinned clock; the chip reads "C · Carinho" on desktop; the label is 8 characters or fewer; the phrase book holds "o gato"; the Amigos slot shows level 1; then the clock moves three days and the level is 2. `pet-shy`: CUJ 2. Both assert that a `mission-talk` in range wins the button and that a screen tap still strokes.
+**Phase 5 — words everywhere.** Files: `src/learn-core.js` (`extra`, the rank by bind key), `src/learn.js` (`providers`, `addProvider`, `onLook`, `summary`, `meet`, the `menu` rule; the `learn-look` action drops `name` while `mark`, as the Review mark rule of HUD hooks says — today it always sets it), `data/learn.json` (the 95 entries, the 9 phrases, `cat` on all 117), `data/dressing.json` (`word` on the Natal props), `src/dressing.js` (`candidates(pos)`), `src/main.js` (the static-layer provider, `addProvider` calls, `festasWords` joined with `mochila.words`), `scripts/learn.test.mjs`, `scripts/check-learn.mjs` (the bind table, one anchor one word, no festas `pt`, every `cat`), `scripts/check-pt.mjs` run, `scripts/check-hud.mjs` (state `look-words`). Unit tests: `buildCandidates` with `extra`; rank order in `pickNearest`; an unknown id dropped; `summary` by category and `errands`; the `menu` rule gives the next word not in the save; `addProvider` returns an `off` that removes it. `look-words`: Look at a cruzeiro, at the Arcada, on a "Rua" with nothing in the cone, at a café twice (two food words), at the Natal tree (scene clock 2026-12-10); `learn.summary().total === 117`; for each new entry, one fixture or gate step reaches it (a list in the evidence; `coat`, `menu` and `meet` words through their caller).
 
-**Phase 8 — São João dressing and cortejos.** Files: `src/cortejo.js`, `src/dressing-kit.js` (props `arco-luz`, `manjerico`, `martelinho`, `roulote-farturas`, `cascata`, `gigantone`, `cabecudo`; hand props `concertina`, `cavaquinho`, `bombo`, `gaita`), `src/people.js` (`set` options), `src/dressing.js` (cortejos, sky), `data/dressing.json` (set `sao-joao`), `src/game-audio.js` or a small `src/play3-audio.js` (the bombo beat, muted until a gesture), `scripts/dressing.test.mjs`, `scripts/check-hud.mjs` (state `dress-sao-joao`). Unit tests: `cortejosAt`; `cortejoPose` (a figure enters, walks, leaves; spacing; the still pose under reduced motion); the 60 m rule and `near_ok`. `dress-sao-joao` at 2026-06-23 23:00 on the Avenida Central: the site and the rusga draw; `draw.calls <= 4` on the phone; at 2026-06-24 01:05 the burst cloud is visible, and not under reduced motion. Also `check-social` (the figure pool is shared). Budget: gate 2 at both São João dates.
+**Phase 6 — pets in the scene.** Files: `src/pets-core.js`, `src/pets.js` (geometry, shader, placement, `rest` and `notice`, the program compiled at walk load), `data/pets.json`, `src/main.js` (the lazy import under `pets` with the `createPets` options, `pets?.update(dt)`), `scripts/pets.test.mjs`, `scripts/check-play3.mjs` (`petsErrors`), `scripts/check-hud.mjs` (state `pets-scene`), `vercel.json` (`noindex` for `/data/pets.json`). Unit tests: every `petsErrors` rule; `shown` cap and order; `step` for `rest` and `notice`; `clampHome`. `pets-scene`: at the walk start `pets.state.shown >= 1`; every resident point `walk.free`; `draw` is `{ calls: 1, tris: 144 × shown }`; no shadow. Budget: gate 2 at 13 May. Screenshots of a cat and three breeds, read by the agent.
 
-**Phase 9 — martelinho and sorte.** Files: `src/martelinho.js`, `src/people.js` (`near`), `src/main.js`, `src/locales/ui.js`, `src/events.js` (`sorte_tap`), `scripts/mochila.test.mjs` (more `sorteTap` cases), `scripts/check-hud.mjs` (states `sorte-tap`, `sorte-off`, `visit-no-save`). `sorte-tap` (wall and scene clock 2026-06-23 23:00): the entry toast; a carrier in range gives the action "H · Sorte!"; a walker with no hammer gives none; a child carrier gives none; three taps give the souvenir; the status reads "Sorte 3"; no action within 60 m of the Congregados. `sorte-off`: CUJ 9. `visit-no-save`: CUJ 11, `braga-mochila-v1` byte-equal.
+**Phase 7 — pet play.** Files: `src/pets.js` (states `calm`, `greet`, `away`, `come`; the action; the card; the burst), `src/pets.css`, `src/play3-fx.js`, `src/play3-audio.js` (`purr`), `src/walk.js` (`onTap`), `src/main.js` (`getFx`, `getAudio`, `quietNear` returning false until Phase 10), `src/locales/ui.js` (the Phase 7 row), `src/events.js` (`pet_stroke`), `scripts/pets.test.mjs` (`come` stops at the home edge and at `COME_STOP_M`), `scripts/check-hud.mjs` (states `pet-stroke`, `pet-shy`). `pet-stroke`: CUJ 1 and CUJ 3 with a pinned clock; the chip reads "C · Carinho" on desktop; the label is 8 characters or fewer; the phrase book holds "o gato"; the Amigos slot shows level 1; then the page clock moves one day and Tareco is stroked, then one more day and stroked again: `d` is 3 and the level is 2 (D5). `pet-shy`: CUJ 2. Both assert that a `mission-talk` in range wins the button and that a screen tap still strokes. In a visit the stroke plays and writes nothing.
 
-**Phase 10 — Semana Santa.** Files: `src/dressing-kit.js` (props `pendao`, `arco-rua`, `esquife`; hand props `fogareu`, `matraca`, `lanterna`), `data/dressing.json` (set `semana-santa`, point `misericordia`), `src/dressing.js` (the quiet rule: `state.quietNear`), `src/pets.js` and `src/martelinho.js` (read `quietNear`), `scripts/check-hud.mjs` (state `dress-semana-santa`). `dress-semana-santa` at 2026-04-03 21:45 by the Sé: the cortejo `enterro` draws; no audio node plays; within 40 m `hud.state.action` is null or `learn-look`; the Mochila is unchanged after a Look; at 2026-04-02 21:45 the `ecce-homo` draws from the `misericordia` point. The owner and the reviewer look at screenshots before the phase is marked done.
+**Phase 8 — São João dressing and cortejos.** Files: `src/cortejo.js`, `src/dressing-core.js` (`cortejosAt`, `cortejoCount`, `cortejoPose`), `src/dressing-kit.js` (props `arco-luz`, `banca-sj`, `manjerico`, `roulote-farturas`, `gigantone`, `cabecudo`; role props `concertina`, `cavaquinho`, `bombo`, `gaita`), `src/people.js` (`set` options), `src/dressing.js` (cortejos, sky, a test-only `pin({ ymd, hour } | null)` that overrides `sceneClock` for gate states), `data/dressing.json` (set `sao-joao`, point `monte-picoto`, sources), `src/play3-audio.js` (`bombo`), `scripts/dressing.test.mjs`, `scripts/check-hud.mjs` (state `dress-sao-joao`). Unit tests: `cortejosAt`; `cortejoCount` per profile; `cortejoPose` (a figure enters, walks, leaves; spacing; the still pose under reduced motion); rule 9 on the rusga loop. `dress-sao-joao` at 2026-06-23, `time=night`, on the Avenida: the site and the rusga draw; `draw.calls <= 4` on the phone; then `pin({ ymd: 20260624, hour: 1.08 })`: the burst cloud is visible, and not under reduced motion. Also `check-social` (the figure pool is shared). Budget: gate 2 at both São João pairs; gate 3 at the three São João triples.
 
-**Phase 11 — souvenirs, map mode, final gate.** Files: `src/play3-walk.js` (the in-season Look rule through `learn`'s card open event), `src/dressing.js` (map mode by the camera focus, D13), `data/festas.json` and `src/festas-core.js` only if the owner takes Open question 6 (a `pet` daily), `claude-progress.md`, `feature_list.json`. Gate states `dress-natal-item` (an in-season Look at the tree gives `natal-arvore` with 2026; the same Look in a visit gives nothing) and `play3-all` (every flag, four sizes, three languages, zero faults by the hud-one measure in walk rows). All five budget dates pass. Then G-look and G2.
+**Phase 9 — martelinho and sorte.** Files: `src/martelinho.js`, `src/people.js` (`near`), `src/main.js` (the lazy import under `sorte` with the `createMartelinho` options), `src/play3-audio.js` (`squeak`), `src/locales/ui.js` (the Phase 9 rows), `src/events.js` (`sorte_tap`), `scripts/mochila.test.mjs` (more `sorteTap` cases), `scripts/check-hud.mjs` (states `sorte-tap`, `sorte-off`, `visit-no-save`). `sorte-tap` (page clock and scene date 2026-06-23, `time=night`): the entry toast; a carrier in range gives the action "H · Sorte!"; a walker with no hammer gives none; no child, elderly or cyclist slot carries; a received tap gives the line and no point; three given taps give the souvenir; the status reads "Sorte 3"; no action within 60 m of the Congregados. `sorte-off`: CUJ 9. `visit-no-save`: CUJ 11, `braga-mochila-v1` byte-equal.
+
+**Phase 10 — Semana Santa.** Files: `src/dressing-kit.js` (props `pendao`, `arco-rua`, `esquife`; role props `fogareu`, `matraca`, `lanterna`), `data/dressing.json` (set `semana-santa`, point `misericordia`), `src/dressing.js` (`quietNear(x, z)`: a drawn cortejo of a quiet set has a figure within `QUIET_M`), `src/main.js` (`quietNear` reads it), `scripts/check-hud.mjs` (state `dress-semana-santa`). `dress-semana-santa` at 2026-04-03, `time=night`, by the Sé: the cortejo `enterro` draws; no audio node plays; within 40 m `hud.state.action` is null or `learn-look`, and Fiel shows no action; the Mochila is unchanged after a Look; at 2026-04-02 the `ecce-homo` draws from the `misericordia` point. The owner and the reviewer look at screenshots before the phase is marked done.
+
+**Phase 11 — souvenirs, map mode, final gate.** Files: `src/play3-walk.js` (`looked(id)`: when `id` is the `word` of a prop of a shown site, `earn(set)` holds and no visit, `grant` the matching item), `src/dressing.js` (map mode by the camera focus, D13), `scripts/check-hud.mjs` (states `dress-natal-item`, `dress-map`, `play3-all`), `data/festas.json` and `src/festas-core.js` only if the owner takes Open question 6 (a `pet` daily), `claude-progress.md`, `feature_list.json`. `dress-natal-item`: an in-season Look at the tree gives `natal-arvore` with 2026; the same Look in a visit gives nothing. `dress-map`: map mode, page clock 2026-12-10, `time=night`, the camera focused on the Praça: the tree site draws within the map's street-furniture distance, and not when the camera is 2 km away. `play3-all`: every flag, four sizes, three languages, zero faults by the hud-one measure in walk rows. All budget pairs and triples pass; `check-play3 --strict`. Then ship-look and ship-text.
 
 ### Rollout
 
 | Gate | Who | Turns on |
 |---|---|---|
-| G-look | the owner on a phone, plus all budget gates | `cities/braga.json` `play3_default: ["dress"]` (needs no HUD) |
-| G2 | a pt-PT native reviewer signs `learn.json`, `pets.json`, `mochila.json`; the owner reads the ru lines | the other parts join `play3_default`, together with `hud_default` and `festas_default` when their own gates pass |
+| ship-look | the owner on a phone (including the Rua do Souto check, D29), plus every budget gate of the phases built | `cities/braga.json` `play3_default: ["dress"]` (needs no HUD). Allowed after Phase 1 for Natal 2026. |
+| ship-text | a pt-PT native reviewer signs `learn.json`, `pets.json`, `mochila.json`; the owner reads the ru lines | the other parts join `play3_default`, together with `hud_default` and `festas_default` when their own gates pass |
 
 ## Open questions for the owner
 
-1. **Order.** Run Phases 0 and 1 (Natal dressing) now, before festas G2 and the rest of One HUD, so that December has a tree? The default in this spec: yes, because they share no file with those features except `main.js` and `check-hud.mjs`.
-2. **The tree.** The request puts it on the Avenida Central; natal.braga.pt puts it in the Praça da República. Default: the programme (D11).
-3. **Semana Santa.** A silent tableau relaxes the v2 rule "cards only". Default: build it, show it to the reviewer first (D15). The request asked for marches and choirs; the sources name none.
-4. **"Marchas".** Default: cortejos by their Braga names (D14).
-5. **Sorte.** Is "luck" your own reading of the custom, or do you have a source? The only source found is a local blog (D18).
-6. **A pet daily.** Add "Hoje: faz uma festinha a um gato." to the Tarefa do dia pool? It adds a `pet` kind to `festas-core.js`. Default: not in v3.
-7. **Lights on Rua do Souto in December.** No source names the street. Do you see them there? If not, the site `natal/souto` is cut and the walk start has no Natal dressing.
-8. **São João 2027.** Wait for the programme (default), or add a computed row for 23–24 June so that the night works even if the row is late?
+The owner said "don't ask". Each question below has its default taken; the build does not wait for an answer. An answer changes one Decision row.
+
+1. **Order.** Taken: Phases 0 and 1 run now, before festas and One HUD finish (Detailed Implementation, Dependencies).
+2. **The tree.** Taken: the programme, the Praça da República (D11).
+3. **Semana Santa.** Taken: a silent tableau, shown to the reviewer first (D15).
+4. **"Marchas".** Taken: cortejos by their Braga names (D14).
+5. **Sorte.** Is "luck" your own reading of the custom, or do you have a source? Taken: a game word (D18).
+6. **A pet daily.** Taken: not in v3.
+7. **Lights on Rua do Souto in December.** Taken: keep the garlands; you check at ship-look (D29).
+8. **São João 2027.** Taken: wait for the programme (D19).
 
 ## Noticed, not touched
 
@@ -750,3 +946,5 @@ The first three items come from the research pass; read the pages again before a
 - `people.js` draws no dogs on phones (`ND = lite ? 0`). With v3 pets on, a phone has pets but no leashed dogs.
 - `hud.js` `ICONS` and `SHEET_MODES` hold feature ids (`festa-pick`, `festa-card`), against the engine rule of hud-one-v1. v3 adds the `icon` option and no new id; the old ids stay.
 - The walk budget was never measured on a festival night. Phase 0 does it.
+- `data/landmarks.json` has no English name (`name_en`); place lines use `name_pt` in English (Famous places).
+- The landmarks' material glows `aEmit` by day as well as by night (`landmarks.js`); lit windows of the landmark models do the same.
