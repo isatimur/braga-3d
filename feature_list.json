@@ -1288,7 +1288,9 @@
       ],
       "evidence": [
         "2026-11-30 phase 0 on main 2234178: npm test 268/268; npm run verify OK (1 check skipped, data not produced yet; verify runs the unit tests first); main chunk dist/static/index-B8pCjYvO.js 1,087.21 kB, vite gzip 415.81 kB, gzip -9 410967 bytes (the gzip baseline of success measure 6)",
-        "2026-11-30 phase 1: npm test 268/268; npm run verify OK; check-learn step 8 ok on desktop and phone; check-hud --states mission,talk --query hud=2 OK (510 assertions); check-walk full all passed (91 ok); budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191), as on main"
+        "2026-11-30 phase 1: npm test 268/268; npm run verify OK; check-learn step 8 ok on desktop and phone; check-hud --states mission,talk --query hud=2 OK (510 assertions); check-walk full all passed (91 ok); budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191), as on main",
+        "2026-11-30 phase 2: npm test without data/learn.json 297 tests, 286 pass, 11 skipped (data cases), 0 fail",
+        "2026-11-30 phase 3: npm run check:pt exit 0 (LanguageTool 6.6 local, both canaries flagged, 81 texts, 0 hits, deliberate error caught by GENERAL_GENDER_AGREEMENT_ERRORS); npm test 297/297; npm run verify OK; main chunk gzip -9 411028 bytes (baseline 410967); check-walk --budget only desktop 282 / 3.03 M, phone 167 / 1.47 M; check-learn step 8 ok on desktop and phone"
       ],
       "notes": "The spec expected braga-041; braga-063 is the next free id at phase 0 (no branch claims it). Phases 0-3 on feat/learn-v1; phase 4 (learn.js, main.js lines, the rest of check-learn) is not started."
     }

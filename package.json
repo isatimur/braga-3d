@@ -25,6 +25,7 @@
     "check:report": "node scripts/check-report.mjs",
     "check:social": "node scripts/check-social.mjs",
     "check:hud": "node scripts/check-hud.mjs",
+    "check:pt": "node scripts/check-pt.mjs",
     "city": "node scripts/city.mjs",
     "social:dev": "node scripts/social-dev-server.mjs"
   },
