@@ -360,7 +360,9 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     for (const v of Object.values(footprints || {})) {
       if (!v || typeof v !== 'object') continue;
       if (Array.isArray(v.outline) && v.outline.length >= 3) polys.push(v.outline);
-      for (const p of v.parts || []) if (Array.isArray(p?.pts) && p.pts.length >= 3) polys.push(p.pts);
+      // a street, a path or a flight of stairs is a line (closed: false):
+      // read as a polygon it is a sliver that hides the houses along it
+      for (const p of v.parts || []) if (Array.isArray(p?.pts) && p.pts.length >= 3 && p.closed !== false) polys.push(p.pts);
     }
     const marks = polys.map((ll) => boxOf(ll.map((q) => proj.project(q[0], q[1]))));
     const CELL = 25; // world units (100 m)
