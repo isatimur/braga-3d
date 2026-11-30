@@ -1,7 +1,8 @@
 # One HUD for every feature (braga-066)
 
 *   **Author:** Timur Isachenko
-*   **Status:** Draft, Rev. 5
+*   **Status:** Rev. 5.1 — accepted at the EGM cap (5 rounds). See
+    Review status.
 *   **Date:** 2026-11-30
 *   **Predecessor:** [`docs/specs/hud-integration.md`](hud-integration.md)
     (audit, commit ffc0b61, findings F1–F21). The audit's screenshots in
@@ -17,7 +18,9 @@
     round 3 [`hud-one-v1-round3.md`](../egm-review/hud-one-v1-round3.md),
     resolved in [`hud-one-v1-round3-resolution.md`](../egm-review/hud-one-v1-round3-resolution.md);
     round 4 [`hud-one-v1-round4.md`](../egm-review/hud-one-v1-round4.md),
-    resolved in [`hud-one-v1-round4-resolution.md`](../egm-review/hud-one-v1-round4-resolution.md).
+    resolved in [`hud-one-v1-round4-resolution.md`](../egm-review/hud-one-v1-round4-resolution.md);
+    round 5 [`hud-one-v1-round5.md`](../egm-review/hud-one-v1-round5.md),
+    resolved in [`hud-one-v1-round5-resolution.md`](../egm-review/hud-one-v1-round5-resolution.md).
 *   **Citations:** the header links documents; the body cites code and
     docs as code spans, `file:line`.
 
@@ -28,8 +31,28 @@
 | 1 | 2026-11-30 | First draft from the audit. |
 | 2 | 2026-11-30 | EGM round 1: the plan uses the real HUD API (`hud.open`, `hud.close`, `hud.say`, `SHEET_MODES`); no Braga table in the engine shell; the guide has no key in walk; the word feed fits the learn store and backfills; "Go there" hides in walk; F1–F21 defined; Risks & Mitigations; per-phase gates, bundle and phone-l baselines; Q9 is its own spike; nine phases. |
 | 3 | 2026-11-30 | EGM round 2. Smaller scope: the Caderneta ↔ calendar cross-links, the lazy calendar chunk and the phone-l budget move to Non-Goals. The guide answer no longer moves the map under `hud`; in walk the guide sends the walker's position. Exact contracts for `feedWords`, the calendar `onClose`, the "+n" redraw, `--zero` and the `-all` report states. The shell may call `t()` for its own chrome. Keys table fixed (social M by `e.code`). |
-| 4 | 2026-11-30 | EGM round 3. The report measure is scoped: `outside` only in walk and game rows, with the exemption list `OUTSIDE_EXEMPT`; map rows count faults inside `#hud-sheets` only. G4 names its panels (`LEGACY_PANELS`). Scope cut: social name tags no longer hide behind slots (D14), so risk R3 goes. Exact bodies for the guide `setOpen` and the calendar sheet focus; every `check-calendar-ui.mjs` site for `hud=2`; named gate states with their flags, seed, clock and routing; a per-phase "Depends on" list; a menu icon contract; Phase 8 selectors and method. The Caderneta phrase book button shows in walk only. Risk rows R3 and R4 (the lazy calendar chunk, dropped in Rev. 3) are removed; the numbers R5–R14 stay. The Q9 spike now writes Rev. 5. |
+| 4 | 2026-11-30 | EGM round 3. The report measure is scoped: `outside` only in walk and game rows, with the exemption list `OUTSIDE_EXEMPT`; map rows count faults inside `#hud-sheets` only. G4 names its panels (`LEGACY_PANELS`). Scope cut: social name tags no longer hide behind slots (D14), so risk R3 (name tags behind slots) goes. Exact bodies for the guide `setOpen` and the calendar sheet focus; every `check-calendar-ui.mjs` site for `hud=2`; named gate states with their flags, seed, clock and routing; a per-phase "Depends on" list; a menu icon contract; Phase 8 selectors and method. The Caderneta phrase book button shows in walk only. Risk rows R3 (name tags, D14) and R4 (the lazy calendar chunk, dropped in Rev. 3) are removed; the numbers R5–R14 stay. The Q9 spike now writes Rev. 5. |
 | 5 | 2026-11-30 | EGM round 4. Under `hud` the guide panel is never in `<body>`: it lives only inside `#hud-sheets` while open (gate assertion in Phase 2). Map `-all` report rows are report-only and never join `--zero`; the `scope` argument of `measure` is gone. Map sheets are gated by narrow assertions over the HUD roots (`map-guide`, `map-calendar`, `map-caderneta`). Game mode: G1 becomes "no new `outside` target" against the Phase 0 list. The `chat` gate gets bots from the existing `social-dev-server.mjs --bots`; the bubble timing check is dropped. The `-all` states have exact `urlFor` and `enter` branches; Phase 8 gates the walk `-all` rows through `--report --zero`, not through `GATE_STATES`. "Depends on" is filled from the file lists (the chain is linear). Concrete sheet CSS for the guide and the calendar, after the Caderneta rules. F16 and F17 have contracts and checks. Phase 3 lists `game-hud.js` and `walk.js`. The Q9 spike now writes Rev. 6. |
+| 5.1 | 2026-11-30 | EGM round 5, accepted at the cap. The open walk menu is a top-layer popover: an overlap between one of its items and a target outside it is not a fault (the top-layer rule in `measure` and `probe`), and `gateMenu` proves by `elementFromPoint` that the menu takes the tap. The guide log and the calendar body stay the scrollers inside their sheets (corrected CSS and two gate steps). The `map-guide` button text uses the localized landmark name. The redundant `tc` touch rule is dropped (`hud.css:186` has it). `openCadMenu` taps by `data-menu-id`. `--zero` lists are cumulative. Review status section added. |
+
+## Review status
+
+Rev. 5.1 is accepted at the EGM cap of 5 rounds (owner default). Round 5
+had 1 Blocker, 5 Majors and 15 Nits; Rev. 5.1 fixes all of them
+([`hud-one-v1-round5-resolution.md`](../egm-review/hud-one-v1-round5-resolution.md)).
+What stays open:
+
+*   Open Nits: none from round 5. One earlier Nit stays contested:
+    structural-4-11 (the Strings section stays after Detailed
+    Implementation; round 4 log).
+*   Q9 (the scrolled learn card, F12): open by design. Phase 5a finds the
+    cause and writes Rev. 6 before Phase 6.
+*   Q10 (the real guide answer layout): open. It needs the owner's API
+    key; until then the gates use the Phase 0 stub.
+*   Not proven by the review, checked by the phases: the top-layer rule
+    rests on `gateMenu`'s `elementFromPoint` assertion (Phase 3); the
+    guide and calendar scrollers rest on their new gate steps (Phases 2
+    and 4); the bots' loops bring a tag on screen within 10 s (Phase 7).
 
 --------------------------------------------------------------------------------
 
@@ -75,7 +98,7 @@ short (full rows: audit §2):
 | F11 | medium | A running mission hides the daily task and the set count with no hint. | 7 |
 | F12 | medium | The learn card opens scrolled at phone-p peek; serif word; a duplicate Close; Look stays while its card is open. | 5a (cause), 6 (fix) |
 | F13 | medium | Phone-p map place card: "Walk there" is clipped. | 8 |
-| F14 | low | The walk menu popover covers `rc` on phone-l. | 3 (menu fits the viewport) |
+| F14 | low | The walk menu popover covers `rc` on phone-l. | 3 (menu fits the viewport; the top-layer rule) |
 | F15 | low | Menu items have no icon and no group; `icon` is stored, not drawn (`hud.js:529-531`). | 3 |
 | F16 | low | The walk exit reads "Go up"; it does not say where it goes. | 8 |
 | F17 | low | The chat phrase row runs off screen with no hint; "Invite a friend" sits below the fold at People peek. | 7 |
@@ -114,7 +137,8 @@ is split across three places that do not know each other.
 *   G3. One owner per slot, per key and per marker (audit §3.4). Measure:
     `keyClashes(table)` is empty in `hud-core.test.mjs` and
     `hud.state.keyClashes` is empty in `festas-find-guide` (keys); the
-    `walk-all` and `walk-menu-all` rows are zero from Phase 7 (slots);
+    `walk-menu-all` row is zero from Phase 3 and the `walk-all` row from
+    Phase 7 (slots);
     one `.hud-foot` per sheet and one `.hud-menu-note` (markers, Phases 3
     and 5).
 *   G4. The guide and the calendar open as HUD sheets, with the HUD surface
@@ -150,7 +174,8 @@ is split across three places that do not know each other.
     phone-l, tablet and desktop in en, pt and ru, with zero faults by the
     fault measure of play-mobile-v1 §1.1 (targets under 44 px on touch,
     overlaps over 4×4 px, text under 12 px, targets off screen;
-    `check-hud.mjs:89-150`) in the four walk `-all` rows: `walk-all`,
+    `check-hud.mjs:89-150`; overlaps under the top-layer rule of Changes
+    to the shell 3) in the four walk `-all` rows: `walk-all`,
     `walk-menu-all`, `guide-all`, `calendar-all`.
     *   The map `-all` rows (`map-guide-all`, `map-calendar-all`) are
         report-only. They never join `--zero`, in any phase. The
@@ -162,7 +187,7 @@ is split across three places that do not know each other.
         states `map-guide`, `map-calendar` and `map-caderneta`: the sheet
         is open; [1]–[4] of `common` over the HUD roots only (`#hud`,
         `#hud-sheets`, `#hud-menu`; `probe` with `page: false`,
-        `check-hud.mjs:388`), so the sheet's own targets are ≥ 44 px on
+        `check-hud.mjs:392`), so the sheet's own targets are ≥ 44 px on
         touch, its text is ≥ 12 px (sheet body ≥ 14 px), and no sheet
         target overlaps a HUD slot target; and `LEGACY_PANELS` is null
         (G4).
@@ -229,7 +254,7 @@ is split across three places that do not know each other.
     holds game mode to "no new outside target" (Phase 8).
 *   Map `-all` rows at zero (G8). They stay in the report as evidence.
 *   A check-hud test that a bot's chat bubble shows. Bots speak on a
-    30 s timer from a random start (`social-dev-server.mjs:299`, `:324`)
+    30 s timer from a random start (`social-dev-server.mjs:299`, `:325`)
     and only within 30 m (`worker/src/room-core.js:21`), so the timing is
     not stable. Bubbles are covered by `check-social.mjs` step b; under
     `hud` the tag keeps its bubble child (Phase 7 asserts the node).
@@ -423,11 +448,11 @@ this spec touches reaches Porto and Guimarães. The rule is:
 | `chipFor(action)`, `keyClashes(pairs)` | pure, `hud-core.js` | the key table is test data in `scripts/hud-core.test.mjs` and `check-hud.mjs` |
 | `kbdSeen` (Map, `action.set` records `{ id, kbd }`), `state.keyClashes` | state | — |
 | `menu.add({ group, order, icon })`, `menuModel(items, mode)`, `menu.note(key, text)` | option + pure | each caller passes its group, order, icon and note text; the shell owns the three group titles |
-| Menu popover `maxHeight` set in JS, `overflow-y: auto` | behaviour + CSS | — |
+| Menu popover `maxHeight` set in JS, `overflow-y: auto`; `data-menu-id` on each item | behaviour + CSS | — |
 | `onSheet(cb)` | event | `main.js` applies the map exclusion rule |
 | `action.set({ sheet })`: an action drops out while that sheet is open | option + pure (`pickAction`) | `learn.js` passes `sheet: 'learn'` |
 | `objective.onMore(cb)`, `objectiveMore(items, mode)`, `state.kinds`, Enter/Space on `tc` | event + pure + state | `festas.js` opens the Caderneta |
-| `hud.css` classes: `.hud-menu-group`, `.hud-menu-note`, `.hud-menu-icon` (+ `svg`), `.hud-objective-more`, `.hud-foot`, the `tc[role=button]` touch height | CSS | each sheet passes its own footer text |
+| `hud.css` classes: `.hud-menu-group`, `.hud-menu-note`, `.hud-menu-icon` (+ `svg`), `.hud-objective-more`, `.hud-foot` | CSS | each sheet passes its own footer text |
 
 No sheet registry is added. `hud.open` takes any id. `SHEET_MODES`
 (`hud.js:16`) gets no new entry: `guide`, `calendar` and `caderneta` are
@@ -510,11 +535,48 @@ entry is a place on screen.
         `guide.js:26`). `CAL` and `BOOK_SVG` carry no paint today and get
         their look from these rules; MIC's first path draws as an outline,
         as in the map Menu.
+    *   The other menu rules in `hud.css`, exactly (text ≥ 12 px, the HUD
+        tokens):
+
+        ```css
+        .hud-menu-item { display: flex; align-items: center; gap: 10px; }
+        .hud-menu-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+        .hud-menu-group { margin: 8px 14px 2px; font: 700 12px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+        .hud-menu-note { margin: 2px 14px 6px; max-width: 240px; font: italic 400 13px/1.35 var(--sans); color: var(--text-2); }
+        ```
     *   `openMenu` sets `menuEl.style.maxHeight` in JS next to
         `menuEl.style.top` (`hud.js:506`): the string
         `calc(var(--vvh, 100dvh) - <top + 8>px)`, with the number filled
         in. `hud.css` gives the popover `overflow-y: auto`. A long menu
         stays inside the viewport on phone-l (F14).
+    *   The top-layer rule (F14, Rev. 5.1). The open menu still lies over
+        the right column: `rc` (the social column), `br`, and on phone-p
+        part of a tappable `tc`. That is by design, as for any drop-down
+        menu. `#hud-menu` is a popover in the top layer, so every tap
+        inside its box reaches the menu, and a press outside it closes
+        the menu (`hud.js:525`). A target under the open menu cannot take
+        a tap, so the overlap is not the fault that [2] guards against
+        (two targets that compete for one tap). No slot hides while the
+        menu is open. In `check-hud.mjs`, both overlap loops, `measure`
+        (`:105-111`, the report) and `probe` (`:418-424`, the gate [2]),
+        skip a pair when exactly one of the two targets is inside the
+        open menu:
+
+        ```js
+        const inMenu = (el) => !!el.closest('#hud-menu:popover-open');
+        // measure, in the pair loop next to the `contains` test (:108):
+        if (inMenu(a) !== inMenu(b)) continue;
+        // probe, in the pair loop next to the `contains` test (:420):
+        if (inMenu(targets[i]) !== inMenu(targets[j])) continue;
+        ```
+
+        Two menu items that overlap each other still count, and every
+        other column (`small`, `tiny`, `offscreen`, `outside`) is
+        unchanged. The proof that the menu takes the tap is a gate
+        assertion (Phase 3, `gateMenu`), not a geometry test.
+    *   Each menu button gets `data-menu-id` = its item `id`
+        (`b.dataset.menuId = it.id` in `openMenu`), so a check can pick
+        an item without its text or its position among the group titles.
     *   `menu.note(key, text)` sets or clears (`text` null) one note per
         key. The menu shows one `<p class="hud-menu-note"
         role="presentation">` at the top with the first set text, the same
@@ -547,17 +609,24 @@ entry is a place on screen.
         node goes into `tc` (`it.el` or `objText`), `moreEl` gets the text
         `+n` and is appended to `tc` when n > 0. It never goes inside
         `it.el`, which belongs to the feature (`street-missions.js:319`).
-    *   The live announce (`hud.js:324`). Let `more = t('Ещё целей:
-        {n}').replace('{n}', String(n))`. When the picked item or its
-        text changes, the shell announces the item's text as today, plus
-        `'. ' + more` when n > 0. When only n changes (same item, same
-        text), it announces `more` alone when n > 0, and nothing when n
+        Its style in `hud.css`: `#hud .hud-objective-more { flex: none;
+        margin-left: 8px; font: 700 13px/1 var(--sans); color:
+        var(--gold); }`.
+    *   The live announce (`hud.js:324`). The redraw sets `objShown =
+        null` (`hud.js:303`), so it first keeps the old value: `const prev
+        = objShown;` right after the early return. Then `const same =
+        prev?.item === it && prev.text === it.text;`. Let `more =
+        t('Ещё целей: {n}').replace('{n}', String(n))`. When `!same` (the
+        picked item or its text changes), the shell announces the item's text as today, plus
+        `'. ' + more` when n > 0. When `same` (only n changed; the early
+        return already caught "nothing changed"), it announces `more` alone when n > 0, and nothing when n
         drops to 0. So a set item that comes or goes does not repeat the
         mission line.
-    *   Touch size: `hud.css` gets, inside `@media (pointer: coarse)`,
-        `#hud .hud-slot[data-slot='tc'][role='button'] { min-height:
-        44px; }`. Today `tc` is 40 px on phone-l (`hud.css:178`); a `tc`
-        with a tap must meet [1].
+    *   Touch size: no new rule. A tappable `tc` is already 44 px on
+        phone-l (`hud.css:186`) and 48 px on the other layouts
+        (`:179-181`); the 40 px of `:178` applies only to a `tc` that is
+        not a button. The Phase 7 gate keeps "the chip is ≥ 44 px on
+        touch" as a regression check.
     *   The mark is not a second target. The chip's tap: the picked
         item's own `onTap` when it has one; else the `onMore` callback
         when n > 0. `tc` gets `role=button` in both cases
@@ -578,7 +647,9 @@ entry is a place on screen.
     the look of `.fc .fc-foot` (`festas.css:18`). The selector has one
     id and two classes, so it beats `#hud-sheets .learn-footer`
     (`learn.css:70`, one id and one class, in a chunk that loads later)
-    and `.fc .fc-foot` (two classes). The calendar footer's
+    and two more rules: `.fc .fc-foot` (two classes) and
+    `#hud-sheets .fc-foot` (`caderneta.css:51`, one id and one class).
+    The calendar footer's
     `font-size: 13px !important` (`calendar.css:78`) is met by the
     calendar sheet rule (The calendar). The shell does not add footers;
     each sheet adds one, at the end of its body. Its text: the shared
@@ -653,7 +724,7 @@ rest.
         *   `hud.open` then makes no anchor in the page:
             `el.parentNode?.insertBefore(anchor, el)` (`hud.js:410`) does
             nothing for a detached node. So `hud.close` takes the
-            `o.el.remove()` branch (`hud.js:445`), and the panel leaves
+            `o.el.remove()` branch (`hud.js:446`), and the panel leaves
             the document on every close: ×, Esc, the one-sheet rule,
             `setMode`.
         *   The tool's `aria-controls="guide"` is set only without
@@ -720,22 +791,37 @@ rest.
 
         ```css
         .hud-sheet:has(.guide-sheet) { background: #1a1510; }
-        .guide-sheet { display: flex; flex-direction: column; gap: 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
-        .guide-sheet .guide-voice { align-self: flex-end; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
-        .guide-sheet .guide-log { flex: none; min-height: 0; overflow: visible; padding: 0; }
+        .hud-sheet-body:has(> .guide-sheet) { display: flex; flex-direction: column; }
+        .guide-sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
+        .guide-sheet .guide-voice { flex: none; align-self: flex-end; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
+        .guide-sheet .guide-log { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding: 0; }
         .guide-sheet .guide-intro, .guide-sheet .guide-wait, .guide-sheet .guide-a.is-note,
         .guide-sheet .guide-a .guide-dev, .guide-sheet .guide-a code, .guide-sheet .guide-src { font-size: 14px; }
         .guide-sheet .guide-msg { font-size: 15px; }
         .guide-sheet .guide-acts button, .guide-sheet .guide-acts a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
         .guide-sheet .guide-src a { display: inline-block; min-height: 44px; line-height: 44px; }
-        .guide-sheet .guide-sugg { padding: 0; gap: 8px; }
-        .guide-sheet .guide-sugg button { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
+        .guide-sheet .guide-sugg { padding: 0; gap: 8px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; }
+        .guide-sheet .guide-sugg button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 22px; }
         .guide-sheet .guide-form { padding: 0; gap: 8px; }
         .guide-sheet .guide-input { height: 44px; font-size: 16px; border-radius: 22px; }
         .guide-sheet .guide-mic, .guide-sheet .guide-send { width: 44px; height: 44px; }
         .guide-sheet .guide-foot { padding: 0; font-size: 14px; color: var(--text-2); }
         ```
 
+        One scroller (Rev. 5.1). `.guide-log` stays the scroller, as in
+        the legacy panel (`guide.js:44`), so `scrollDown()`
+        (`log.scrollTop = log.scrollHeight`, `guide.js:252-254`) keeps
+        working. The sheet body becomes a flex column; `.guide-sheet`
+        fills it; the log takes the free height and scrolls; the voice
+        toggle, the question chips (one row that scrolls sideways), the
+        form and the footer keep their own height, so the input stays in
+        view under the log. When the sheet is too short for all of them
+        (phone-p peek after a drag), the log keeps its 96 px floor and the
+        rest overflows into the sheet body, which still scrolls
+        (`hud.css:240`). For that case `scrollDown()` gains one line under
+        `hud`, after its own: `const sb = panel.parentElement; if (hud &&
+        sb) sb.scrollTop = sb.scrollHeight;`. While the sheet is closed the
+        panel is detached, so `sb` is null and the line does nothing.
         The sheet is opaque (`#1a1510`, as `.hud-sheet:has(.cad)`) and
         has no `backdrop-filter` (F4: the Places list showed through).
         The sizes hold on every pointer, as in the Caderneta. The input
@@ -823,7 +909,8 @@ Non-Goal), so the legacy path loads as today.
 
         ```css
         .hud-sheet:has(.calendar-sheet) { background: #1a1510; }
-        .calendar-sheet { flex: none; overflow: visible; padding: 0 0 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
+        .hud-sheet-body:has(> .calendar-sheet) { display: flex; flex-direction: column; }
+        .calendar-sheet { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0 8px; font: 400 15px/1.45 var(--sans); color: var(--text); }
         .calendar-sheet .calendar-group h3 { margin: 12px 0 6px; font: 700 14px/1.2 var(--sans); letter-spacing: 0.08em; color: var(--gold); }
         .calendar-sheet .calendar-item { min-height: 44px; color: var(--text); background: rgba(240, 222, 192, 0.06); border-color: var(--line); }
         .calendar-sheet .calendar-item:hover { border-color: var(--gold); }
@@ -836,6 +923,15 @@ Non-Goal), so the legacy path loads as today.
         .calendar-sheet .calendar-unconfirmed { color: var(--gold) !important; }
         .calendar-sheet #calendar-go { min-height: 48px; color: #1a1510; background: var(--gold); }
         ```
+
+        One scroller (Rev. 5.1). The `.calendar-body` node stays the
+        scroller inside the sheet, as in the legacy panel
+        (`calendar.css:42`): it fills the sheet body and scrolls on its
+        own, so the sheet body has nothing to scroll. The two resets
+        `body.scrollTop = 0` in `renderList()` (`calendar.js:148`) and
+        `renderCard()` (`:207`) keep working with no JS change: a card
+        opens at its top ("Back to list", the title, the dates), and
+        "Back to list" opens the list at its top.
 
         The `!important` on the two `font-size`/`color` lines is needed
         because the legacy line `calendar.css:78-80` uses it; a more
@@ -943,8 +1039,8 @@ exclusion rule, in `main.js`:
         key, `learn-core.js:168-172`); its box progress moves to nothing.
     *   `createLearn` gets `festasWords: () => festas?.words() ?? []` from
         `main.js` (null without `FESTAS`). It builds `ptKeys` once from
-        `glossary` and `phrases` (`normPt(line.pt)` → `'g:' + id` or `'p:'
-        + id`) and keeps `fed = new Map()`. `lineOf(key)` reads
+        `glossary` and `phrases` (`normPt(line.pt)` → `'g:' + id` or
+        `'p:' + id`) and keeps `fed = new Map()`. `lineOf(key)` reads
         `fed.get(key)` first, then the `p:`/`g:` lookup (`learn.js:90`).
         `syncWords()` is a thin wrapper: `if (feedWords({ words:
         festasWords?.() ?? [], known, fed, store, ptKeys, today: today() }))
@@ -1030,7 +1126,7 @@ which have no footer. Rev. 3:
     `FESTAS` (`main.js:1569`) and `festas.js` only in walk. At install it
     runs `Promise.resolve(docLoad).then((d) => { if (d?.mark)
     hud.menu.note('festas', t('Предпросмотр: часть текстов не проверена'));
-    })`, and its `dispose` (`caderneta.js:288-294`) calls
+    })`, and its `dispose` (`caderneta.js:290-295`) calls
     `hud.menu.note('festas', null)`. `festas.js` sets no note.
 *   Each sheet with unreviewed text ends with one footer of class
     `hud-foot` (it keeps its old class too, Phase 5):
@@ -1066,9 +1162,10 @@ which have no footer. Rev. 3:
 
 *   Under `hud`, `social.js` passes no `onTag` to `createAvatars`
     (`social.js:262`: `onTag: hud ? null : (id) => openPanel(id)`).
-    `createAvatars` has no `hud` parameter; it keys on `onTag`:
-    `document.createElement(onTag ? 'button' : 'div')`, `el.type =
-    'button'` and the click listener (`social-avatars.js:48-53`) only when
+    Today `createAvatars` always makes a `<button>`
+    (`social-avatars.js:48-53`). It gets no `hud` parameter; Phase 7
+    makes it key on `onTag`: `document.createElement(onTag ? 'button' :
+    'div')`, with `el.type = 'button'` and the click listener only when
     `onTag` is set. So each tag is a `<div>`, with no tab stop and no
     click listener (D8). `.social-tag` gets `pointer-events: none` in
     `html[data-hud] .social-tag`. The tag
@@ -1079,8 +1176,8 @@ which have no footer. Rev. 3:
     `<path d="M3 4.5h11v7H8l-3 3v-3H3z"/><path d="M17 8.5h4v7h-2v3l-3-3h-5v-2"/>`.
     Talk keeps `ICONS['mission-talk']`.
 *   F17, the phrase row. `.social-phrases` scrolls sideways on phones
-    (`social.css:314`). In `social.js`, after the chat panel is built
-    (`:307`), under `hud`:
+    (`social.css:314`). In `social.js`, after the node lookups and the
+    `rc` move (after `:380`; `chat` is assigned at `:360`), under `hud`:
 
     ```js
     const ph = chat.querySelector('.social-phrases');
@@ -1090,8 +1187,14 @@ which have no footer. Rev. 3:
       ph.classList.toggle('is-scroll-end', can && ph.scrollLeft + ph.clientWidth < ph.scrollWidth - 1);
     };
     ph.addEventListener('scroll', edges, { passive: true });
-    hud.onLayout(edges);
+    offLayout = hud.onLayout(edges);
     ```
+
+    `offLayout` is a `let` next to the other node variables (`chat`,
+    `roomBtn`), `null` without `hud`. Social's `dispose`
+    (`social.js:1642`) calls `offLayout?.()` next to
+    `avatars?.dispose()`, so the shell keeps no listener of a disposed
+    social (`onLayout` returns the unsubscribe, `hud.js:598-601`).
 
     `openSheet('chat')` (`social.js:513`) calls `edges()` after
     `hud.open`. `social.css` gets:
@@ -1261,6 +1364,18 @@ Phone-l has no probe (D13).
 *   **Stop Phase 0 on any game `outside` entry.** No audit finding is
     about game mode, and no phase of this spec owns `game-hud.js` beyond
     its two menu items. Rejected for "no new outside target" (G1).
+*   **Hide `rc` while the walk menu is open (F14, Rev. 5.1).** The rule of
+    the sheets (`hud.css:261`), with a `data-menu` flag. The menu is
+    right-aligned under `tr` and reaches down to the viewport edge, so it
+    also covers `br` and, on phone-p, the right part of a tappable `tc`.
+    One hidden slot would not zero `walk-menu-all`; hiding three slots on
+    every menu open makes the screen jump for a menu that a press outside
+    closes. Rejected for the top-layer rule (Changes to the shell 3).
+*   **Scroll the sheet body in place of the guide log and the calendar
+    body (Rev. 5).** Rev. 5 set both to `overflow: visible`, so
+    `scrollDown()` and the two calendar resets wrote to a node that does
+    not scroll. Rejected in Rev. 5.1: each keeps its own scroller, as in
+    the legacy panels.
 *   **Move the HUD into one framework component tree (rewrite).** No
     framework is in the repo, and the current shell passes its gates.
     Rejected: cost with no fault fixed.
@@ -1323,11 +1438,11 @@ other overlaps, from the phase file lists.
 | 2 | 0, 1 | `hud.js`, `guide.js`, `main.js` (1) | Phase 1 passes `hud`, `getMode`, `getWalkPos` to `createGuide`. |
 | 3 | 0, 1, 2 | `hud.js`, `hud-core.js`, `hud-core.test.mjs` (1); `hud.js` (2) | The menu table holds the guide item of Phase 2. |
 | 4 | 0–3 | `main.js` (1, 2) | `onSheet`, `closeSheet`, search `onOpen` (2); `menu.add` with `group` (3). |
-| 5 | 0–4 | `festas.js`, `main.js` (1); `learn.js`, `caderneta.js`, `locales/ui.js` (3); `calendar.js`, `main.js` (4) | `menu.note`, `markNote` (3); the calendar sheet (4). |
+| 5 | 0–4 | `festas.js`, `main.js` (1, 2); `learn.js`, `caderneta.js`, `locales/ui.js` (3); `calendar.js`, `main.js` (4) | `menu.note`, `markNote` (3); the calendar sheet (4). |
 | 5a | 0 | none: it edits only this spec (Rev. 6) and `docs/evidence/hud-one-v1/q9.md` | The `learn` gate state and the Phase 0 harness. |
 | 6 | 0–5, 5a | `learn.js` (3, 5); `hud.js`, `hud-core.js`, `hud-core.test.mjs` (1, 3) | The fix shape (5a); the `learn` gate's `.hud-foot` assertion (5). |
 | 7 | 0–6 (not 5a) | `hud.js`, `hud-core.js`, `hud-core.test.mjs` (1, 3, 6); `hud.css` (3); `festas.js` (1, 5); `locales/ui.js` (3, 5); `social.js` (1) | `walk-all` zero needs the guide button gone (2) and the `tr` pill gone (3). |
-| 8 | 0–7 | `walk.js` (3); `feature_list.json`, `claude-progress.md` (0) | The final gate runs every state. |
+| 8 | 0–7 (not 5a) | `walk.js` (3); `feature_list.json`, `claude-progress.md` (0) | The final gate runs every state. |
 
 ### Phase gates
 
@@ -1367,8 +1482,18 @@ size, [11] keys.
     state whose name starts with `map` (exit 2): map `-all` rows are
     report-only (G8). `covered` does not count: the gate states judge
     coverage per size through `sheetPass`.
-    Each phase names its `--zero` list ("Report rows to zero"); "none"
-    means the command runs without `--zero`.
+    Each phase names the rows it adds ("Report rows to zero"). The
+    lists are cumulative: a phase's `--zero` list holds its own rows and
+    every row an earlier phase added:
+
+    | Phase | `--zero` list |
+    | --- | --- |
+    | 0, 1 | none |
+    | 2 | `guide-all` |
+    | 3 | `guide-all,walk-menu-all` |
+    | 4, 5, 5a, 6 | `guide-all,walk-menu-all,calendar-all` |
+    | 7, 8 | `walk-all,walk-menu-all,guide-all,calendar-all` |
+
 5.  Budgets: both `check-walk --budget only` runs pass; the bundle command
     meets G7.
 
@@ -1430,11 +1555,11 @@ Why: every later phase needs the faults measured before it fixes them.
         `map-calendar` to `gateMapCalendar` (Phase 4), and every other map
         state to `gateMap` as today. Probe roots, stated once:
         *   `map` and `map-place`: `common(…, { page: true })`, the whole
-            `<body>` (`:388`), as today. Their legacy faults are what
+            `<body>` (`:392`), as today. Their legacy faults are what
             these states gate, and they pass today.
         *   `map-caderneta`, `map-guide`, `map-calendar`: `common(…)`
             with `page: false`, so `probe` reads only `#hud`,
-            `#hud-sheets` and `#hud-menu` (`:388`), as `gateMapCaderneta`
+            `#hud-sheets` and `#hud-menu` (`:392`), as `gateMapCaderneta`
             does today (`:1459`). Legacy map nodes are never in their
             target list.
     *   Gate states of this spec, one flag set each. A table
@@ -1506,7 +1631,9 @@ Why: every later phase needs the faults measured before it fixes them.
         against it. No game entry stops Phase 0 (Non-Goals).
 *   `docs/evidence/hud-one-v1/phase-0.json` and a `README.md` there: the
     report, both draw-call runs and the bundle table. Expected faults in
-    the report: F1–F9 (audit §4, Phase 0).
+    the report: F1–F8 (audit §4, Phase 0). F9 cannot show: report mode
+    starts the social server without bots, so no name tag is on screen.
+    The `chat` gate state with bots proves the F9 fix in Phase 7.
 *   `feature_list.json`: entry `braga-066` with the fields of `braga-065`
     (`id`, `priority`, `area: "play"`, `title`, `user_visible_behavior`,
     `status: "in-progress"`, `verification`, `evidence`, and `notes`,
@@ -1561,7 +1688,8 @@ Why: a desktop player must reach every action; one table for keys.
 Why: the guide is the last feature outside the shell in walk mode.
 
 *   `src/hud.js`: `onSheet(cb)`.
-*   `src/guide.js`: the guide section of Proposed Architecture.
+*   `src/guide.js`: the guide section of Proposed Architecture, with its
+    CSS block and the one `scrollDown()` line under `hud` (`:252-254`).
 *   `src/main.js`: the map exclusion rule (`onSheet`, `closeOthers`,
     `closeSheet` in `select`, `openRoute` and the search `onOpen`); the
     map key guard gains `#hud-sheets` (`:1758`, Map mode).
@@ -1591,6 +1719,13 @@ Why: the guide is the last feature outside the shell in walk mode.
     *   One stub question (Phase 0 stub, `fly_to se-braga`). After the
         answer shows: `openId` is still `'guide'`; `location.hash` has no
         `place=`; `#callout` is hidden.
+    *   One scroller (The guide, CSS), at every size with the sheet at
+        its open height (phone-p `full`, the right panel elsewhere): ask
+        the stub question a second time and wait for two `.guide-a`.
+        Then `getComputedStyle(.guide-log).overflowY === 'auto'`; the
+        box of the last `.guide-a` meets the box of `.guide-log` (the log
+        scrolled to the newest reply); and the `.guide-input` box lies
+        inside the `.hud-sheet-body` box (each edge within 1 px).
     *   `guide` (walk) also: the G1 measure is empty; no button whose text
         starts with `t('Показать на карте')` in the sheet; the sent
         context (`__braga.guide.last.payload.context`, kept today by
@@ -1600,9 +1735,13 @@ Why: the guide is the last feature outside the shell in walk mode.
         `api` (`guide.js:460`).
     *   `map-guide` also: the Sé place card is closed after the guide
         opens, and `document.querySelector(LEGACY_PANELS)` is null while
-        `openId === 'guide'` (G4). A click on the button whose text is
-        `` `${t('Показать на карте')}: Sé de Braga` `` (`guide.js:286`; en
-        "Show on the map: Sé de Braga") closes the guide (`openId ===
+        `openId === 'guide'` (G4). The button label uses the localized
+        landmark name, not the stub's `name` (`guide.js:286`: en "Braga
+        Cathedral", `src/locales/en.js:20`; ru "Собор Браги",
+        `data/landmarks.json:235`). So the gate clicks the first `.guide-acts
+        button` whose text starts with `SHOW_ON_MAP[lang]` (`{ en: 'Show
+        on the map', pt: 'Mostrar no mapa', ru: 'Показать на карте' }`,
+        `src/locales/ui.js:270`). The click closes the guide (`openId ===
         null`) and shows the place card (`#callout` visible, hash has
         `place=se-braga`).
     *   Esc, in both: one press closes the sheet (`openId === null`,
@@ -1634,10 +1773,12 @@ Why: the walk menu becomes the one door to every feature.
     Controls] (Left-handed has `modes: ['walk', 'game']`, `hud.js:543`).
 *   `src/hud.js`: `menu.add({ group, order, icon })`, group titles (the
     shell's own `t()` keys), icons, max-height in JS and scroll,
-    `menu.note(key, text)`. The built-in Left-handed item (`hud.js:540`)
-    gets `group: 'settings', order: 10`.
-*   `src/hud.css`: `.hud-menu-group`, `.hud-menu-note`, `.hud-menu-icon`
-    and its `svg` rule (the icon contract, Changes to the shell 3).
+    `menu.note(key, text)`, `data-menu-id` on each item. The built-in
+    Left-handed item (`hud.js:540`) gets `group: 'settings', order: 10`.
+*   `src/hud.css`: `.hud-menu-item` (flex), `.hud-menu-group`,
+    `.hud-menu-note`, `.hud-menu-icon` and its `svg` rule, and
+    `overflow-y: auto` on `.hud-menu` (the exact rules in Changes to the
+    shell 3).
 *   Callers and their groups:
 
     | Item | File | Group, order | Icon |
@@ -1680,6 +1821,25 @@ Why: the walk menu becomes the one door to every feature.
         by scroll); exactly one `.hud-menu-note`, whose text is
         `t('Предпросмотр: часть текстов не проверена')` in the UI
         language.
+    *   The top-layer rule (Changes to the shell 3) in both overlap
+        loops: `measure` (`:105-111`) and `probe` (`:418-424`).
+    *   `gateMenu` (`:558`, runs for `walk-menu` and `walk-menu-learn`)
+        proves the rule at every size, with the menu open: for every
+        visible target of the HUD roots outside `#hud-menu` whose box
+        meets the menu box by more than 4×4 px, `document.elementFromPoint`
+        at the centre of the shared box returns a node inside
+        `#hud-menu`. (This is the occlusion test that `measure` does not
+        have.)
+    *   `openCadMenu` (`:1336-1343`) taps by item, not by position:
+        `` tapSel(G, '#hud-menu [data-menu-id="caderneta"]') `` in place
+        of the `nth-child` selector at `:1341`. Today `nth-child` counts
+        every child of `#hud-menu`; from Phase 3 the note and the group
+        titles are children too, so with `festas=1&unreviewed=1` it hits
+        the wrong node. The text check before it (`items.indexOf`,
+        `:1339-1340`) stays. The other menu sites keep working: they
+        match by text (`:1094`, `:1295`, `:1410`) or take the last item of
+        the game menu (`:1222`), which stays `game-help` (settings, order
+        30); the game menu has one group, so no title is drawn.
     *   `gateLearn` (`:1086-1089`): the assertion "the 'not reviewed' pill
         sits in tr" fails once the pill goes. Replace it with: no
         `.learn-badge` inside `#hud [data-slot=tr]`; the open menu has one
@@ -1691,7 +1851,7 @@ Why: the walk menu becomes the one door to every feature.
         (`openPlay`, `:126-127`), where the legacy badge stays
         (`check-learn.mjs:249-250`).
 *   Report rows to zero: `walk-menu-all` (F5 except the calendar, F8 pill,
-    F15).
+    F14 under the top-layer rule, F15).
 
 ### Phase 4 — F6 (calendar sheet, one look)
 
@@ -1700,7 +1860,8 @@ Why: the calendar joins the shell.
 *   `src/calendar.js`: the calendar section of Proposed Architecture
     (`hud` branch in `mountCalendar`, `onClose`, the menu item, "Go there"
     in map only). The class `hud-foot` on `.calendar-unreviewed` is Phase
-    5.
+    5. The scroll resets `body.scrollTop = 0` (`:148`, `:207`) stay as
+    they are: the CSS keeps `.calendar-body` the scroller.
 *   `src/calendar.css`: the `.calendar-sheet` rules of The calendar (CSS
     block), appended at the end of the file; the legacy `.calendar` rules
     do not change.
@@ -1759,6 +1920,14 @@ Why: the calendar joins the shell.
         set).
     *   Both: one Esc closes the sheet, and the next tap opens it again
         (R13).
+    *   Both, one scroller (The calendar, CSS), at every size with the
+        sheet at peek on phone-p: `getComputedStyle(.calendar-sheet)
+        .overflowY === 'auto'`. Set the `.calendar-sheet` `scrollTop` to
+        its `scrollHeight`, click the last `.calendar-item`, and assert:
+        `scrollTop === 0`, and the `.calendar-to-list` and card `h3`
+        boxes lie inside the `.calendar-sheet` box (each edge within
+        1 px). Then click `.calendar-to-list` and assert `scrollTop ===
+        0` again.
 *   Report rows to zero: `calendar-all` (F5 calendar part, F6 look).
     `map-calendar-all` stays report-only (G8); `map-calendar` gates the
     map sheet.
@@ -1798,7 +1967,9 @@ Why: one word list, and one review footer per sheet.
     (`learn.test.mjs:159`, used with `createStore` at `:170`). Cases:
     *   a fed `f:` key joins `known`, is stored at box 0 due `today + 1`,
         and `feedWords` returns 1; a second call returns 0;
-    *   reload: a new `known` Set (as `createStore` builds it) over the
+    *   reload: a new `known` Set, built as `createLearn` builds it
+        (`createStore(storage, known)` only reads it,
+        `learn-core.js:191-205`), passed to a fresh `createStore` over the
         same storage, the same feed: `store.add` returns false, the key
         rejoins `known`, and `feedWords` returns 1;
     *   a fed word with `pt` "o museu" adds `g:museu`, not its `f:` key,
@@ -1861,7 +2032,10 @@ Why: Q9's cause is unknown, so it gets its own step before the learn fix.
 Why: the learn card is the only sheet that opens with its content hidden.
 
 *   `src/learn.js` / `src/learn.css`: the fix from 5a; the word in Roboto
-    Flex at its current size (no serif); drop the body's Close button
+    Flex at its current size (no serif): `#hud-sheets .learn-word-pt,
+    #hud-sheets .learn-title { font-family: var(--sans); }` in
+    `learn.css` (today `Cormorant Garamond` at `learn.css:37`, `:39`;
+    `--sans` is Roboto Flex, `style.css:16`); drop the body's Close button
     (`closeBtn()`, the sheet × stays) under `hud`; `learn-look` passes
     `sheet: 'learn'`.
 *   `src/hud-core.js`: the `sheet` rule in `pickAction`; `src/hud.js`:
@@ -1882,9 +2056,8 @@ Why: the last overlaps and the hidden objectives.
     section of Proposed Architecture.
 *   `src/hud-core.js`: `objectiveMore(items, mode)`; `src/hud.js`: the "+n"
     mark and announce, `objective.onMore(cb)`, Enter and Space on `tc`,
-    `state.kinds`; `src/hud.css`: `.hud-objective-more` and the touch
-    rule `#hud .hud-slot[data-slot='tc'][role='button'] { min-height:
-    44px; }` (Changes to the shell 6).
+    `state.kinds`; `src/hud.css`: `.hud-objective-more` (Changes to the
+    shell 6). No `tc` touch rule: `hud.css:186` already sets 44 px.
 *   `src/locales/ui.js`: the Phase 7 row of the Strings table (`Ещё
     целей: {n}`).
 *   `src/festas.js`: `hud.objective.onMore(() => openCaderneta('week'))`.
