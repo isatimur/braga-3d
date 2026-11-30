@@ -1005,3 +1005,11 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Sources checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Overture (OSM + Microsoft only here).
 - Proof: npm test 375/375; verify OK; check-walk budget desktop 278 calls / 3.01 M, phone 167 / 1.48 M; full check-walk all passed (91 ok); screenshots read: /tmp/cb/shots/ba-{owner,row,chaos,bus}.jpg.
 - Open: outlines over 6 000 m² outside the traced blocks; 173 OSM buildings newer than `data/tiles` (needs `fetch-tiles`); the heights of traced buildings are estimates; a plain re-run of the MS build on main already changes 6 heights by 0.5 m.
+
+### 2026-11-30 — Landmark boxes and the OSM refresh (branch data/osm-refresh, braga-069)
+
+- Landmark boxes (575a811, 642fa3d): a house in a model box is hidden only when the model stands over it. Checked with screenshots of nogueira-silva, coimbras, sao-marcos, forum-braga, populo, congregados, tibaes: the houses around each model show, none pokes through a model.
+- OSM refresh: `fetch-tiles.mjs` got `--stale <date>`, `--blocks` (8 queries, not 312), `--serial`, `--fresh`, and refuses a mirror whose database is over 7 days old (`staleBase` in geo-lib). `scripts/stable-order.mjs` (+ 7 tests) keeps the index of every building the written tile has; new ones go last. The same rule now closes gaps in the `fetch-ms-buildings.mjs` ring tiles.
+- Result: tile buildings 9 370 -> 9 716. Index proof: of 9 370 old records, 9 353 are equal at the same index; the other 17 are 6 redrawn in place, 7 gone from OSM, 4 moved to close a gap. MS ring: 248 outlines dropped (OSM now draws them); records that moved 3 893 -> 233. check-coverage: OSM gap cells 22 -> 12, drawn 2229.5 -> 2232.0 ha.
+- Drift of braga-068: the MS core and tile 4_7 did not change on a re-run here (buildings-ms.json untouched). `data/layers.json` was stale after the refresh; rebuilt with `npm run layers` (verify checks it).
+- Proof: npm test 387/387; verify OK; check:models OK; check-walk budget desktop 282 calls / 3.03 M, phone 167 / 1.48 M; full check-walk all passed. Screenshots: /tmp/osm-shots/{before,after}-north2.jpg, after-<landmark>.jpg.

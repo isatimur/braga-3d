@@ -1400,6 +1400,25 @@
         "2026-11-30 (preview :5611): npm test 375/375; npm run verify OK (models 536 760 tris); check-walk --budget only: desktop 278 calls / 3.01 M tris (limits 329 / 3.36 M), phone 167 / 1.48 M (limits 191 / 1.59 M); full check-walk all passed (91 ok); MS build: core 15 786 -> 16 135 (+285 remainder pieces, +64 traced), ring 67 096 -> 67 249, 0 moved, 0 gone, second run identical; coverage, 100 m cells, all zones: empty 44 -> 43, thin 190 -> 177, short 488 -> 436; centre short 39 -> 22, thin 4 -> 2; cells where Microsoft shows a gap 128 -> 78; undrawn Microsoft area 60.8 ha -> 29.1 ha; screenshots read: /tmp/cb/shots/ba-owner.jpg, ba-row.jpg, ba-chaos.jpg, ba-bus.jpg, final-owner.jpg"
       ],
       "notes": "Branch feat/complete-buildings. Traced outlines carry k \"dgt\" in data/buildings-ms.json and stand last in the file, so the facade seeds of the older records do not move. Heights of traced buildings are estimates. Open: outlines over 6 000 m2 outside the traced blocks, 173 OSM buildings newer than data/tiles, DGT LiDAR (needs an account)."
+    },
+    {
+      "id": "braga-069",
+      "priority": 68,
+      "area": "map",
+      "title": "Landmark boxes stop hiding houses; the OSM tiles are refreshed with stable building indices",
+      "user_visible_behavior": "Houses next to landmark models (Nogueira da Silva, Coimbras, Sao Marcos, Forum Braga, Populo, Congregados, Tibaes) show again, and about 350 OSM buildings that were missing, mostly north of 41.60, are drawn.",
+      "status": "passing",
+      "verification": [
+        "npm test (scripts/stable-order.test.mjs)",
+        "npm run verify",
+        "node scripts/fetch-tiles.mjs --fetch --stale <date> --blocks --serial, then --build (indices of the written tiles stay)",
+        "node scripts/check-coverage.mjs",
+        "node scripts/check-walk.mjs --base <url> --budget only"
+      ],
+      "evidence": [
+        "2026-11-30 (preview :5631): npm test 387/387; verify OK; OSM tiles refreshed (8 block queries, OSM base 2026-11-30): 9 370 -> 9 716 tile buildings, 9 353 of 9 370 old records unchanged in place, the other 17 are 6 redrawn outlines, 7 gone and 4 moved to close a gap; MS ring rebuilt: 67 249 -> 67 003, records that moved 3 893 -> 233 (only the last ones close gaps); check-coverage OSM gap cells 22 -> 12, drawn 2229.5 -> 2232.0 ha; check-walk budget desktop 282 calls / 3.03 M, phone 167 / 1.48 M; full check-walk all passed; screenshots in /tmp/osm-shots/."
+      ],
+      "notes": "Branch data/osm-refresh. fetch-tiles.mjs --stale/--blocks/--serial/--fresh; a reply from a mirror whose database is older than 7 days is refused (geo-lib.mjs staleBase). stable-order.mjs keeps the index of a building the written tile has; new ones go last. data/layers.json is rebuilt by npm run layers after a build."
     }
   ]
 }
