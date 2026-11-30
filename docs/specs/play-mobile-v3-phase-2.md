@@ -1,0 +1,400 @@
+# Spec: Play mobile v3, Phase 2 — Mochila core, store, data
+
+Status: **Rev. 1, draft for its own EGM review** (Detailed Implementation › Per-phase review rule of [`play-mobile-v3.md`](play-mobile-v3.md) Rev. 5.1). Written 2026-11-30 on `spec/play-v3` at main `90ae44e`. This file changes no source file. Where it differs from the parent after the review, this file wins, and the builder adds the one-line pointers listed in "Pointers for the parent".
+
+Ids from the parent carry its name ("parent D7"). Finding ids are `<reviewer>-<round>-<n>` (`impl` = implementation_readiness); the parent table says what each finding is.
+
+## Overview
+
+Phase 2 builds the part `mochila` with no UI. It adds three things: the pure core (`mochila-core.js`), the one save with its one owner (`mochila-store.js`), and the data file (`data/mochila.json`) with every pt-PT, en and ru line that Phases 2 and 3 show. It also adds the node-only content check (`mochila-check.js`) and the tests.
+
+Nothing in `main.js`, `hud.js` or any lazy chunk imports these files in Phase 2. The player sees no change. Phase 3 puts the sheet on top.
+
+## Goals and Non-Goals
+
+### Goals
+
+| # | Goal | Measure |
+|---|---|---|
+| G1 | One save, `braga-mochila-v1`, that survives bad JSON, a wrong version, blocked storage and a hand-edited value. | `scripts/mochila.test.mjs`, cases in Gates |
+| G2 | One pure `mochilaModel` that reads the other saves and never parses them. | A test with every source `null` and one with full fixtures; the festas, learn, missions and game saves are inputs, never read |
+| G3 | The rules of Carinho (D5), the night day (D30) and the year souvenir are code, tested, before any UI uses them. | Unit tests for `stroke`, `levelOf`, `nightYmd`, `sorteTap`, `grant`, `visit`, `hash01` |
+| G4 | Every string of the Mochila and its slots exists in three languages, with a source or no fact. | `mochilaErrors` on `data/mochila.json` gives `[]` |
+| G5 | The phase is free: it adds at most 2 200 B gzip to a future chunk and nothing to the main entry. | Gates, chunk size |
+
+### Non-Goals
+
+- Any `emit` (`mochila_open` is Phase 3), DOM, CSS, menu item, key, tools button or sheet (Phase 3).
+- Any change of `main.js`, `hud.js`, `caderneta.js`, `festas-core.js` or `learn*.js`.
+- Icon images (Phase 3 lists and makes them). Phase 2 only names the icon ids.
+- Postcard `sights` (Phase 4; the array stays empty), pets data (Phase 6), the learn `summary()` (Phase 5). The core takes each of them as a nullable input.
+- A `seen` hint UI. The field exists in the save; Phases 4 and 9 set it.
+
+## Decisions (defaults)
+
+The owner said "don't ask". The default is in bold. Each decision names the parent rows it binds or changes.
+
+| # | Question | Options |
+|---|---|---|
+| P2-D1 | Where `mochilaErrors` lives | **`src/mochila-check.js`, node-only, like `dressing-check.js`. The parent put it in `mochila-core.js`; the browser chunk has 6 000 B and a checker is dead weight in it.** / in the core (adds about 1 400 B to every player) |
+| P2-D2 | The `grant` argument | **`grant(save, item, ymd, year)` takes the data row, not the id, so the core needs no doc lookup. The parent passed `itemId`.** / the id plus a `doc` argument (the signature grows for nothing) |
+| P2-D3 | What the model needs besides the saves | **`mochilaModel({ doc, save, caderneta, learn, petsDoc, festasDoc, landmarks })`. The parent's `ymd` is dropped: no rule in the model reads the date, and a date would invite a clock read.** / keep `ymd` (unused input) |
+| P2-D4 | Badges | **Ten families. `natal` and `sao-joao` repeat per year, so `badgesFor` returns 8 fixed entries plus one entry per earned year of those two families (or one unearned entry each).** / one fixed row per year (the data would need a 2027 row before 2027 is real) |
+| P2-D5 | Item rows | **Each item row adds `hint` (a Line: how to get it, shown on an empty slot) beside the parent's fields.** / reuse `empty` alone (the player sees an empty slot and no way to fill it) |
+| P2-D6 | Souvenir words in the phrase book | **`souvenirWords` returns only a held souvenir whose `normPt` matches no festas find or word line and no glossary line. `martelinho` and `bolo-rei` already feed learn as festas words, so they are left out (parent D8, D36).** / feed all 12 (two boxes for one word) |
+| P2-D7 | A future save version | **`v` other than 1 is `bad`: the raw text is copied once to `braga-mochila-v1-bad` and an empty save is used, as festas does. No downgrade, no guess.** / read a newer `v` read-only (a second code path nobody tests) |
+| P2-D8 | Store shape | **A module singleton `store` with `read`, `update(fn)` and a test-only `resetStore()`, as `festas-store.js`. Every module of one chunk shares one memory copy when storage is blocked.** / a factory (two copies drift) |
+
+Parent rows that bind and are kept: D5 (one point per pet per Lisbon day; levels at 1, 3, 7 days), D6 and D7 (one new save, every other section a read-only view), D9 (souvenirs by doing), D24 (no write in a visit: the callers check `isVisit()`; the core has no clock and no visit flag), D30 (night day, cap 15, given taps only).
+
+## CUJs
+
+Phase 2 has no player CUJ. These are the developer stories; the tests run them.
+
+1. **First read.** Storage has no key. `store.read()` returns the empty save; `mochilaModel` with every source `null` returns empty sections, no throw.
+2. **A damaged save.** Storage holds `{"v":2}`, or `{"v":1,"pets":{"tareco":{"d":"x"}}}`. The first is `bad` and is copied once; the second keeps every valid field and drops the bad entry.
+3. **Two strokes in a day.** `stroke(save, 'tareco', 20261203)` gives `{ point: true, level: 1, levelUp: true }`; the same call again gives `{ point: false, level: 1, levelUp: false }` and `n` is 2.
+4. **Across midnight.** `nightYmd` at 24 June 2027 01:00 (Lisbon) gives 20270623. Nine taps then count to one `sorte.day`.
+5. **A souvenir in a second year.** `grant` with `years: true` returns true in 2026, false again in 2026, true in 2027; `years` is `[2026, 2027]`.
+6. **Blocked storage.** `setItem` throws. `update` still returns `fn`'s result and the next `read` shows the change.
+
+## Contracts
+
+### Files and constants
+
+```text
+// src/mochila-core.js  (pure; imports festas-core.js only; never a browser API)
+import { lisbonDay, VISIT_M } from './festas-core.js';
+export const SAVE_KEY = 'braga-mochila-v1', SAVE_VERSION = 1;
+export const DAY_SORTE_MAX = 15, NIGHT_SHIFT_H = 8, LEVEL_DAYS = [1, 3, 7], MILESTONES = [3, 7, 15];
+export const CATS = ['rua', 'cidade', 'lojas', 'comida', 'animais', 'festa', 'natureza'];
+export const emptyMochila = () => ({ v: 1, items: {}, pets: {}, places: {}, sorte: { off: false, day: null, years: {} }, seen: {} });
+export function readMochilaSave(raw) -> { save, bad }
+export function levelOf(d) -> 0 | 1 | 2 | 3
+export function stroke(save, petId, ymd) -> { point, level, levelUp }
+export function nightYmd(date) -> ymd
+export function hash01(i, seed) -> number
+export function sorteTap(save, nightYmd, year) -> { gained, n, best, milestone }
+export function grant(save, item, ymd, year) -> boolean
+export function visit(save, placeId, ymd) -> boolean
+export function mochilaModel({ doc, save, caderneta, learn, petsDoc, festasDoc, landmarks }) -> model | null
+export function badgesFor(model) -> [{ id, family, year, have }]
+export function souvenirWords({ doc, model, festasDoc, glossaryPt }) -> [{ key, line }]
+```
+
+`VISIT_M` is re-exported unchanged for Phase 4. The constants `PERSON_M` and `SACRED_M` are imported later by the phases that use them; Phase 2 imports none it does not use. `src/mochila-store.js` imports `SAVE_KEY`, `readMochilaSave`, `emptyMochila`. `src/mochila-check.js` (node-only) imports the core and `normPt` from `learn-core.js`.
+
+### Save schema, version 1
+
+```jsonc
+{ "v": 1,
+  "items":  { "martelinho": { "first": 20270623, "years": [2027] }, "fartura": { "first": 20260622 } },
+  "pets":   { "tareco": { "d": 3, "last": 20261203, "n": 9 } },
+  "places": { "se-braga": 20261201 },
+  "sorte":  { "off": false, "day": { "ymd": 20270623, "n": 9 }, "years": { "2027": { "total": 12, "best": 9 } } },
+  "seen":   { "sorte": true, "visit": true } }
+```
+
+`readMochilaSave(raw)` cleans one field at a time. `null` gives the empty save and `bad: null`. Unparsable text, a non-object, or `v !== 1` gives the empty save and `bad: raw`.
+
+| Field | Keep when | Else |
+|---|---|---|
+| `items[id]` | an object with `first` a valid `ymd` (integer, 19000101 to 29991231); `years`, when present, is the sorted unique integers from 2000 to 2999 of the input array, and is dropped when empty | drop the entry |
+| `pets[id]` | `d`, `n` non-negative integers and `last` a valid `ymd`; `n` is raised to `d` when lower | drop the entry |
+| `places[id]` | a valid `ymd` | drop the entry |
+| `sorte.off` | `true` | `false` |
+| `sorte.day` | `ymd` valid and `n` an integer from 0 to 15 | `null` |
+| `sorte.years[y]` | `y` is four digits; `total` an integer ≥ 0; `best` an integer from 0 to 15 | drop the entry |
+| `seen.sorte`, `seen.visit` | `true` | absent |
+
+Unknown ids stay in `items`, `pets` and `places` (the data may change); the model ignores them. Unknown top-level keys are dropped. `v` stays 1: a later change that needs `v: 2` adds a `MIGRATE[1]` step ahead of the cleaning and its own tests; none exists now.
+
+### Pure rules
+
+- `levelOf(d)`: 3 when `d >= 7`, 2 when `d >= 3`, 1 when `d >= 1`, else 0 (`LEVEL_DAYS`).
+- `stroke(save, petId, ymd)`: `p = save.pets[petId] ?? { d: 0, last: 0, n: 0 }`; `point = p.last !== ymd`; if `point`, `d += 1`; always `n += 1` and `last = ymd`; writes `save.pets[petId] = p`. Returns `{ point, level: levelOf(p.d), levelUp: levelOf(p.d) > levelOf(dBefore) }`. Never lowers a field. A `ymd` earlier than `last` counts as a point (the clock moved back): `point = p.last !== ymd`.
+- `nightYmd(date)`: `lisbonDay(new Date(+date − NIGHT_SHIFT_H · 3600000)).ymd`. Lisbon 24 June 01:00 gives 20270623; 24 June 09:00 gives 20270624.
+- `hash01(i, seed)`: the formula of parent Part `sorte`, copied exactly. Pinned values, to 1e-9: `hash01(0, 20260623) = 0.3053499434608966`, `hash01(1, 20260623) = 0.7942745592445135`, `hash01(7, 20270623) = 0.6048219206277281`. The values are in the test, not computed there.
+- `sorteTap(save, night, year)`: if `save.sorte.day?.ymd !== night`, set `day = { ymd: night, n: 0 }`. At `n >= DAY_SORTE_MAX` return `{ gained: false, n, best, milestone: null }`. Else `n += 1`, `years[year].total += 1`, `years[year].best = max(best, n)`, `milestone = MILESTONES.includes(n) ? n : null` (each value is reached once per night day, since `n` only grows). `best` in the result is the year's best.
+- `grant(save, item, ymd, year)`: false when `item.how` is not `look` or `taps`. A row with `years: true` keeps `{ first, years }`: true when `year` is new (sorted insert; `first` is set on the first grant). A row with `years: false` keeps `{ first }`: true only the first time; `year` is ignored.
+- `visit(save, placeId, ymd)`: true and `places[placeId] = ymd` when absent; false otherwise.
+- No function of the core reads the clock or `isVisit`. The caller passes `lisbonDay(wallNow()).ymd` and does not call a writing function in a visit (parent D24).
+
+### Model
+
+`mochilaModel` is null when `doc` is null. Every other input may be null. It never throws on a short or odd input.
+
+```text
+model = {
+  books:    [{ id: 'caderneta' | 'guia' | 'mapa', avail, count }],   // caderneta: caderneta != null; guia: learn != null, count = learn.due; mapa: true
+  items:    [{ id, have, n, years, from }],        // doc order; from: 'save' | 'missions' | 'learn' | 'game' | 'festas'
+  finds:    [{ set, id, have, icon }],             // the 10 rows of doc.finds, have from caderneta.festas[].finds[].found
+  stamps:   { sets: [{ set, quiz, years }], routes: [{ id, gold, done, total }], shards },   // from caderneta; null when caderneta is null
+  friends:  [{ id, met, d, n, level }],            // one per petsDoc.residents in doc order; [] when petsDoc is null
+  places:   [{ id, have, kind: 'landmark' | 'sight', ymd }],   // landmarks in file order, then doc.sights
+  words:    learn ? { total, have, due, byCat } : null,        // the learn.summary() fields, copied
+  missions: { done, total },                       // from caderneta.missions; { 0, 0 } when null
+  sorte:    { off, years: { "2027": { total, best } } },   // copied from the save; the sheet and badgesFor read it
+  badges:   badgesFor(model)
+}
+```
+
+`have` by `how` (the `how` of an item row, one value each):
+
+| `how` | `have` is true when | `n`, `years`, `from` |
+|---|---|---|
+| `mission` | `caderneta.missions.find(id === row.mission).best != null` | 1 or 0, `[]`, `missions` |
+| `errand` | `learn?.errands?.[row.errand]?.passes > 0` | 1 or 0, `[]`, `learn` |
+| `game` | `caderneta.azulejo.found >= 1` | 1 or 0, `[]`, `game` |
+| `festas-daily` | the daily row `festasDoc.daily.find(id === row.daily)` has `ref` in `caderneta.words` | 1 or 0, `[]`, `festas` |
+| `look`, `taps` | `save.items[id]` exists | `years.length` or 1, the saved `years` or `[]`, `save` |
+
+`badgesFor(model)`: the families and rules (the `rule` object of each badge row in the data):
+
+| Family | Rule (`rule.kind`, `n`) | have when |
+|---|---|---|
+| `amigo-dos-bichos` | `pets-met`, 5 | `friends.filter(met).length >= 5` |
+| `melhor-amigo` | `pet-level`, 3 | some friend has `level === 3` |
+| `passeante` | `places`, 10 | `places.filter(have).length >= 10` |
+| `conhece-braga` | `places-all` | every `kind: 'landmark'` place is `have` (sights do not count) |
+| `palavras-25`, `palavras-100` | `words`, 25 and 100 | `words != null && words.have >= n` |
+| `natal` | `natal-year` | per year `y` where the items `natal-arvore`, `natal-mercado` and `natal-gelo` all hold `y` in `years`: entry `natal-<y>` |
+| `sao-joao` | `sorte-year`, 15 | per year `y` with `best >= 15` (read from the save: the model keeps `sorte` in `model.sorte = { years }`): entry `sao-joao-<y>` |
+| `caderneta-cheia` | `stamps-all` | `stamps.sets.length > 0` and every `quiz !== null` |
+| `todas-as-missoes` | `missions-all` | `missions.total > 0 && missions.done === missions.total` |
+
+A year family with no earned year gives one entry `{ id: 'natal', family: 'natal', year: null, have: false }`. Each earned year gives `{ id: 'natal-2026', family: 'natal', year: 2026, have: true }`. `palavras-100` cannot be true before Phase 5 (learn has 22 entries); it stays false, which is correct.
+
+`souvenirWords({ doc, model, festasDoc, glossaryPt })`: for each item with `have` and `normPt(word.pt)` in none of `festasDoc` find and word `pt` lines nor `glossaryPt` (a `Set` of `normPt` of glossary lines), `{ key: 'm:' + id, line: item.word }`. The `normPt` import comes from `learn-core.js` in the caller, which passes `glossaryPt`; the core takes it as data so it stays free of `learn-core.js`.
+
+### Store
+
+```text
+// src/mochila-store.js  (browser and node; no Vite env)
+export const store = { read() -> save, update(fn) -> fn's result }
+export function resetStore()              // tests only
+```
+
+`read()` parses storage on every call. A bad value is copied once to `braga-mochila-v1-bad`. When storage throws, `blocked` is true and one memory copy serves the page. `update(fn)` reads, calls `fn(save)`, writes, returns the result. If `fn` throws, nothing is written. `write` failure sets `blocked` and keeps the memory copy. The module reads `globalThis.localStorage` at call time, so a node test can stub it.
+
+### Data: `data/mochila.json`
+
+```text
+{ v: 1,
+  review: { status: 'not-reviewed', reviewer: null, reviewed_on: null },
+  sources: [ { id, url, status: 'V', read_on, quote? } ],      // natal-braga, sj-n24, sj-farturas (rows of the parent Sources table)
+  ui: { …11 Lines… },
+  icons: [ '<icon id>', … ],                                    // the ids of the Phase 3 manifest, 34 of them
+  books: [ { id: 'caderneta' | 'guia' | 'mapa', icon } ],
+  items: [ …12 rows… ],
+  finds: [ { key: '<set>/<find>', icon } ],                      // 10 rows
+  badges: [ …10 rows… ],
+  sights: [] }                                                   // Phase 4
+```
+
+A Line is `{ pt, en, ru, reviewed: false }`. Rows of `sources` copy `id`, `url`, `status`, `read_on` and the quote from `docs/evidence/play-mobile-v3/sources.md` (Phase 0 wrote it); the builder does not re-read a page: a row with no V in that file leaves the data and its item gets `source: null`. An item row: `{ id, word, gloss, sentence, hint, source, how, <companion>, years, icon }`. Companions: `mission` (a mission id), `errand` (`galao`), `daily` (a festas daily id), `set` and `prop_kind` (for `look`), `taps` (3 or 7). `years` is the `grant` rule. A badge row: `{ id, title, rule: { kind, n? }, hint, icon }`; `hint` is the rule in words.
+
+| Item | `how` and companion | `years` | `source` | `icon` |
+|---|---|---|---|---|
+| `pastel` | `mission`, `pasteis` | false | null | `pastel` |
+| `galao` | `errand`, `galao` | false | null | `galao` |
+| `guitarra` | `mission`, `guitarra` | false | null | `guitarra` |
+| `chave` | `mission`, `chave` | false | null | `chave` |
+| `azulejo` | `game` | false | null | `azulejo` |
+| `martelinho` | `taps`, 3 | true | `sj-n24` | `martelinho` |
+| `manjerico` | `taps`, 7 | true | `sj-n24` | `manjerico` |
+| `fartura` | `look`, `sao-joao`, `roulote-farturas` | false | `sj-farturas` | `fartura` |
+| `natal-arvore` | `look`, `natal`, `arvore-natal` | true | `natal-braga` | `natal-arvore` |
+| `natal-mercado` | `look`, `natal`, `banca` | true | `natal-braga` | `natal-mercado` |
+| `natal-gelo` | `look`, `natal`, `pista-gelo` | true | `natal-braga` | `natal-gelo` |
+| `bolo-rei` | `festas-daily`, `word-bolo-rei` | false | null | `bolo-rei` |
+
+The `fartura` row names a set and a kind (`sao-joao`, `roulote-farturas`) that `data/dressing.json` does not hold until Phase 8; the check warns and does not fail (rule M10). The `mission` ids `pasteis`, `guitarra`, `chave` are in `street-missions-data.js`. The `errand` id `galao` is the errand that Phase 5 exposes in `learn.summary().errands`; if Phase 5 cannot give it that id, Phase 5 changes this one field.
+
+Finds icons (`finds[].icon`): `sao-joao/alho-porro` → `find-alho-porro`; `sao-joao/martelinho` → `martelinho` (the same picture as the souvenir); `sao-joao/rusga` → `find-rusga`; `sao-joao/concertina` → `find-concertina`; `sao-joao/farnel` → `find-farnel`; `bracara/cidade` → `find-cidade`; `bracara/miliario` → `find-miliario`; `bracara/fonte` → `find-fonte`; `bracara/museu` → `find-museu`; `bracara/termas` → `find-termas`. Books: `caderneta` → `book-caderneta`, `guia` → `book-guia`, `mapa` → `book-mapa`. Badges: see the badge table. The 34 ids are listed in Phase 3 ("Icons"); `doc.icons` holds exactly them.
+
+`mochilaErrors(doc, ctx)` in `src/mochila-check.js`, `ctx = { festasDoc, landmarks, missionIds, dressingDoc, glossary }`. Rules, each with a failing fixture in the test:
+
+| Rule | Fails when |
+|---|---|
+| M1 | `v !== 1`; `review` lacks `status`, `reviewer`, `reviewed_on` |
+| M2 | a source row lacks `id`, an https `url`, `status` `V` or `P`, or an ISO `read_on` |
+| M3 | `ui` lacks one of the 11 keys, has another, or a Line lacks `pt`, `en`, `ru` (non-empty strings) or `reviewed` (boolean) |
+| M4 | the `{name}` placeholders of a Line differ between `pt`, `en` and `ru` |
+| M5 | `items` is not exactly the 12 ids of the table, in its order, or an id is not kebab-case |
+| M6 | an item lacks `word`, `gloss`, `sentence` or `hint` as a Line; or `how` is not one of `mission`, `errand`, `game`, `look`, `taps`, `festas-daily`; or its companion field is missing, or an extra one is present |
+| M7 | `mission` is not in `ctx.missionIds`; `daily` is not a `festasDoc.daily` id; `taps` is not 3 or 7; `years` is not a boolean |
+| M8 | `source` is not null or the id of a `V` row of `sources` (a `P` row never backs an item) |
+| M9 | `word.pt` does not start with `o `, `a `, `os ` or `as ` (every item is a noun with its article) |
+| M10 | for `look`: `set` is a set of `ctx.dressingDoc` and `prop_kind` is not a kind of one of its props (error); `set` is not in `dressingDoc` (warn: planned set) |
+| M11 | `icon` of an item, book, find or badge is not in `doc.icons`; `icons` has a duplicate |
+| M12 | `badges` is not the 10 families of the table in order; a `rule.kind` is unknown; `title` of a year family lacks `{year}` |
+| M13 | `finds` does not hold exactly the keys `<set>/<find>` of the festive sets of `festasDoc`, in file order |
+| M14 | `sights` is not empty (Phase 4 lifts this rule and adds the sight rules of the parent) |
+
+Counts check the Limits row "Backpack": 3 books, 12 souvenirs, 10 finds, 10 badge families.
+
+## Strings (pt-PT AO90 unreviewed, en, ru drafted by the builder)
+
+All Lines carry `reviewed: false`. The pt lines are in the language a learner reads at A1. They state no fact (the parent rule: a word is not a fact), so `source` backs only the festival the item belongs to.
+
+**`ui` keys.** Section titles and counts are `ui.js` rows in Phase 3, not keys here.
+
+| Key | pt | en | ru |
+|---|---|---|---|
+| `no_learn` | Abre o guia de conversação em /play. | Open the phrase book at /play. | Открой разговорник на /play. |
+| `open_book` | Guia de conversação | Phrase book | Разговорник |
+| `open_caderneta` | Abrir a Caderneta | Open the stamp book | Открыть кадернету |
+| `open_map` | Ver no mapa | Show on the map | Показать на карте |
+| `due` | {n} para rever | {n} to review | {n} повторить |
+| `level` | Nível {n} | Level {n} | Уровень {n} |
+| `years` | Anos: {list} | Years: {list} | Годы: {list} |
+| `empty` | Ainda não tens isto. | You do not have this yet. | Этого у тебя пока нет. |
+| `where` | Onde: {place} | Where: {place} | Где: {place} |
+| `visit_line` | Visita: o progresso não fica guardado | Visit: progress is not saved | Визит: прогресс не сохраняется |
+| `entry_natal` | Braga é Natal: a árvore está na Praça da República. | Braga é Natal: the tree is in the Praça da República. | В Браге Рождество: ёлка на Праса-да-Република. |
+
+`open_book` has the same pt, en and ru text as `data/learn.json` `ui.book`. The single home of each string is stated in the Phase 3 spec (canonical table).
+
+**Item `word`** (the souvenir name; the pt line is the learn card line):
+
+| Item | pt | en | ru |
+|---|---|---|---|
+| `pastel` | o pastel | pastry | пирожное |
+| `galao` | o galão | milky coffee | кофе с молоком |
+| `guitarra` | a guitarra | guitar | гитара |
+| `chave` | a chave | key | ключ |
+| `azulejo` | o azulejo | tile | азулежу (плитка) |
+| `martelinho` | o martelinho | little hammer | молоточек |
+| `manjerico` | o manjerico | basil pot | горшок с базиликом |
+| `fartura` | a fartura | fried dough | фартура (жареное тесто) |
+| `natal-arvore` | a árvore de Natal | Christmas tree | рождественская ёлка |
+| `natal-mercado` | o mercado de Natal | Christmas market | рождественский рынок |
+| `natal-gelo` | a pista de gelo | ice rink | каток |
+| `bolo-rei` | o bolo-rei | king cake | болу-рей |
+
+**Item `gloss`** (what it is):
+
+| Item | pt | en | ru |
+|---|---|---|---|
+| `pastel` | Um bolo pequeno de pastelaria. | A small cake from a pastry shop. | Маленькое пирожное из пастелярии. |
+| `galao` | Café com muito leite, num copo alto. | Coffee with a lot of milk, in a tall glass. | Кофе с большим количеством молока в высоком стакане. |
+| `guitarra` | Um instrumento de cordas. | A string instrument. | Струнный инструмент. |
+| `chave` | Serve para abrir uma porta. | It opens a door. | Ею открывают дверь. |
+| `azulejo` | Uma peça de cerâmica pintada. | A piece of painted ceramic. | Расписанная керамическая плитка. |
+| `martelinho` | Um martelo de brincar. | A toy hammer. | Игрушечный молоток. |
+| `manjerico` | Uma planta pequena, num vaso. | A small plant in a pot. | Небольшое растение в горшке. |
+| `fartura` | Massa frita, comprida, com açúcar. | Long fried dough with sugar. | Длинное жареное тесто с сахаром. |
+| `natal-arvore` | Uma árvore com luzes, no Natal. | A tree with lights, at Christmas. | Дерево с огнями на Рождество. |
+| `natal-mercado` | Bancas com coisas para o Natal. | Stalls with things for Christmas. | Прилавки с товарами к Рождеству. |
+| `natal-gelo` | Um sítio para patinar no gelo. | A place to skate on ice. | Место, где катаются на коньках. |
+| `bolo-rei` | Um bolo redondo de Natal, com fruta. | A round Christmas cake with fruit. | Круглый рождественский пирог с фруктами. |
+
+**Item `sentence`** (one example; pt first, en and ru translate it):
+
+| Item | pt | en | ru |
+|---|---|---|---|
+| `pastel` | Queria um pastel, por favor. | I would like a pastry, please. | Мне, пожалуйста, пирожное. |
+| `galao` | Um galão e um pastel, por favor. | A milky coffee and a pastry, please. | Кофе с молоком и пирожное, пожалуйста. |
+| `guitarra` | O músico toca guitarra. | The musician plays the guitar. | Музыкант играет на гитаре. |
+| `chave` | Onde está a chave? | Where is the key? | Где ключ? |
+| `azulejo` | Este azulejo é azul e branco. | This tile is blue and white. | Эта плитка сине-белая. |
+| `martelinho` | Tenho um martelinho. | I have a little hammer. | У меня есть молоточек. |
+| `manjerico` | O manjerico está no vaso. | The basil is in the pot. | Базилик стоит в горшке. |
+| `fartura` | Uma fartura, por favor. | A fried dough, please. | Одну фартуру, пожалуйста. |
+| `natal-arvore` | A árvore tem muitas luzes. | The tree has many lights. | На ёлке много огней. |
+| `natal-mercado` | Vamos ao mercado de Natal. | Let us go to the Christmas market. | Пойдём на рождественский рынок. |
+| `natal-gelo` | Quero patinar na pista de gelo. | I want to skate on the ice rink. | Хочу покататься на катке. |
+| `bolo-rei` | O bolo-rei é doce. | The king cake is sweet. | Болу-рей сладкий. |
+
+**Item `hint`** (how to get it; shown on an empty slot, with `ui.empty` above it):
+
+| Item | pt | en | ru |
+|---|---|---|---|
+| `pastel` | Termina a missão da Dona Rosa. | Finish Dona Rosa's mission. | Пройди миссию доны Розы. |
+| `galao` | Faz a tarefa da pastelaria no guia de conversação. | Do the pastry-shop task in the phrase book. | Выполни задание пастелярии в разговорнике. |
+| `guitarra` | Termina a missão do Sr. Armando. | Finish Mr. Armando's mission. | Пройди миссию сеньора Армандо. |
+| `chave` | Termina a missão da Avó Conceição. | Finish Grandma Conceição's mission. | Пройди миссию бабушки Консейсан. |
+| `azulejo` | Encontra um azulejo no jogo. | Find a tile in the tile game. | Найди плитку в игре. |
+| `martelinho` | Dá 3 toques numa noite de São João. | Give 3 taps on a São João night. | Сделай 3 касания в ночь Сан-Жуана. |
+| `manjerico` | Dá 7 toques numa noite de São João. | Give 7 taps on a São João night. | Сделай 7 касаний в ночь Сан-Жуана. |
+| `fartura` | Olha para a roulote das farturas, na festa de São João. | Look at the fartura van during São João. | Посмотри на фургон с фартурой в праздник Сан-Жуана. |
+| `natal-arvore` | Olha para a árvore, no Natal. | Look at the tree at Christmas. | Посмотри на ёлку в дни Рождества. |
+| `natal-mercado` | Olha para uma banca, no Natal. | Look at a stall at Christmas. | Посмотри на прилавок в дни Рождества. |
+| `natal-gelo` | Olha para a pista, no Natal. | Look at the rink at Christmas. | Посмотри на каток в дни Рождества. |
+| `bolo-rei` | Faz a tarefa da palavra «bolo-rei» na Caderneta. | Do the daily word task «bolo-rei» in the stamp book. | Выполни задание дня со словом «bolo-rei» в кадернете. |
+
+**Badges** (`title` and `hint`; `{year}` is the year):
+
+| Family | `title` pt / en / ru | `hint` pt / en / ru | Icon |
+|---|---|---|---|
+| `amigo-dos-bichos` | Amigo dos bichos / Friend of the animals / Друг животных | Conhece 5 bichos. / Meet 5 pets. / Познакомься с 5 питомцами. | `badge-bichos` |
+| `melhor-amigo` | Melhor amigo / Best friend / Лучший друг | Um bicho no nível 3. / One pet at level 3. / Один питомец на уровне 3. | `badge-bichos` |
+| `passeante` | Passeante / Walker / Гуляка | 10 postais. / 10 postcards. / 10 открыток. | `badge-postais` |
+| `conhece-braga` | Conhece Braga / Knows Braga / Знаток Браги | Um postal de cada monumento. / A postcard of every landmark. / Открытка с каждой достопримечательностью. | `badge-postais` |
+| `palavras-25` | 25 palavras / 25 words / 25 слов | Aprende 25 palavras. / Learn 25 words. / Выучи 25 слов. | `badge-palavras` |
+| `palavras-100` | 100 palavras / 100 words / 100 слов | Aprende 100 palavras. / Learn 100 words. / Выучи 100 слов. | `badge-palavras` |
+| `natal` | Natal {year} / Christmas {year} / Рождество {year} | As três lembranças do Natal. / The three Christmas souvenirs. / Три рождественских сувенира. | `badge-festa` |
+| `sao-joao` | São João {year} / São João {year} / Сан-Жуан {year} | 15 toques numa noite. / 15 taps in one night. / 15 касаний за одну ночь. | `badge-festa` |
+| `caderneta-cheia` | Caderneta cheia / Full stamp book / Полная кадернета | Um carimbo de cada festa. / A stamp of every festival. / Штамп каждого праздника. | `badge-livro` |
+| `todas-as-missoes` | Todas as missões / All missions / Все миссии | Uma pontuação em cada missão. / A score in every mission. / Результат в каждой миссии. | `badge-livro` |
+
+Words of the D17 rule hold: "toques", "taps", "касания"; never "bater", "hit", "бить".
+
+## Files
+
+| File | Change | Why |
+|---|---|---|
+| `src/mochila-core.js` | new | the pure rules and the model |
+| `src/mochila-store.js` | new | one owner of `braga-mochila-v1` |
+| `src/mochila-check.js` | new, node-only | `mochilaErrors` (P2-D1) |
+| `data/mochila.json` | new | the lines and rows above; `sights: []` |
+| `scripts/mochila.test.mjs` | new | unit tests (Gates) |
+| `scripts/check-play3.mjs` | edit | read `mochila.json`, call `mochilaErrors` with `ctx` from `festas.json`, `landmarks.json`, `street-missions-data.js`, `dressing.json`, `learn.json`; print warns |
+| `scripts/check-pt.mjs`, `data/lt-exceptions.json` | edit | add `data/mochila.json` as an input: each `word` in the frame "Isto é <pt>.", each other Line alone, `{x}` placeholders replaced by `1` before sending (only if the script does not already); exceptions with a reason |
+| `scripts/check-hud.mjs` | edit | `gatePlay3Off` regex `/\/dressing/` becomes `/\/(dressing\|mochila)/` (parent Phase gates item 7) |
+| `vercel.json` | edit | `X-Robots-Tag: noindex` row for `/data/mochila.json`, as `learn.json` has |
+| `src/EGM.md` | edit | list the three new files |
+| `feature_list.json`, `claude-progress.md` | edit | the next free feature id (read the file; `braga-071` today), evidence |
+
+No file under `src/` that `main.js` imports changes.
+
+## Gates
+
+1. `npm test` passes with `scripts/mochila.test.mjs`. Cases:
+   - `readMochilaSave`: `null`; bad JSON; `[]`; `{"v":2}`; each field of the cleaning table, one bad and one good case; unknown ids kept; unknown top-level key dropped; `n` raised to `d`.
+   - `levelOf` at 0, 1, 2, 3, 6, 7, 8. `stroke`: first, repeat the same day, next day, third day gives level 2, seventh day gives level 3 and `levelUp` once at each step; an earlier `ymd` counts as a point.
+   - `nightYmd`: Lisbon 2027-06-23 23:00, 2027-06-24 01:00, 2027-06-24 07:59 give 20270623; 2027-06-24 08:00 and 09:00 give 20270624. Winter (UTC+0) and summer (UTC+1) each once.
+   - `hash01`: the three pinned values; the result is in [0, 1) for 1 000 inputs.
+   - `sorteTap`: taps 1 to 16 on one night: `gained` true for 1 to 15, `milestone` 3, 7, 15 once each, tap 16 `gained: false`; a new `nightYmd` resets `n`; `best` keeps the maximum across two nights; `total` adds across nights.
+   - `grant`: `years: true` new, repeat, next year; `years: false` first and second; a row with `how: 'mission'` returns false and writes nothing.
+   - `visit`: first true, second false. `souvenirWords`: `martelinho` and `bolo-rei` are left out when `festasDoc` holds those lines; a held `pastel` is in; a not held item is out.
+   - `mochilaModel`: every source `null` (empty sections, `words: null`, `books[0].avail` false, `books[2].avail` true); full fixtures (a mission best, a find, a stamp, a route with gold, an azulejo shard, a daily word, a learn errand pass, two pets, three places, learn summary); an unknown pet id in the save is not in `friends`; an unknown item id is not in `items`.
+   - `badgesFor`: each of the 8 fixed families true and false; `natal-2026` from the three items with 2026; two years give two entries; `sao-joao-2027` from `best` 15 and not from 14; no year gives one unearned entry.
+   - The store (node, a stub `localStorage`): read of an empty key; `update` persists; a `bad` value is copied once, not twice; `setItem` throws on the first write (the memory copy serves the next `read`); `fn` throws (nothing written).
+   - `mochilaErrors`: one failing fixture per rule M1 to M14 (M10 with both the error case and the warn case), and the real `data/mochila.json` gives `[]` with the one planned-set warn for `fartura`.
+2. `npm run verify` passes. `node scripts/check-play3.mjs` prints the `fartura` warn and exits 0; `--strict` exits 1 for that warn until Phase 8 adds the kind (Phase 11 runs `--strict`, so the warn must be gone by then; Phase 8 closes it).
+3. `npm run check:pt` runs against a local LanguageTool server and passes, or the evidence records "no local server" (the script exits 2 without one, and `check:pt` is not in `verify`). Each exception in `lt-exceptions.json` has a reason.
+4. `node scripts/check-hud.mjs` gate mode: the default states and `play3-off` at four sizes and three languages pass. `play3-off` now also asserts that no request matches `/mochila/` (trivial in Phase 2; it guards Phases 3 on).
+5. Budgets. No scene object, no draw call and no chunk of the main entry changes, so gate 1 and the walk gates (2 and 3) are unchanged by construction: the evidence records `git diff --stat main -- src` listing only the three new files, and no import of them from `main.js`. Chunk: `npx esbuild src/mochila-core.js src/mochila-store.js --bundle --minify --format=esm --external:./festas-core.js --outdir=/tmp/mochila-size && cat /tmp/mochila-size/*.js | gzip -9 | wc -c` is at most 2 200 B. (The whole `mochila` chunk may reach 6 000 B; this leaves 3 800 B for Phase 3.) `npm run build` main entry grows by 0 B.
+6. Evidence `docs/evidence/play-mobile-v3/phase-2.json`: the test counts, the byte count, the `check-play3` output, the `check:pt` result. Added with `git add -f`.
+7. `play3-off` grows by one row: the `mochila` request check (Phase gates item 7). Structural-5-7 is settled by this row.
+
+## Risks
+
+| # | Sev | Lik | Risk | Mitigation |
+|---|---|---|---|---|
+| P2-R1 | M | M | The `have` rule for `errand` needs `learn.summary().errands`, which Phase 5 builds. | `learn` is nullable; `galao` stays empty until Phase 5. The test uses a fixture of that shape, so Phase 5 builds to a fixed contract: `summary() -> { total, have, due, byCat: { <cat>: { have, total } }, errands: { <id>: { passes } } }`. |
+| P2-R2 | M | M | A cleaning rule is too strict and drops a valid value (a year outside 2000 to 2999, `n` over 15). | Bounds come from the rules of the parent (D30 cap 15). Every dropped field has a test. A drop never writes: only the next `update` rewrites the save. |
+| P2-R3 | L | M | The hand-written ru lines read poorly. | `reviewed: false`; the owner reads the ru lines at ship-text (parent Rollout). |
+| P2-R4 | M | L | `check-pt` rejects a placeholder line. | Replace `{x}` before sending; if LanguageTool still flags a line, the exception has a reason. |
+| P2-R5 | L | L | A second module writes the save. | The only exports that write are `store.update` callers inside Phases 4, 7 and 9, each with the core function. A grep test in `mochila.test.mjs` asserts that `localStorage` appears only in `mochila-store.js` among the three new files. |
+
+## Deferred findings (parent table)
+
+- **impl-4-3 (text):** settled. Every pt, en and ru line of Phases 2 and 3 is above or in the Phase 3 spec.
+- **structural-5-7:** settled (Gates, item 7). **structural-5-8:** ids are decoded at the top of this file. **structural-5-11:** the cells of this file are one fact each; no cell holds a procedure.
+
+## Pointers for the parent
+
+One line each, added to `play-mobile-v3.md` when this spec is accepted: (1) `mochilaErrors` lives in `src/mochila-check.js`; (2) `grant` takes the item row; (3) `mochilaModel` takes no `ymd`; (4) item rows have `hint`; the file has `icons`, `books`, `finds`; (5) badges are ten families, year families repeat per year; (6) `model.stamps` is `{ sets, routes, shards }`; (7) the learn `summary()` contract of P2-R1; (8) item icons are images (Phase 3 spec), not hand-drawn SVG.
