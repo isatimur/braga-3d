@@ -1,4 +1,4 @@
-// STAND-IN for src/mochila-rules.js (Phase 2 spec, Rev. 3). Not shipped. See mochila-core.js.
+// STAND-IN for src/mochila-rules.js (Phase 2 spec, Rev. 5). Not shipped. See mochila-core.js.
 // The writer rules: only the phases that write the save (4, 7, 9, 11) import this file.
 import { lisbonDay } from './festas-core.js';
 import { DAY_SORTE_MAX, MILESTONES, levelOf, own, yearOk } from './mochila-core.js';
