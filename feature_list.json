@@ -1202,13 +1202,14 @@
       "priority": 60,
       "area": "hud",
       "title": "HUD v2 behind ?hud=2 (docs/specs/play-mobile-v1.md Part A, phases 0-3)",
-      "user_visible_behavior": "With ?hud=2 the walk HUD is one mobile-first shell: seven slots in a grid per layout class (phone portrait, phone landscape, tablet, desktop), the HUD menu (Left-handed, Report with ?report=1), a context button, one toast line and one status line, the objective, a banner and one non-modal sheet. The place button becomes a chip that opens a place sheet and the walk goes on; a drag past the stick ring runs. Without the flag the site is unchanged (one new analytics event, walk_start with type legacy).",
-      "status": "in_progress",
+      "user_visible_behavior": "With ?hud=2 the walk HUD is one mobile-first shell: seven slots in a grid per layout class (phone portrait, phone landscape, tablet, desktop), the HUD menu (Left-handed, Report with ?report=1), a context button, one toast line and one status line, the objective, a banner and one non-modal sheet. The place button becomes a chip that opens a place sheet and the walk goes on; a drag past the stick ring runs. Missions, social and the balcony coder use the context button, the objective and sheets. The Azulejo game HUD sits in the same slots (score chip, clue objective, round action buttons, stick and lift, flight and scan status; Sound and Help in the menu; help, clue and finale as sheets), and on a touch screen the map header, chips, list rows and place card are 44 px targets with 12 px text (the place card is a right panel on a landscape phone). Without the flag the site is unchanged (one new analytics event, walk_start with type legacy).",
+      "status": "passing",
       "verification": [
         "npm test",
         "npm run verify",
         "node scripts/check-hud.mjs --base <url> --report (phase 0 baseline)",
-        "node scripts/check-hud.mjs --base <url> (gate, ?hud=2; phase 1 states walk, walk-menu, walk-place)",
+        "node scripts/check-hud.mjs --base <url> (gate, ?hud=2; every state: map, map-place, walk, walk-menu, walk-place, talk, mission, mission-pass, ride, game, chat)",
+        "npm run check:social -- --base <url> --server internal --port <free port>",
         "node scripts/check-walk.mjs --base <url> (flag off, full)",
         "node scripts/check-walk.mjs --base <url> --budget only, with and without --query hud=2"
       ],
@@ -1217,9 +1218,12 @@
         "2026-11-29 phase 1: npm run verify OK (1 check skipped, data not produced yet); npm test 261/261 (11 new in scripts/hud-core.test.mjs); check-hud gate (walk, walk-menu, walk-place; 4 sizes x en, pt, ru; ?hud=2) OK, 564 assertions; touch run ramp 0.7 / 1.4 / 4.2 m/s at 0.5 / 0.99 / 1.5 ring radii on phone-p, phone-l and tablet",
         "2026-11-29 phase 1 flag off: check-hud --report on the new build against baseline.json: 120 rows, every walk, talk, mission, ride, game and chat row equal (target lists equal); the only differences are map-mode rows where the Layers button sits 38-44 px apart, and a rerun of the base build shows the same flip (load-time noise, not this change); walk screenshots equal before and after (read); check-walk full all passed (91 ok)",
         "2026-11-29 walk budget, M1 Max ANGLE Metal: no flag desktop 284 calls / 3.03 M (limit 329), phone 164 / 1.47 M (limit 191), unchanged; with --query hud=2 the same 284 / 3.03 M and 164 / 1.47 M (the HUD adds no draw call)",
-        "2026-11-30 phase 2: npm test 264/264; check-hud gate (walk, walk-menu, walk-place, talk, mission, mission-pass, ride, chat; 4 sizes x en, pt, ru; ?hud=2) 1737 ok and 1 fail (chat phone-l ru coverage 45.5 % with 5 px cells); with the exact union measure chat phone-l en, pt, ru OK (74 assertions, 44.2 / 43.4 / 44.1 % against 45 %)"
+        "2026-11-30 phase 2: npm test 264/264; check-hud gate (walk, walk-menu, walk-place, talk, mission, mission-pass, ride, chat; 4 sizes x en, pt, ru; ?hud=2) 1737 ok and 1 fail (chat phone-l ru coverage 45.5 % with 5 px cells); with the exact union measure chat phone-l en, pt, ru OK (74 assertions, 44.2 / 43.4 / 44.1 % against 45 %)",
+        "2026-11-30 phase 3 (passing behind ?hud=2): npm test 264/264; npm run verify OK (1 check skipped, data not produced yet); check-hud gate, every state (map, map-place, walk, walk-menu, walk-place, talk, mission, mission-pass, ride, game, chat; learn skipped, no src/learn*.js) at 4 sizes x en, pt, ru: OK, 2320 assertions (phone-p 699, phone-l + tablet + desktop 1621), chat opens its panel with ?social=1; npm run check:social (internal, port 8797) all passed (368 ok)",
+        "2026-11-30 phase 3 flag off: check-hud --report on the phase 3 build against baseline.json: 120 rows, 109 equal; the 11 others are map and map-place rows where only the Layers pill (.ls-open) sits 38-44 px apart, the load-time flip phase 1 recorded; every walk, talk, mission, ride, game and chat row equal; check-walk full all passed (91 ok)",
+        "2026-11-30 phase 3 walk budget, M1 Max ANGLE Metal, --budget only: no flag desktop 282 calls / 3.01 M (limit 329), phone 164 / 1.47 M (limit 191); --query hud=2 the same 282 / 3.01 M and 164 / 1.47 M"
       ],
-      "notes": "Phase 0 needed braga-056 closed or parked: parked (claude-progress.md). Phase 2 rebases on braga-056 (both edit social.js)."
+      "notes": "Passing behind ?hud=2 (phases 0-3). Phase 4 (hud_default on for Braga) is its own feature after the owner phone test (spec 6.5). Phase 0 needed braga-056 closed or parked: parked (claude-progress.md). Phase 2 rebases on braga-056 (both edit social.js)."
     },
     {
       "id": "braga-061",
