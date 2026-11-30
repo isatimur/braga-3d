@@ -1,4 +1,6 @@
 ok   budget desktop: calls p50 262 p95 262 max 262 (limit 329, 80 %); triangles p50 2.53 M p95 2.53 M max 2.53 M (limit 3.36 M, 75 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+info desktop: play3 draw 4 calls, 2784 triangles
 ok   budget phone: calls p50 166 p95 166 max 166 (limit 191, 87 %); triangles p50 1.40 M p95 1.40 M max 1.40 M (limit 1.59 M, 88 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+info phone: play3 draw 2 calls, 212 triangles
 
 all passed

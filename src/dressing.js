@@ -44,7 +44,10 @@ export async function createDressing({ scene, project, walk, material, entries, 
     }
   }
   const shown = new Map(); // site id -> { key, set, entry, body, lights, offs: [fn], props: [] }
-  const state = { sets: [], sites: [], props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, buildMs: 0, lite };
+  // siteAt: the scene-unit point of every site of the data, on or not, so a gate can walk to a site before it shows
+  const siteAt = {};
+  for (const [id, p] of placed) siteAt[id] = { x: p.xm * S, z: p.zm * S };
+  const state = { sets: [], sites: [], siteAt, props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, buildMs: 0, lite };
   let clock = TICK_S;
 
   // a prop's place: scene units, and the turn of the prop about y (its +z along heading + ry)
@@ -152,11 +155,17 @@ export async function createDressing({ scene, project, walk, material, entries, 
     const pos = walk.position;
     const want = sitesNear([...live.keys()].map((id) => placed.get(id)), { x: pos.x / S, z: pos.z / S }, [...shown.keys()], { max: lite ? 1 : 2 });
     const wantIds = new Set(want.map((s) => s.id));
-    // a site leaves when it is out of range, has no prop on, or its set of on props changed
-    for (const id of [...shown.keys()]) if (!wantIds.has(id) || shown.get(id).key !== live.get(id).idx.join()) drop(id);
-    // the nearest missing site builds now; the next one waits for the next tick
-    const next = want.find((s) => !shown.has(s.id));
-    if (next) build(placed.get(next.id), live.get(next.id).idx, live.get(next.id).idx.join(), live.get(next.id).entry);
+    // (2) leave: a shown site that is out of range or has no prop on is disposed, no limit per tick
+    for (const id of [...shown.keys()]) if (!wantIds.has(id)) drop(id);
+    // (3) rebuild first: the nearest shown site whose set of on props changed (old meshes go before the new ones)
+    // (4) new: only when (3) built nothing, the nearest wanted site that is not shown. At most one build per tick.
+    const keyOf = (id) => live.get(id).idx.join();
+    const stale = want.find((s) => shown.has(s.id) && shown.get(s.id).key !== keyOf(s.id));
+    const next = stale || want.find((s) => !shown.has(s.id));
+    if (next) {
+      drop(next.id);
+      build(placed.get(next.id), live.get(next.id).idx, keyOf(next.id), live.get(next.id).entry);
+    }
     for (const [id, one] of shown) if (one.lights) one.lights.visible = lightsOn(one.set.lights, one.entry, clk.ymd, clk.hour);
     count();
   }

@@ -34,7 +34,7 @@ Every claim of the five Natal sites has its quote on natal.braga.pt today:
 Two notes for the owner (no prop left the plan):
 
 1. **The carousel and the wheel have no end date on the page.** The 6 January date is given for the Mercado de Natal and the Casa do Pai Natal only. The spec puts every prop of `natal/avenida` under `{ from: start, to: 2027-01-06 }`. The build follows the spec: the carousel and the wheel leave with the market. That is a look rule for those two props, not a quote.
-2. **The page does not name the Rua do Souto, and it has no sentence that says the streets are lit.** It has the listing "Inauguração das Luzes" (1 December, 17h30) with "celebrado em festa por toda a cidade". The garlands of `natal/souto` are `claim: false` and name `natal-braga` as `sources_for_streets`, as the spec says (D29). The owner checks the street at ship-look.
+2. **`natal-braga` backs the festival and its dates only, not lit streets (Rev. 5.1, D29).** **The page does not name the Rua do Souto, and it has no sentence that says the streets are lit** (read again for Rev. 5.1: no sentence about the Rua do Souto, other lit streets or garlands). It has the listing "Inauguração das Luzes" (1 December, 17h30) with "celebrado em festa por toda a cidade". The garlands of `natal/souto` are `claim: false` and name `natal-braga` as `sources_for_streets`, as the spec says (D29). The owner checks the street at ship-look.
 
 The hour 17h in the Bolo-Rei listing is new (the spec says "the source gives the day, not the hour"). The build keeps the spec rule: the cake shows all day on 12 December.
 

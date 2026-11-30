@@ -1,0 +1,25 @@
+{
+  "solids": [
+    {"id":"natal/republica arvore-natal","at":[41.55131,-8.42297],"extent_m":3.5},
+    {"id":"natal/avenida banca","at":[41.551589,-8.420248],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551481,-8.420228],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551601,-8.420129],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551494,-8.420109],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551614,-8.42001],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551506,-8.41999],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551626,-8.419891],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551519,-8.419871],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551639,-8.419772],"extent_m":1.8},
+    {"id":"natal/avenida banca","at":[41.551531,-8.419752],"extent_m":1.8},
+    {"id":"natal/avenida casa-pai-natal","at":[41.551522,-8.420357],"extent_m":2.5},
+    {"id":"natal/avenida carrossel","at":[41.551598,-8.419643],"extent_m":4.5},
+    {"id":"natal/avenida roda-gigante","at":[41.551617,-8.419465],"extent_m":6},
+    {"id":"natal/vinha pista-gelo","at":[41.551735,-8.428701],"extent_m":11.66},
+    {"id":"natal/municipal bolo-rei-gigante","at":[41.551108,-8.42767],"extent_m":2}
+  ],
+  "poses": [
+    {"id":"praca-republica","P":[41.55131,-8.42297],"B":262,"T":[41.55131,-8.42297]},
+    {"id":"avenida-central","P":[41.551491,-8.420654],"B":262,"T":[41.55156,-8.42]},
+    {"id":"se-braga","P":[41.54998,-8.42715],"B":270,"T":[41.54998,-8.42715]}
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "_about": "Seasonal dressing of the city (docs/specs/play-mobile-v3.md, Part dress): props that stand at real places while a calendar window is open. Hand-written content, not generated geodata. A claim:true prop puts a named real thing at a real place and names a source with status V; a claim:false prop is plain decoration and rests on its set's sources_for_streets. Model sizes are look choices, not claims. scripts/check-play3.mjs checks the rules (src/dressing-core.js dressingErrors). Quotes and read dates: docs/evidence/play-mobile-v3/sources.md.",
+  "_about": "Seasonal dressing of the city (docs/specs/play-mobile-v3.md, Part dress): props that stand at real places while a calendar window is open. Hand-written content, not generated geodata. A claim:true prop puts a named real thing at a real place and names a source with status V; a claim:false prop is plain decoration and rests on its set's sources_for_streets, which backs that the festival and its dates exist and never the look of a street (the garlands of natal/souto are a look rule; the owner checks the street at ship-look). Model sizes are look choices, not claims. scripts/check-play3.mjs checks the rules (src/dressing-check.js dressingErrors). Quotes and read dates: docs/evidence/play-mobile-v3/sources.md.",
   "v": 1,
   "sources": [
     {
@@ -36,10 +36,9 @@
         {
           "id": "natal/avenida",
           "anchor": "avenida-central",
-          "at": [41.55156, -8.42],
+          "at": [41.5515978, -8.4196434],
           "heading_deg": 82,
           "props": [
-            { "kind": "banca", "dx": -6, "dz": -20, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": 6, "dz": -20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": -6, "dz": -10, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": 6, "dz": -10, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
@@ -47,7 +46,6 @@
             { "kind": "banca", "dx": 6, "dz": 0, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": -6, "dz": 10, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": 6, "dz": 10, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
-            { "kind": "banca", "dx": -6, "dz": 20, "ry": 90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": 6, "dz": 20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "casa-pai-natal", "dx": 0, "dz": -30, "ry": 180, "solid_r": 2.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "carrossel", "dx": 0, "dz": 30, "ry": 0, "solid_r": 4.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
@@ -57,7 +55,7 @@
         {
           "id": "natal/vinha",
           "anchor": "campo-da-vinha",
-          "at": [41.551735, -8.428701],
+          "at": [41.55178, -8.428701],
           "heading_deg": 0,
           "near_ok": [{ "landmark": "populo", "source": "natal-braga" }],
           "props": [
@@ -67,10 +65,10 @@
         {
           "id": "natal/municipal",
           "anchor": "praca-municipal",
-          "at": [41.551153, -8.427766],
+          "at": [41.551108, -8.427766],
           "heading_deg": 0,
           "props": [
-            { "kind": "bolo-rei-gigante", "dx": 0, "dz": 0, "ry": 0, "solid_r": 2, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": "2026-12-12" } }
+            { "kind": "bolo-rei-gigante", "dx": 8, "dz": 0, "ry": 0, "solid_r": 2, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": "2026-12-12" } }
           ]
         },
         {

@@ -518,8 +518,7 @@ async function runGate() {
           continue;
         }
         if (PLAY3_STATES.includes(state)) {
-          // dress shows no text: two sizes (a phone and a desktop), one language, `en`
-          if (['phone-p', 'desktop'].includes(sizeId) && lang === LANGS[0]) await runPlay3(sizeId, 'en', state, `${state} ${sizeId} en`);
+          await runPlay3(sizeId, lang, state, tag); // returns at once unless the size and language match
           continue;
         }
         const page = await ctx.newPage();
@@ -2170,7 +2169,19 @@ const PLAY3_SITES_ROW = { phone: { calls: 2, tris: 12000 }, desktop: { calls: 4,
 const PLAY3_SITE_TRIS = { phone: 12000, desktop: 30000 }; // per site (the per-kind table)
 const play3Walk = () => JSON.parse(readFileSync(join(ROOT, 'perf/budgets.json'), 'utf8')).walk;
 const play3Url = (sizeId, lang, extra, time) => `${BASE}play?intro=0&lang=${lang}&quality=${sizeId.startsWith('phone') ? 'low' : 'ultra'}${extra}#walk&time=${time}&weather=clear&live=0`;
-async function play3Open(sizeId, lang, tag, extra, clock, time) {
+// step id -> [page clock for page.clock.setFixedTime, time= of the hash]. The scene
+// date comes from the clock, the scene hour from time= (PRESET_HOUR: morning 8.5,
+// day 13, sunset 19, night 23.5). Steps 1 and 2 and the screenshots of step 6 share
+// one page load or one clock.
+const PLAY3_CLOCK = {
+  'play3-off': ['2026-12-10T18:30:00+00:00', 'night'], // 20261210, 23.5: a Natal night, a leak would show
+  'dress-natal-1': ['2026-12-10T18:30:00+00:00', 'night'], // Natal on, lights on (steps 1, 2 and 6)
+  'dress-natal-3': ['2026-12-10T18:30:00+00:00', 'day'], // 20261210, 13: lights off by day
+  'dress-natal-4': ['2026-12-12T18:30:00+00:00', 'night'], // 20261212, 23.5: the one day natal/municipal has its prop
+  'dress-natal-5': ['2026-05-13T12:00:00+01:00', 'night'], // 20260513, 23.5: no set on; the placement rule runs with no blocker
+};
+async function play3Open(sizeId, lang, tag, extra, stepId) {
+  const [clock, time] = PLAY3_CLOCK[stepId];
   const phone = sizeId.startsWith('phone');
   const ctx = await newCtx(browser, sizeId);
   const page = await ctx.newPage();
@@ -2193,10 +2204,60 @@ const play3Read = (page) => page.evaluate(() => {
   const B = window.__braga, d = B.play3.dressing, st = d.state;
   const meshes = (B.scene.getObjectByName('dressing')?.children || []).map((m) => ({ name: m.name, visible: m.visible, cast: m.castShadow, receive: m.receiveShadow }));
   const worst = st.props.reduce((a, p) => Math.max(a, Math.abs(p.y - B.walk.standAt(p.x, p.z).y) * 4), 0);
-  return { sets: st.sets, sites: st.sites, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, meshes };
+  // culling (Browser part): the body mesh's bounding sphere is the site's own, in scene units (100 m = 25, 150 m = 37.5);
+  // and the Kit really sits where the state says: min y of the geometry is within 0.1 m of the lowest prop y - 0.6 m
+  const group = B.scene.getObjectByName('dressing');
+  const spheres = {}, kitY = {};
+  for (const id of st.sites) {
+    const m = group.children.find((c) => c.name === `dress-${id}`);
+    if (!m) continue;
+    const g = m.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    if (!g.boundingBox) g.computeBoundingBox();
+    const a = st.siteAt[id], c = g.boundingSphere.center;
+    spheres[id] = { centreM: Math.hypot(c.x - a.x, c.z - a.z) * 4, radiusM: g.boundingSphere.radius * 4, culled: m.frustumCulled };
+    const ground = st.props.filter((p) => p.site === id && p.kind !== 'grinalda');
+    if (ground.length) kitY[id] = Math.abs(g.boundingBox.min.y - (Math.min(...ground.map((p) => p.y)) - 0.15)) * 4;
+  }
+  return { sets: st.sets, sites: st.sites, siteAt: st.siteAt, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, meshes, spheres, kitY };
 });
+// gap and hgap (Placement rule step 6), metres: for each solid prop of a site, the largest spread of walk.standAt (gap)
+// and of heightAt (hgap) over its centre and 8 outline points; keys are "<site id>/<kind>/<index among the site's solids>"
+const play3Gaps = (page, siteId) => page.evaluate((siteId) => {
+  const B = window.__braga, out = {}, n = {};
+  for (const p of B.play3.dressing.placement()) {
+    if (p.site !== siteId) continue;
+    const pts = [[0, 0]];
+    if (p.r != null) for (let i = 0; i < 8; i++) pts.push([Math.cos((i * Math.PI) / 4) * p.r, Math.sin((i * Math.PI) / 4) * p.r]);
+    else {
+      const c = Math.cos(p.ry), s = Math.sin(p.ry), hw = p.w / 2, hd = p.d / 2;
+      for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, -hd], [hw, 0], [0, hd], [-hw, 0]]) pts.push([a * c + b * s, -a * s + b * c]);
+    }
+    const sa = pts.map(([a, b]) => B.walk.standAt(p.x + a, p.z + b).y), ha = pts.map(([a, b]) => B.heightAt(p.x + a, p.z + b));
+    const key = `${p.site}/${p.kind}/${n[p.kind] = (n[p.kind] ?? -1) + 1}`;
+    out[key] = { gap: +(Math.max(...sa.map((y) => Math.abs(y - sa[0]))) * 4).toFixed(2), hgap: +(Math.max(...ha.map((y) => Math.abs(y - ha[0]))) * 4).toFixed(2) };
+  }
+  return out;
+}, siteId);
+// the assertions that every built site shares: bounding sphere, the Kit at the state's heights, gap and hgap
+async function play3SiteAsserts(page, st, ids, step, gapLog) {
+  for (const id of ids) {
+    const sp = st.spheres[id];
+    if (ok(!!sp, step(`${id} has a body mesh`))) {
+      ok(sp.centreM <= 100 && sp.radiusM < 150 && sp.culled === true, step(`${id} bounding sphere centre ${sp.centreM.toFixed(1)} m from siteAt (<= 100), radius ${sp.radiusM.toFixed(1)} m (< 150), frustumCulled ${sp.culled}`));
+    }
+    if (st.kitY[id] != null) ok(st.kitY[id] <= 0.1, step(`${id} the Kit sits within 0.1 m of the state's heights (${st.kitY[id].toFixed(2)} m)`));
+    const gaps = await play3Gaps(page, id);
+    for (const [k, v] of Object.entries(gaps)) {
+      ok(v.gap <= 0.6 && v.hgap <= 0.6, step(`${k} gap ${v.gap} m, hgap ${v.hgap} m (both <= 0.6, the skirt)`));
+      gapLog[k] = v;
+    }
+  }
+}
 
 async function runPlay3(sizeId, lang, state, tag) {
+  // dress shows no text: a phone and a desktop, language `en`; any other cell returns at once (no page load, no fault)
+  if (!['phone-p', 'desktop'].includes(sizeId) || lang !== 'en') return;
   try {
     if (state === 'play3-off') await gatePlay3Off(sizeId, lang, tag);
     else await gateDressNatal(sizeId, lang, tag);
@@ -2208,7 +2269,7 @@ async function runPlay3(sizeId, lang, state, tag) {
 // CUJ 12, dress part: without the flag nothing of play3 loads. Structure only
 // (the absolute limits of the default check-walk run cover the draw count).
 async function gatePlay3Off(sizeId, lang, tag) {
-  const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', '2026-12-10T18:30:00+00:00', 'night');
+  const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', 'play3-off');
   try {
     await P.page.waitForTimeout(3000);
     const bad = P.urls.filter((u) => /\/dressing/.test(u));
@@ -2229,48 +2290,59 @@ async function gateDressNatal(sizeId, lang, tag) {
   const row = PLAY3_SITES_ROW[kind], siteCap = PLAY3_SITE_TRIS[kind];
   const doc = JSON.parse(readFileSync(join(ROOT, 'data/dressing.json'), 'utf8'));
   const sites = doc.sets.find((s) => s.id === 'natal').sites;
-  const natal = '2026-12-10T18:30:00+00:00';
   const step = (n, what) => `${tag} step ${n}: ${what}`;
 
   // ---- 1 and 2: night at the praca-republica pose; the tree is solid
-  let P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'night');
+  // a hero prop that cannot be placed is waived for its site (Placement rule step 4): the steps that need the tree are
+  // skipped, the evidence names them, and step 1 then runs at the avenida-central pose on natal/avenida
+  const phase1 = JSON.parse(readFileSync(join(ROOT, 'docs/evidence/play-mobile-v3/phase-1.json'), 'utf8'));
+  const treeWaived = (phase1.hero_waivers || []).some((w) => w.kind === 'arvore-natal');
+  const site1 = treeWaived ? 'natal/avenida' : 'natal/republica', pose1 = treeWaived ? 'avenida-central' : 'praca-republica';
+  if (treeWaived) console.log(`note ${tag}: arvore-natal is waived (hero_waivers): steps 1 (tree part), 2 and the tree part of 5 are skipped`);
+  const gapLog = {};
+  let P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-1');
   try {
     const { page } = P;
-    ok(await play3Stand(page, poses['praca-republica']), step(1, 'the praca-republica pose is a free cell'));
-    ok(await play3Shown(page, 'natal/republica', 5000), step(1, 'natal/republica is shown within 5 s'));
+    ok(await play3Stand(page, poses[pose1]), step(1, `the ${pose1} pose is a free cell`));
+    ok(await play3Shown(page, site1, 5000), step(1, `${site1} is shown within 5 s`));
     await page.waitForTimeout(2200); // the next site (desktop) builds on a later tick
     const st = await play3Read(page);
     ok(st.sets.join() === 'natal', step(1, `state.sets is ['natal'] (${st.sets.join()})`));
     ok(kind === 'phone' ? st.draw.calls === 2 : st.draw.calls >= 2 && st.draw.calls <= 4, step(1, `draw.calls ${st.draw.calls} (${kind === 'phone' ? '2: one site, body and lights' : 'at most 4'})`));
-    ok(st.siteTris['natal/republica'] > 0 && st.siteTris['natal/republica'] <= siteCap, step(1, `siteTris natal/republica ${st.siteTris['natal/republica']} (limit ${siteCap})`));
+    ok(st.siteTris[site1] > 0 && st.siteTris[site1] <= siteCap, step(1, `siteTris ${site1} ${st.siteTris[site1]} (limit ${siteCap})`));
     ok(st.draw.calls <= row.calls && st.draw.tris <= row.tris, step(1, `gate 1: draw ${st.draw.calls} calls / ${st.draw.tris} tris within the dress sites row (${row.calls} / ${row.tris})`));
     ok(st.sum.calls === st.draw.calls && st.sum.tris === st.draw.tris, step(1, '__braga.play3.draw is the dressing draw'));
     const names = st.meshes.map((m) => m.name);
-    ok(names.includes('dress-natal/republica') && names.includes('dress-natal/republica-lights'), step(1, `the scene holds dress-natal/republica and its -lights (${names.join(', ')})`));
+    ok(names.includes(`dress-${site1}`) && names.includes(`dress-${site1}-lights`), step(1, `the scene holds dress-${site1} and its -lights (${names.join(', ')})`));
     ok(st.meshes.every((m) => !m.cast && !m.receive), step(1, 'no dressing mesh casts or receives a shadow'));
-    ok(!!st.meshes.find((m) => m.name === 'dress-natal/republica-lights')?.visible, step(1, 'the lights mesh is visible at night'));
-    ok(st.worst <= 0.3, step(1, `every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+    ok(!!st.meshes.find((m) => m.name === `dress-${site1}-lights`)?.visible, step(1, 'the lights mesh is visible at night'));
+    ok(st.worst <= 0.3, step(1, `every prop base is within 0.3 m of a fresh walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+    const one = await page.evaluate(() => window.__braga.play3.dressing.state.props.filter((p) => p.kind === 'arvore-natal').length);
+    if (!treeWaived) ok(one === 1, step(1, `state.props holds the arvore-natal (${one})`));
+    await play3SiteAsserts(page, st, [site1], (w) => step(1, w), gapLog);
     console.log(`note ${tag}: buildMs ${st.buildMs} (evidence, not gated); site tris ${JSON.stringify(st.siteTris)}`);
-    // the tree is solid: a teleport into it is refused, and a walk into it stops at r + BODY
-    const solid = await page.evaluate(() => {
-      const B = window.__braga, S = 0.25;
-      const t = B.play3.dressing.placement().find((p) => p.kind === 'arvore-natal');
-      const into = B.walk.teleport(t.x, t.z);
-      for (let b = 0; b < 360; b += 15) {
-        const r = (b * Math.PI) / 180, sx = Math.sin(r), sz = -Math.cos(r);
-        if (![6, 5, 4.2].every((m) => B.walk.free(t.x + sx * m * S, t.z + sz * m * S))) continue;
-        B.walk.teleport(t.x + sx * 6 * S, t.z + sz * 6 * S);
-        B.walk.turn(Math.atan2(-sx, sz), 0);
+    if (!treeWaived) {
+      // step 2: the tree is solid. A teleport into it is refused; from 6 m along compass 262 (the pose-rule bearing),
+      // 3 s of walking at SPEED 1.4 m/s (4.2 m, twice the 2.1 m needed) stops at r + GROW = 3.9 m
+      const solid = await page.evaluate(() => {
+        const B = window.__braga, S = 0.25;
+        const tree = B.play3.dressing.state.props.find((p) => p.kind === 'arvore-natal');
+        const b = (262 * Math.PI) / 180;
+        const into = B.walk.teleport(tree.x, tree.z);
+        const q = { x: tree.x + 6 * S * Math.sin(b), z: tree.z - 6 * S * Math.cos(b) };
+        const p = B.walk.freeNear(q.x, q.z, 3);
+        if (!p) return { into, start: null, tree };
+        B.walk.teleport(p.x, p.z);
+        B.walk.turn(Math.atan2(tree.x - p.x, -(tree.z - p.z)), 0);
         B.walk.setInput(0, 1);
-        return { into, bearing: b, tree: { x: t.x, z: t.z, r: t.r / S } };
+        return { into, start: p, tree };
+      });
+      ok(solid.into === false, step(2, 'walk.teleport into the tree returns false'));
+      if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 6 m from the tree on compass 262'))) {
+        await page.waitForTimeout(3000);
+        const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
+        ok(d >= 3.5 && d <= 4.5, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (3.5 to 4.5 m)`));
       }
-      return { into, bearing: null, tree: { x: t.x, z: t.z, r: t.r / S } };
-    });
-    ok(solid.into === false, step(2, 'walk.teleport into the tree returns false'));
-    if (ok(solid.bearing !== null, step(2, 'a free run-up 6 m from the tree exists'))) {
-      await page.waitForTimeout(3000);
-      const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
-      ok(d >= 3.5 && d <= 4.5, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (3.5 to 4.5 m)`));
     }
     ok(P.errors.length === 0, step(1, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
   } finally {
@@ -2278,11 +2350,11 @@ async function gateDressNatal(sizeId, lang, tag) {
   }
 
   // ---- 3: the same pose by day: the lights hide, a phone draws one call
-  P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'day');
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-3');
   try {
     const { page } = P;
-    await play3Stand(page, poses['praca-republica']);
-    ok(await play3Shown(page, 'natal/republica', 5000), step(3, 'natal/republica is shown by day'));
+    await play3Stand(page, poses[pose1]);
+    ok(await play3Shown(page, site1, 5000), step(3, `${site1} is shown by day`));
     await page.waitForTimeout(1500);
     const st = await play3Read(page);
     ok(!st.meshes.find((m) => /-lights$/.test(m.name))?.visible, step(3, 'the lights mesh is hidden by day'));
@@ -2293,39 +2365,42 @@ async function gateDressNatal(sizeId, lang, tag) {
   }
 
   // ---- 4: 12 December night: every site builds once, one teleport each
-  P = await play3Open(sizeId, lang, tag, '&play3=dress', '2026-12-12T18:30:00+00:00', 'night');
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-4');
   try {
     const { page } = P;
     for (const site of sites) {
-      const moved = await page.evaluate((at) => {
-        const B = window.__braga, c = B.project(at[0], at[1]);
-        const f = B.walk.freeNear(c.x, c.z, 40);
+      // the site point comes from state.siteAt (every site of the data, shown or not)
+      const moved = await page.evaluate((id) => {
+        const B = window.__braga, a = B.play3.dressing.state.siteAt[id];
+        const f = a && B.walk.freeNear(a.x, a.z, 40);
         if (!f) return false;
         B.walk.teleport(f.x, f.z);
         return true;
-      }, site.at);
+      }, site.id);
       ok(moved, step(4, `${site.id}: a free cell within 40 m of the site origin`));
       if (!ok(await play3Shown(page, site.id, 8000), step(4, `${site.id} is shown after a teleport`))) continue;
-      await page.waitForTimeout(300);
+      await page.waitForTimeout(1500); // the drawn surface around the walker settles before gap and hgap are read
       const st = await play3Read(page);
       const lights = st.meshes.find((m) => m.name === `dress-${site.id}-lights`);
       if (site.id === 'natal/municipal') ok(!lights, step(4, 'natal/municipal has no lights mesh'));
       else ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
       ok(st.siteTris[site.id] > 0 && st.siteTris[site.id] <= siteCap, step(4, `${site.id} siteTris ${st.siteTris[site.id]} (limit ${siteCap})`));
       ok(st.worst <= 0.3, step(4, `${site.id} every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+      await play3SiteAsserts(page, st, [site.id], (w) => step(4, w), gapLog);
       console.log(`note ${tag}: ${site.id} buildMs ${st.buildMs}, ${st.draw.calls} calls, siteTris ${st.siteTris[site.id]}, ${st.props} props shown`);
       if (site.id === 'natal/souto') {
         const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda').map((p) => B.walk.free(p.x, p.z)); });
         ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland centres of natal/souto are walk.free`));
       }
     }
+    console.log(`info ${tag} gap/hgap (m) ${JSON.stringify(gapLog)}`);
     ok(P.errors.length === 0, step(4, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
   } finally {
     await P.ctx.close();
   }
 
   // ---- 5: no window (13 May): nothing draws, nothing blocks; then the placement rule
-  P = await play3Open(sizeId, lang, tag, '&play3=dress', '2026-05-13T12:00:00+01:00', 'night');
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-5');
   try {
     const { page } = P;
     await play3Stand(page, poses['praca-republica']);
@@ -2360,15 +2435,82 @@ async function gateDressNatal(sizeId, lang, tag) {
     });
     for (const r of rule) ok(r.blockedPoints === 0, step(5, `placement ${r.site} ${r.kind}: ${r.blockedPoints} of 9 points blocked; ${r.lanePoints ?? 'n/a'} lane points inside`));
     console.log(`info ${tag} placement ${JSON.stringify(rule)}`);
+    // a hero prop (arvore-natal, pista-gelo) missing from the data needs an entry in hero_waivers; a waiver does not fail
+    const inData = new Set(sites.flatMap((s) => s.props.map((p) => p.kind)));
+    for (const hero of ['arvore-natal', 'pista-gelo']) {
+      const waived = (phase1.hero_waivers || []).some((w) => w.kind === hero);
+      ok(inData.has(hero) || waived, step(5, `hero prop ${hero} is in the data${waived ? ' (waived: listed in hero_waivers)' : ''}`));
+    }
+    // the step-out test: every solid prop of 3 m or more (the tree, the wheel, the carousel, the rink)
+    const stepOut = await page.evaluate(() => {
+      const B = window.__braga, GROW = 0.1; // RIDE_BODY, scene units
+      const hit = (s, x, z) => {
+        const a = x - s.x, b = z - s.z;
+        if (s.r != null) return Math.hypot(a, b) <= s.r + GROW;
+        const c = Math.cos(s.ry), n = Math.sin(s.ry);
+        return Math.abs(a * c - b * n) <= s.w / 2 + GROW && Math.abs(a * n + b * c) <= s.d / 2 + GROW;
+      };
+      const out = [];
+      for (const p of B.play3.dressing.placement()) {
+        const extent = p.r != null ? p.r / 0.25 : Math.hypot(p.w, p.d) / 2 / 0.25;
+        if (extent < 3) continue;
+        const shape = p.r != null ? { x: p.x, z: p.z, r: p.r } : { x: p.x, z: p.z, w: p.w, d: p.d, ry: p.ry };
+        const moved = B.walk.teleport(p.x, p.z);
+        const off = B.walk.addBlocker(shape);
+        const q = B.walk.position;
+        const dist = Math.hypot(q.x - p.x, q.z - p.z) * 4;
+        const res = { kind: p.kind, site: p.site, moved, outside: !hit(shape, q.x, q.z), free: B.walk.free(q.x, q.z), dist: +dist.toFixed(1), blockersIn: B.walk.state.blockers };
+        off();
+        res.blockersOut = B.walk.state.blockers;
+        out.push(res);
+      }
+      return out;
+    });
+    ok(stepOut.length >= 4, step(5, `the step-out test covers ${stepOut.length} solid props of 3 m or more (${stepOut.map((r) => r.kind).join(', ')})`));
+    for (const r of stepOut) ok(r.moved !== false && r.outside && r.free && r.blockersOut === 0, step(5, `step-out ${r.site} ${r.kind}: the walker ends ${r.dist} m from the centre, outside the grown shape, on a free point, blockers ${r.blockersIn} then ${r.blockersOut}`));
+    // the blocker survives a street rebuild: a teleport never rebuilds the collider, so walk.rebuildStreet() forces one.
+    // The test fails if `also` was baked into the first createCollider only (the mutation check: inBlocker removed from the second call)
+    const survive = await page.evaluate(() => {
+      const B = window.__braga, S = 0.25;
+      const t = B.play3.dressing.placement().find((p) => p.kind === 'arvore-natal') || B.play3.dressing.placement().find((p) => p.r != null);
+      const out = { freeBefore: B.walk.free(t.x, t.z) };
+      B.walk.teleport(t.x, t.z);
+      for (let b = 0; b < 360; b += 15) {
+        const r = (b * Math.PI) / 180, px = t.x + Math.sin(r) * (3.5 + 5) * S, pz = t.z - Math.cos(r) * (3.5 + 5) * S;
+        if (B.walk.free(px, pz)) { out.far = { x: px, z: pz }; break; }
+      }
+      B.walk.teleport(out.far.x, out.far.z);
+      const off = B.walk.addBlocker({ x: t.x, z: t.z, r: 3.5 * S });
+      out.blocked = !B.walk.free(t.x, t.z); out.n1 = B.walk.state.blockers;
+      B.walk.rebuildStreet();
+      out.blockedAfter = !B.walk.free(t.x, t.z);
+      out.outsideFree = B.walk.free(out.far.x, out.far.z);
+      out.n2 = B.walk.state.blockers;
+      off();
+      out.freeAfterOff = B.walk.free(t.x, t.z);
+      return out;
+    });
+    ok(survive.freeBefore && survive.blocked && survive.n1 === 1, step(5, `rebuild test: free before, blocked after addBlocker, blockers ${survive.n1}`));
+    ok(survive.blockedAfter && survive.outsideFree && survive.n2 === 1, step(5, `rebuild test: after walk.rebuildStreet() the centre still blocks, a point 5 m outside is free, blockers ${survive.n2}`));
+    ok(survive.freeAfterOff, step(5, 'rebuild test: off() frees the centre again'));
   } finally {
     await P.ctx.close();
   }
 
   // ---- 6: screenshots at night: the tree, the market, the garlands of the Rua do Souto
-  P = await play3Open(sizeId, lang, tag, '&play3=dress', natal, 'night');
+  P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-1');
   try {
     const { page } = P;
-    const shots = [['tree', 'natal/republica', poses['praca-republica']], ['market', 'natal/avenida', poses['avenida-central']]];
+    const shots = [['market', 'natal/avenida', poses['avenida-central']]];
+    if (!treeWaived) {
+      shots.unshift(['tree', 'natal/republica', poses['praca-republica']]);
+      // from the edge of the square, for the proportion of an 18 m tree (TREE_H, a look choice) to the square
+      shots.push(['tree-square', 'natal/republica', await page.evaluate(() => {
+        const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt['natal/republica'];
+        const b = (82 * Math.PI) / 180, f = B.walk.freeNear(t.x + Math.sin(b) * 32 * S, t.z - Math.cos(b) * 32 * S, 10) || t;
+        return { x: f.x, z: f.z, yaw: Math.atan2(t.x - f.x, -(t.z - f.z)) };
+      })]);
+    }
     const souto = sites.find((s) => s.id === 'natal/souto');
     shots.push(['souto', 'natal/souto', await page.evaluate(([at, h]) => { const B = window.__braga, c = B.project(at[0], at[1]); const f = B.walk.freeNear(c.x - Math.sin((h * Math.PI) / 180) * 50 * 0.25, c.z + Math.cos((h * Math.PI) / 180) * 50 * 0.25, 20) || c; return { x: f.x, z: f.z, yaw: (h * Math.PI) / 180 }; }, [souto.at, souto.heading_deg])]);
     for (const [name, id, pose] of shots) {

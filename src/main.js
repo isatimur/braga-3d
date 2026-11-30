@@ -125,6 +125,8 @@ async function start() {
   const play3Query = params.get('play3');
   const play3 = new Set(CITY.id !== 'braga' || play3Query === '0' ? [] : play3Query === '1' ? PLAY3_PARTS : (play3Query ? play3Query.split(',') : Array.isArray(CITY.play3_default) ? CITY.play3_default : []).filter((p) => PLAY3_PARTS.includes(p)));
   if (play3Query && play3Query !== '0' && play3Query !== '1' && play3Query.split(',').some((p) => !PLAY3_PARTS.includes(p))) console.warn(`[braga] play3: unknown part in "${play3Query}" (known: ${PLAY3_PARTS.join(', ')})`);
+  // `pets` and `sorte` also imply `dress`: the quiet rule of D25 reads the dressing data
+  if (play3.has('pets') || play3.has('sorte')) play3.add('dress');
   const PLAY3_MORE = !!play3Query && [...play3].some((p) => p !== 'dress');
   const HUD_DEFAULT = CITY.hud_default === true;
   const HUD2 = params.get('hud') === '2' || PLAY3_MORE || (HUD_DEFAULT && params.get('hud') !== '1');
@@ -151,6 +153,10 @@ async function start() {
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
   let dressing = null, dressingLoad = null;
+  // shared helper of the later parts (D25): fails closed, true until the dressing exists;
+  // dressing.quietNear arrives in Phase 7 and gives false while no quiet set is in the data
+  // eslint-disable-next-line no-unused-vars
+  const quietNear = (x, z) => (dressing ? dressing.quietNear?.(x, z) ?? false : true);
   if (play3.size) {
     debug.play3 = {
       get dressing() { return dressing; },

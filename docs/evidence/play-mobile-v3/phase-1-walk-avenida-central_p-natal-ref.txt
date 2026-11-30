@@ -1,0 +1,4 @@
+ok   budget desktop: calls p50 195 p95 195 max 195 (limit 329, 59 %); triangles p50 2.07 M p95 2.07 M max 2.07 M (limit 3.36 M, 61 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+ok   budget phone: calls p50 101 p95 101 max 101 (limit 191, 53 %); triangles p50 1.14 M p95 1.14 M max 1.14 M (limit 1.59 M, 71 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+
+all passed

@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, dressingErrors, dressingWarnings } from '../src/dressing-core.js';
+import { SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, M_LAT, M_LON } from '../src/dressing-core.js';
+import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
 import { planeM } from '../src/festas-core.js';
 import { stampAt } from '../src/calendar-core.js';
 import { KINDS } from '../src/dressing-kit-kinds.js';
@@ -25,7 +26,6 @@ const ctxOf = (over = {}) => ({
   calendarIds: new Set(CAL.map((e) => e.id)),
   landmarks: LANDMARKS,
   avoid: read('data/festas.json').avoid.map((a) => a.at),
-  glossaryIds: new Set(read('data/learn.json').glossary.map((g) => g.id)),
   finds: read('data/festas.json').sets.flatMap((s) => (s.finds || []).map((f) => f.at)),
   people: PEOPLE.map((p) => p.at),
   ways: WAYS,
@@ -206,6 +206,18 @@ test('propAt: dx and dz move right and forward by the given metres', () => {
   // the distance on the plane of planeM is the length of (dx, dz)
   p = propAt({ at, heading_deg: 82 }, { dx: -6, dz: 20 }, LAT0);
   near(planeM(at, p, LAT0), Math.hypot(6, 20));
+  // headings 0, 82 and 90 for (0, 10) and (10, 0): the planeM round trip is within 0.05 m
+  for (const H of [0, 82, 90]) {
+    for (const [dx, dz] of [[0, 10], [10, 0]]) {
+      const q = propAt({ at, heading_deg: H }, { dx, dz }, LAT0);
+      assert.ok(Math.abs(planeM(at, q, LAT0) - 10) <= 0.05, `heading ${H} (${dx}, ${dz}): ${planeM(at, q, LAT0)}`);
+      const h = (H * Math.PI) / 180;
+      near(east(q), dz * Math.sin(h) + dx * Math.cos(h));
+      near(north(q), dz * Math.cos(h) - dx * Math.sin(h));
+    }
+  }
+  assert.equal(M_LAT, 110574);
+  assert.equal(M_LON, 111320);
   assert.deepEqual(propAt({ at, heading_deg: 82 }, { dx: 0, dz: 0 }, LAT0), at);
 });
 
@@ -226,6 +238,7 @@ test('sitesNear: hysteresis', () => {
   // a shown site stays at 400 m (inside SITE_FAR_M), and leaves past it
   assert.deepEqual(ids([s('old', 400)], ['old']), ['old']);
   assert.deepEqual(ids([s('old', 400)], []), []);
+  assert.deepEqual(ids([s('old', 460)], ['old']), []);
   assert.deepEqual(ids([s('old', SITE_FAR_M + 1)], ['old']), []);
   // the cap is full: a site 70 m nearer replaces the shown one, 50 m nearer does not
   assert.deepEqual(ids([s('old', 300), s('new', 230)], ['old']), ['new']);
@@ -287,6 +300,10 @@ test('dressingErrors rule 5: a claim needs a V source read on or before today', 
   has(errorsOf((d, s) => { delete s.sites[0].props[0].claim; }), /^\[5\] .*claim must be true or false/);
   // plain decoration rests on sources_for_streets
   has(errorsOf((d, s) => { delete s.sources_for_streets; }), /^\[5\] set natal: claim:false props need sources_for_streets/);
+  // a source row with an empty quote is an error, and it no longer backs anything
+  has(errorsOf((d) => { d.sources[0].quote = ''; }), /^\[5\] source natal-braga: quote is empty/);
+  has(errorsOf((d) => { d.sources[0].quote = '  '; }), /^\[5\] set natal: claim:false props need sources_for_streets/);
+  has(errorsOf((d) => { delete d.sources[0].quote; }), /^\[5\] site natal\/republica prop 0 \(arvore-natal\): claim needs a source/);
 });
 
 test('dressingErrors rule 6: when', () => {
@@ -298,9 +315,9 @@ test('dressingErrors rule 6: when', () => {
   has(errorsOf((d, s) => { s.lights = { from: '17:30' }; }), /^\[6\] set natal: lights/);
 });
 
-test('dressingErrors rule 7: a word is a glossary id', () => {
-  has(errorsOf((d, s) => { s.sites[0].props[0].word = 'no-such-word'; }), /^\[7\] .*word "no-such-word"/);
-  assert.deepEqual(errorsOf((d, s) => { s.sites[0].props[0].word = 'arvore'; }), []);
+test('dressingErrors rule 7: a prop has no word field', () => {
+  has(errorsOf((d, s) => { s.sites[0].props[0].word = 'arvore'; }), /^\[7\] .*a prop has no word field/);
+  has(errorsOf((d, s) => { s.sites[0].props[0].word = 'no-such-word'; }), /^\[7\] /);
 });
 
 test('dressingErrors rule 8: a quiet set', () => {
@@ -314,7 +331,7 @@ test('dressingErrors rule 8: a quiet set', () => {
 
 test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', () => {
   // natal/vinha passes only through its near_ok
-  has(errorsOf((d, s) => { delete s.sites[2].near_ok; }), /^\[9\] site natal\/vinha prop 0 \(pista-gelo\): under 60 m from populo \(29 m\)/);
+  has(errorsOf((d, s) => { delete s.sites[2].near_ok; }), /^\[9\] site natal\/vinha prop 0 \(pista-gelo\): under 60 m from populo \(24 m\)/);
   has(errorsOf((d, s) => { s.sites[2].near_ok = [{ landmark: 'populo', source: 'no-source' }]; }), /^\[9\] site natal\/vinha: near_ok needs/);
   // The spec (Phase 1 unit tests) says the market on the avenida landmark
   // point fails rule 9. On the real data its nearest stall is 62.6 m from the
@@ -385,6 +402,10 @@ test('data/dressing.json: the Natal table of the spec', () => {
   assert.ok(sites['natal/avenida'].props.every((p) => p.year === 2026 && p.when.day.from === 'start' && p.when.day.to === '2027-01-06'));
   assert.deepEqual(sites['natal/municipal'].props[0].when, { day: '2026-12-12' });
   assert.equal(sites['natal/municipal'].props[0].year, 2026);
+  // the bolo-rei stands 8 m east of the municipal origin (the Kit and the table agree)
+  assert.deepEqual([sites['natal/municipal'].props[0].dx, sites['natal/municipal'].props[0].dz], [8, 0]);
+  assert.ok(DOC.sources.find((s) => s.id === 'natal-braga').quote.trim().length > 0);
+  assert.equal(DOC.sets[0].sources_for_streets, 'natal-braga');
   for (const p of sites['natal/souto'].props) assert.equal(p.on_way, p.dz < 0 ? 'w22745037' : 'w654254882');
   assert.ok(!JSON.stringify(DOC).includes('"word"'));
 });
@@ -396,9 +417,10 @@ function project([lat, lon]) {
 
 // ------------------------------------------------------------ the kit
 // the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
+// [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
-  'arvore-natal': [4920, 2460], grinalda: [188, 104], banca: [396, 248], 'casa-pai-natal': [600, 400],
-  carrossel: [2884, 1392], 'roda-gigante': [4512, 2256], 'pista-gelo': [464, 332], 'bolo-rei-gigante': [800, 400],
+  'arvore-natal': [3000, 1500, 240, 120], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
 };
 const tris = (k) => {
   if (!k.parts.length) return { n: 0, minY: Infinity };
@@ -417,27 +439,77 @@ const built = (kind, lite) => {
 test('the kit: every kind of KINDS has a builder, and each stays at or under its row', () => {
   assert.deepEqual(Object.keys(BUILD).sort(), [...KINDS].sort());
   for (const kind of KINDS) {
-    const desk = built(kind, false), lite = built(kind, true);
-    assert.ok(desk.body.n + desk.bulbs.n <= TABLE[kind][0], `${kind} desktop ${desk.body.n + desk.bulbs.n} over ${TABLE[kind][0]}`);
-    assert.ok(lite.body.n + lite.bulbs.n <= TABLE[kind][1], `${kind} lite ${lite.body.n + lite.bulbs.n} over ${TABLE[kind][1]}`);
+    const desk = built(kind, false), lite = built(kind, true), [bd, bl, nd, nl] = TABLE[kind];
+    assert.ok(desk.body.n <= bd, `${kind} desktop body ${desk.body.n} over ${bd}`);
+    assert.ok(lite.body.n <= bl, `${kind} lite body ${lite.body.n} over ${bl}`);
+    assert.ok(desk.body.n + desk.bulbs.n <= bd + nd * 8, `${kind} desktop ${desk.body.n + desk.bulbs.n} over its row`);
+    assert.ok(lite.body.n + lite.bulbs.n <= bl + nl * 8, `${kind} lite ${lite.body.n + lite.bulbs.n} over its row`);
+    // the bulb count of the table, desktop and lite: 240, 16, 12, 0, 48, 64, 8, 0 on desktop
+    assert.equal(desk.octa, nd, `${kind} desktop bulbs`);
+    assert.equal(lite.octa, nl, `${kind} lite bulbs`);
+    assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 48, 64, 240]);
 });
 
-test('the kit: a 0.6 m skirt under y = 0, and lite draws at most half the bulbs', () => {
+test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {
   for (const kind of KINDS) {
     const desk = built(kind, false), lite = built(kind, true);
-    assert.ok(desk.body.minY <= -0.6 + 1e-6 && lite.body.minY <= -0.6 + 1e-6, `${kind} has no 0.6 m skirt (${desk.body.minY})`);
-    assert.ok(lite.octa <= desk.octa / 2, `${kind} lite bulbs ${lite.octa} of ${desk.octa}`);
+    if (kind !== 'grinalda') assert.ok(desk.body.minY <= -0.6 + 1e-6 && lite.body.minY <= -0.6 + 1e-6, `${kind} has no 0.6 m skirt (${desk.body.minY})`);
+    assert.equal(lite.octa, desk.octa / 2, `${kind} lite bulbs ${lite.octa} of ${desk.octa}`);
   }
 });
 
-test('the kit: bulbs are octahedra of 8 triangles, no ico', () => {
+test('the kit: bulbs are octahedra of 8 triangles with emit 1, and no gold or glass body part glows', () => {
   const k = new Kit(8);
   const body = new Kit(7);
   BUILD.grinalda(body, k, { size: { w_m: 8 } }, { lite: false });
   assert.equal(tris(k).n, 16 * 8); // 16 bulbs
+  assert.ok(k.parts.every((g) => g.attributes.aEmit.array.every((e) => e === 1)));
   assert.equal(built('casa-pai-natal', false).bulbs.n, 0);
   assert.equal(built('bolo-rei-gigante', false).bulbs.n, 0);
+  // the body mesh is not hour-gated: every vertex of a body part in `gold` or `glass` has emit 0
+  for (const kind of KINDS) {
+    const b = new Kit(7), l = new Kit(8);
+    BUILD[kind](b, l, { kind, size: { w_m: 8 } }, { lite: false });
+    for (const g of b.parts) assert.ok(g.attributes.aEmit.array.every((e) => e === 0), `${kind}: a body part glows`);
+  }
+});
+
+test('dressing-core imports calendar-core only, and no integer date arithmetic stays outside addDays', () => {
+  const src = readFileSync(new URL('../src/dressing-core.js', import.meta.url), 'utf8');
+  assert.deepEqual([...src.matchAll(/^import .* from '(.*)';/gm)].map((m) => m[1]), ['./calendar-core.js']);
+  assert.equal(/ymd ?[-+] ?[0-9]/.test(src), false);
+});
+
+test('dressingNotices and the warn rule on pinned dates (D19)', () => {
+  const quiet = { sets: [{ id: 'semana-santa', calendar_id: 'semana-santa', usual_from: '03-20', quiet: true, hours_basis: '2026 programme' }] };
+  const dated = new Map([['semana-santa', new Set([2027])]]);
+  const note = (today) => dressingNotices(quiet, { today });
+  // the notice prints from 60 days before the next start, with or without a dated row
+  assert.deepEqual(note('2027-01-10'), []);
+  assert.deepEqual(note('2027-02-01'), ['semana-santa hours repeat the 2026 programme; no programme of 2027 read']);
+  assert.equal(note('2027-01-19').length, 1);
+  assert.deepEqual(note('2027-01-18'), []);
+  // a notice is never a warning
+  assert.deepEqual(dressingWarnings(quiet, { today: '2027-02-01', calendarYears: dated }), []);
+  assert.deepEqual(dressingNotices(quiet, { today: '2027-02-01', calendarYears: dated }).length, 1);
+  // the year of the basis: no notice once hours_basis names the year
+  quiet.sets[0].hours_basis = '2027 programme';
+  assert.deepEqual(note('2027-02-01'), []);
+  // no notice for a set without hours_basis (natal)
+  assert.deepEqual(dressingNotices(DOC, { today: '2027-10-02' }), []);
+});
+
+test('check-play3 on pinned dates: warn and notice, --strict ignores the notice', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const run = (...a) => spawnSync(process.execPath, ['scripts/check-play3.mjs', ...a], { cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' });
+  assert.equal(run('--today', '2027-10-01', '--strict').status, 0); // natal does not warn yet
+  const warned = run('--today', '2027-10-02');
+  assert.equal(warned.status, 0);
+  assert.match(warned.stdout, /WARN {2}dressing\.json: set natal: 60 day\(s\)/);
+  assert.equal(run('--today', '2027-10-02', '--strict').status, 1);
+  assert.equal(run('--today', '2026-11-30', '--strict').status, 0);
 });
 
 test('dressingWarnings: the one warn rule (D19)', () => {
@@ -451,9 +523,9 @@ test('dressingWarnings: the one warn rule (D19)', () => {
   const natal = new Map([['braga-e-natal', new Set([2026])]]);
   assert.deepEqual(dressingWarnings(DOC, { today: '2027-10-01', calendarYears: natal }), []);
   assert.equal(dressingWarnings(DOC, { today: '2027-10-02', calendarYears: natal }).length, 1);
-  // a quiet set with hours_basis warns for a later dated year
+  // a quiet set with hours_basis never warns for its hours (a notice does that)
   const ss = { sets: [{ id: 'semana-santa', calendar_id: 'semana-santa', usual_from: '03-20', quiet: true, hours_basis: '2026 programme' }] };
-  assert.match(dressingWarnings(ss, { today: '2026-11-30', calendarYears: new Map([['semana-santa', new Set([2026, 2027])]]) })[0], /the hours repeat the 2026 programme for 2027/);
+  assert.deepEqual(dressingWarnings(ss, { today: '2027-02-01', calendarYears: new Map([['semana-santa', new Set([2026, 2027])]]) }), []);
 });
 
 test('constants of the spec', () => {

@@ -7,6 +7,18 @@
 const X = (p) => (Array.isArray(p) ? p[0] : p.x);
 const Z = (p) => (Array.isArray(p) ? p[1] : p.z);
 
+// Does the point (x, z) hit a run-time blocker grown by `grow` (play v3,
+// walk.addBlocker)? shape: { x, z, r } (a circle) or { x, z, w, d, ry } (a
+// rectangle: w along its local x, d along its local z, ry the three.js turn
+// about y). Circle: hypot <= r + grow. Rectangle: in the local frame of the
+// shape, |lx| <= w/2 + grow and |lz| <= d/2 + grow.
+export function shapeHit(shape, x, z, grow = 0) {
+  const a = x - shape.x, b = z - shape.z;
+  if (shape.r != null) return Math.hypot(a, b) <= shape.r + grow;
+  const c = Math.cos(shape.ry || 0), s = Math.sin(shape.ry || 0);
+  return Math.abs(a * c - b * s) <= shape.w / 2 + grow && Math.abs(a * s + b * c) <= shape.d / 2 + grow;
+}
+
 // A gate (an arch over a street) blocks only at its two piers. outline: the
 // gate's outline; open: the share of its long side that is the passage. The
 // long side is the one across the street; returns two rectangles [[x, z], ...].

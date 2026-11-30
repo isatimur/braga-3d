@@ -5,12 +5,22 @@
 //        [--budget on|off|only] [--budget-file perf/budgets.json] [--record]
 //        [--query 'k=v&...'] [--social-bots N]
 //        [--date <ISO instant>] [--time morning|day|sunset|night] [--site <id>]
+//        [--expect-play3] | --pose-search <input.json>
 //
 // Festival probe (docs/specs/play-mobile-v3.md, Budgets): --date is the page
 // clock, --time the scene hour (the time= of the probe hash), --site a pose
 // of walk.sites in the budget file (teleport, turn, start check against it).
 // probeFor (frame-budget.mjs) builds the probe; a fault exits 2. --record
 // refuses all three: the limits stay the walk-start, 13 May, daytime numbers.
+// --expect-play3 needs play3= in --query: after the start check the probe
+// waits for __braga.play3.draw.calls > 0 (15 s), then for three equal polls
+// 1 s apart, and prints a "play3 draw" line; --record refuses it.
+// --pose-search <input.json> is the pose tool, a browser step (no probe run;
+// it refuses --budget, --record, --query, --site and --expect-play3 with exit
+// 2): for each pose of the input it walks from P along the bearing B in 1 m
+// steps (up to 200 m) to the first walk.free point at least extent + 1 m from
+// every solid centre, and faces T. Yaw: 0 looks north (-z), positive turns
+// east, yaw = atan2(tx - x, -(tz - z)). It writes <input>-poses.json.
 //
 // Social (docs/specs/social-v1.md 12d): --query joins the budget probe URL
 // after quality= (?intro=0&lang=en&quality=…&<query>#walk…). --social-bots N
@@ -38,7 +48,7 @@
 // map again. walklod=0: /play keeps the map's far plane. Needs a served build
 // (npm run build, npx vite preview) and playwright-core with a Chromium;
 // without them it exits 77 (skip). Env: PLAYWRIGHT_CORE.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadavg } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
@@ -72,6 +82,16 @@ const DATE = arg('date', null);
 const TIME = arg('time', null);
 const SITE = arg('site', null);
 if (RECORD && (DATE || TIME || SITE)) { console.log('--record with --date, --time or --site is refused: the limits stay the walk-start, 13 May, daytime numbers'); process.exit(2); }
+// --expect-play3 (play v3, Probe options): the probe waits for the dressing to stand
+const EXPECT_PLAY3 = flag('expect-play3');
+if (EXPECT_PLAY3 && RECORD) { console.log('--record with --expect-play3 is refused: the limits stay the walk-start, 13 May, daytime numbers'); process.exit(2); }
+if (EXPECT_PLAY3 && !new URLSearchParams(QUERY).has('play3')) { console.log('--expect-play3 needs play3= in --query'); process.exit(2); }
+// --pose-search <input.json>: the pose tool of Phase 0, a browser step and no probe run
+const POSE_SEARCH = arg('pose-search', null);
+if (flag('pose-search')) {
+  const clash = [['--budget', process.argv.includes('--budget')], ['--record', RECORD], ['--query', !!QUERY], ['--site', !!SITE], ['--expect-play3', EXPECT_PLAY3]].filter(([, on]) => on).map(([n]) => n);
+  if (!POSE_SEARCH || clash.length) { console.log(!POSE_SEARCH ? '--pose-search needs an input file' : `--pose-search is refused with ${clash.join(', ')}`); process.exit(2); }
+}
 {
   // a bad --date or --time exits 2 before any browser starts; --site needs the budget file (walkBudget)
   const { fault } = probeFor({ date: '2000-01-01T00:00:00Z', hash: '#walk&time=day' }, { date: DATE, time: TIME });
@@ -553,6 +573,26 @@ async function probeRun(profile, walk, tag) {
       }
     }
     const yaw = start ? start.yaw : pose.yaw;
+    // --expect-play3: the dressing stands (a first draw within 15 s, then
+    // three equal polls 1 s apart: the build queue is empty) before the
+    // governor freezes
+    if (EXPECT_PLAY3) {
+      const read = () => page.evaluate(() => { const d = window.__braga.play3?.draw; return d ? { calls: d.calls, tris: d.tris } : null; });
+      try {
+        await page.waitForFunction(() => window.__braga.play3?.draw?.calls > 0, null, { timeout: 15000, polling: 250 });
+      } catch {
+        return fault('budget: play3 drew nothing in 15 s');
+      }
+      let prev = await read(), same = 0;
+      for (let i = 0; i < 60 && same < 3; i++) {
+        await page.waitForTimeout(1000);
+        const cur = await read();
+        same = cur && prev && cur.calls === prev.calls && cur.tris === prev.tris ? same + 1 : 0;
+        prev = cur;
+      }
+      if (same < 3) return fault('budget: play3 draw did not settle in 60 s');
+      run.play3 = prev;
+    }
     // 3. freeze the governor at level 0
     const frozen = await freezeGovernor(page);
     if (frozen.fault) return fault(frozen.fault);
@@ -677,6 +717,7 @@ async function walkBudget() {
       const run = await probeRun(profile, walk, tag);
       runs.push(run);
       print(judge(run, walk, { record: RECORD, tag }));
+      if (run.play3) console.log(`info ${tag}: play3 draw ${run.play3.calls} calls, ${run.play3.tris} triangles`);
       if (run.social) console.log(`info ${tag}: social ${run.social.peers} peers in view (hello.view ${run.social.view}); after sampling ${run.social.peersAfter} peers, ${run.social.drawn} figures drawn`);
     }
   }
@@ -706,6 +747,50 @@ async function walkBudget() {
   console.log(`walk.phone = ${JSON.stringify(r.limits.phone)}`);
   console.log('--- end ---');
 }
+
+// The pose tool (--pose-search): see the header. A browser step of this
+// script, not a probe run. Exit 1 when a pose finds no point within 200 m.
+async function poseSearch(inputFile) {
+  const input = JSON.parse(readFileSync(resolve(inputFile), 'utf8'));
+  let walk = null;
+  try { walk = JSON.parse(readFileSync(join(ROOT, 'perf/budgets.json'), 'utf8')).walk; } catch {}
+  if (!walk?.probe) { console.log('budget: no walk budget in perf/budgets.json'); process.exit(2); }
+  const probe = walk.probe;
+  const browser = await launch();
+  let bad = 0;
+  const out = {};
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })).newPage();
+    const w = await waitWalk(page, `${BASE}${probe.path}?intro=0&lang=en&quality=${walk.desktop.quality}${probe.hash}`, probe);
+    if (w.fault) { console.log(`pose-search: ${w.fault}`); process.exit(2); }
+    const res = await page.evaluate(({ solids, poses }) => {
+      const A = window.__braga;
+      const S = A.projection.S;
+      const sol = solids.map((s) => ({ ...A.project(s.at[0], s.at[1]), r: (s.extent_m + 1) * S }));
+      return poses.map((p) => {
+        const P = A.project(p.P[0], p.P[1]), T = A.project(p.T[0], p.T[1]);
+        const b = (p.B * Math.PI) / 180;
+        for (let k = 0; k <= 200; k++) {
+          const x = P.x + k * S * Math.sin(b), z = P.z - k * S * Math.cos(b);
+          if (A.walk.free(x, z) && sol.every((s) => Math.hypot(x - s.x, z - s.z) >= s.r)) return { id: p.id, x, z, yaw: Math.atan2(T.x - x, -(T.z - z)), k, P: p.P, B: p.B, T: p.T };
+        }
+        return { id: p.id, k: null };
+      });
+    }, input);
+    for (const r of res) {
+      if (r.k == null) { bad++; console.log(`FAIL ${r.id}: no free point within 200 m`); continue; }
+      out[r.id] = { x: +r.x.toFixed(3), z: +r.z.toFixed(3), yaw: +r.yaw.toFixed(4), k: r.k, P: r.P, B: r.B, T: r.T };
+      console.log(`ok   ${r.id}: x ${out[r.id].x}, z ${out[r.id].z}, yaw ${out[r.id].yaw}, k ${r.k}`);
+    }
+  } finally {
+    await browser.close().catch(() => {});
+  }
+  const file = /pose-input\.json$/.test(inputFile) ? inputFile.replace(/pose-input\.json$/, 'poses.json') : `${inputFile}-poses.json`;
+  writeFileSync(resolve(file), `${JSON.stringify(out, null, 2)}\n`);
+  console.log(`wrote ${file}`);
+  process.exit(bad ? 1 : 0);
+}
+if (POSE_SEARCH) await poseSearch(POSE_SEARCH);
 
 if (BUDGET !== 'only' && !RECORD) {
   await killSwitch();
