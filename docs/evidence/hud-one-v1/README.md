@@ -100,3 +100,35 @@ Draw calls (`node scripts/check-walk.mjs --budget only`):
 runs at once): `walk` phone-p en [8] run speed, `festas-find` tablet pt and
 ru (the card close within 0.5 s). Each re-run alone: OK (18, 26
 assertions).
+
+## Phase 1 — F2 and keys (2026-11-30)
+
+Build served by `npx vite preview --port 5562 --outDir /tmp/hud-dist-p1`.
+
+- Gate state `festas-find-guide` (festas-find set-up plus `guide=1`), 4
+  sizes × en, pt, ru: 99 ok. Desktop: the chip reads "G · Pick up" (pt
+  "G · Apanhar", ru "G · Взять"), a mouse click on the chip writes
+  `bracara/cidade`, G at `bracara/termas` writes it too, and
+  `__braga.guide.open` stays false. Touch: `br` shows Pick up.
+  `hud.state.keyClashes` is `[]` at the end.
+- `check-social.mjs --port 8797 --steps d`: all passed; KeyM with key "ь"
+  toggles the mic (`defaultPrevented` true), KeyN with key "m" does not.
+- Regression gate (default `GATE_STATES`, now with `festas-find-guide`):
+  phones 2440 ok, tablet + desktop 1937 ok, chat tablet + desktop 135 ok
+  (phones' chat in the phones run). Fails under load, each OK alone:
+  `talk` phone-l en and desktop en ([12] objective back in 636 / 739 ms),
+  `festas-stamp` desktop pt (11 ok alone). `map-caderneta` tablet en and pt
+  failed because the tap landed on the Menu sheet while it slid in; the
+  check now waits for `.tools-sheet.is-open` and the 0.28 s slide
+  (`openToolsSheet`); re-run OK (30).
+- Report `phase-1.json` (no `--zero` rows in Phase 1): 72 rows, 0 failed,
+  12 skipped (`calendar-all`). Totals: `walk-all` outside 12;
+  `walk-menu-all` over 15, outside 12; `guide-all` over 17, tiny 9,
+  offscreen 6, outside 111; `map-guide-all` over 33, tiny 9, offscreen 12;
+  `map-calendar-all` small 24, over 89, offscreen 21. Same faults as
+  Phase 0 (the guide still floats; Phase 2 moves it).
+- Budgets: check-walk 282 / 167 calls, all flags + 3 bots 285 / 170.
+  Bundle gzip: main `index-*.js` 415 160 B (+8), css 21 845 (+0), festas
+  4 758 + 2 249, caderneta 3 394 + 2 249, guide 6 689, hud 6 386 / 4 603.
+- Screenshot (read): `/tmp/hud-p1/festas-find-guide.desktop.en.png` (the
+  chip "G · Pick up" in `bc`).

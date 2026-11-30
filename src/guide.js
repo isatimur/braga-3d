@@ -95,7 +95,9 @@ function h(tag, attrs = {}, text) {
 // ctx (main.js): landmarks (localized, same order as the map), select(i),
 // getActive() -> index or -1, project(lat, lon) -> { x, z }, rig (its
 // controls.target is the view centre), reducedMotion, debug (window.__braga).
-export function createGuide({ landmarks, select, getActive, project, rig, reducedMotion = false, debug = {} }) {
+// Under the HUD v2 shell (docs/specs/hud-one-v1.md, The guide): hud,
+// getMode() -> 'map' | 'walk' | 'game', getWalkPos() -> { x, z, yaw } | null.
+export function createGuide({ landmarks, select, getActive, project, rig, reducedMotion = false, debug = {}, hud = null, getMode = () => 'map', getWalkPos = () => null }) {
   if (!document.getElementById('braga-guide-css')) document.head.append(h('style', { id: 'braga-guide-css' }, CSS));
   const narrow = window.matchMedia(NARROW);
   const coarse = window.matchMedia('(pointer: coarse)').matches;
@@ -195,6 +197,8 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
         setOpen(false);
         return;
       }
+      // under the HUD, G is the guide's in map mode only (walk: festas own it)
+      if (hud && (getMode() !== 'map' || e.defaultPrevented)) return;
       if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !e.repeat && !typing(e.target) && !busyMode()) {
         e.preventDefault();
         e.stopImmediatePropagation();

@@ -137,7 +137,6 @@ async function start() {
   // under the HUD v2 shell, Braga only. Without it nothing loads.
   const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || (CITY.festas_default === true && params.get('festas') !== '0'));
   let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
-  const festasKeyG = params.get('guide') !== '1'; // under the parked guide G stays the guide's (6.7)
   const festasEmit = (name, d) => emit(name, { city: CITY.id, route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: language });
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
@@ -1532,7 +1531,7 @@ async function start() {
               }).catch(() => { missionsLoad = null; });
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
-            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, keyG: festasKeyG, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
+            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2536,7 +2535,7 @@ async function start() {
   // the talking guide (guide.js, api/guide.js) is parked until later; ?guide=1 turns it on for testing
   if (new URLSearchParams(location.search).get('guide') === '1') {
     import('./guide.js').then(({ createGuide }) => {
-      guide = createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug });
+      guide = createGuide({ landmarks, select, getActive: () => active, project, rig, reducedMotion, debug, hud, getMode: () => hud?.mode ?? 'map', getWalkPos: () => (walk?.active ? walk.position : null) });
     }).catch(() => ui.toast(t('Не удалось загрузить гида'), 4000));
   }
 }

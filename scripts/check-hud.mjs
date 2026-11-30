@@ -427,7 +427,8 @@ async function runReport() {
 // map-caderneta. Each runs in its own context (seeded saves, a pinned clock).
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily'];
+// hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
@@ -894,6 +895,13 @@ async function tapSel(G, sel) {
   if (G.touch) await G.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   else await G.page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
   await G.page.waitForTimeout(250);
+}
+// the phone Menu sheet (#tools-toggle): wait out its 0.28 s slide-in, so a
+// tap on a tool reads the tool's final box (a tap mid-slide missed it)
+async function openToolsSheet(G) {
+  await tapSel(G, '#tools-toggle');
+  await until(G.page, () => !!document.querySelector('.tools-sheet.is-open'), null, 2000);
+  await G.page.waitForTimeout(350);
 }
 // the context button on touch; its key on a fine pointer
 async function pressAction(G, kbd) {
@@ -1464,6 +1472,7 @@ const FESTAS_CLOCK = {
   'festas-off': '2026-10-14T12:00:00+01:00', caderneta: '2026-10-14T12:00:00+01:00', 'map-caderneta': '2026-10-14T12:00:00+01:00',
   'festas-find': '2026-10-14T12:00:00+01:00', 'festas-quiz': '2026-10-14T12:00:00+01:00', 'festas-stamp': '2026-06-20T12:00:00+01:00', 'festas-quiet': '2027-03-20T22:00:00+00:00',
   'festas-daily': '2026-10-13T12:00:00+01:00',
+  'festas-find-guide': '2026-10-14T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
 const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
@@ -1502,7 +1511,7 @@ async function runFestas(sizeId, lang, state, tag) {
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
-    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {},
+    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {},
     caderneta: FESTAS_SEED,
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
@@ -1539,6 +1548,7 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-stamp') await gateFestasStamp(G);
     if (state === 'festas-quiet') await gateFestasQuiet(G);
     if (state === 'festas-daily') await gateFestasDaily(G);
+    if (state === 'festas-find-guide') await gateFestasFindGuide(G);
     release();
     ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
   } catch (e) {
@@ -1593,7 +1603,7 @@ async function gateCaderneta(G) {
 async function gateMapCaderneta(G) {
   const { page, tag, sizeId, touch, lang } = G;
   if (!ok(await until(page, () => !!window.__braga.caderneta && !!document.getElementById('caderneta-toggle'), null, 20000), `${tag}: __braga.caderneta and the tools button exist`)) return;
-  if (!(await page.locator('#caderneta-toggle').isVisible())) await tapSel(G, '#tools-toggle');
+  if (!(await page.locator('#caderneta-toggle').isVisible())) await openToolsSheet(G);
   await tapSel(G, '#caderneta-toggle');
   if (!ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && window.__braga.hud.state.mode === 'map' && !!document.querySelector('.cad'), null, 8000), `${tag}: the tools button opens the Caderneta in map mode`)) return;
   await tapIn(G, '.cad-row[data-id="bracara"]');
@@ -1836,6 +1846,45 @@ async function gateFestasDaily(G) {
   await page.waitForTimeout(1200);
   const v = await page.evaluate(() => ({ visit: !!window.__braga.calendar.visit, open: window.__braga.festas.state.open, ymd: window.__braga.festas.state.today?.ymd, days: JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').days }));
   ok(v.visit && !v.open.includes('braga-e-natal') && v.ymd === 20261013 && JSON.stringify(v.days) === '[20261013]', `${tag}: during the visit open ${JSON.stringify(v.open)}, today.ymd ${v.ymd}, days ${JSON.stringify(v.days)}`);
+}
+
+// ---- hud-one-v1 Phase 1 (F2, keys): festas and the guide together
+async function gateFestasFindGuide(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  await until(page, () => !!window.__braga.missions, null, 30000);
+  ok(await until(page, () => !!window.__braga.guide, null, 30000), `${tag}: the guide is loaded (guide=1)`);
+  if (!ok(await until(page, () => window.__braga.festas?.state.tokens > 0, null, 30000), `${tag}: festas draw tokens`)) return;
+  ok(await teleportTo(page, FIND_AT['bracara/cidade']), `${tag}: teleport to bracara/cidade`);
+  if (!ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick`)) return;
+  const a = await page.evaluate(() => {
+    const k = document.querySelector('#hud .hud-key'), b = document.querySelector('#hud .hud-act');
+    const shown = (el) => !!el && !el.hidden && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
+    return { chip: k?.textContent ?? '', chipShown: shown(k), act: shown(b), label: b?.querySelector('.hud-act-label')?.textContent ?? '' };
+  });
+  if (touch) {
+    ok(a.act && a.label === PICK_LABEL[lang], `${tag}: br shows "${a.label}"`);
+    await shot(page, `festas-find-guide.${sizeId}.${lang}`);
+  } else {
+    ok(a.chipShown && a.chip === `G · ${PICK_LABEL[lang]}`, `${tag}: the key chip reads "${a.chip}"`);
+    await shot(page, `festas-find-guide.${sizeId}.${lang}`);
+    // a mouse click on the chip picks the token up
+    const b = await page.locator('#hud .hud-key').boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    ok(await until(page, () => Number.isInteger(JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').finds?.['bracara/cidade']), null, 3000), `${tag}: a mouse click on the chip writes the find to braga-festas-v1`);
+    // a second token: G does the same, and the guide stays shut
+    const termas = FESTAS_DOC.sets.find((s) => s.id === 'bracara').finds.find((f) => f.id === 'termas').at;
+    const next = (await teleportTo(page, termas)) ? 'bracara/termas' : null;
+    if (ok(!!next, `${tag}: teleport to a second token (${next})`)) {
+      ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick at ${next}`);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press('KeyG');
+      ok(await until(page, (k) => Number.isInteger(JSON.parse(localStorage.getItem('braga-festas-v1') || '{}').finds?.[k]), next, 3000), `${tag}: G writes ${next} to braga-festas-v1`);
+      await page.waitForTimeout(300);
+      ok(await page.evaluate(() => window.__braga.guide.open === false), `${tag}: __braga.guide.open stays false after G`);
+    }
+  }
+  const kc = await page.evaluate(() => window.__braga.hud.state.keyClashes);
+  ok(Array.isArray(kc) && kc.length === 0, `${tag}: [11] hud.state.keyClashes is empty (${JSON.stringify(kc)})`);
 }
 
 // gate mode runs here, after every helper above exists

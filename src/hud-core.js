@@ -86,6 +86,25 @@ export function pickAction(actions, openId = null) {
   return best;
 }
 
+// The key chip in bc (hud-one-v1, Changes to the shell 1): every top action
+// shows on a fine pointer; with a key it reads "G · Pick up".
+export const chipFor = (a) => ({ hidden: !a, text: a ? (a.kbd ? `${a.kbd} · ${a.label}` : a.label) : '' });
+
+// Keys with two or more owners (hud-one-v1, Changes to the shell 2). pairs:
+// [{ id, kbd }]; the owner is the id prefix before the first '-'
+// (mission-talk -> mission). An entry with no kbd holds no key.
+export function keyClashes(pairs) {
+  const byKey = new Map();
+  for (const { id, kbd } of pairs) {
+    if (!kbd) continue;
+    const owner = String(id).split('-')[0];
+    if (!byKey.has(kbd)) byKey.set(kbd, []);
+    const owners = byKey.get(kbd);
+    if (!owners.includes(owner)) owners.push(owner);
+  }
+  return [...byKey].filter(([, owners]) => owners.length > 1).map(([kbd, owners]) => ({ kbd, owners }));
+}
+
 // objective kinds per mode, in order (spec 3.7; festas daily and set,
 // play-mobile-v2 3.8)
 const KINDS = { walk: ['mission', 'daily', 'set'], game: ['game'], map: [] };

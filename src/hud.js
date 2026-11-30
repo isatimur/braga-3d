@@ -8,7 +8,7 @@
 // textContent. Save: localStorage braga-hud-v1 (src/EGM.md).
 import './hud.css';
 import { t } from './i18n.js';
-import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset } from './hud-core.js';
+import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
@@ -250,15 +250,16 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     const key = a ? `${a.id}|${a.label}|${a.name}|${a.kbd}` : '';
     if (key === shown) return;
     shown = key;
+    const chip = chipFor(a);
     actBtn.hidden = !a;
-    keyChip.hidden = !a || !a.kbd;
+    keyChip.hidden = chip.hidden;
     if (!a) return;
     actBtn.dataset.id = a.id;
     actBtn.querySelector('.hud-act-icon').innerHTML = ICONS[a.id] || ICONS['mission-talk'];
     actBtn.querySelector('.hud-act-label').textContent = a.label;
     const aria = a.name ? `${a.label}: ${a.name}` : a.label;
     actBtn.setAttribute('aria-label', aria);
-    keyChip.textContent = a.kbd ? `${a.kbd} · ${a.label}` : '';
+    keyChip.textContent = chip.text;
     keyChip.setAttribute('aria-label', aria);
     announce(aria);
   }
@@ -268,8 +269,11 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   };
   actBtn.addEventListener('click', fire);
   keyChip.addEventListener('click', fire);
+  // every { id, kbd } an action ever set, for the key clash smoke check
+  const kbdSeen = new Map();
   const action = {
     set({ id, label, name = '', kbd, priority = 0, dist = 0, onPress }) {
+      kbdSeen.set(id, { id, kbd });
       const old = actions.get(id);
       if (old && old.label === label && old.name === name && old.kbd === kbd && old.priority === priority && old.dist === dist) {
         old.onPress = onPress;
@@ -649,6 +653,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
         banner: banner.hidden ? null : bannerText,
         hand,
         saved: memory,
+        keyClashes: keyClashes([...kbdSeen.values()]),
       };
     },
     dispose() {
