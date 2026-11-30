@@ -895,3 +895,9 @@ A loop over five open items for the walking-height look. One item per iteration;
 - `scripts/check-calendar.mjs`, the `calendar` step in `verify.mjs`, `scripts/calendar.test.mjs` (phase 1 tests; the key test matches `export const SEASONS = [...]` by regex, round 5 design-5-5).
 - Deviation: the spec checkpoint `check-calendar --today 2026-11-27` now fails by design (verified_on 2026-11-30 is after that day); it runs with `--today 2026-11-30`. The listAt test asserts the first two "upcoming" rows, because Noite Branca 2027 is now dated and joins "upcoming".
 - Proof (preview :5577): npm test 310/310; npm run verify OK with RUN/PASS calendar; check-calendar --today 2026-11-30: 11 entries, 0 warnings; check-walk full all passed, budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191).
+
+### 2026-11-30 — Calendar phase 2: the São João crowd from data (branch feat/calendar, braga-064)
+
+- `demand.js`: `pedestrianDemand(hour, weekend, crowd = null)`; the date test is gone. `calendar.js`: `loadCalendar()` (one fetch, `cache: 'no-cache'`; a 404, the SPA fallback, a rejected fetch or a body without `entries` resolves `[]`), `calendarCrowdAt`. `main.js`: `calendarLoad` beside the quest preload, `__braga.calendar = { entries, crowdAt }`, `crowdAt: calendarCrowdAt` into `createLife`; `life.js` hands it to `createStreetscape`; `streetscape.js` defaults it to `() => null` and records `live.crowd`. `EGM.md`, the `people.js` header. The "[1] only" test is replaced by the phase 2 tests.
+- `scripts/check-calendar-ui.mjs` step 1 (`--steps`, `--profiles`). Preset cases use `#walk&live=0&time=sunset` (round 5 design-5-1) and `intro=0`.
+- Proof (preview :5577): npm test 311/311; verify OK (PASS calendar); check-calendar-ui step 1 all passed on desktop and phone; check-walk full all passed, budget unchanged (desktop 282 / 3.03 M, phone 167 / 1.47 M).

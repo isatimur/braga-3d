@@ -1311,7 +1311,8 @@
         "node scripts/check-hud.mjs --base <url> --states map,map-place --query hud=2"
       ],
       "evidence": [
-        "2026-11-30 phase 1 (preview :5577): npm test 310/310; npm run verify OK (RUN calendar, PASS calendar; 1 skipped); check-calendar --today 2026-11-30: 11 entries, 0 warnings; check-walk full all passed, budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191)"
+        "2026-11-30 phase 1 (preview :5577): npm test 310/310; npm run verify OK (RUN calendar, PASS calendar; 1 skipped); check-calendar --today 2026-11-30: 11 entries, 0 warnings; check-walk full all passed, budget desktop 282 calls / 3.03 M (limit 329), phone 167 / 1.47 M (limit 191)",
+        "2026-11-30 phase 2 (preview :5577): npm test 311/311; npm run verify OK (PASS calendar); grep 623|624 in people.js and demand.js finds nothing; check-calendar-ui step 1 all passed on desktop and phone (festival-night with demand 1.3 at #walk&live=0&time=sunset on 23 June 21:00, null and 0.87 on 22 June, festival-night at hour 21 in live mode); check-walk full all passed, budget desktop 282 / 3.03 M, phone 167 / 1.47 M"
       ],
       "notes": "The spec expected braga-042; braga-064 is the next free id. Branch feat/calendar. Dates re-checked on 2026-11-30, so verified_on is 2026-11-30 and check-calendar --today 2026-11-27 reports verified_on after today (correct); the checkpoint runs with --today 2026-11-30."
     }

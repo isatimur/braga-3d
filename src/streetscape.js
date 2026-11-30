@@ -559,7 +559,9 @@ const LANE_WEIGHT = [3, 1, 2.6, 2.2, 0.6];
 
 // ------------------------------------------------------------ public
 // ctx (life.js): { camera, roads, project, heightAt, items, outlines,
-//   footprints, lite, mobile, debug, model, fx, surfaceHeights }
+//   footprints, lite, mobile, debug, model, fx, surfaceHeights, openAt,
+//   crowdAt(ymd, hour) -> a crowd curve name or null (main.js passes the
+//   calendar's; without it there is no festival crowd) }
 export function createStreetscape(ctx) {
   const group = new THREE.Group();
   group.name = 'streetscape';
@@ -1761,8 +1763,9 @@ function build(ctx, group, doc, pois, stats) {
   let lastFX = Infinity;
   let lastFZ = Infinity;
   let furnOn = false;
-  const live = { demand: 0, hour: 0, people: 0, walkers: 0, staying: 0, signs: 0, furniture: 0 };
+  const live = { demand: 0, hour: 0, crowd: null, people: 0, walkers: 0, staying: 0, signs: 0, furniture: 0 };
   stats.live = live;
+  const crowdAt = ctx.crowdAt || (() => null);
   const spotOk = (i) => spots.kind[i] !== 1 || terraces[spots.ref[i]].open > 0.5;
   const _f = new THREE.Vector3();
   function update(dt, frustum, view) {
@@ -1811,9 +1814,11 @@ function build(ctx, group, doc, pois, stats) {
       glow.visible = night > 0.02 && camDist < (lite ? 450 : 2500);
     }
     // people
-    const demand = pedestrianDemand(clk.hour, clk.weekend, clk.ymd) * (view.rain > 0.5 ? 0.45 : 1);
+    const crowd = crowdAt(clk.ymd, clk.hour);
+    const demand = pedestrianDemand(clk.hour, clk.weekend, crowd) * (view.rain > 0.5 ? 0.45 : 1);
     live.demand = +demand.toFixed(2);
     live.hour = +clk.hour.toFixed(2);
+    live.crowd = crowd;
     if (people) {
       const on = camDist < (lite ? 220 : 360);
       // at street level (walk mode, the camera under ~15 m) the houses hide

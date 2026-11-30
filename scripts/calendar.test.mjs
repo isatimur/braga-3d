@@ -150,8 +150,9 @@ test('demand: the moved curves', () => {
   assert.equal(c[0], 1.25);
   assert.equal(c[23], 1.42);
 });
-test('[1] only: the old date test still gives the festival night', () => {
-  near(pedestrianDemand(21, false, 20260623), 1.475);
+test('demand: a crowd name selects its curve', () => {
+  near(pedestrianDemand(21, false, 'festival-night'), 1.475);
+  near(pedestrianDemand(21, false, 'no-such-curve'), 0.73);
 });
 
 // ------------------------------------------------------------ source text
@@ -162,4 +163,11 @@ test('SEASON_KEYS and TIME_KEYS equal the source arrays', () => {
 });
 test('source scan: people.js holds no festival date', () => {
   assert.ok(!/623|624/.test(src('src/people.js')));
+});
+test('source scan: demand.js holds no festival date; the engine imports no calendar', () => {
+  assert.ok(!/623|624/.test(src('src/demand.js')));
+  for (const f of ['src/streetscape.js', 'src/life.js']) {
+    const imports = src(f).split('\n').filter((l) => /^\s*import\b|\bimport\(/.test(l));
+    assert.ok(!imports.some((l) => /calendar/.test(l)), `${f} imports a calendar module`);
+  }
 });

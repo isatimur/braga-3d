@@ -1241,7 +1241,7 @@ export function createLife(ctx) {
   let street = null;
   function makeStreet() {
     street = safe('streetscape', () =>
-      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt }),
+      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt, crowdAt: ctx.crowdAt }),
     );
     if (street) {
       group.add(street.object);

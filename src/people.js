@@ -16,7 +16,7 @@
 //     seated figures fold their legs; cyclists pedal). Shirt, trousers and
 //     skin vary per person. How many are out follows the hour
 //     (pedestrianDemand): busy at lunch and in the evening, nearly empty at
-//     3 am, the São João night fuller still. Only within about 600 m of the
+//     3 am, a festival night from data/calendar.json fuller still. Only within about 600 m of the
 //     point the camera looks at.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

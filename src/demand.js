@@ -15,11 +15,10 @@ export const lerpHour = (P, hour) => {
   const i = Math.floor(h);
   return P[i] + (P[(i + 1) % 24] - P[i]) * (h - i);
 };
-// demand 0..1.5 (1: a normal lunch hour); ymd: the Lisbon date (20260623)
-export function pedestrianDemand(hour, weekend, ymd = 0) {
-  const md = ymd % 10000;
-  // the festival: from the afternoon of the 23rd to the morning of the 24th
-  if ((md === 623 && hour >= 12) || (md === 624 && hour < 8)) return lerpHour(CROWD_CURVES['festival-night'], hour);
+// demand 0..1.5 (1: a normal lunch hour); crowd: a CROWD_CURVES key or null
+// (streetscape.js asks the calendar through ctx.crowdAt)
+export function pedestrianDemand(hour, weekend, crowd = null) {
+  if (crowd && CROWD_CURVES[crowd]) return lerpHour(CROWD_CURVES[crowd], hour);
   return lerpHour(weekend ? WEEKEND : WEEKDAY, hour);
 }
 export const DEMAND_MAX = 1.5;

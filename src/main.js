@@ -36,6 +36,7 @@ import { installShare } from './share.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
 import { createLife } from './life.js';
+import { loadCalendar, calendarCrowdAt } from './calendar.js';
 import { createSeasons } from './seasons.js';
 import { createFlyKeys } from './fly.js';
 import { createTiles } from './tiles.js';
@@ -151,6 +152,12 @@ async function start() {
   const hasQuest = CITY.id === 'braga'; // data/quest.json exists for Braga only
   const questChunk = hasQuest && /(^|[#&])quest(=|&|$)/.test(location.hash) ? import('./quest.js') : null;
   questChunk?.then((m) => m.preloadQuest()).catch(() => {}); // a failure shows when the route opens
+  // the calendar of traditions and events (calendar.js, <data dir>/calendar.json):
+  // one fetch once the city is known; it never rejects. The festival crowd
+  // (streetscape.js, through createLife) and the "In the city" tool read it.
+  const calendarLoad = loadCalendar();
+  debug.calendar = { entries: [], crowdAt: calendarCrowdAt };
+  calendarLoad.then((e) => { debug.calendar.entries = e; });
   // __braga.pois (pois.js): the POI list with opening hours, for the search
   // and the Discovery panel (core in Braga, whatever the layer choice)
   installPois(debug);
@@ -2299,7 +2306,7 @@ async function start() {
     await step('nature', buildNatureLayer);
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: calendarCrowdAt, layers: { street: layers.on('street'), live: layers.on('live') } });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

@@ -151,8 +151,18 @@ in `scripts/` import them.
   `createLife(ctx)` returns `{ update, setStreet, retryStreet, setLive, ... }`.
 - `streetscape.js` - `CALCADA`, `calcadaPatternOf`, `calcadaMaterial`,
   `createStreetscape(ctx)`.
-- `people.js` - `pedestrianDemand(hour, weekend, ymd)`, `DEMAND_MAX`,
-  `createPeople(opts)`, `createFigurePool({ cap, lite, shirt })` (the
+- `demand.js` (pure) - `WEEKDAY`, `WEEKEND`, `CROWD_CURVES`, `lerpHour`,
+  `pedestrianDemand(hour, weekend, crowd)` (crowd: a `CROWD_CURVES` key or
+  null), `DEMAND_MAX`.
+- `calendar-core.js` (pure, no imports) - `crowdAt(entries, ymd, hour)`,
+  `listAt(entries, ymd)`, `calendarErrors(doc, ctx)`,
+  `freshnessWarnings(doc, today)`, `SEASON_KEYS`, `TIME_KEYS`
+  (`docs/specs/calendar.md` section 2).
+- `calendar.js` - `loadCalendar()` (one fetch of `calendar.json`, never
+  rejects), `calendarCrowdAt(ymd, hour)`, `mountCalendar(ctx)` (the "In the
+  city" tool and panel).
+- `people.js` - re-exports `pedestrianDemand(hour, weekend, crowd)` and
+  `DEMAND_MAX` from `demand.js`, `createPeople(opts)`, `createFigurePool({ cap, lite, shirt })` (the
   social far figures: one instanced draw, its own `uPTime`, no shadow).
 - `social.js` - `socialUrl(search, host, city)`, `installSocial({ city,
   scene, camera, getWalk, language, lite })` returns `null` without
