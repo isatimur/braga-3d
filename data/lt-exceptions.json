@@ -7,5 +7,7 @@
   { "rule": "MORFOLOGIK_RULE_PT_PT", "text": "Priscos", "reason": "Proper name: Priscos is a parish of Braga, in 'pudim Abade de Priscos' (pt.wikipedia Pudim_Abade_de_Priscos). festas.json word pudim." },
   { "rule": "MORFOLOGIK_RULE_PT_PT", "text": "Theatro", "reason": "Proper name: the Theatro Circo keeps its 1915 spelling (theatrocirco.com). festas.json daily visit-theatro." },
   { "rule": "CRASE_CONFUSION_2", "text": "visita a", "reason": "'visita' is the tu imperative of visitar, a transitive verb; 'a Fonte do Ídolo' is its direct object, so there is no crase (à would need a preposition). festas.json daily visit-fonte-idolo." },
-  { "rule": "CRASE_CONFUSION_2", "text": "visita as", "reason": "As 'visita a': imperative of visitar with the direct object 'as termas romanas'; no crase. festas.json daily visit-termas." }
+  { "rule": "CRASE_CONFUSION_2", "text": "visita as", "reason": "As 'visita a': imperative of visitar with the direct object 'as termas romanas'; no crase. festas.json daily visit-termas." },
+  { "rule": "MORFOLOGIK_RULE_PT_PT", "text": "play", "reason": "Not a word: it is the URL path /play, where the phrase book opens. The line must name the path so a player can find it. mochila.json ui.no_learn." },
+  { "rule": "MORFOLOGIK_RULE_PT_PT", "text": "roulote", "reason": "The word of the source (saojoaobraga.pt: 'doze roulotes de farturas') and the dressing prop kind roulote-farturas; Priberam has an entry for it (dicionario.priberam.org/roulote, a feminine noun, read 2026-11-30); not in the LanguageTool 6.6 word list. mochila.json item fartura hint." }
 ]

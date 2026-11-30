@@ -2272,8 +2272,8 @@ async function gatePlay3Off(sizeId, lang, tag) {
   const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', 'play3-off');
   try {
     await P.page.waitForTimeout(3000);
-    const bad = P.urls.filter((u) => /\/dressing/.test(u));
-    ok(bad.length === 0, `${tag}: no request for dressing.json or a dressing chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
+    const bad = P.urls.filter((u) => /\/(dressing|mochila)/.test(u));
+    ok(bad.length === 0, `${tag}: no request for dressing.json, mochila.json or a dressing or mochila chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
     ok(await P.page.evaluate(() => window.__braga.play3 === undefined), `${tag}: __braga.play3 is undefined`);
     ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('dressing') === undefined), `${tag}: the scene has no dressing object`);
     ok(await P.page.evaluate(() => [0, undefined].includes(window.__braga.walk.state.blockers)), `${tag}: walk.state.blockers is 0 or absent`);

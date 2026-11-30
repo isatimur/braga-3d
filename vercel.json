@@ -52,6 +52,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
+      "source": "/data/mochila.json",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/data/dressing.json",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
