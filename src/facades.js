@@ -1340,6 +1340,16 @@ if (vWall.y >= 0.0 && vWall.w >= 0.0 && vWall.w < ${CHURCH_W.toFixed(1)}) {
   // civic: a tall ground floor on a stone base, tall windows above
   else if (bSt == 9.0) { cw = 3.6 + 0.6 * bSd; fh = 3.9; g0 = 4.8; wr = vec4(0.29, 0.12, 0.71, 0.84); litK = 0.2; }
   bool bCiv = bSt == 9.0;
+  // The storeys fit the wall: a whole number of floors between the ground
+  // floor and the eave, each as near the style's height as the wall allows.
+  // A fixed floor height left a bare band under the roof (a 38 m tower under
+  // 3.0 m floors) and put the top row of windows across the cornice.
+  // (Only within 15 % of the style's height: a wall that fits no whole
+  // number of floors keeps the style's own.)
+  if (bSt != 6.0 && bH - g0 > 0.75 * fh) {
+    float bFit = (bH - g0) / max(1.0, floor((bH - g0) / fh + 0.5));
+    if (bFit > 0.85 * fh && bFit < 1.15 * fh) fh = bFit;
+  }
   vec2 cell = vec2(bX / cw, (bY - g0) / fh);
   vec2 id = floor(cell);
   vec2 f = fract(cell);
