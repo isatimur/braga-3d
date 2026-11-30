@@ -43,6 +43,8 @@ const checks = [
   },
   // traditions and events: schema errors fail, freshness warnings only print
   { name: 'calendar', cmd: ['node', 'scripts/check-calendar.mjs', '--city', CITY], needs: [`${dataDir}/calendar.json`, `${dataDir}/landmarks.json`] },
+  // festas content (play-mobile-v2 4.2): errors fail; quiet-year warnings only print (--strict is for the festas phase gates)
+  { name: 'festas', cmd: ['node', 'scripts/check-festas.mjs', '--city', CITY], needs: [`${dataDir}/festas.json`] },
   { name: 'geo', cmd: ['node', 'scripts/check-geo.mjs', '--city', CITY], needs: [] },
   {
     name: 'dimensions',

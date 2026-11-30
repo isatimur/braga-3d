@@ -2,7 +2,7 @@
 // The pt-PT grammar gate (docs/specs/learn-v1.md 8), `npm run check:pt`.
 //
 // Sends the pt of every line (an object with a pt key) in data/learn.json, and
-// in data/calendar.json when it exists, to a LanguageTool server on this
+// in data/calendar.json and data/festas.json when they exist, to a LanguageTool server on this
 // machine (LT_URL, default http://127.0.0.1:8081; any other host is refused,
 // so no text leaves the machine). language=pt-PT, default rules.
 //
@@ -15,7 +15,7 @@
 //     unmarked. The right form is sent too, in the glossary frame, and must pass.
 //   - lt_ignore spans are masked with ltMask first; a span that is not in the
 //     line as a whole span fails.
-//   - A glossary line goes in the frame "Isto é <pt>." (a lower-case article
+//   - A glossary line, and a festas word line, goes in the frame "Isto é <pt>." (a lower-case article
 //     does not trip the sentence-start rule); a match outside <pt> fails.
 //
 // Exit: 0 pass; 1 hits or a failed canary; 2 no local server or a non-local
@@ -106,19 +106,20 @@ for (const c of CANARIES) {
 console.log(`server ${LT_URL}, ${version}`);
 
 // ---- data
-const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }];
+const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }];
 let sent = 0;
 for (const f of files) {
   const url = new URL(f.name, root);
   if (!existsSync(url)) {
     if (f.required) fail(`${f.name} is missing`);
-    else console.log('calendar: no data/calendar.json, skipped');
+    else console.log(`no ${f.name}, skipped`);
     continue;
   }
   const doc = JSON.parse(readFileSync(url, 'utf8'));
   for (const { path, line } of lines(doc, f.name)) {
     const pt = line.pt;
-    const glossary = /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path);
+    // glossary lines and festas word lines ("o farnel") go in the frame
+    const glossary = /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path) || /^data\/festas\.json\..*\.word$/.test(path);
     const de = line.deliberate_error;
     // lt_ignore: each span whole, then masked
     let text = pt;

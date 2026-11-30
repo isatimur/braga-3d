@@ -27,6 +27,7 @@
     "check:hud": "node scripts/check-hud.mjs",
     "check:pt": "node scripts/check-pt.mjs",
     "check:learn": "node scripts/check-learn.mjs",
+    "check:festas": "node scripts/check-festas.mjs",
     "city": "node scripts/city.mjs",
     "social:dev": "node scripts/social-dev-server.mjs"
   },
