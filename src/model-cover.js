@@ -9,6 +9,33 @@ export const MASS_M = 2.5; // lower than this is paving, steps, a wall base
 // (at 0.5 the two houses beside Casa dos Coimbras, 30 % under its roof, come
 // back and their roofs cut into the model's)
 export const COVER_MIN = 0.25; // a house with this share under the model is the model's
+// Outside the mask box (a model part beyond it: a chapel of Bom Jesus) a
+// house is the model's only when most of it lies under the model.
+export const DOUBLE_MIN = 0.5;
+
+const inRect = (x, z, r) => {
+  const dx = x - r.cx;
+  const dz = z - r.cz;
+  return Math.abs(dx * r.ux + dz * r.uz) <= r.hu && Math.abs(-dx * r.uz + dz * r.ux) <= r.hv;
+};
+
+// A house (ground plan pts [{x, z}], vertex mean cx, cz) against the plans
+// of the landmark models. plan = { cx, cz, ux, uz, hu, hv [, cover, box] }:
+// the mask box, modelCover() of the model, the model's whole box { x0, x1,
+// z0, z1 }. Returns 1: the model draws this place, leave the house out;
+// 2: in a mask box, but the model does not stand over it; 0: clear.
+// A plan without cover masks its whole box (the rule before model-cover).
+export function planMask(plans, cx, cz, pts) {
+  let seen = 0;
+  for (const r of plans) {
+    if (!r) continue;
+    if (inRect(cx, cz, r)) {
+      if (!r.cover || r.cover(pts) >= COVER_MIN) return 1;
+      seen = 2;
+    } else if (r.cover && r.box && cx >= r.box.x0 && cx <= r.box.x1 && cz >= r.box.z0 && cz <= r.box.z1 && r.cover(pts) >= DOUBLE_MIN) return 1;
+  }
+  return seen;
+}
 
 const inPoly = (x, z, poly) => {
   let c = false;

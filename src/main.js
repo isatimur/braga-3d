@@ -349,6 +349,7 @@ async function start() {
     .map((f) => ({
       ...f.plan,
       id: f.id,
+      box: { x0: f.box.min.x, x1: f.box.max.x, z0: f.box.min.z, z1: f.box.max.z }, // the whole model
       cover: modelCover(f.geometry.attributes.position.array, f.geometry.index?.array ?? null, f.pivot, heightAt, MASS_M / METRES_PER_UNIT),
     }));
   debug.buildingPlans = buildingPlans; // checks: which house a model box masks, and why

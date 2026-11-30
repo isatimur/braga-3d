@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { passagePlan, raisedOf, cutsOf, vaultGeometry } from './passages.js';
-import { COVER_MIN } from './model-cover.js';
+import { planMask } from './model-cover.js';
 import { setFacadeConfig, facadeStyle, courtPitched, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
@@ -47,13 +47,6 @@ function inPoly(x, z, poly) {
     if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
   }
   return inside;
-}
-
-// Oriented rectangle test; r = {cx, cz, ux, uz, hu, hv}.
-function inRect(x, z, r) {
-  const dx = x - r.cx;
-  const dz = z - r.cz;
-  return Math.abs(dx * r.ux + dz * r.uz) <= r.hu && Math.abs(-dx * r.uz + dz * r.ux) <= r.hv;
 }
 
 export function hash(i) {
@@ -508,14 +501,12 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     }
     // in the box of a landmark model: the model's when it stands over the
     // house (plan.cover, model-cover.js); a plan without cover masks whole
-    const inPlan = masks.plans.filter((r) => inRect(cx, cz, r));
-    if (inPlan.length) {
-      if (inPlan.some((r) => !r.cover || r.cover(pts) >= COVER_MIN)) {
-        stats.skippedPlan++;
-        continue;
-      }
-      stats.keptInPlan++;
+    const pm = planMask(masks.plans, cx, cz, pts);
+    if (pm === 1) {
+      stats.skippedPlan++;
+      continue;
     }
+    if (pm === 2) stats.keptInPlan++;
     if (area2 < 0) pts.reverse(); // positive area: (dz, -dx) is the outward normal
     const areaM2 = Math.abs(area2) / 2 / (S * S);
     const n = pts.length;

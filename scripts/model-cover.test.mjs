@@ -1,7 +1,7 @@
 // node --test scripts/model-cover.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { modelCover, samplesIn, COVER_MIN } from '../src/model-cover.js';
+import { modelCover, samplesIn, planMask, COVER_MIN } from '../src/model-cover.js';
 
 // a flat roof (two triangles) over x 0..10, z 0..10 at height y, relative to the pivot
 const roof = (y) => [0, y, 0, 10, y, 0, 10, y, 10, 0, y, 0, 10, y, 10, 0, y, 10];
@@ -37,4 +37,22 @@ test('indexed geometry and walls seen from above', () => {
   const cover = modelCover(pos, [0, 1, 2, 0, 2, 3, 4, 5, 6], { x: 0, y: 0, z: 0 }, flat, 2.5);
   assert.equal(cover(sq(1, 1, 3)), 1);
   assert.equal(cover(sq(19, -1, 2)), 0);
+});
+
+test('planMask: the box alone no longer hides; the model does, in the box and outside', () => {
+  // the model: a roof over x 0..10, z 0..10; its mask box is x 0..30, z 0..10; its whole box x -20..30
+  const cover = modelCover(roof(8), null, { x: 0, y: 0, z: 0 }, flat, 2.5);
+  const rect = { cx: 15, cz: 5, ux: 1, uz: 0, hu: 15, hv: 5 };
+  const plan = { ...rect, cover, box: { x0: -20, x1: 30, z0: 0, z1: 10 } };
+  const centre = (p) => [p.reduce((s, q) => s + q.x, 0) / p.length, p.reduce((s, q) => s + q.z, 0) / p.length];
+  const mask = (plans, p) => planMask(plans, ...centre(p), p);
+  assert.equal(mask([plan], sq(3, 3, 4)), 1); // under the roof
+  assert.equal(mask([plan], sq(20, 3, 4)), 2); // in the box, beside the model
+  assert.equal(mask([plan], sq(50, 3, 4)), 0); // clear
+  assert.equal(mask([rect], sq(20, 3, 4)), 1); // a plan without cover masks its whole box
+  // a model part outside the mask box: only a house mostly under it
+  const wing = { ...rect, cx: 100, cover, box: { x0: -20, x1: 30, z0: 0, z1: 10 } };
+  assert.equal(mask([wing], sq(3, 3, 4)), 1);
+  assert.equal(mask([wing], [{ x: 7, z: 3 }, { x: 17, z: 3 }, { x: 17, z: 7 }, { x: 7, z: 7 }]), 0); // 30 % under it
+  assert.equal(mask([null, wing], sq(-15, 3, 4)), 0);
 });
