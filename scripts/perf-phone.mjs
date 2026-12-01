@@ -87,7 +87,7 @@ async function one(browser, cpu) {
   await waitFor('lanes', `(${A}.walk.state?.lanes ?? 1) > 0`);
   const st = await stats();
   const marks = await page.evaluate(() => ({ ...window.__braga.timing }));
-  const netAtReady = await page.evaluate(() => window.__braga.net?.snapshot() ?? null);
+  const netAtReady = await page.evaluate(() => (window.__braga.net?.update(), window.__braga.net?.snapshot() ?? null));
   const cold = { time, marks, net: netAtReady, beforeFirstFrame, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
   const poses = [];
   for (const p of POSES.slice(0, NO_POSES ? 1 : POSES.length)) {

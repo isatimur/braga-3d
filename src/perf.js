@@ -428,6 +428,7 @@ export function initPerf() {
     if (now >= perf.warmUntil && !document.hidden && !hold) perf.gov?.feed(now, dtMs);
     if (now - lastSecond >= 1000) {
       lastSecond = now;
+      net.update(); // also driven from the frame loop: a timer may be paused or throttled
       const s = perf.stats();
       const sc = perf.scene() || {};
       perf.series.push({ t: Math.round(now / 1000), fps: s.fps, p95: s.p95, tris: sc.tris ?? null, calls: sc.calls ?? null, cls: perf.cls, pressure: perf.knobs.pressure, gpuMB: +(total0() / MB).toFixed(0), heapMB: heapMB() });
