@@ -1,0 +1,55 @@
+# Resolution: play-mobile-v3 Phase 4, EGM round 4
+
+Target: `docs/specs/play-mobile-v3-phase-4.md`, Rev. 4 to **Rev. 5**. Findings: `docs/egm-review/play-mobile-v3-phase-4-round4.md` (0 Blockers, 4 Majors, 21 Nits; 1 REOPENED). Every finding was checked against the code in this worktree (`spec/play-v3`, code of `main` `68977d3`) before the fix. Spec edits only; no source file changed. Round 5 is the cap.
+
+Totals: **25 entries (4 Majors, 21 Nits): 25 FIXED, 0 CONTESTED.** One entry carries a partial contest (Nit 1: the likelihood of P4-R13 was already M). Four new items, not in the report, are listed at the end.
+
+## Decision for the owner (scope)
+
+**Rev. 5 widens the write allowlist by one file: `src/game-vfx.js` gets two additive options (`aim`, `cone`).** I took this decision myself because the reopened Major cannot be closed without it, and the edit is small and default-neutral. If the owner refuses it, the fallback is Rev. 4's spawn-point-only design plus the sampler gate, which would then fail (see Major 1). Evidence that nothing else works: `createGameVfx` draws every azimuth at random (`Math.random() * 2π`), keeps its velocities private, and a point aimed at a camera 4 m away covers the distance in 0.36 s at up to 60 % brightness. I prototyped the edit in `/tmp` (a copy of `game-vfx.js` with the two fields, a stub `document`, an LCG for `Math.random`): the default path makes 6 `Math.random` calls per point both with and without `aim` (2 420 calls for 400 points, 20 of them the texture's UUIDs); with `aim: 0, cone: π/3` every live point had `x >= 0.07` over 60 frames and `z` from -10.3 to 10.2; the default had `x` from -13.2 to 12.0; `aim: π` gave `x` from -13.3 to -0.07.
+
+## Majors
+
+| Id | Result | Answer and evidence |
+|---|---|---|
+| M1 (REOPENED, burst toward the lens, P4-R11) | FIXED | **By construction, with a gate that can fail.** P4-D5 now spawns the burst `BURST_AHEAD_M` = 4 m ahead and `BURST_Y_M` = 2.8 m above the surface under the walker's own feet (`walk.standAt(pos.x, pos.z).y`; the head is 1.62 m, the eye 1.7 m, so the spawn is more than 1.1 m above both), and `burstAt(x, y, z, yaw)` passes `aim: yaw - π/2, cone: π/3`, so every horizontal velocity lies within 60° of the heading with a forward component of at least 1.4 m/s. The camera is never ahead of the walker (first person and the `tight` case: at the eye; third person: behind the head by `back × cos e`, `walk.js:37`, `:795-806`). So, for a walker who stands still, the distance along the heading from camera to every point is at least 4 m and never falls: **no point comes within 4 m of the lens**. In the frustum (FOV 62°, aspect up to 2) that means a view depth of at least 2.4 m and one point covers at most 3 % of the screen (formula `0.16 × (H/W) ÷ depth²`, from `gl_PointSize = size × H/2 ÷ depth`). First person needs no skip (4 m ahead). **Gate:** edit point 3 (d) is a new sampler over all 800 slots (a slot is live when its colour is above 0; this also closes Nit 13), sampling the first 1.5 s of one burst; `play3BurstOk` (one list of assertions, called from `postal` steps 1 and 9) fails below 3.9 m of distance, below 1.0 m of view depth, above 10 % of the screen for one point, with fewer than 5 sampled frames, or when the live count is not 20 or 40. **What construction does not cover, stated in P4-D5 and P4-R11 (found while proving the bound, not in the report):** a runner at the cloud (nothing within 1 m of the eye before 1.07 s, at most 14 % bright), a ride (8.5 to 11 m/s), and a half-circle turn in the first second in third person (the camera follows the new heading and swings to the burst's side, about 0.5 m from the spawn at the start zoom). All three are acts of the player; the gate stands still; the owner swings the camera at ship-look. P4-R11 drops to L/L. New files: `scripts/game-vfx.test.mjs` (cone, default circle, unchanged default draws). The unit test of the burst call now pins `burst(bx, y, bz, yaw)` and the walker's own `standAt`. |
+| M2 (part waits on the `game-vfx` chunk, against P4-D1) | FIXED | Option (b). `main.js` gains `loadVfx` (`vfxLoad`, `import('./game-vfx.js').then((m) => { vfxMod = m; ensureVfx(); }).catch(() => null)`), called from `onEnter` on its own line before the `Promise.all`, which now holds the doc and the `play3-walk` chunk only. `ensureVfx` is safe to call late; a `burstAt` before the chunk arrives returns false and the grant, the line and the event are done (P4-D1, P4-D16, edit points 2 and 4). New gate `postal` step 10: a page without `festas=1` (so no other module asks for `game-vfx`), a Playwright route that never answers (stall), then one that aborts (fail): in both the save, the event and the line arrive within 30 s, `bursts === 0`, `play3.burst === null`, no page error. |
+| M3 (source-grep test under-specified) | FIXED | Defined exactly in Gates 1: `code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')` (comments stripped, so the Contracts prose may be copied into comments), a guard that `code` still holds both exports, then whole-word `\b…\b` on the fixed list `localStorage`, `setItem`, `priority`, `openId`, `hintUntil`, `hintSeen`, `heightAt`; `three` is not word-matched but replaced by an import-specifier check (the static imports are a subset of the three named files, and no `import(`); the `t` regex is dropped for a behaviour test (a fake `t = (k) => 'T:' + k`, and the line that `hud.say` received is `'T:Новая открытка: ' + name`). |
+| M4 (`place_visit` test and `events.js` edit) | FIXED | Written out in Contracts › Saves, events, strings: the three header lines to insert after the `mochila_open` entry (checked against `src/events.js`: the entry ends `section id it scrolled to, or null)`; the `stop` entry ends `(a festas find, not a landmark)`), and two tests: the `mochila_open` shape with the `festasEmit` mapping copied and `{ find: 'casa-crivos' }` (asserts `stop`, `route`, `attempt`, `type` null, frozen, header text), and a source test that `main.js` still has the mapping (I ran the regex against the real `main.js`: it matches). The `onEvent('place_visit', { find })` call is pinned in `play3-walk.test.mjs`. |
+
+## Nits
+
+| # | Result | Answer |
+|---|---|---|
+| 1 | FIXED (partial contest) | P4-D4 price 1 no longer says "rare": the festas daily "visit landmark X" (`festas.js:101-110`, `:226-228`) fires at the same 40 m crossing as the postcard. The loss depends on which of two ticks comes first (festas first: ours queues behind it; ours first: festas replaces it). P4-R13 text says "not rare". **Contest:** the likelihood in the P4-R13 row is already M (columns are Sev L, Lik M), so there was nothing to raise. |
+| 2 | FIXED | Guard `laneAt < 0 && dressing() && !entrySaid && walk.state?.lanes > 0` in the Contracts loop and P4-D7; `play3=mochila` alone never reads `walk.state`; the window now starts when the dressing is present and `lanes > 0`. |
+| 3 | FIXED | P4-D7 uses the Gates numbers: `laneAt + 19 200` said at `+19 500`, `+20 200` not said (next tick `+20 500`). |
+| 4 | FIXED | P4-D6, G6 and CUJ 6 say the visit line needs an unheld place in range. |
+| 5 | FIXED | Edit point 3 (b): equal texts are two entries only across a walk exit and re-entry; the 200 ms claim is gone. |
+| 6 | FIXED | Accepted in writing (P4-D1, edit 4): `loadVfx` starts beside the doc fetch even when the doc is null (one small chunk; festas pages request it anyway). Chaining it after the doc check would lose the start-grant burst. |
+| 7 | FIXED | C-P13: parent D10 "given at 40 m" versus `r_m` 10 to 40. |
+| 8 | FIXED | Step 1 prints `PLAY3_EVIDENCE first_run { burst_to_toast_ms }`; Files evidence keys list it. |
+| 9 | FIXED | The context error is `S0` (table row, Contracts, tests, C-P4); `S1` is the id rule only. |
+| 10 | FIXED | The quotes and the table column are P until the builder's re-read, V after; P4-R2 follows. |
+| 11 | FIXED | Gates 5: a labelled rough estimate (about 60 lines, 2.6 KB source, 1.2 KB gzip, 0.3 KB of it `visit`; about 0.8 KB of room). Not measured. |
+| 12 | FIXED | Contracts: `store.update` catches only the `setItem` error; a throw from `fn` propagates (`mochila.test.mjs:453`) to the `main.js` guard. |
+| 13 | FIXED | The sampler reads live slots (colour above 0), not "the first 40 points"; step 9 re-arms only after `burst.visible` is false. |
+| 14 | FIXED | `play3Quiet` (edit point 4 (f)): two reads 1 200 ms apart plus `burst.visible === false`; mandatory at the start of steps 2, 4, 5, 6 and 9; step 6 gets the full 15 s (a queue is 12.8 s). |
+| 15 | FIXED | Edit point 3 is split into lettered parts (a), (b), (c), (d1) to (d3) with `<br>` inside the table cell (a Markdown table cell cannot hold a list); `play3OpenMap` states that it does not repeat the `lite` assertion. |
+| 16 | FIXED | The new `ui.js` key is appended after `'{have} из {total}'` in `rows`, so `slice(1, 6)` is unchanged. |
+| 17 | FIXED | `hud-core.js:34` now has `createToastQueue` `push` beside it (P4-D4, P4-D18). The `mochila.js` `:221` cites already name `fillDetail` and the `return`. |
+| 18 | FIXED | Common rules: a line missing from the recorder with the save and the event right is rerun once on a fresh page; `phase-4.json` `retried` lists the steps. |
+| 19 | FIXED | Step 9 runs on its own page (empty save, only the Arco held), waits out the start burst, picks at run time and prints `burst_place`. Computed from the data of the spec: the pick is `santa-barbara` (nearest other place `terceiros`, 125.7 m, margin 5.7 m over 120 m); the report said 125.6. Not asserted. |
+| 20 | FIXED | `walkEntries` in P4-D7. |
+| 21 | FIXED | `CTX` at `mochila.test.mjs:494`, `only` at `:497-501` (Prerequisites and Contracts); the postal heading shows `extra` starting with `&`; P4-D7 says `dressing.js:156` shows 1 site on lite and 2 otherwise. |
+
+## New findings of this round, not in the report (all fixed in Rev. 5)
+
+1. **Residual burst cases (a) to (c)** (run, ride, half-circle turn in third person): found while proving the construction, because the camera swings with the heading. Recorded in P4-D5 and P4-R11 as accepted and not gated.
+2. **The gate must use the walker's own surface for the burst height** (`standAt(pos.x, pos.z)`, not the spawn point): a roof or a slope at the spawn would move the burst against the head. Fixed in P4-D5, the Contracts code, the unit test.
+3. **`game-vfx.test.mjs` needs a stub `document`** and `Math.random` calls counted after `createGameVfx` returns (the texture draws about 20 numbers). Verified in `/tmp`.
+4. **The Rev. 4 gate asserted `distM <= 12` for the centroid**; with a spawn 4 m ahead and a camera up to 7.4 m behind the bound is 14 m. Fixed in `play3BurstOk` (3).
+
+## Not verifiable here
+
+No browser, build or network in this task. The sampler maths (view depth, sprite fraction), the `game-vfx` prototype and the `main.js` regex were checked in node only. The first-person and third-person sprite sizes (90, 48 and 33 px at an 800 px buffer) are computed, not seen. The owner reads the three screenshots at ship-look.
