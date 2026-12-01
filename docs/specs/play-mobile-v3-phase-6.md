@@ -1,128 +1,141 @@
 # Play v3, Phase 6: Pets in the scene
 
-Rev. 2 (2026-12-01), after EGM round 1 (2 Blockers, 25 Majors, 12 Nits: `docs/egm-review/play-mobile-v3-phase-6-round1.md`; the answer to each finding: `docs/egm-review/play-mobile-v3-phase-6-round1-resolution.md`). Parent: `docs/specs/play-mobile-v3.md` Rev. 5.1, Detailed Implementation › Per-phase review rule. Where this file and the parent differ, this file wins after the review. The parent gets one line per difference (Pointers at the end).
+Rev. 3 (2026-12-01), after EGM round 2 (1 Blocker, 23 Majors, about 30 Nits: `docs/egm-review/play-mobile-v3-phase-6-round2.md`; the answer to each finding: `docs/egm-review/play-mobile-v3-phase-6-round2-resolution.md`). Round 1: `docs/egm-review/play-mobile-v3-phase-6-round1-resolution.md`. Parent: `docs/specs/play-mobile-v3.md` Rev. 5.1, Detailed Implementation › Per-phase review rule. Where this file and the parent differ, this file wins after the review. The parent gets one line per difference (Pointers at the end).
 
-Rev. 2 in one paragraph. The 20 final points are computed, not promised: `scripts/place-pets.mjs` checks the whole home circle of each pet against buildings, walls, water, passages, carriageways at their drawn width, street furniture, props, finds, mission people and other pets, and its output is committed (Placement). Five pets moved from places 1.1 to 4.9 km outside the walk area into the old town. E9 (glossary words) is a notice until Phase 5 merges. The Mochila wiring, the `ctx` of the data check, the state model (hysteresis, reset, `force`), the time wrap of the shader, the word columns and the alternatives are written down.
+Rev. 3 in one paragraph. Round 2 kept finding holes in mechanisms that cannot be settled on paper: the amble, the glide, the step state machine, the pose blend and `force()`. Rev. 3 cuts them. Phase 6 draws 20 pets in place, each in one fixed pose from the data (stand, sit, lie, loaf), with a cheap idle in the vertex shader (breathing, a tail sway, an ear twitch). A pet does not walk, turn, notice or react. Everything that moves a pet goes to Phase 7 (Deferred to Phase 7), with the round 2 findings as inputs. The shader is a build-time prototype with a screenshot gate per pose and species (Gate 7), not a set of formulas on paper. The 20 placed points, the data schema, the Amigos tiles and the budget gate stay.
 
-Build state: Phases 0–1 are on `feat/play3-dress`; Phases 2–3 are on main (`mochila`); Phases 4–5 are plans or in review. Phase 6 builds on Phase 1 (the dressing, `quietNear`, the walk gate). It reads no Phase 5 code. Only the data check E9 needs Phase 5, and E9 is a notice until Phase 5 merges, then an error (E9, R10). Phase 6 shows pets. It has no stroke, no points, no card, no sound.
+Build state: Phases 0 and 1 are on main (checked 2026-12-01: `git merge-base --is-ancestor feat/play3-dress main` is true; the merges are `12372a2`, `f949bba` and `2f1fdf3`). Phases 2 and 3 are on main (`mochila`). Phases 4 and 5 are plans or in review. Phase 6 reads no Phase 4 or Phase 5 code. Only the data check E9 needs Phase 5, and E9 is a notice until Phase 5 merges, then an error (E9, R8). Phase 6 shows pets. It has no stroke, no points, no card, no sound.
 
 ## Overview
 
-Braga gets 20 resident pets: 10 cats and 10 dogs of 11 breeds, each with a name, a coat, a home point and a home circle. A pet never leaves its circle. It never follows the player. All 20 share one `InstancedMesh`: a parametric quadruped of 12 boxes, 144 triangles, one draw call, no shadow. The vertex shader scales the body from the breed shape and plays the pose (stand, sit, lie, loaf), the idle motion and the walk cycle. The fragment shader paints the coat. The part is on with `?play3=pets` (it implies `dress`, parent D1).
+Braga gets 20 resident pets: 10 cats and 10 dogs of 11 breeds, each with a name, a coat, a place and a pose. A pet stays at its place. All 20 share one `InstancedMesh`: a parametric quadruped of 12 boxes, 144 triangles, one draw call, no shadow. The vertex shader scales the body from the breed shape, puts the parts in the pose, and adds the idle. The fragment shader paints the coat. The part is on with `?play3=pets` (it implies `dress`, parent D1).
 
-Why: the owner asked for "different dogs and cats". A player who stops at the Arco da Porta Nova finds a cat asleep in the street. The town feels lived in. Phase 7 turns these animals into friends. Phase 6 gives them bodies, places and manners, and it settles the deferred finding `implementation_readiness-4-4` (the pet shader written as numbers).
+Why: the owner asked for "different dogs and cats". A player who stops at the Arco da Porta Nova finds a cat asleep in the street. The town feels lived in. Phase 6 gives the animals bodies and places. Phase 7 gives them manners and makes them friends.
 
 ## Goals
 
-1. G1. `play3=pets` draws up to 8 pets (phone) or 16 (desktop) within 60 m of the walker: 1 call, at most 1 152 or 2 304 triangles.
-2. G2. Every resident's whole home circle lies on ground the scene can walk: clear of buildings, walls, water, passages, drawn carriageways, mission people, festas finds, dressing props and other pets (Placement, rules P1 to P10).
-3. G3. Each pet shows its authored pose, an idle motion, and (stand and sit pets on the ground only) a short amble inside its circle with a walk cycle.
-4. G4. Near a drawn quiet cortejo (D25) a pet stays still: it does not turn and does not amble.
-5. G5. `data/pets.json` and `petsErrors` fix the schema that Phase 7 (stroke, friendship) reads without change.
-6. G6. The Mochila gets its Amigos section: 20 unmet tiles (moved here from Phase 3).
-7. G7. Phone limit stays under 191 calls (the measured baseline is 167 to 169, so the pets row leaves about 20 calls free).
-8. G8. All 20 residents lie within 900 m of `ms_centre`, inside the 1 000 m radius of walk lanes on the phone tier (P8).
+1. G1. `play3=pets` draws up to 8 pets (phone) or 16 (desktop) within 60 m of the walker: at most 1 call and `144 × shown` triangles. With these 20 places no point of the town has more than 4 pets within 60 m, so the cap never binds today.
+2. G2. The place of every resident, and its home circle, lie clear of every solid the script reads: buildings, walls, water, passages, drawn carriageways, mission people, festas finds, dressing props and other pets (Placement, rules P1 to P9). The browser tour checks the centre point only (Gate 4); the circle is the contract of Phase 7.
+3. G3. Each pet shows its authored pose, its yaw, its coat and an idle (breath, tail sway, ear twitch). Gate 7 photographs every pose of both species.
+4. G4. `data/pets.json` and `petsErrors` fix the schema that Phase 7 reads without change.
+5. G5. The Mochila gets its Amigos section: 20 unmet tiles (moved here from Phase 3).
+6. G6. Phone limit stays under 191 calls, desktop under 329, at poses where pets draw (Gate 8).
+7. G7. All 20 residents lie within 900 m of `ms_centre`, inside the 1 000 m radius of walk lanes on the phone tier (P8).
 
 ## Non-Goals
 
+- No movement of a pet: no amble, no glide, no turn to the walker, no notice, no state machine, no pose change at run time, no `force()` (Phase 7).
+- No quiet rule: pets do not react to a cortejo, so `quietNear` still has no caller (Phase 7; D25).
 - No stroke, no `pet-stroke` action, no hearts, no purr, no `pet-card`, no friendship level, no writes to `braga-mochila-v1` (Phase 7).
-- No Look target on a pet and no `addProvider` call: `learn.meet` and the phrase-book words come with the card in Phase 7. `candidates(pos)` exists and returns raw `{ pet, d }` for Phase 7 to map.
-- No follow state, no `away`, `come`, `calm` or `greet` (D33; Phase 7).
-- No collision body for a pet: the walker may overlap one (R7). No `walk.addBlocker` call.
+- No Look target on a pet and no `addProvider` call; no `candidates` and no `headAt` (Phase 7).
+- No collision body for a pet: the walker may overlap one (R5). No `walk.addBlocker` call.
 - No change to the crowd dogs (D23): `people.js` keeps `dogGeometry()` and `ND = lite ? 0 : …`.
 - No imported model (D20): no GLB, no `crowd-models.js` clone.
 - No real animals, no claim about a real animal. Residents are fictional. Zones name real places.
-- No `createPets` option beyond the eight of Wiring. The parent options `hud`, `store`, `learn`, `isVisit`, `wallNow`, `getFx`, `getAudio`, `ui` and `onEvent` belong to Phase 7 (pointer P6-P8).
-- No text on screen except the Mochila section title `Друзья` (Strings).
+- No `createPets` option beyond the seven of Wiring.
+- Text on screen: only the Amigos section title `Друзья`, the count, the caption "?" and the existing empty line `ui.empty`. No pet name or label shows (Strings).
 
 ## Decisions (defaults taken; the owner said "don't ask")
 
 | Id | Question | Default | Rejected, and why |
 |---|---|---|---|
-| P6-D1 | Roster | **The 20 residents of the parent table keep their ids, names, breeds and coats.** Two coat changes for variety: `faisca` is `fulvo / branco / tuxedo`; `pipoca` is `preto / branco / patches`. Five residents change place (P6-D14); three change perch (P6-D15). | A new roster: Phase 3 and Phase 7 key by id. |
-| P6-D2 | Geometry | **One non-indexed geometry of 12 boxes, in reference metres; the scale `S` sits in the instance matrix.** | Baking `S` as `people.js:268` does: the pose offsets would need `S` too. |
-| P6-D3 | Where the shape lives | **Per-instance attributes `iShape`, `iAnim`, `iLook`, `instanceColor`; the tables `EARS`, `TAILS`, `POSE` in `pets-core.js`; the GLSL is built from those tables.** One place for every number. | Packing two values in one float (ears). |
-| P6-D4 | Amble | **Included.** A pet that stands or sits, is on the ground and is awake walks a short leg inside its circle every 20 to 45 s. Phase 7 needs the walk cycle, `glide` and `clampHome` for `away` and `come`; building them there would put the risk in the larger phase. A circle is convex, and Placement proves the whole circle clear, so a chord of it needs no leg test. | Rest only: the walk cycle would be dead code until Phase 7. |
+| P6-D1 | Roster | **The 20 residents of the parent table keep their ids, names, breeds and coats.** Two coat changes for variety: `faisca` is `fulvo / branco / tuxedo`; `pipoca` is `preto / branco / patches`. Five residents change place (P6-D9); Lua loses her perch (P6-D10). | A new roster: Phase 3 and Phase 7 key by id. |
+| P6-D2 | Geometry | **One non-indexed geometry of 12 boxes, in reference metres; the scale `S` sits in the instance matrix.** | Baking `S` as `people.js:268` does: pose offsets would need `S` too. |
+| P6-D3 | Per-instance data | **Attributes `iShape`, `iLook`, `iPose` and `instanceColor`; the tables `EARS`, `TAILS`, `POSE`, `COAT_HEX` in `pets-core.js`.** All rows of all visible pets are rewritten together whenever the visible list changes. | Packing two values in one float. |
+| P6-D4 | Motion | **Static pose, idle in the shader only.** The pose is `iPose`, an integer index; no blend, no CPU motion. The pose is a property of the data, so a gate can photograph each one. | An amble, notice and `force` in Phase 6: round 2 found nine open Majors in them (Deferred to Phase 7). |
 | P6-D5 | Walker overlap | **No collision.** 20 blockers would enter every `rebuildStreet` test of Phase 1 and fight `freeNear`. | One 0.35 m blocker per pet. |
-| P6-D6 | Quiet rule | **While `quiet` is true the pet does not notice and does not amble. An amble in progress stops, and an active notice ends (the pet turns back to its authored yaw).** The pet stays visible (D25). | Hide pets in quiet windows (D25). |
-| P6-D7 | Tiers | **Phone (`lite`): 8 pets. Else 16. Same 144 triangles, same program.** Show radius 60 m on both. | Fewer triangles on phone: the saving is 0.07 % of the phone limit. |
-| P6-D8 | Reduced motion | **No amble, no notice turn, no idle or tail motion (`uPetTime` stays 0), pose changes snap.** | Slow motion. |
-| P6-D9 | Look on pets | **Not in Phase 6.** | A Look card now: it needs the pet card and the `meet` rules. |
-| P6-D10 | Amigos | **Ships here, unmet look only.** Twenty tiles from the existing `slot()` and `icon()` of `mochila.js`, caption "?", count "0 of 20" (the existing `{have} из {total}` row). The met look (a tile in the pet's coat colours, name, level) is Phase 7. A missing art file falls back to the glyph by the existing `img` `error` handler. | Wait for Phase 7. |
-| P6-D11 | Strings | **`pets.json` carries the seven `ui` rows of the parent now, unreviewed. Phase 6 renders none of them.** One new `ui.js` row: `Друзья`. | Add strings in Phase 7: the schema would change twice. |
-| P6-D12 | Test hook | **`pets.force(id, patch)`, typed in Wiring. It ships in the chunk** (the parent accepts `pin()` the same way, design_critic-4-11). It is reachable only through `window.__braga.play3.pets`, which exists only with a `play3` flag. | Wait for a pet to amble: a gate would take 45 s per pose. |
-| P6-D13 | Pet height | **`y = walk.standAt(x, z).y + perch_m × S`, read each frame for a walking pet and at 4 Hz otherwise.** A resident point must not be `roofed`. | A fixed `y` from `heightAt`: wrong on steps. |
-| P6-D14 | Where pets live | **Inside 900 m of `ms_centre`.** Streetscape builds walk lanes, people and furniture only within `R = lite ? 250 : 330` scene units of `ms_centre` (`streetscape.js:613`): 1 000 m on the phone, 1 320 m on desktop. Bom Jesus (4 202 m), Sameiro (4 868 m) and Parque da Ponte (1 120 m) lie outside the phone radius, so their five pets (Mel, Max, Trovão, Tigre, Faísca) move into the old town (Placement, table of zones). | Keep them: four to five of 20 pets would be dead content on the phone, and Amigos would promise friends the player cannot reach. |
-| P6-D15 | Perched cats | **Only Lua perches, on a real OSM bench (`data/streetscape.json` `benches[10]`, seat top 0.40 m).** The data holds no bench within 120 m of Mimi or Nata and no low wall (0.7 to 1.5 m) within 150 m of Rua Dom Diogo de Sousa. So Mimi and Nata sit on the ground. A sill or a step is not data. | Keep a 1.1 m sill: it floats. Add a model: a new prop is out of scope. |
-| P6-D16 | Where `petsErrors` lives | **`src/pets-check.js`, node only (as `dressing-check.js`). The placement rules live in `scripts/place-pets.mjs`, which `check-play3` imports.** The chunk ships neither. | `petsErrors` in `pets-core.js`: it would ship about 1 kB of rules to every player. |
+| P6-D6 | Tiers | **Phone (`lite`): 8 pets. Else 16. Same 144 triangles, same program.** Show radius 60 m, hide radius 66 m. | Fewer triangles on phone: the saving is 0.07 % of the phone limit. |
+| P6-D7 | Reduced motion | **`uPetTime` stays 0: no breath, no sway, no twitch.** The pose stays. | Slow motion. |
+| P6-D8 | Look, Amigos, strings | **No Look on pets. Amigos ships here with the unmet look only (Mochila: Amigos). `pets.json` carries the seven `ui` rows of the parent now, unreviewed; Phase 6 renders none of them. One new `ui.js` row: `Друзья`.** | A Look card now: it needs the pet card and the `meet` rules. Strings in Phase 7: the schema would change twice. |
+| P6-D9 | Where pets live | **Inside 900 m of `ms_centre`.** Streetscape builds walk lanes, people and furniture only within `R = lite ? 250 : 330` scene units of `ms_centre` (`streetscape.js:613`): 1 000 m on the phone, 1 320 m on desktop. Bom Jesus (4 202 m), Sameiro (4 868 m) and Parque da Ponte (1 120 m) lie outside the phone radius, so their five pets (Mel, Max, Trovão, Tigre, Faísca) move into the old town (Placement, Zones). | Keep them: five of 20 pets would be dead content on the phone. |
+| P6-D10 | No perch | **No pet perches in Phase 6. Lua sits on the ground.** Verified in code: `streetscape.js:1625` keeps only `tall`, `lantern`, `table` and `umbrella` on the phone (`lite`), so no bench is drawn there, although the walk collider holds its square (`walk.js:330`, the collider reads the furniture lists, not the meshes). A cat on a bench would sit on nothing. The data has no bench within 120 m of Mimi or Nata and no low wall near Rua Dom Diogo de Sousa either. The seat of a drawn bench spans 0.37 to 0.43 m (`streetscape.js:499`–`:505`, `boxG` offsets by `h / 2`); Phase 7 may add a perch with that range and a drawn-bench test. `perch_m` is not in the data. | Perch Lua and drop the bench when it is not drawn: two different pets on two tiers. |
+| P6-D11 | Pet height | **`y = walk.standAt(x, z).y`, read at every 0.25 s tick for visible pets.** A resident point must not be `roofed`. | A fixed `y` from `heightAt`: wrong on steps. |
+| P6-D12 | Where `petsErrors` lives | **`src/pets-check.js`, node only (as `dressing-check.js`). The placement rules live in `scripts/place-pets.mjs`, which `check-play3` imports.** The chunk ships neither. | `petsErrors` in `pets-core.js`: it would ship about 1 kB of rules to every player. |
+| P6-D13 | The shader | **A prototype: the structure, the tables, the idle formulas and the paint contract are written here; the pose formulas are the builder's, and a screenshot gate per pose and species decides (Rendering, Gate 7).** | Full pose formulas on paper: two review rounds could not settle them. |
 
 ## Alternatives weighed
 
 | Question | Chosen | Alternative | Why not |
 |---|---|---|---|
-| How pets are drawn | **One instanced mesh of 12 boxes, pose in the vertex shader.** 1 call, 144 triangles each, 4 floats of pose per pet, no asset to ship. | A skinned GLB per breed. | A skinned mesh cannot be instanced: one draw per pet, so 8 to 16 calls against a phone headroom of about 21, plus 11 files to ship. D20 also forbids a model. The close view (3 m) would be better; the parent chose cost. |
-| | | The crowd dog pool of `people.js`. | One build, no cat, no lie or loaf; `lite` draws no crowd dog (`people.js:729`). It would couple Phase 6 to `people.js`. D23 forbids it. |
-| | | Billboard sprites. | No lying pose, wrong at the 3 m screenshots the gates read. |
-| Where the pose is computed | **Vertex shader, from the `POSE` table and `iAnim`.** Zero CPU per pet, one draw. | CPU: 12 part instances per pet, a matrix each. | 192 matrices per frame for 16 pets (about 3 000 `compose` calls) and 12 × more instance data. Its one gain is that node can test it. |
-| | | Baked pose geometry: 4 meshes. | 4 draws (+3 calls); a pose change pops, with no blend. |
+| How pets are drawn | **One instanced mesh of 12 boxes, pose in the vertex shader.** 1 call, 144 triangles each, no asset to ship. | A skinned GLB per breed. | A skinned mesh cannot be instanced: one draw per pet, so 8 to 16 calls against a phone headroom of about 21, plus 11 files. D20 also forbids a model. The close view would be better; the parent chose cost. |
+| | | The crowd dog pool of `people.js`. | One build, no cat, no lie or loaf; `lite` draws no crowd dog (`people.js:729`). D23 forbids it. |
+| | | Billboard sprites. | No lying pose; wrong at the 3 m screenshots the gates read. |
+| Where the pose is computed | **Vertex shader, from the `POSE` table and `iPose`.** Zero CPU per pet per frame. | CPU: 12 part instances per pet, a matrix each. | 192 matrices per frame for 16 pets and 12 × more instance data. |
+| | | Baked pose geometry: 4 meshes. | 4 draws (+3 calls). Not needed: a pose never changes at run time, so the shader table costs nothing. |
 | Where final points come from | **A script that checks the whole circle and commits its output.** | Literals picked by hand. | No evidence, no rerun when a building changes. |
-| | | Snapping at run time. | Needs `walk.free` before the ground is ready, and moves pets between runs: the screenshots would not repeat. |
-| How the shader keeps time | **`uPetTime` wraps at 20π s.** Every idle term has an exact period that divides it (Motion). | An unbounded float. | The wag term `sin(16 t)` loses precision after hours: a float32 at t = 10⁵ s (28 h) steps by 0.008 s, a phase error of 0.12 rad at 16 rad/s. |
-| Amble | **In.** | Cut it. | Cutting it leaves `glide`, the walk cycle and `clampHome` for Phase 7 to build and test untested, in the phase with the stroke risk. |
+| | | Snapping at run time. | Needs `walk.free` before the ground is ready; the screenshots would not repeat. |
+| How the shader keeps time | **`uPetTime` wraps at 20π s.** Each idle rate (0.7, 1.3, 2.4 rad/s) times 20π is a whole number of turns. | An unbounded float. | `sin(2.4 t)` loses precision after hours: a float32 at t = 10⁵ s steps by 0.008 s. |
+| Visible order | **Sorted by resident index.** The list changes only when the set changes. | Nearest first. | The order would change as the walker moves and slot rows would go stale (round 2, M2). |
+
+## Deferred to Phase 7
+
+Round 2 findings about mechanisms that Phase 6 no longer has are not settled here. They are inputs for the Phase 7 spec. The Rev. 2 text of each mechanism is in git (`9df0bb0`, `docs/specs/play-mobile-v3-phase-6.md`).
+
+| Moved item | Round 2 findings that Phase 7 must settle |
+|---|---|
+| Amble (a short walk inside the home circle, a walk cycle) | M1: the claim "the circle is clear, so a chord needs no leg test" fails for run-time furniture (square benches, lanterns every 20 m, café tables, `partSolids`); add a chord test (`env.free` at 3 or 4 points) or list the run-time solids. Gate 4 step 5 must be a notice or a chord test. Nits: `omega = 7.5 / √h` is 9 rad/s only for large dogs; foot slide has no gate; a notice mid-amble. |
+| The `step` state machine (`rest`, `amble`, `notice`) | M3: a transition table (state, event, new state, `t`, side effects): does `t` count down in `notice` and `amble`; what `tx`, `tz` become on `amble → notice`; what a displaced pet keeps until a reset. |
+| `force(id, patch)` | M4: "forced" means any of `pose`, `walk`, `wag`, `yaw`; a `rest`-only patch leaves `pet.force` null. |
+| Pose blend between poses | M8: resolve the `-1` sentinel per row before the mix (`mix(-1, 0.05, f)` pops at f about 0.95); add a mid-transition frame (p = 0.5) to the pose gate. |
+| Slot order | M2: `shown()` returned pets nearest first; the shape, look and colour rows were written only on a set change. Phase 6 sorts by resident index and rewrites all rows on a list change; Phase 7 keeps that rule or keeps a stable slot map, with a unit test. |
+| Notice and the quiet rule | `quietNear` has no caller and no `dressing.quietNear` (`main.js:158`–`:161`). Phase 7 is its first caller and sets the unit: scene units. |
+| `candidates(pos)`, `headAt(pet)`, `within` | The 12 m candidate list and the head point for the 36 px tap test; they need the pose to be final. |
+| Crowd and traffic overlap for pets that move | Phase 6 accepts the overlap for static pets (R6). |
+| The `ui.level` row of `mochila.json`, the met look of Amigos | Phase 3 reserved it for the pets; it shows with the met tile. |
+| Parent constants `STROKE_M`, `NOTICE_M`, `SHY_SPEED`, `SHY_M`, `COME_STOP_M`, `PET_REST_S` | Phase 7 adds them to `pets-core.js` with a pin test against the parent table. |
 
 ## Deferred findings settled
 
 | Finding | Settled in |
 |---|---|
-| implementation_readiness-4-4 (the pet shader as numbers: part table, offsets, poses, wag timing, `iLook` ids, the map from `h` to `leg` and `len`) | Geometry, Shape map, Tables of the shader, Vertex shader, Coat paint |
-| structural-5-7 (extend the `play3-off` gate to the new part) | Gate 5: `pets.json` and the `pets` mesh join the asserts of `play3-off`; `play3.pets` is null or undefined when off |
+| implementation_readiness-4-4 (the pet shader as numbers) | Narrowed: the tables (`EARS`, `TAILS`, `POSE`, `PARTS`), the idle formulas and the paint contract are numbers; the pose formulas are a prototype with a screenshot gate (P6-D13, Rendering, Gate 7). |
+| structural-5-7 (extend the `play3-off` gate to the new part) | Gate 6: `pets.json` and the `pets` mesh join the asserts of `play3-off` |
 | structural-5-8 (finding ids decoded) | This file names an id only with its meaning |
 | structural-5-11 (split big cells) | One fact per cell; the part table has one row per box |
 | D4, D20, D23, D33 | Decisions P6-D1 to P6-D5; Non-Goals |
-| Phase 3 "Moved to Phase 6": Amigos section, `petsDoc`, `COAT_HEX`, cat and dog art, the `Друзья` row | Mochila: Amigos; Files. The art stays an owner step and the mask (the met tile in coat colours) moves to Phase 7 |
-| Phase 1 gate 2 note: `p-day` has no `--expect-play3` before Phase 6 | Gate 7: Phase 6 adds it |
+| Phase 3 "Moved to Phase 6": Amigos section, `petsDoc`, `COAT_HEX`, cat and dog art, the `Друзья` row | Mochila: Amigos; Files. The art stays an owner step; the met tile moves to Phase 7 |
+| Phase 1 gate 2 note: `p-day` has no `--expect-play3` before Phase 6 | Gate 8: Phase 6 adds it |
 
 ## Critical user journeys
 
-- **CUJ P6-1, first look.** Given `?play3=pets` (or `play3=1`) on `/play`, the page clock 2026-05-13, day. When the walk starts at the Arco da Porta Nova. Then within 3 s a brown tabby cat, Tareco, lies as a loaf 8 m ahead at the side of the street, a brown dog with white socks, Bolinha, lies 5 m behind, and `play3.pets.state.shown >= 2`. The pets breathe. Tareco's tail sways a little.
-- **CUJ P6-2, a walk through town.** Given the walker goes from the Arco to the Sé. When it passes Mimi (calico, sitting on the ground in Rua Dom Diogo de Sousa) and Fiel (brown dog, lying). Then each is drawn at its place. A pet within 6 m turns its head and body to the walker (`notice`). It turns back when the walker is more than 8 m away.
-- **CUJ P6-3, a walk cycle.** Given a standing pet (Pipoca, Faísca) and the walker more than 10 m away. When the rest timer ends. Then the pet rises, walks to a point inside its circle at 0.8 m/s, with legs in diagonal pairs, and settles. The walker comes within 6 m during the amble: the walk weight falls to 0 in 0.4 s (rate 3 per second) and the pet turns to the walker.
-- **CUJ P6-4, a procession (rule only).** Given `env.quiet` true (a stub). Then no pet turns and no pet ambles; a pet that was ambling or noticing stops. No quiet set exists before Phase 10: this runs as a unit test, and Gate 4 step 1 proves the wiring answers "not quiet" once the dressing exists.
-- **CUJ P6-5, phone.** Given a phone profile. Then at most 8 pets draw, in 1 call; the walk-start frame stays under the limits of `perf/budgets.json`.
-- **CUJ P6-6, Amigos.** Given `?play3=mochila,pets` (or `play3=1`) with the Mochila open on the Amigos section. Then 20 tiles show, each unmet with the caption "?", and the count reads "0 of 20" in en. (`play3=pets` alone installs no Mochila: `main.js:152`.)
-- **CUJ P6-7, off.** Given no `play3` or `play3=dress`. Then no request for `pets.json`, no object named `pets` in the scene, no Amigos section, and `window.__braga.play3?.pets` is null or undefined (the key `play3` exists with `dress`, and its `pets` getter returns the module variable, null).
+- **CUJ P6-1, first look.** Given `?play3=pets` (or `play3=1`) on `/play`, the page clock 2026-05-13, day. When the walk starts at the Arco da Porta Nova. Then, within 3 s of `walk.state.lanes > 0`, a brown tabby cat, Tareco, lies as a loaf 8 m ahead on the line of the path, a brown dog with white socks, Bolinha, lies 5 m behind, and `play3.pets.state.shown >= 2`. The pets breathe. Tareco's tail sways a little. (3 s is a localhost bound for the load chain of Wiring; it says nothing about a network.)
+- **CUJ P6-2, a walk through town.** Given the walker goes from the Arco to the Sé. When it passes Mimi (calico, sitting on the ground in Rua Dom Diogo de Sousa) and Fiel (brown dog, lying). Then each is drawn at its place in its pose. A pet does not turn to the walker.
+- **CUJ P6-3, every pose.** Given the six pose cells: cat sit, cat lie, cat loaf, dog sit, dog lie, dog stand. When a screenshot is taken at 3 to 4 m. Then the paws touch the ground, the head sits on the neck, the tail sits on the rump, and the coat shows its colours (Gate 7).
+- **CUJ P6-4, phone.** Given a phone profile. Then at most 8 pets draw, in 1 call; the walk-start frame stays under the limits of `perf/budgets.json`.
+- **CUJ P6-5, Amigos.** Given `?play3=mochila,pets&unreviewed=1` (or `play3=1&unreviewed=1`) with the Mochila open on the Amigos section. Then 20 tiles show, each unmet with the caption "?", and the count reads "0 of 20" in en. (`play3=pets` alone installs no Mochila: `main.js:152`.)
+- **CUJ P6-6, off.** Given no `play3` or `play3=dress`. Then no request for `pets.json`, no object named `pets` in the scene, no Amigos section, and `window.__braga.play3?.pets` is null or undefined (the key `play3` exists with `dress`, and its `pets` getter returns the module variable, null).
+- **CUJ P6-7, reduced motion.** Given reduced motion. Then `play3.pets.state.time` stays 0 and the pets keep their pose.
 
 ## Contracts on built code (main)
 
-The build must keep these. Lines are from main on 2026-12-01 and are a hint when the file has moved; the symbol is the anchor.
+The build must keep these. Lines are from main on 2026-12-01 and are a hint when the file has moved; the symbol is the anchor. Phase 1 (`feat/play3-dress`) is merged into main, so every row below is on main now.
 
 | Contract | Where | What Phase 6 relies on |
 |---|---|---|
-| Instanced quadruped pattern | `src/people.js:268` `dogGeometry`, `:309` `dogMaterial` | Non-indexed boxes with an `aPart` attribute, `MeshLambertMaterial` with `vertexColors`, `onBeforeCompile` replacing `#include <begin_vertex>`, `customProgramCacheKey`, a `rotX` helper. Pets copy the pattern and do not import it (D23). |
-| Instance pool | `src/people.js:349`–`:365` `makePool` | `InstancedMesh`, `iAnim` and `iLook` as `InstancedBufferAttribute` with `DynamicDrawUsage`, `frustumCulled = false`, `castShadow = false`, `receiveShadow = true`, `setColorAt(0, …)` before the first write. |
+| Instanced quadruped pattern | `src/people.js:268` `dogGeometry`, `:309` `dogMaterial`, `:349`–`:365` `makePool` | Non-indexed boxes with an `aPart` attribute, `onBeforeCompile` replacing `#include <begin_vertex>`, `customProgramCacheKey`, `InstancedBufferAttribute` with `DynamicDrawUsage`, `frustumCulled = false`, `castShadow = false`, `receiveShadow = true`, `setColorAt(0, …)` before the first write. Pets copy the pattern and do not import it (D23). The crowd dog uses `vertexColors: true` on a geometry with no `color` attribute; pets do not copy that (Rendering). |
 | Crowd dogs stay | `src/people.js:729` | `ND = lite ? 0 : …`: phones draw no crowd dog. A phone with pets shows pets and no leashed dog (parent Risks). |
-| Triangle count source | `src/people.js:375` `createFigurePool`, `:392` `trianglesEach` | Pets read `geometry.attributes.position.count / 3` (non-indexed). |
-| Walk ground | `src/walk.js:1020` `free(x, z)` | `!collider.blocked(x, z, BODY)`. The collider holds building outlines, walls, structures, open water, `addBlocker` shapes (`:108`) and street furniture (a small square about each lamp, bench, bollard, table and tree: `SOLID`, `:330`). Scene units. `BODY` is 0.3 m (`:32`). |
+| Walk ground | `src/walk.js:1020` `free(x, z)` | `!collider.blocked(x, z, BODY)`. The collider holds building outlines, walls, structures, open water, `addBlocker` shapes (`:108`) and the furniture lists (`SOLID`, `:330`: a small square about each lamp, bench, bollard, table and tree; the lists, not the meshes). Scene units. `BODY` is 0.3 m (`:32`). |
 | Surface and roof | `src/walk.js:1058` `standAt(x, z)` | Returns `{ y, roofed }` in scene units. |
-| Teleport | `src/walk.js:1089` `teleport(x, z)` | Gate tours use it (scene units). |
+| Teleport | `src/walk.js:1089` `teleport(x, z)` | Gate tours use it (scene units); it returns whether the walker moved. |
+| Phone furniture | `src/streetscape.js:1625` `KEEP` | `lite` draws `tall`, `lantern`, `table`, `umbrella` only. No bench, bollard or tree mesh on the phone (P6-D10). |
 | Walk active and street ready | `src/dressing.js:173`–`:181` | A part updates only while `walk.active` and `walk.state?.lanes > 0`; the group is hidden otherwise. Pets copy this gate. |
 | Dressing solids | `data/dressing.json` (`natal/republica` tree `solid_r` 7; `natal/avenida` stalls `solid_r` 1.8, huts 2.5, carousel 4.5, wheel 6; `natal/vinha` rink `solid_wd` [12, 20]; `natal/municipal` cake `solid_wd` [8, 2.2]; `natal/porta-nova` has no solid: the landmark outline blocks) | Rule P5. `propAt` is `src/dressing-core.js:123`. The extent is `solid_r`, or half the diagonal of `solid_wd`, as `dressing-check.js` computes it. |
-| Quiet helper | `src/main.js:161` `quietNear` | Fails closed (true) until the dressing exists; `dressing.quietNear?.(x, z) ?? false` after. Today nothing calls it (`eslint-disable no-unused-vars`) and `dressing.quietNear` does not exist. **Phase 6 is its first caller and sets the unit: scene units.** `pets.js` calls `quietNear(pet.x * S, pet.z * S)`. Phase 7 builds `dressing.quietNear` on that unit (pointer P6-P9). |
-| Dressing chain | `src/main.js:1608` | Pets chain on `dressingLoad`, the same way. |
+| Pet chain | `src/main.js:1575` walk `onEnter`, `:1608` the dressing chain | Pets start in the same `onEnter`, beside the dressing, not after it (Wiring). `onEnter` can run more than once, so the chain has a `!petsLoad` guard. |
+| Quiet helper | `src/main.js:158`–`:161` `quietNear` | No caller, `eslint-disable no-unused-vars`. Phase 6 does not call it and leaves the line as it is. |
 | Frame loop | `src/main.js:2255` | `pets?.update(dt)` goes right after `dressing?.update(dt)`. |
-| `debug.play3` | `src/main.js:162`–`:171` | The object exists whenever `play3.size > 0`; its getters return module variables (null when a part is off). Add `get pets()`; change `draw` (Wiring). |
-| Play3 parts | `src/main.js:124`–`:130` | `PLAY3_PARTS` already lists `pets`; `pets` implies `dress`; `play3=1` is every part. `MOCHILA = FESTAS && play3.has('mochila')` (`:152`). |
-| Distances | `src/festas-core.js:17` | `PERSON_M` 12, `SACRED_M` 60 (not used for pets, D25). `RULES.PERSON_M` in the script equals `PERSON_M` (a unit test pins it). |
-| Quiet radius | `src/dressing-core.js:9` | `QUIET_M` 40, `SITE_NEAR_M` 350. |
+| `debug.play3` | `src/main.js:162`–`:171` | The object exists whenever `play3.size > 0`; its getters return module variables (null when a part is off). Add `get pets()`; change `draw` (Wiring). `debug.renderer` (`:226`) is the renderer; `renderer.info.programs` is the program list. |
+| Play3 parts | `src/main.js:124`–`:130` | `PLAY3_PARTS` already lists `pets`; `pets` implies `dress` (`:129`; Phase 6 does not read the dressing, the implication stays); `play3=1` is every part. `MOCHILA = FESTAS && play3.has('mochila')` (`:152`). |
+| Distances | `src/festas-core.js:17` | `PERSON_M` 12. `RULES.PERSON_M` in the script equals it (a unit test pins them). |
 | Mission people | `src/street-missions-data.js:9` `PEOPLE` | 8 people with `at: [lat, lon]`. |
-| Seeded hash | `src/mochila-rules.js:21` `hash01(i, seed)` | `pets-core.js` keeps its own copy (6 lines). The original imports `festas-core.js` and `mochila-core.js`, which would join the chunk. A unit test pins the two outputs equal. The look seed is `hash01(index, 0x5e7e75)`; `index` is the resident's place in `residents`, not the slot. |
+| Seeded hash | `src/mochila-rules.js:21` `hash01(i, seed)` | `pets-core.js` keeps its own copy (the 8-line function). The original imports `festas-core.js` and `mochila-core.js`, which would join the chunk. A unit test pins the two outputs equal. The look seed is `hash01(index, 0x5e7e75)`; `index` is the resident's place in `residents`. |
 | Scale | `src/geo.js:12` | `S` is 0.25 world units per metre (`METRES_PER_UNIT` 4). |
 | Lane radius | `src/streetscape.js:613` | `R = lite ? 250 : 330` scene units around `ms_centre` (`cities/braga.json`: `[41.5498, -8.427]`). |
-| Check files | `scripts/check-play3.mjs:133`–`:137` | `FILES` holds `'pets.json': null`; Phase 6 replaces `null` with `checkPets`. The adapter shape is `{ errors, warnings, notices, summary }`; a notice prints `note:` and exits 0 even under `--strict`. |
-| Gate runner | `scripts/check-hud.mjs:474` `PLAY3_STATES`, `:2593` `PLAY3_CLOCK`, `:1850` `MO_SECS` | Phase 6 adds the state `pets-scene` and its clock row, and a pets variant of `MO_SECS` and `MO_HEAD`. |
-| Budget file | `perf/budgets.json:13` | Phone: `calls` 191, `tris` 1 590 000, `minCalls` 79. Desktop: 329 calls, 3 360 000 tris. No limit changes. It counts calls and triangles, never time. |
-| Walk probe | `scripts/check-walk.mjs:86`–`:88`, `:576`–`:596` | `--expect-play3` waits until `window.__braga.play3.draw.calls > 0` and for three equal polls. No edit to `check-walk.mjs`. The pair rows `p-day` and `p-natal` are the parent's Gates table (`play-mobile-v3.md:959`–`:960`), run as `--date` and `--time` flags. |
-| Mochila | `src/mochila-core.js:61` `mochilaModel`, `:95` `friends`; `src/mochila.js:11` `SECTIONS`, `:12` `TITLES`, `:27` `installMochila`, `:47` `icon`, `:273` `petsDoc: null`, `:276` | `mochilaModel` already builds `friends` from `petsDoc.residents` (an object). `icon(id)` already falls back to a glyph on image `error`. |
+| three r186 colour path | `three/src/renderers/webgl/WebGLProgram.js:488`, `:613`; `ShaderChunk/color_pars_fragment.glsl.js` | `attribute vec3 instanceColor` exists only when `mesh.instanceColor` is not null at compile time. The fragment declares `varying vec4 vColor` only under `USE_COLOR`; `instanceColor` alone does not reach the fragment. Pets use their own varying (Rendering). |
+| Check files | `scripts/check-play3.mjs:133`–`:137` | `FILES` holds `'pets.json': null`; Phase 6 replaces `null` with `checkPets`. The adapter shape is `{ errors, warnings, notices, summary }`; the line printed is `ok  pets.json: <n> warning(s); <summary>`; a notice prints `note:` and exits 0 even under `--strict`. `checkPets(doc, { today })` builds its own `ctx`. |
+| Gate runner | `scripts/check-hud.mjs:467` `FESTAS_STATES`, `:474` `PLAY3_STATES`, `:2593` `PLAY3_CLOCK`, `:2675` `runPlay3`, `:1850` `MO_SECS` | `runPlay3` returns at once unless the size is `phone-p` or `desktop` and the language is `en`: this fits a scene state with no text (Gate 4). The Amigos text state runs through the Mochila states instead (Gate 5). |
+| Budget file | `perf/budgets.json:13` | Phone: `calls` 191, `tris` 1 590 000, `minCalls` 79. Desktop: 329 calls, 3 360 000 tris. No limit changes. It counts calls and triangles, never time. `walk.sites` holds `praca-republica`, `avenida-central`, `se-braga`. |
+| Walk probe | `scripts/check-walk.mjs:86`–`:88`, `:552`–`:560`, `:576`–`:596` | `--expect-play3` waits until `window.__braga.play3.draw.calls > 0` and for three equal polls; `--site` stands at a pose of `walk.sites`. No edit to `check-walk.mjs`. The pair rows `p-day` and `p-natal` are the parent's Gates table (`play-mobile-v3.md:959`–`:960`), run as `--date` and `--time` flags. |
+| Mochila | `src/mochila-core.js:61` `mochilaModel`, `:95` `friends`; `src/mochila.js:11` `SECTIONS`, `:12` `TITLES`, `:27` `installMochila`, `:47` `icon`, `:106` `slot`, `:273` `petsDoc: null`, `:1646` `mochilaLoad` in `main.js` | `mochilaModel` already builds `friends` from `petsDoc.residents` (an object). `icon(id)` falls back to a glyph on image error; `glyphFor('cat'` or `'dog')` falls through to the `souvenir` glyph (`mochila-icons.js:15`). |
 | Store keys | `src/mochila-core.js:8` | `pets: {}` exists in the save. Phase 6 never writes it. |
 
 ## Data: `data/pets.json`
@@ -134,35 +147,34 @@ The build must keep these. Lines are from main on 2026-12-01 and are a hint when
   breeds: [ { id, species: 'cat'|'dog', label: Line, word: { m, f },
               shape: { h, len, leg, ears, tail, fur, snout } } ],
   residents: [ { id, name, sex: 'm'|'f', breed, coat: { base, second, pattern }, collar: bool,
-                 at: [lat, lon], zone, home_m, perch_m, yaw_deg, pose, shy: bool,
+                 at: [lat, lon], zone, home_m, yaw_deg, pose, shy: bool,
                  seed: { anchor, dx, dz } } ] }
 ```
 
 - `Line` is `{ pt, en, ru, reviewed: false }`, as in `data/mochila.json`. `word.m` and `word.f` are glossary ids (Phase 5), by the resident's sex. A breed with one word repeats it.
 - `shape`: `h` shoulder height in metres; `len` body length divided by `h`; `leg` leg length divided by `h`; `ears` one of `prick`, `prick-large`, `half`, `drop`, `drop-small`, `drop-long`; `tail` one of `up`, `long-up`, `sickle`, `down`, `hook`, `curl`, `short`, `otter`; `fur` is `short`, `long` or `curly`; `snout` is the snout length factor.
 - Coat enums: `base` and `second` are `preto`, `branco`, `cinzento`, `laranja`, `castanho`, `fulvo`. `second` is null only for `plain`. `pattern` is `plain`, `stripes`, `patches`, `tuxedo`, `calico`, `points` or `socks`. `calico` paints `second` and `preto` patches on a `branco` base.
-- `collar`: boolean. Every dog has `true`. No cat has one in Phase 6. The collar is one red band on the neck (Coat paint).
-- `at` is the final point, written by `scripts/place-pets.mjs` (Placement). `seed` is the input of the script: `anchor` is one id (a landmark, a `dressing.json` point or a `pois.json` entry), `dx` metres east, `dz` metres south (a negative `dz` is north). A unit test pins `at` to the evidence file.
-- `zone` is a zone id of the zone table (Placement). It carries no text. The label of a zone shows nowhere in Phase 6.
-- `yaw_deg` uses the walk convention: 0 looks north (−z), forward is (sin yaw, −cos yaw). The script writes it. Model heading: `rotation.y = π − yaw` (as `dressing.js` `put`).
-- `pose`: `stand`, `sit`, `lie` or `loaf`. `perch_m` is 0, or 0.40 (only `lua`: the bench seat). A perched pet never ambles.
-- `home_m` is the home circle radius in metres, 1 to 6. A perched pet keeps `home_m` in the data (Phase 7 reads it), but the placement rules test its seat only (0.4 m).
+- `collar`: boolean. Every dog has `true`. No cat has one. The collar is one red band on the neck (Rendering).
+- `at` is the final point and `yaw_deg` its heading. **`scripts/place-pets.mjs` writes the evidence file only** (`docs/evidence/play-mobile-v3/phase-6-placement.json`); it never writes `data/pets.json`. **The builder writes `data/pets.json`**: it copies `at` and `yaw_deg` from the evidence into the residents (build step 2). A unit test pins `at` and `yaw_deg` to the evidence file. `seed` is the input of the script: `anchor` is one id (a landmark, a `dressing.json` point or a `pois.json` entry), `dx` metres east, `dz` metres south (a negative `dz` is north). A unit test pins `seed`, `home_m` and `zone` to `SEEDS` of the script, and `palette` to `COAT_HEX`.
+- `zone` is a zone id of the zone table (Placement). It carries no text.
+- `yaw_deg` uses the walk convention: 0 looks north (−z), forward is (sin yaw, −cos yaw). Model heading: `rotation.y = π − yaw` (as `dressing.js` `put`).
+- `pose`: `stand`, `sit`, `lie` or `loaf`. `home_m` is the home circle radius in metres, 1 to 5. Phase 6 never moves a pet inside it; the placement rules test the whole circle so that Phase 7 can.
 - `vercel.json` gets `noindex` for `/data/pets.json`, as `dressing.json` has at `vercel.json:59`.
 - Who loads it: `main.js` (Wiring). There is no review gate: Phase 6 shows no text from the file. The Mochila reads ids only.
 
 ### `petsErrors(doc, ctx)` (`src/pets-check.js`, node only, run by `check-play3`)
 
-Returns `{ errors: string[], notices: string[] }`. The `ctx` has five fields, each with a source and a unit:
+Returns `{ errors: string[], notices: string[] }`. `checkPets(doc, { today })` in `check-play3.mjs` builds the `ctx` itself (the adapter receives only `{ today }`) and returns `{ errors, warnings: [], notices, summary: '20 residents, 11 breeds' }`. The `ctx` has five fields, each with a source and a unit:
 
 | Field | Source | Content |
 |---|---|---|
 | `anchors` | `data/landmarks.json` ids, `data/dressing.json` `points[].id`, `data/pois.json` `pois[].id` | `Set<string>` |
 | `glossaryIds` | `data/learn.json` `glossary[].id` | `Set<string>`, or null when the file does not parse |
 | `glossaryTotal` | `data/learn.json` `glossary.length` | number. Phase 5 is merged when it is at least 117 (the parent's 95 new entries plus today's 22) |
-| `placement` | `residentErrors(loadWorld(), doc.residents)` from `scripts/place-pets.mjs` | `string[]`; each is an error of E6, E7 or E8 |
+| `placement` | `residentErrors(loadWorld(), doc.residents)` from `scripts/place-pets.mjs` | `string[]`; each is `<id>: P<n> …`. `petsErrors` sorts them by the rule number: P3, P4, P6, P7 are E6; P5 is E7; P1, P2, P8, P9 are E8 |
 | `zones` | the zone table of Placement | `string[]` of 13 ids |
 
-`scripts/check-play3.mjs` imports `petsErrors` from `../src/pets-check.js` and `loadWorld`, `residentErrors` from `./place-pets.mjs`. `loadWorld` reads `data/roads.json` (1.7 MB, one line), the three building files, footprints, walls, structures, nature, passages, streetscape, dressing and festas, and `cities/braga.json`; it takes about 1 s. `lat0` is 41.5503 (the origin of `roads.json`), as `dressing-check.js` uses.
+`check-play3.mjs` imports `petsErrors` from `../src/pets-check.js` and `loadWorld`, `residentErrors` from `./place-pets.mjs`. `loadWorld` reads `data/roads.json` (1.7 MB, one line), the three building files, footprints, walls, structures, nature, passages, streetscape, dressing, festas, landmarks, pois, `src/street-missions-data.js` and `cities/braga.json`; it takes about 1 s. `lat0` is 41.5503 (the origin of `roads.json`), as `dressing-check.js` uses.
 
 | Rule | Check |
 |---|---|
@@ -170,60 +182,32 @@ Returns `{ errors: string[], notices: string[] }`. The `ctx` has five fields, ea
 | E2 | ids unique among residents and among breeds; every `breed` exists; at most 24 residents |
 | E3 | coat enums; `second` null only for `plain`; `calico` needs `second` |
 | E4 | breed `shape` in range: `h` 0.15–0.9, `leg` 0.3–0.7, `len` 0.9–1.9, `snout` 0.2–1.4, enums as above |
-| E5 | every dog has `collar: true` and no cat has it; `pose` in the enum; `home_m` 1–6; `perch_m` 0 or 0.40; `yaw_deg` 0–359; `shy` boolean; `zone` in `ctx.zones` |
+| E5 | every dog has `collar: true` and no cat has it; `pose` in the enum; `home_m` 1–5; `yaw_deg` 0–359; `shy` boolean; `zone` in `ctx.zones`; no `perch_m` key |
 | E6 | placement P3, P4, P6, P7: mission people, finds, other pets, the walk start |
 | E7 | placement P5: every solid prop of every set, on or off |
-| E8 | placement P1, P2, P8, P9, P10: solid outlines, carriageways, the walk area, the street line, the bench of a perched pet |
-| E9 | every breed `word.m`, `word.f` and every coat word (the six colours; `tigrado`, `malhado`, `tricolor`: 17 ids) is in `ctx.glossaryIds`. **Notice, not error, while `glossaryIds` is null or `glossaryTotal < 117`:** one `note:` line names the missing ids. **Error once `glossaryTotal >= 117`** and an id is missing |
+| E8 | placement P1, P2, P8, P9: solid outlines, carriageways, the walk area, the street line |
+| E9 | every breed `word.m`, `word.f` and every coat word (the six colours; `tigrado`, `malhado`, `tricolor`: 17 ids) is in `ctx.glossaryIds`. **Notice, not error, while `glossaryIds` is null or `glossaryTotal < 117`:** one `note:` line names the missing ids (`note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)`; for a null set `note: pets words: data/learn.json did not parse, E9 not run`). **Error once `glossaryTotal >= 117`** and an id is missing |
 | E10 | every `seed.anchor` is in `ctx.anchors` |
 
-Today 17 of 17 ids are missing from `data/learn.json` (22 entries: `gato`, `gata`, `cao`, `cadela`, `podengo`, `cao-de-agua`, `perdigueiro`, `rafeiro`, six colours and three pattern words are all absent). All 17 are in the parent's `animais` category of Phase 5. Phase 5 adds them; if Phase 5 omits one, E9 fails when Phase 5 merges, and that is the signal to add it.
+Today 17 of 17 ids are missing from `data/learn.json` (22 entries). All 17 are in the parent's `animais` category of Phase 5. If Phase 5 omits one, E9 fails when Phase 5 merges, and that is the signal to add it.
 
 ## `pets-core.js` (pure, no three.js, no storage)
 
 ```text
-export const NOTICE_M = 6, NOTICE_OFF_M = 8, SHOW_M = 60, HIDE_M = 66, PET_SWAP_M = 8, CANDIDATE_M = 12,
-  AMBLE_FAR_M = 10, AMBLE_MIN_S = 20, AMBLE_MAX_S = 45, AMBLE_RETRY_S = 8, SPEED_CAT = 0.5, SPEED_DOG = 0.8,
-  POSE_RATE = 1.5, TURN_RATE = 2.5, WALK_RATE = 3, CAP = 16, CAP_LITE = 8, PET_PERIOD = 20 * Math.PI;
-export const STROKE_M = 1.8, SHY_SPEED = 3, SHY_M = 5, COME_STOP_M = 1.2, PET_REST_S = 8;
-                       // the parent's constants; unused in Phase 6, exported so Phase 7 imports them; a test pins them to the parent table
-export const COAT_HEX, PARTS, POSE, EARS, TAILS, PATTERNS, FUR;   // the tables below
-export function hash01(i, seed) -> number                         // a copy of mochila-rules.js
-export function makeRng(seed) -> () => number                      // the 4-line LCG of people.js:345; one per pet, seeded from hash01
-export function shapeOf(breed) -> { k, fw, L, ls, ears, tail, snout }   // Shape map
-export function makePet(resident, index, hxM, hzM) -> pet          // metres
-export function resetPet(pet, rnd) -> pet
-export function step(pet, walker, dt, rnd, env) -> pet             // every 0.25 s
-export function glide(pet, dt, reduced) -> pet                     // every frame
-export function clampHome(pet, x, z) -> [x, z]
-export function shown(pets, walker, cap, current) -> pet[]         // the visible set
-export function within(pets, walker, m) -> [{ pet, d }]            // nearest first; candidates() uses it with CANDIDATE_M
+export const SHOW_M = 60, HIDE_M = 66, CAP = 16, CAP_LITE = 8, PET_PERIOD = 20 * Math.PI;
+export const COAT_HEX, PARTS, POSE, EARS, TAILS, PATTERNS, POSES;   // the tables below; POSES = ['stand','sit','lie','loaf']
+export function hash01(i, seed) -> number                           // a copy of mochila-rules.js
+export function shapeOf(breed) -> { k, fw, L, ls, earsCode, tailCode, snout }
+export function makePet(resident, index, breed, xM, zM) -> pet     // metres
+export function rowsOf(pet, doc) -> { shape: [L, ls, ears, tail], look: [second, pattern + 8 × collar, snout, seed], pose, base: hex }
+export function shown(pets, walker, cap, current) -> pet[]         // the visible set, sorted by index
 ```
 
-Units: metres on the scene plane (`x_m = x_scene / S`). `walker = { x, z }` in metres. `rnd` is `() => [0, 1)`, the pet's own `makeRng(hash01(index, 0x5e7e75) × 2³² >>> 0)`: the same pet makes the same choices in every run. `pets.js` converts at its edge: `env.free = (x, z) => walk.free(x * S, z * S)`; `env.quiet = quietNear(pet.x * S, pet.z * S)`, built per pet at each 0.25 s tick; `env.reduced` is the `reducedMotion` option.
+Units: metres on the scene plane (`x_m = x_scene / S`). `walker = { x, z }` in metres. A pet is `{ id, index, species, x, z, yaw, pose, y, slot }`: `x, z` the place in metres, `yaw` the heading in radians (`yaw_deg` in radians), `pose` the index in `POSES`, `y` the last scene-unit height written, `slot` the position in the visible list or −1. A pet never changes `x`, `z`, `yaw` or `pose`.
 
-A pet is `{ id, index, species, x, z, hx, hz, yaw, ay, pose, p, state, t, tx, tz, w, gait, y, home_m, perch_m, seen, force }`. `hx, hz` is the home centre (metres), `ay` the authored yaw (radians), `pose` the authored pose name, `p` the pose ladder position (stand 0, sit 1, lie 2, loaf 3, fractional while easing), `w` the walk weight, `gait` the gait phase in radians (wrapped to 0–2π; it lives in the pet, so a slot change never jumps it), `y` the last scene-unit height written, `seen` whether the pet is in the visible set, `force` the override of `force()` or null.
+`shown(pets, walker, cap, current)`: (1) keep every pet of `current` within `HIDE_M` (66 m); (2) add every other pet within `SHOW_M` (60 m); (3) when more than `cap` remain, keep the `cap` nearest; (4) return them sorted by `index`. A pet at 63 m does not flicker. The order depends on the set only, so the rows of a pet depend on the list and on nothing else. A pet needs no fade: at 60 m a 0.3 m cat is under 3 pixels.
 
-States and rules (`step`, 4 Hz; `dt` 0.25):
-
-- **rest.** `t` counts down. A walker inside `NOTICE_M` (6 m), with no quiet and no `reduced`, starts `notice`. At `t <= 0`: if the pet may amble (`pose` stand or sit, `perch_m` 0, no `reduced`), no quiet, and the walker is beyond `AMBLE_FAR_M` (10 m), pick up to three targets, each a random point at radius `home_m × (0.35 + 0.65 × rnd())`, angle `2π × rnd()`, about the home centre; the first that `env.free` accepts starts `amble`. If none is accepted, or the pet may not amble, `t = AMBLE_RETRY_S` (8 s). A new rest timer is `AMBLE_MIN_S + (AMBLE_MAX_S − AMBLE_MIN_S) × rnd()` (20–45 s).
-- **amble.** The pet walks at `SPEED_CAT` or `SPEED_DOG`. A walker inside `NOTICE_M`, `env.quiet` or `env.reduced` ends it: the state is `notice` (walker near, no quiet) or `rest`. There is no leg test: the target is inside the home circle, the circle is convex, and Placement proves the whole circle clear (P1 to P5), so every chord of it is clear.
-- **notice.** The yaw target faces the walker; the pose target stays the authored pose (a lying pet turns its head and body and stays lying). It ends when the walker is beyond `NOTICE_OFF_M` (8 m) or `env.quiet` turns true: the state is `rest`, the yaw target is `ay`, and `t` is a new rest timer.
-- **Reduced motion.** The state stays `rest`.
-
-`glide(pet, dt, reduced)`, every frame:
-
-- Yaw eases to its target at `TURN_RATE` rad/s by the shortest turn. The target is `ay` in `rest`, the bearing to the walker in `notice`, the bearing to `(tx, tz)` in `amble`, and the `force.yaw` if set.
-- `p` eases to the pose index of the target pose at `POSE_RATE` per second. The target is the authored pose; `stand` while `amble`; `force.pose` if set. `reduced` snaps `p` and yaw.
-- `w` eases toward 1 while `amble` and `p < 0.2`, else toward 0, at `WALK_RATE` per second (full stop in 1/3 s). `force.walk` replaces the target.
-- While `w > 0`, `gait += ω × w × dt`, wrapped at 2π; `ω = 7.5 / √h` (cat 15 rad/s, dog 9 rad/s). A pet moves along its heading by `speed × w × dt` only while `state === 'amble'` (a forced walk plays the cycle in place). `clampHome` runs after every move. The pet arrives when it is within `max(0.15, speed × dt)` of the target: the state is `rest`.
-- `clampHome(pet, x, z)`: the point inside the circle of `home_m` about `(hx, hz)`; the point on the edge when `(x, z)` is outside.
-
-`shown(pets, walker, cap, current)` is the visible set. Rules: (1) keep every pet of `current` with distance at most `HIDE_M` (66 m); (2) add pets within `SHOW_M` (60 m), nearest first, while there is room under `cap`; (3) a pet within `SHOW_M` that finds no room replaces the farthest kept pet when its distance plus `PET_SWAP_M` (8 m) is at most that pet's distance; (4) return the kept pets, nearest first. This is `sitesNear` (dressing) with a hide radius, so a pet at 63 m does not flicker. A pet needs no fade: at 60 m a 0.3 m cat is under 3 pixels.
-
-`resetPet`: when a pet leaves the visible set (`seen` falls to false), the pet goes back to `rest` at its home centre with its authored yaw and pose, `w` 0, `gait` 0 and a new rest timer. It is out of sight, so the jump shows nothing, and no stale amble resumes. `step` and `glide` run only for visible pets. A `force` override survives a reset until `force(id, null)`.
-
-Phase 7 adds `calm`, `greet`, `away` and `come` on this one object: `state`, `t`, `tx`, `tz` and `w` already exist.
+`rowsOf(pet, doc)` gives the per-instance rows of one pet; it reads the breed shape and the coat. `pets.js` copies them into the typed arrays.
 
 ## Geometry: the 12 boxes (P6-D2)
 
@@ -244,9 +228,9 @@ Reference model: the pet has a leg length of 0.25 m, a body 0.60 m long, 0.20 m 
 | 10 | tail root | −0.02..0.02 | 0.42..0.50 | −0.36..−0.30 | body | Y |
 | 11 | tail tip | −0.02..0.02 | 0.42..0.50 | −0.46..−0.36 | body | Y |
 
-`pets.js` exports `petGeometry()` and builds it from `PARTS` (the same rows). The unit test counts 144 triangles and 12 parts. The geometry has no bounding-sphere need (`frustumCulled = false`).
+`pets.js` exports `petGeometry()` and builds it from `PARTS` (the same rows). The unit test counts 144 triangles and 12 parts. Triangles per pet come from `geometry.attributes.position.count / 3`. The geometry has no bounding-sphere need (`frustumCulled = false`).
 
-## Shape map (settles "the map from `h` to `leg` and `len`")
+## Shape map
 
 For a breed with `h`, `leg` (fraction `f`), `len`, `fur`, `snout`, `ears`, `tail`, `shapeOf` gives:
 
@@ -254,21 +238,22 @@ For a breed with `h`, `leg` (fraction `f`), `len`, `fur`, `snout`, `ears`, `tail
 - `k = 4 × h × (1 − f)`: the uniform instance scale. Check: `k × (L + 0.25) = h`.
 - `ls = len × h / (k × 0.60)`: the body length factor (1 is the reference 0.60 m).
 - `fw`: the width factor of the matrix `x` scale: `short` 1.00, `long` 1.12, `curly` 1.08.
-- The instance matrix is `compose(position, rotationY(π − yaw), scale(k × fw × S, k × S, k × S))`.
-- `iShape = (L, ls, earsCode, tailCode)`. `iLook = (secondId, patternId + 8 × collar, snout, hash01(index, 0x5e7e75))`. `instanceColor` is the base colour.
-- `iAnim = (gait, p, wag, w)`. Phase 6 writes `wag` as 0 (and the `force.wag` value, test only).
+- The instance matrix is `compose(position, rotationY(π − yaw), scale(k × fw × S, k × S, k × S))`, with `position = (x × S, y, z × S)`.
+- `iShape = (L, ls, earsCode, tailCode)`. `iLook = (secondId, patternId + 8 × collar, snout, hash01(index, 0x5e7e75))`. `iPose = pose index`. `instanceColor` is the base colour.
 
 Check: Tareco (`h` 0.24, `leg` 0.55): `k` 0.432, `L` 0.306. Rafeiro do Alentejo (`h` 0.72, `leg` 0.50): `k` 1.44, `L` 0.25.
 
-## Tables of the shader
+## Rendering (a build-time prototype, P6-D13)
+
+### Tables (numbers; the unit test checks they are finite)
 
 `EARS` (code: size factor, droop 0..1): 0 `prick` 1.00, 0.00 · 1 `prick-large` 1.45, 0.00 · 2 `half` 1.00, 0.50 · 3 `drop` 1.00, 0.90 · 4 `drop-small` 0.75, 0.85 · 5 `drop-long` 1.40, 0.95.
 
-`TAILS` (code: lift −1..1, tip curl in rad, length factor): 0 `up` 0.80, 0.0, 1.0 · 1 `long-up` 0.85, 0.3, 1.5 · 2 `sickle` 0.55, 1.2, 1.0 · 3 `down` −0.80, 0.0, 1.0 · 4 `hook` −0.60, 0.9, 1.0 · 5 `curl` 1.00, 1.6, 1.0 · 6 `short` 0.30, 0.0, 0.45 · 7 `otter` −0.20, 0.0, 1.0.
+`TAILS` (code: lift −1..1, length factor): 0 `up` 0.80, 1.0 · 1 `long-up` 0.85, 1.5 · 2 `sickle` 0.55, 1.0 · 3 `down` −0.80, 1.0 · 4 `hook` −0.60, 1.0 · 5 `curl` 1.00, 1.0 · 6 `short` 0.30, 0.45 · 7 `otter` −0.20, 1.0. (The tip curl of Rev. 2 is a pose detail; the prototype may add it as a column.)
 
-`POSE` rows, in ladder order. `gap` is the height of the body bottom above ground (−1 means `L`). `hind` is the hind leg length (−1 means `L`). Angles are radians; a positive pitch lifts the nose, a positive fold swings the foot forward. These are start values. The builder may tune the numbers of the `POSE` rows against the screenshots without a spec change, and only those rows (not `EARS`, `TAILS`, `PARTS` or a formula). The evidence records the table before and after. The table stays in `pets-core.js` and the GLSL is built from it.
+`POSE` rows, one per pose (index: stand 0, sit 1, lie 2, loaf 3). The row is the shader's whole input about the pose. `gap` is the height of the body bottom above ground (−1 means `L`). `hind` is the hind leg length (−1 means `L`). Angles are radians; a positive pitch lifts the nose, a positive fold swings the foot forward. These are start values. **The builder tunes these numbers, and the pose formulas that read them, against the screenshots of Gate 7.** The evidence records the table before and after. A pose is chosen by an integer index, so no row is ever mixed with another, and the `-1` sentinel is read as a plain test per row.
 
-| `p` | Pose | gap | pitch | head | foreMin | foreFold | hind | hindFold | tailK | tailYaw |
+| Index | Pose | gap | pitch | head | foreMin | foreFold | hind | hindFold | tailK | tailYaw |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 0 | stand | −1 | 0.00 | 0.00 | 0.00 | 0.00 | −1 | 0.00 | 1.0 | 0.00 |
 | 1 | sit | 0.05 | 0.50 | −0.30 | 0.12 | 0.00 | 0.12 | 1.25 | 0.4 | 0.00 |
@@ -277,23 +262,37 @@ Check: Tareco (`h` 0.24, `leg` 0.55): `k` 0.432, `L` 0.306. Rafeiro do Alentejo 
 
 `PATTERNS` ids: `plain` 0, `stripes` 1, `patches` 2, `tuxedo` 3, `calico` 4, `points` 5, `socks` 6. A second-colour id is the index in `COAT_HEX` (0–5); 6 means none. `COAT_HEX`: `preto` `#25211f`, `branco` `#efeae0`, `cinzento` `#8a8d93`, `laranja` `#d4862e`, `castanho` `#7b5130`, `fulvo` `#c8a15f`. The collar is `#b3392f`. The material builds the GLSL palette from `new THREE.Color(hex)` so the shader holds linear values, like `instanceColor`.
 
-## Vertex shader (the pose and motion formulas)
+### Material and colour path (fixed)
 
-One program: `MeshLambertMaterial({ vertexColors: true })`, `customProgramCacheKey = () => 'pets-v1'`, `onBeforeCompile` replaces `#include <begin_vertex>` (as `people.js:309`). One uniform: `uPetTime` (seconds, frozen at 0 under reduced motion). Normals keep the rest orientation (as the crowd dog does), so a lying or sitting pet is lit as if it stood: a known limit, accepted for 144 triangles at 3 m and checked in the screenshots (R2). Let `v = position` in reference metres, `i = int(aPart)`, `ph = iLook.w × 6.2832`, `row = mix(POSE[i0], POSE[i0+1], f)` with `i0 = floor(min(p, 2.999))`, `f = p − i0`.
+- `new THREE.MeshLambertMaterial({ color: 0xffffff })`. **No `vertexColors`**: the geometry has no `color` attribute, and an unbound attribute reads 0 (black).
+- `mesh.setColorAt(0, new THREE.Color(1, 1, 1))` before the first render, so three defines `USE_INSTANCING_COLOR` and declares `attribute vec3 instanceColor`. The base colour of a pet is its `instanceColor`, set in linear space from `COAT_HEX[base]`.
+- three declares `vColor` in the fragment only under `USE_COLOR`, so the pets do not use it. The vertex shader copies the colour into its own varying: `vBase = instanceColor`.
+- `customProgramCacheKey = () => 'pets-v1'`; `onBeforeCompile` replaces `#include <begin_vertex>` (vertex) and `#include <color_fragment>` (fragment); the uniform is `uPetTime`.
+- `mesh.castShadow = false`, `mesh.receiveShadow = true`, `frustumCulled = false`. Normals keep the rest orientation (as the crowd dog does), so a lying pet is lit as if it stood: a known limit, checked in Gate 7 (R2).
 
-1. **Shape.** `ls`, `L` from `iShape`. Body-anchored parts: `v.y += L − 0.25`, `v.z *= ls`. Ground-anchored legs: `v.z *= ls`. Front parts (F): `v.z += 0.30 (ls − 1)`. Tail (Y): `v.z −= 0.30 (ls − 1)`. Snout: `v.z = 0.50 + (v.z − 0.50) × snout`. Ears: `v.y` scaled about 0.68 by the `EARS` size.
-2. **Trunk.** `gapV = row.gap < 0 ? L : row.gap`; `drop = gapV − L`. Add `drop` to every body-anchored part. Add breath `0.005 sin(2.4 uPetTime + ph)` and the walk bob `0.012 w sin(2 gait)`.
-3. **Head.** Rotate F parts about the neck base (`y = L + 0.13`, `z = 0.22 + 0.30 (ls − 1)`) by `row.head + 0.05 w sin(2 gait − 0.5)`. Ears: rotate about their base by `droop × 1.35` outward (the sign of `v.x`), plus the twitch `0.25 pow(max(0, sin(0.7 uPetTime + 5 ph)), 20)`.
-4. **Pitch.** Rotate every body-anchored part except Y about the rump pivot `(0, L + drop, −0.30 ls)` by `row.pitch`: `y' = dy cos + dz sin`, `z' = dz cos − dy sin`.
-5. **Legs.** Fore leg: `yTop = L + drop + 0.60 ls sin(row.pitch)`, length `lf = max(yTop, row.foreMin)`, `z −= 0.60 ls (1 − cos(row.pitch))`. Hind leg: length `lh = row.hind < 0 ? L : row.hind`, `yTop = L + drop`. For both: `v.y = v.y × len / 0.25 + yTop − len`, then rotate about the top by `fold + swing`. `fold` is `row.foreFold` or `row.hindFold`. `swing = 0.6 w sin(gait + φ)`, with `φ` 0 for parts 6 and 9 and π for parts 7 and 8.
-6. **Tail.** Length factor from `TAILS`, applied to `v.z` about the root. Base pitch `0.15 + 1.1 × lift × row.tailK` (positive lifts the tip). The tip adds `curl × row.tailK`. Yaw about the root: `row.tailYaw + 0.18 sin(1.3 uPetTime + ph) (1 − w) + wag × 0.6 sin(16 uPetTime + ph)`. Cats use 0.25 in place of 0.18.
-7. **Varyings.** `vLocal` (the reference position before step 1) and `vPart` (flat) go to the fragment shader.
+### Varyings
 
-**Time wrap.** The idle terms use `uPetTime` with angular rates 0.7, 1.3, 2.4 and 16 rad/s. Each rate times `20π` s is a whole number of turns (14π, 26π, 48π, 320π). So `pets.js` sets `uPetTime = (uPetTime + dt) % PET_PERIOD` with `PET_PERIOD = 20π` (62.83 s) and no term jumps at the wrap. The largest argument is `16 × 62.83 ≈ 1 005` rad, where a float32 has a step of 6 × 10⁻⁵ rad: smooth. A unit test evaluates the four terms at `t` and `t + PET_PERIOD` and asserts equality within 1e-9. The gait phase wraps at 2π in the pet. The idle terms use `uPetTime`, so they do not speed up while a pet walks. Wag (Phase 7) raises `iAnim.z` from 0 to 1 in 0.3 s, holds, and lowers it in 0.6 s; Phase 6 keeps 0.
+| Varying | Type | Value | Used for |
+|---|---|---|---|
+| `vBase` | `vec3` | `instanceColor` | base colour |
+| `vLook` | `vec4` | `iLook` (`second id`, `pattern + 8 × collar`, `snout`, `seed`) | second colour, pattern, collar flag, seed; decoded with `floor(v + 0.5)` |
+| `vLocal` | `vec3` | `position` before any change (reference metres) | pattern cells and bands |
+| `vPart` | `float` | `aPart` | which part a fragment is on |
 
-## Fragment shader: the coat paint
+### Vertex shader (what is fixed, what is the prototype)
 
-Replace `#include <color_fragment>`: base colour is the `instanceColor`; `second` from the palette; `pat = int(iLook.y) & 7`; `collar = iLook.y >= 8`. Cell noise `h(c) = fract(sin(dot(c, vec3(12.9898, 78.233, 37.719)) + 91.7 seed) × 43758.5453)`.
+The order is fixed: (1) shape: `iShape` scales the length and legs, the snout and the ears; (2) idle rotations, in the rest frame; (3) the pose, from `POSE[int(iPose)]`, which moves parts rigidly so that the idle stays attached; (4) the breath offset; (5) the instance matrix. Steps 1 and 3 are the prototype: Rev. 2 had a first set of formulas (`git show 9df0bb0`) that the builder may start from or replace, and Gate 7 judges the result, not the formulas. Steps 2 and 4 are fixed. With `ph = iLook.w × 6.2832` and `t = uPetTime`, in reference metres:
+
+- **Breath.** Add `0.005 × sin(2.4 t + ph)` to `y` of every part of groups T, F and Y (not the legs).
+- **Tail sway.** Rotate parts 10 and 11 about the tail root pivot `(0, 0.46, −0.30 × ls)` around the **y axis** (a yaw) by `0.18 × sin(1.3 t + ph)` for a dog and `0.25 × sin(1.3 t + ph)` for a cat. A positive angle swings the tip towards +x. The rotation is the same for both parts, so the two boxes stay joined.
+- **Ear twitch.** Rotate parts 4 and 5 about their base `(sign(x) × 0.0525, 0.68, 0.36)` around the **z axis** (a roll) by `sign(x) × 0.25 × pow(max(0, sin(0.7 t + 5 ph)), 20)`: the tips tilt outward. The twitch lasts about 0.2 s every 9 s.
+- Nothing else moves in time. There is no wag, no walk bob and no head motion.
+
+**Time wrap.** The three idle rates are 0.7, 1.3 and 2.4 rad/s. Each rate times `20π` s is a whole number of turns (14π, 26π, 48π). So `pets.js` sets `uPetTime = (uPetTime + dt) % PET_PERIOD` with `PET_PERIOD = 20π` (62.83 s) and no term jumps at the wrap. The largest argument is `2.4 × 62.83 ≈ 151` rad, where a float32 has a step of 1 × 10⁻⁵ rad: smooth. A unit test evaluates the three terms at `t` and `t + PET_PERIOD` and asserts equality within 1e-9. Under reduced motion `uPetTime` stays 0.
+
+### Fragment shader: the coat paint (the contract)
+
+Replace `#include <color_fragment>` with `diffuseColor.rgb = paint(vBase, vLook, vLocal, vPart)`. The second colour is the palette entry `second`; `pat = int(floor(vLook.y + 0.5)) & 7`; `collar = vLook.y >= 7.5`. Cell noise `h(c) = fract(sin(dot(c, vec3(12.9898, 78.233, 37.719)) + 91.7 seed) × 43758.5453)`.
 
 | Pattern | Paint |
 |---|---|
@@ -305,23 +304,29 @@ Replace `#include <color_fragment>`: base colour is the `instanceColor`; `second
 | points | `second` on ears, snout, legs below 0.15 and the tail tip |
 | socks | `second` on legs below 0.12 and the tail tip |
 
-The collar is a band on the neck (`vPart == 1` and `vLocal.y` in 0.44–0.48), colour `#b3392f`. Lambert lighting does the rest. No texture, no map.
+The collar is a band on the neck (`vPart == 1` and `vLocal.y` in 0.44–0.48), colour `#b3392f`. Lambert lighting does the rest. No texture, no map. The thresholds (the 0.31 belly line, the 0.12 paw line, the neck band) are start values for the prototype too: they follow the pose formulas, and Gate 7 reads them.
 
-## Placement (G2, G8, R3, R7)
+### Program compile
+
+After the doc loads and the mesh is built, `createPets` shows the mesh once at `count = 1` and calls the `compile` option, then hides it. `compile` is `() => { renderer.compile(scene, camera); return renderer.info.programs.length; }`: the **real scene**, so the program gets the scene's lights and fog and is the program the draw uses (a compile of the pets group alone has no lights, and the first draw would build a second program). `createPets` times the call (`state.compileMs`). Gate 4 checks that exactly one program whose `cacheKey` contains `pets-v1` exists after the compile, and still exactly one after 300 frames with pets in view. If a second one appears, the compile call is dropped and the first-frame compile is accepted (R1); the evidence then records the first-frame long task instead.
+
+## Placement (G2, G7, R3, R5)
 
 `data/pets.json` holds final points. A person or a script never moves a pet at run time. The points come from one command, and the build reuses it.
 
-**Command.** `node scripts/place-pets.mjs` computes the 20 points from `SEEDS` (in the script), prints the table, and writes `docs/evidence/play-mobile-v3/phase-6-placement.json`; its stdout is committed as `phase-6-placement.txt`. `node scripts/place-pets.mjs --check` reads `data/pets.json`, runs the rules on every `at`, and exits 1 on a failure. `check-play3` calls the same rule functions (`residentErrors`). A rerun leaves the evidence file unchanged (Gate 2).
+**Command.** `node scripts/place-pets.mjs` computes the 20 points from `SEEDS` (in the script), prints two tables (the placement-time clearances, and the **recheck table**: each pet against all the others, which is the clearance table below), and writes `docs/evidence/play-mobile-v3/phase-6-placement.json`; its stdout is committed as `phase-6-placement.txt` (relative paths only; floats rounded to 3 places, so a rerun on another platform leaves the file unchanged). `node scripts/place-pets.mjs --check` reads `data/pets.json`, runs the rules on every `at`, and exits 1 on a failure. `check-play3` calls the same rule functions (`residentErrors`). **The script writes the evidence only; the builder copies `at` and `yaw_deg` into `data/pets.json`.** A rerun leaves the evidence file unchanged (Gate 2).
 
 **Projection.** Metres on the scene plane, x east, z south, around the origin of `data/roads.json` (41.5503, −8.42): the projection of `src/geo.js`. `at` is `[lat, lon]` rounded to 6 places (0.1 m). The script tests the rounded point.
 
-**World** (what the script reads; the counts are in the evidence): solid outlines — `buildings.json`, `buildings-ms.json`, `buildings-traced.json`; landmark outlines of `footprints.json`, except the open landmarks of `cities/braga.json` `walk_open_landmarks` (their pools only); free-standing walls (`walls.json`, thin rectangles); structures; the Fonte do Pelicano (a 6.5 m circle); open water (`nature.json`); passages through houses (`passages.json`, drawn width + 1 m); and the OSM trees, lamps, bollards and benches of `streetscape.json` as the squares of `walk.js` `SOLID`. The Arco da Porta Nova is solid whole for a pet (the walker passes between its piers; the passage is roofed). Carriageways — every `primary`, `secondary` and `minor` feature of `roads.json` that is not a tunnel, not `pedestrian` or `living_street`, and whose midpoint is outside the car-free circles of `cities/braga.json` `traffic.car_free`, at its drawn width (`road-network.js`: lanes × lane width + extra; 6 m for `pedestrian`). Street lines — footways, paths, steps, pedestrian and living streets, and every way inside a car-free circle.
+**World** (what the script reads; the counts are in the evidence): solid outlines: `buildings.json`, `buildings-ms.json`, `buildings-traced.json`; landmark outlines of `footprints.json`, except the open landmarks of `cities/braga.json` `walk_open_landmarks` (their pools only); free-standing walls (`walls.json`, thin rectangles); structures; the Fonte do Pelicano (a 6.5 m circle); open water (`nature.json`); passages through houses (`passages.json`: a corridor of the drawn width plus 2 m, one metre each side); the OSM trees, lamps, bollards and benches of `streetscape.json` and its 20 `rows` points as the squares of `walk.js` `SOLID` (the script does not model `umbrella`, `tall`, `lantern` or `table`: they come from run time); and the `EXTRA_SOLIDS` list. The Arco da Porta Nova is solid whole for a pet (the walker passes between its piers; the passage is roofed). Carriageways: every `primary`, `secondary` and `minor` feature of `roads.json` that is not a tunnel, not `pedestrian` or `living_street`, and whose midpoint is outside the car-free circles of `cities/braga.json` `traffic.car_free`, at its drawn width (`road-network.js`: lanes × lane width + extra; 6 m for `pedestrian`). Street lines: footways, paths, steps (not `service` ways), pedestrian and living streets, and every minor way inside a car-free circle.
 
-**Rules.** A resident is a circle: `at` and radius `r = home_m` (`r = 0.4` m for a perched pet). A clearance is the distance from the centre to the thing, minus `r`; the test is exact and the whole circle is inside it.
+**`EXTRA_SOLIDS`** (defined in the script, empty today): a list of `{ id, at: [lat, lon], half | r, why }`, a square or a circle that joins the solid outlines before any rule runs. It is the path for what the script cannot see. A browser failure of Gate 4 step 3 adds an entry, then the script reruns (the search moves the pet), and the evidence and `data/pets.json` go in one commit. `--check` and `check-play3` read the same list, so a later pet inside it fails E8.
+
+**Rules.** A resident is a circle: `at` and radius `r = home_m`. A clearance is the distance from the centre to the thing, minus `r`; the test is exact and the whole circle is inside it.
 
 | Rule | Check | Limit |
 |---|---|---|
-| P1 | solid outline (not for a perched pet: it sits on its bench) | 0.5 m (the walker's `BODY` 0.3 m, plus the pet) |
+| P1 | solid outline | 0.5 m (the walker's `BODY` 0.3 m, plus the pet) |
 | P2 | carriageway centreline minus drawn half width | 1.0 m |
 | P3 | mission person | 12 m (`PERSON_M`) |
 | P4 | festas find | 6 m |
@@ -330,48 +335,51 @@ The collar is a band on the neck (`vPart == 1` and `vLocal.y` in 0.44–0.48), c
 | P7 | the walk start (`walk_districts[0].start`) | 3 m |
 | P8 | `ms_centre` distance plus `r` | at most 900 m |
 | P9 | the centre to the nearest street line | at most 10 m |
-| P10 | a perched pet stands on an OSM bench point of `streetscape.json` and `perch_m` is the seat height 0.40 m | exact (0.3 m) |
 
-**Search.** In roster order, for each resident: the seed is the anchor plus `dx` east and `dz` south. Candidates are the integer-metre points within 45 m of the seed. A candidate passes when P1 to P9 pass against the residents already placed. The lowest cost wins: the distance to the seed plus 0.5 × the street distance beyond 4 m. A tie goes to the first candidate found, scanning from the north-west (x then z, rising). A perched resident takes the nearest OSM bench within 60 m of the seed that passes P2 to P9. No pet failed, so no seed needed a data-only change.
+**Search.** In roster order, for each resident: the seed is the anchor plus `dx` east and `dz` south. Candidates are the integer-metre points within 45 m of the seed. A candidate passes when P1 to P9 pass against the residents already placed. The lowest cost wins: the distance to the seed plus 0.5 × the street distance beyond 4 m. A tie goes to the first candidate found, scanning from the north-west (x then z, rising). No pet failed, so no seed needed a data-only change.
 
-**Yaw.** The yaw faces the nearest street-line point within 60 m; a pet within 0.3 m of the line faces along it; a bench with a direction in the data gives that direction (bench 10 has none).
+**Yaw.** The yaw faces the nearest street-line point within 60 m; a pet within 0.3 m of the line faces along it.
 
-**What the script cannot see** (Gate 4 asserts these in a browser; a failing point goes back through the script as a data-only commit, after its blocker joins an `EXTRA_SOLIDS` list in the script): the walk collider's own landmark parts (`partSolids`), raised buildings and arcades (`roofed`), the furniture that `streetscape.js` adds at run time (square benches, lanterns every 20 m, café tables), and the terrain height. The script is a geometry proxy for `walk.free`, not a replacement.
+**What the script cannot see** (Gate 4 checks the centre point in a browser; a failing point goes back through the script as a data-only commit, after its blocker joins `EXTRA_SOLIDS`): the walk collider's own landmark parts (`partSolids`), raised buildings and arcades (`roofed`), the furniture that `streetscape.js` adds at run time (square benches, lanterns every 20 m, café tables), and the terrain height. The script is a geometry proxy for `walk.free`, not a replacement. For a static pet this matters at the centre point only; for the circle it is a Phase 7 input (Deferred to Phase 7, M1).
 
-**Result (2026-12-01).** 20 of 20 placed; the recheck of the finished set, each pet against all the others, has 0 errors. Zones: 13. Least clearances over all 20: solid outline 0.5 m (Max, Piloto), carriageway 1.3 m (Max), mission person 15.8 m (Tareco), find 9.6 m (Bobi), prop 3.5 m (Tigre, to the circle of the Natal rink), nearest other pet 9.5 m (Tareco and Bolinha), walk start 3.1 m (Bolinha), centre to street line at most 9.4 m (Bolacha), farthest from `ms_centre` 590 m (Lua). A negative-case run (a point inside a building, under the 28 m tree, 2 m from Dona Rosa, in Bom Jesus, a perched pet in the air) fails P1, P5, P3, P8 and P9, and P10.
+**Crowd and traffic.** Carriageways keep 1 m of clearance (P2), so no car lane crosses a pet. The crowd walks the street lines (up to 1 500 walkers on desktop), and 8 of the 20 centres lie within 1.0 m of a street line (Tareco, Mimi, Nata, Pantufa, Tigre, Pipoca, Bobi, Trovão; the count is in the evidence, `lane_within_1m`). Walkers pass through those pets. This is accepted as a known visual risk for static pets (R6), as the parent accepts it for props. The measure is in the evidence.
+
+**Result (2026-12-01).** 20 of 20 placed; the recheck of the finished set, each pet against all the others, has 0 errors. Zones: 13. Least clearances over all 20 (table below): solid outline 0.5 m (Piloto, Max), carriageway 1.3 m (Max), mission person 15.8 m (Tareco), find 9.6 m (Bobi), prop 3.5 m (Tigre, to the circle of the Natal rink), nearest other pet 9.3 m (Lua and Pipoca), walk start 3.1 m (Bolinha), centre to street line at most 9.4 m (Bolacha), farthest from `ms_centre` 589 m (Lua). Four negative fixtures (a point inside a building, under the 28 m tree, 2 m from Dona Rosa, in Bom Jesus) fail P1, P5, P3 and P8 respectively; each also fails other rules (a point in a building fails P8 and P9 too), and the unit test asserts only that each fixture's own rule appears.
 
 ### Zones
 
-| Zone id | Place | Residents | Tour resident |
-|---|---|---|---|
-| `arco` | Arco da Porta Nova (the walk start) | `tareco`, `bolinha` | `tareco` |
-| `dds` | Rua Dom Diogo de Sousa | `mimi` | `mimi` |
-| `souto` | Rua do Souto | `farrusco`, `nata`, `piloto` | `farrusco` |
-| `se` | Sé | `riscas`, `fiel` | `riscas` |
-| `santa-barbara` | Jardim de Santa Bárbara | `pantufa`, `estrela` | `pantufa` |
-| `republica` | Praça da República | `bolacha`, `bobi` | `bolacha` |
-| `avenida` | Avenida Central | `lua`, `pipoca` | `pipoca` (Lua is on a bench; the bench blocks `walk.free`) |
-| `theatro-circo` | Theatro Circo | `salsicha` | `salsicha` |
-| `vinha` | Campo da Vinha | `tigre` | `tigre` |
-| `municipio` | Praça do Município | `faisca` | `faisca` |
-| `torre` | by the Torre de Menagem | `mel` | `mel` |
-| `santa-cruz` | by Santa Cruz | `max` | `max` |
-| `coimbras` | by the Capela dos Coimbras | `trovao` | `trovao` |
+| Zone id | Place | Residents |
+|---|---|---|
+| `arco` | Arco da Porta Nova (the walk start) | `tareco`, `bolinha` |
+| `dds` | Rua Dom Diogo de Sousa | `mimi` |
+| `souto` | Rua do Souto | `farrusco`, `nata`, `piloto` |
+| `se` | Sé | `riscas`, `fiel` |
+| `santa-barbara` | Jardim de Santa Bárbara | `pantufa`, `estrela` |
+| `republica` | Praça da República | `bolacha`, `bobi` |
+| `avenida` | Avenida Central | `lua`, `pipoca` |
+| `theatro-circo` | Theatro Circo | `salsicha` |
+| `vinha` | Campo da Vinha | `tigre` |
+| `municipio` | Praça do Município | `faisca` |
+| `torre` | by the Torre de Menagem | `mel` |
+| `santa-cruz` | by Santa Cruz | `max` |
+| `coimbras` | by the Capela dos Coimbras | `trovao` |
+
+The Gate 4 tour visits **every resident** (all 20), not one per zone. A unit test asserts that the tour covers the 20 ids.
 
 ### Final points
 
-Seeds are the input; `moved` is the distance the search moved the point. `at` is `[lat, lon]`. `perch_m` is 0 except Lua.
+Seeds are the input; `moved` is the distance the search moved the point. `at` is `[lat, lon]`. The builder copies `at` and `yaw_deg` from `phase-6-placement.json`.
 
 | id | Seed: anchor, east m, south m | `at` | `yaw_deg` | `home_m` | moved m |
 |---|---|---|---|---|---|
 | `tareco` | `arco-porta-nova`, +8, +3 | 41.550246, −8.429255 | 351 | 1.5 | 3.8 |
-| `mimi` | `arco-porta-nova`, +91, +14 | 41.550074, −8.428546 | 262 | 1.0 | 25.2 |
+| `mimi` | `arco-porta-nova`, +91, +14 | 41.550074, −8.428546 | 262 | 1 | 25.2 |
 | `farrusco` | `rua-do-souto`, −45, 0 | 41.550626, −8.425966 | 172 | 3 | 3.4 |
-| `nata` | `rua-do-souto`, +35, 0 | 41.550689, −8.424981 | 352 | 1.0 | 4.2 |
+| `nata` | `rua-do-souto`, +35, 0 | 41.550689, −8.424981 | 352 | 1 | 4.2 |
 | `riscas` | `se-braga`, 0, −25 | 41.550201, −8.427094 | 352 | 2 | 4.7 |
 | `pantufa` | `santa-barbara`, −12, −10 | 41.551467, −8.426050 | 133 | 2 | 0.6 |
 | `bolacha` | `n1250319473` (Café Vianna), 0, +8 | 41.551295, −8.423349 | 66 | 3 | 7.9 |
-| `lua` | `avenida-central`, +34, −1 | 41.551710, −8.420390 (`benches[10]`) | 183 | 1.0 | 0.2 |
+| `lua` | `avenida-central`, +34, −1 | 41.551693, −8.420408 | 3 | 1 | 2.2 |
 | `tigre` | `campo-da-vinha`, +15, +10 | 41.551675, −8.428534 | 331 | 3 | 3.5 |
 | `mel` | `torre-menagem`, +10, +30 | 41.551186, −8.423829 | 238 | 2 | 11.8 |
 | `piloto` | `n1242340936` (A Brasileira), −10, +6 | 41.550861, −8.423733 | 349 | 3 | 9.1 |
@@ -385,74 +393,67 @@ Seeds are the input; `moved` is the distance the search moved the point. `at` is
 | `max` | `santa-cruz`, −8, −22 | 41.549432, −8.424177 | 302 | 3 | 15.1 |
 | `trovao` | `coimbras`, +12, +18 | 41.549757, −8.424597 | 12 | 2 | 0.1 |
 
-Clearances of each final point (metres, edge distances). "3+" and "8+" mean at least the search cap. `street` is the centre's distance to the nearest street line; `area` is the farthest reach from `ms_centre`.
+Lua moved 2.2 m from her Rev. 2 point: she no longer sits on `benches[10]` (P6-D10), so her circle is 1.0 m and the search found the ground point above. Every other point is unchanged.
+
+Clearances of each final point: the **recheck table** of `phase-6-placement.txt` (table 2: each pet against all the others; the placement-time column of table 1 differs for `pet`). Metres, edge distances. "3+" and "8+" mean at least the search cap. `street` is the centre's distance to the nearest street line; `area` is the farthest reach from `ms_centre`.
 
 | id | solid | road | person | find | prop | pet | start | street | area |
 |---|---|---|---|---|---|---|---|---|---|
-| `tareco` | 0.7 | 8+ | 15.8 | 10.8 | 157 | 9.5 | 6.4 | 0.5 | 196 |
-| `mimi` | 0.6 | 8+ | 44.7 | 54.8 | 131 | 60 | 68 | 0.5 | 133 |
-| `farrusco` | 0.6 | 8+ | 44.2 | 254 | 145 | 67 | 282 | 3.9 | 129 |
-| `nata` | 1.1 | 8+ | 34.2 | 176 | 180 | 78 | 366 | 0.8 | 196 |
-| `riscas` | 0.8 | 8+ | 20.6 | 174 | 105 | 36 | 186 | 2.3 | 47 |
-| `pantufa` | 3+ | 8+ | 103 | 254 | 135 | 28 | 305 | 0.6 | 203 |
-| `bolacha` | 1.2 | 8+ | 81.5 | 27.5 | 29.8 | 18 | 510 | 9.4 | 349 |
-| `lua` | bench | 7.3 | 326 | 17.5 | 33.6 | 11 | 764 | 0.6 | 590 |
-| `tigre` | 0.8 | 2.4 | 146 | 167 | 3.5 | 59 | 170 | 0.6 | 247 |
-| `mel` | 0.8 | 8+ | 47.7 | 68.2 | 71.4 | 32 | 470 | 1.7 | 307 |
-| `piloto` | 0.5 | 8+ | 29.4 | 71.8 | 75.6 | 32 | 470 | 1.2 | 299 |
-| `bolinha` | 0.7 | 8+ | 15.9 | 18.4 | 166 | 9.5 | 3.1 | 1.4 | 209 |
-| `fiel` | 1.0 | 8+ | 19.1 | 144 | 120 | 36 | 158 | 4.3 | 45 |
-| `estrela` | 3+ | 8+ | 71.3 | 227 | 154 | 28 | 318 | 1.4 | 196 |
-| `pipoca` | 3+ | 1.4 | 306 | 12.7 | 44.6 | 11 | 743 | 0.8 | 580 |
-| `bobi` | 3+ | 8+ | 92.2 | 9.6 | 13.5 | 18 | 528 | 0.7 | 361 |
-| `faisca` | 1.1 | 8+ | 88.1 | 150 | 21.2 | 59 | 150 | 5.5 | 182 |
-| `salsicha` | 0.7 | 8+ | 192 | 15.8 | 198 | 122 | 563 | 5.2 | 369 |
-| `max` | 0.5 | 1.3 | 147 | 143 | 222 | 45 | 437 | 2.4 | 242 |
-| `trovao` | 3+ | 8+ | 117 | 183 | 213 | 45 | 398 | 0.5 | 202 |
+| `tareco` | 0.7 | 8+ | 15.8 | 10.8 | 157.2 | 9.5 | 6.4 | 0.5 | 196 |
+| `mimi` | 0.6 | 8+ | 44.7 | 54.8 | 130.5 | 59.6 | 68.5 | 0.5 | 133 |
+| `farrusco` | 0.6 | 8+ | 44.2 | 254.1 | 144.5 | 67.2 | 282.1 | 3.9 | 129 |
+| `nata` | 1.1 | 8+ | 34.2 | 175.7 | 179.6 | 78.4 | 366.3 | 0.8 | 196 |
+| `riscas` | 0.8 | 8+ | 20.6 | 174.4 | 105.0 | 35.9 | 186.0 | 2.3 | 47 |
+| `pantufa` | 3+ | 8+ | 103.3 | 254.2 | 134.5 | 28.3 | 304.6 | 0.6 | 203 |
+| `bolacha` | 1.2 | 8+ | 81.5 | 27.5 | 29.8 | 18.3 | 510.4 | 9.4 | 349 |
+| `lua` | 0.8 | 8+ | 323.2 | 14.8 | 33.5 | 9.3 | 761.1 | 1.4 | 589 |
+| `tigre` | 0.8 | 2.4 | 145.9 | 166.9 | 3.5 | 59.4 | 169.6 | 0.6 | 247 |
+| `mel` | 0.8 | 8+ | 47.7 | 68.2 | 71.4 | 31.8 | 469.7 | 1.7 | 307 |
+| `piloto` | 0.5 | 8+ | 29.4 | 71.8 | 75.6 | 31.8 | 470.0 | 1.2 | 299 |
+| `bolinha` | 0.7 | 8+ | 15.9 | 18.4 | 166.0 | 9.5 | 3.1 | 1.4 | 209 |
+| `fiel` | 1.0 | 8+ | 19.1 | 144.4 | 120.4 | 35.9 | 157.7 | 4.3 | 45 |
+| `estrela` | 3+ | 8+ | 71.3 | 227.0 | 153.8 | 28.3 | 317.7 | 1.4 | 196 |
+| `pipoca` | 3+ | 1.4 | 305.9 | 12.7 | 44.6 | 9.3 | 743.1 | 0.8 | 580 |
+| `bobi` | 3+ | 8+ | 92.2 | 9.6 | 13.5 | 18.3 | 528.3 | 0.7 | 361 |
+| `faisca` | 1.1 | 8+ | 88.1 | 150.4 | 21.2 | 59.4 | 150.3 | 5.5 | 182 |
+| `salsicha` | 0.7 | 8+ | 192.3 | 15.8 | 197.6 | 122.0 | 563.3 | 5.2 | 369 |
+| `max` | 0.5 | 1.3 | 147.3 | 143.4 | 221.8 | 45.2 | 437.1 | 2.4 | 242 |
+| `trovao` | 3+ | 8+ | 117.3 | 182.5 | 212.6 | 45.2 | 397.6 | 0.5 | 202 |
 
-Lua's seat is `benches[10]` of `data/streetscape.json` at 41.55171, −8.42039; its circle is 0.4 m and its solid clearance is its own bench (the bench square is one of the walker's solids, so `walk.free` is false there by design).
+The `pet` column is the minimum over all other pets. Farrusco's nearest is Estrela at 67.2 m (Nata, at 78.4 m, is the nearest of Nata's own column, not of Farrusco's).
 
 ## Wiring (`main.js`)
 
-- Declare `let pets = null, petsLoad = null, petsDocLoad = null;` near `dressing` (`main.js:156`). Add `const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));`. One fetch serves the Mochila and the part.
-- After `dressingLoad` resolves with a dressing object and `play3.has('pets')`: `Promise.all([import('./pets.js'), loadPetsDoc()])`, then `createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, quietNear, compile })`. `compile` is `(obj) => renderer.compile(obj, camera)`. A failed import, a failed doc load or a missing dressing leaves the part off with one `console.warn` (as `dress`).
-- `createPets` returns `{ update(dt), candidates(pos), headAt(pet), force(id, patch), state, dispose() }`.
-  - `candidates(pos)`: `pos = { x, z }` in scene units. Returns `[{ pet, d }]` for visible pets within `CANDIDATE_M` (12 m), nearest first, `d` in metres. Phase 7 maps it to the learn `extra` shape.
-  - `headAt(pet)` returns `{ x, y, z }` in scene units: `x, z` are the pet's point plus `0.4 h` along its heading; `y` is the pet's drawn `y` plus `(perch_m + k × h) × S` with `k` 1.00 standing, 0.85 sitting, 0.40 lying or loafing. Phase 7 uses it for the 36 px tap test and the burst.
-  - `force(id, patch)` returns true when the id is a resident, else false. `patch` is `{ pose?: 'stand'|'sit'|'lie'|'loaf', walk?: number 0..1, wag?: number 0..1, yaw?: number degrees (walk convention), rest?: number seconds }`, or null. `pose`, `walk`, `wag` and `yaw` are overrides: they replace the targets that `step` and `glide` choose, and the pet still eases to them at `POSE_RATE`, `WALK_RATE` and `TURN_RATE` (snaps under reduced motion). A forced pet runs no `step` (no amble, no notice). `walk > 0` plays the cycle in place and moves nothing. An override lasts until `force(id, null)`; it survives a reset and works on a pet that is not visible yet. `rest` is one-shot: it sets the rest timer, so `force('pipoca', { rest: 0 })` starts an amble at the next tick when the usual rules allow one.
-  - `state = { shown, cap, draw: { calls, tris }, quiet, cpuMs, compileMs, pets }`. `draw` is `{ calls: 1, tris: 144 × shown }` while visible pets exist and the mesh shows, else `{ calls: 0, tris: 0 }`. `quiet` is the last `env.quiet` of the nearest visible pet (false when none). `cpuMs` is the mean of the last 60 `update` calls in `performance.now()` milliseconds. `compileMs` is the time of the first `compile`. `pets` is the list of live pet objects (read only).
-- The mesh is named `pets`, in a group `pets`. It is hidden while the walk is off or the street is not ready (`dressing.js:173`–`:181`). After the doc loads, the program compiles with the mesh shown at `count = 1`, then the mesh hides (R1).
-- `update(dt)`, every frame: advance `uPetTime` (wrapped at 20π; 0 under reduced motion); `glide` for visible pets; write `iAnim` and the matrix for all visible pets (at most 16: no moved-only test); read `standAt` for the pets with `w > 0`. Every 0.25 s: `shown(...)`; on a change of the set, write `iShape`, `iLook` and colour; `resetPet` for pets that left; build `env` per pet; run `step`. The y of every other visible pet comes from `standAt` at this tick. The slot of a pet is its place in the visible list; nothing but the `iShape`, `iLook` and colour rows depends on it.
-- Units. `pets-core` works in metres. `pets.js` converts: scene = metres × `S`; `walk.free(x * S, z * S)`; `standAt(x * S, z * S)`; `quietNear(x * S, z * S)`; `project(lat, lon)` gives scene units once at load. The `y` assertion in Gate 4 is in scene units: `perch_m × S`.
+- Declare `let pets = null, petsLoad = null, petsDocLoad = null;` next to `dressing` (`main.js:157`). Add `const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));`. One fetch serves the Mochila and the part.
+- **Load chain.** In the walk `onEnter` (`main.js:1575`), beside the dressing chain (`:1608`), not after it: `if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([import('./pets.js'), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });`. The `!petsLoad` guard is needed because `onEnter` runs on every walk entry. The chunk and the doc do not depend on the dressing (`quietNear` is not called), so both start at walk entry, in parallel with it. `compile` is `() => { renderer.compile(scene, camera); return renderer.info.programs.length; }`. A failed import or doc load leaves the part off with one `console.warn` (as `dress`). The `dressingLoad` promise resolves to `undefined` (`.then((d) => { dressing = d; })`), so nothing may read its value; Phase 6 does not wait for it. The `eslint-disable` at `:160` stays: Phase 6 does not call `quietNear`.
+- `createPets` returns `{ update(dt), state, dispose() }`.
+  - `state = { shown, cap, draw: { calls, tris }, cpuMs, compileMs, programs, time, pets }`. `draw` is `{ calls: 1, tris: 144 × shown }` while visible pets exist and the mesh shows, else `{ calls: 0, tris: 0 }`. `cpuMs` is the mean of the last 60 `update` calls in `performance.now()` milliseconds. `compileMs` is the time of the first `compile`. `programs` is the value `compile` returned. `time` is `uPetTime`. `pets` is the list of the 20 pet objects `{ id, x, z, y, pose, slot }` (scene units for `x`, `y`, `z`; read only).
+- The mesh is named `pets`, in a group `pets`. It is hidden while the walk is off or the street is not ready (`dressing.js:173`–`:181`).
+- `update(dt)`, every frame: return early (and hide) when the walk is off or `walk.state.lanes` is 0; advance `uPetTime` (wrapped at 20π; 0 under reduced motion). Every 0.25 s: `shown(...)`; read `standAt` for every visible pet and write its matrix (at most 16 `compose` calls). **When the id list of the visible set changes, write `iShape`, `iLook`, `iPose` and the colour of every visible pet, not only the new ones**, set `mesh.count` and the `needsUpdate` flags. The rows of a pet depend on the pet and on its slot in the list only.
+- Units. `pets-core` works in metres. `pets.js` converts: scene = metres × `S`; `standAt(x * S, z * S)`; `project(lat, lon)` gives scene units once at load. The `y` assertion in Gate 4 is in scene units.
 - `debug.play3` gains `get pets() { return pets; }` (null while off), and `draw` becomes `{ calls: (d?.calls ?? 0) + (p?.calls ?? 0), tris: (d?.tris ?? 0) + (p?.tris ?? 0) }` with `d = dressing?.state.draw` and `p = pets?.state.draw`. With no `play3` flag the object `play3` does not exist.
-- Quiet: `quietNear` is true until the dressing exists, and pets are created after it, so the first tick already sees `dressing.quietNear?.(x, z) ?? false`. In Phase 6 that is false everywhere (the Natal set has `quiet: false`; no quiet set exists before Phase 10). Nothing but the stub unit test (CUJ P6-4) exercises a true answer. Gate 4 step 1 proves the wiring: `play3.pets.state.quiet === false` once pets show.
 
 ## Mochila: Amigos (moved from Phase 3)
 
 `play3=pets` alone installs no Mochila (`main.js:152`). Amigos needs `play3=mochila,pets` or `play3=1`. The changes:
 
-- `main.js`: `mochilaLoad`'s `Promise.all` gains `play3.has('pets') ? loadPetsDoc() : null`; `installMochila` gets a new option `petsDoc` (the parsed document or null). A slow or failed fetch gives null, and the section is absent, not empty.
-- `src/mochila.js`: `installMochila({ …, petsDoc })`; `mochilaModel({ …, petsDoc })` replaces `petsDoc: null` at `:273` (the option is an object, as `mochilaModel` expects: `petsDoc.residents`, `mochila-core.js:95`); `SECTIONS` gets `'friends'` after `'postcards'`; `TITLES` gets `friends: 'Друзья'`; `render()` gets one block after the postcards block: `if (model.friends.length)`, a `section('friends', { have, total })` and one `slot()` per friend.
-- The slot reuses the existing helpers. Icon id `cat` or `dog` from the resident's breed species (`doc.icons` already lists both; a missing file falls back to the glyph through the `img` `error` handler of `icon()`, so a missing file needs no new mechanism). `held` is `friend.met`. Unmet: the caption "?" (a literal, no row), `aria-label` `Amigos · <ui.empty>` (the name does not show for an unmet pet), and the detail line is `ui.empty` from `data/mochila.json`. The count is the existing `{have} из {total}` row: "0 of 20" in en, "0 de 20" in pt, "0 из 20" in ru.
-- The met look (the coat colours, the name, the level) is Phase 7. No Phase 6 test covers it: the unmet path is the whole of Phase 6.
+- `main.js`: `mochilaLoad`'s `Promise.all` (`:1646`) gains a fifth element, `play3.has('pets') ? Promise.race([loadPetsDoc(), new Promise((r) => setTimeout(() => r(null), 3000))]) : null`, and the `.then(([r, fd, cad, m]) …` destructure gains `pd`. A stalled fetch delays the sheet by at most 3 s, then the section is absent in this session; a failed fetch gives null at once. `installMochila` gets a new option `petsDoc: pd` (the parsed document or null).
+- `src/mochila.js`: `installMochila({ …, petsDoc })`; `mochilaModel({ …, petsDoc })` replaces `petsDoc: null` at `:273` (an object, as `mochilaModel` expects: `petsDoc.residents`, `mochila-core.js:95`); `SECTIONS` gets `'friends'` after `'postcards'`; `TITLES` gets `friends: 'Друзья'`; `render()` gets one block after the postcards block: `if (model.friends.length)`, a `section('friends', { have: model.friends.filter((f) => f.met).length, total: model.friends.length })` and one `slot()` per friend.
+- The slot call: `slot(sec, ul, { id: f.id, ic: speciesOf(f.id), held: f.met, name: t(TITLES.friends), cap: '?', fillDetail: (d) => d.append(el('p', 'mo-line', empty)) })`. `speciesOf` maps the resident to `cat` or `dog` through `petsDoc.breeds`. `name` is the section title, so the aria-label is `Amigos · <ui.empty>` and no pet name shows. `held` is `friend.met`. The detail line is `ui.empty` of `data/mochila.json`. The icons `cat` and `dog` are in `doc.icons`; their `.webp` files are an owner step. Until then the `img` `error` handler falls back to `glyph(id)`, and `glyphFor` returns the `souvenir` glyph for both: 20 identical tiles. This is accepted and recorded; no change to `mochila-icons.js`. The count is the existing `{have} из {total}` row: "0 of 20" in en, "0 de 20" in pt, "0 из 20" in ru.
+- The met look (the coat colours, the name, the level, `mochila.json` `ui.level`) is Phase 7. No Phase 6 test covers it: the unmet path is the whole of Phase 6.
 - The Mochila reads, never writes. `badgesFor` reads `model.friends`; with 20 unmet friends the badge counts stay as Phase 3 gates them.
-- `scripts/check-hud.mjs`: `MO_SECS` and `MO_HEAD` get a pets variant with `friends` between `postcards` and `words` (en "Friends", pt "Amigos", ru "Друзья"). The variant applies when the page query has `pets` or `play3=1`. The Phase 3 states run `play3=mochila` (`check-hud.mjs:487`–`:489`), so their assert "no `friends`" stays true and unchanged.
-- `scripts/mochila.test.mjs:562`: the `ui.js` rows list gains `Друзья`.
+- `scripts/check-hud.mjs`: a new state `mochila-pets` (Gate 5) with `play3=mochila,pets` in `STATE_FLAGS`, the `mochila` clock and seed, and a second list `MO_SECS_PETS` with `friends` between `postcards` and `words` (titles en "Friends", pt "Amigos", ru "Друзья"). The Phase 3 states run `play3=mochila` (`check-hud.mjs:487`–`:489`), so their assert "no `friends`" stays true and unchanged.
+- `scripts/mochila.test.mjs:560`: the title "the 7 Mochila rows" becomes "the 8 Mochila rows", and the rows list gains `Друзья` after `{have} из {total}` (so `rows.slice(1, 6)` is unchanged).
 - `events.js` and `events.test.mjs` need no change: `mochila_open` already carries "the section id it scrolled to", and `SECTIONS.includes(section)` now accepts `friends`. No Phase 6 caller passes it.
-- Amigos code at most 800 B gzip (about 300 B expected: one block). No CSS: `.mo-slot.is-empty` and `.mo-cap` exist. If the measure of Phase 3 says the `mochila` ceiling is exceeded, the first cut is the `aria-label` variant.
+- Amigos code at most 800 B gzip (about 300 B expected: one block). No CSS: `.mo-slot.is-empty`, `.mo-cap` exist. If the measure of Phase 3 says the `mochila` ceiling is exceeded, the first cut is the `aria-label` variant.
 
 ## What Phase 7 needs from this phase
 
-1. `step` and `glide` keep one `pet` object; Phase 7 adds `calm`, `greet`, `away`, `come` and their timers without changing the shape.
-2. `iAnim.z` (wag) is wired and written 0 (or `force.wag`); Phase 7 writes it.
-3. `candidates(pos)` returns `[{ pet, d }]` for visible pets within 12 m, nearest first.
-4. `headAt(pet)` and the pet centre height `0.6 × h` serve the 36 px screen test of `walk.onTap` and the hearts burst.
-5. `petsDoc` (the option), `COAT_HEX` and the 20 friends are in place; the Amigos tiles already read `friends[].met`.
-6. `force(id, patch)` stays for the `pet-stroke` and `pet-shy` states.
-7. `env.quiet` is already in `step`; Phase 7 reuses it for hearts and purr (D25), and builds `dressing.quietNear(x, z)` on scene units.
-8. `clampHome` is tested for every state name; Phase 7 adds the new names to the test table.
-9. The `ui` rows of the parent are in the data and checked; Phase 7 only renders them.
-10. `pets-core.js` exports the parent's constants `STROKE_M`, `NOTICE_M`, `SHY_SPEED`, `SHY_M`, `COME_STOP_M`, `PET_REST_S` and `SHOW_M`. `FIND_M` and `PET_GAP_M` are in `scripts/place-pets.mjs` (pointer P6-P10).
+1. `pets-core.js` keeps one `pet` object; Phase 7 adds state, timers and targets without changing the shape.
+2. `data/pets.json` (the schema, 20 residents, `home_m`, `shy`, `seed`, the `ui` rows), `COAT_HEX` and the 20 friends are in place; the Amigos tiles already read `friends[].met`.
+3. The home circles are proven clear of the script's solids, so Phase 7 can let a pet amble inside one once it settles the run-time solids (Deferred to Phase 7, M1).
+4. The pose table, the idle and the coat paint are final by Gate 7; Phase 7 adds a pose change on top (M8).
+5. `uPetTime` and the instance rows exist; Phase 7 adds a wag row to the vertex shader.
 
 ## Content: the 20 residents
 
@@ -476,54 +477,68 @@ Coat words (colours `preto`, `branco`, `cinzento`, `laranja`, `castanho`, `fulvo
 
 Residents. Coat is `base / second / pattern`; the hex values are the palette above. Zone ids, seeds and final points: Placement.
 
-| id | Name | Sex | Species, breed | Coat | `h` m | Zone | Pose | `home_m` | `perch_m` | Collar | Shy |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `tareco` | Tareco | m | cat, brown tabby | castanho / preto / stripes | 0.24 | `arco` | loaf | 1.5 | 0 | no | no |
-| `mimi` | Mimi | f | cat, calico | branco / laranja / calico | 0.24 | `dds` | sit | 1.0 | 0 | no | yes |
-| `farrusco` | Farrusco | m | cat, black | preto / — / plain | 0.24 | `souto` | sit | 3 | 0 | no | no |
-| `nata` | Nata | f | cat, white | branco / — / plain | 0.24 | `souto` | sit | 1.0 | 0 | no | yes |
-| `riscas` | Riscas | m | cat, grey tabby | cinzento / preto / stripes | 0.24 | `se` | lie | 2 | 0 | no | no |
-| `pantufa` | Pantufa | f | cat, tuxedo | preto / branco / tuxedo | 0.24 | `santa-barbara` | lie | 2 | 0 | no | no |
-| `bolacha` | Bolacha | m | cat, ginger | laranja / — / plain | 0.24 | `republica` | sit | 3 | 0 | no | no |
-| `lua` | Lua | f | cat, colour-point | branco / castanho / points | 0.24 | `avenida` | sit | 1.0 | 0.40 | no | yes |
-| `tigre` | Tigre | m | cat, orange tabby | laranja / castanho / stripes | 0.24 | `vinha` | sit | 3 | 0 | no | no |
-| `mel` | Mel | f | cat, orange and white | laranja / branco / patches | 0.24 | `torre` | sit | 2 | 0 | no | yes |
-| `piloto` | Piloto | m | dog, Podengo | fulvo / branco / patches | 0.45 | `souto` | sit | 3 | 0 | yes | no |
-| `bolinha` | Bolinha | f | dog, rafeiro | castanho / branco / socks | 0.40 | `arco` | lie | 2 | 0 | yes | no |
-| `fiel` | Fiel | m | dog, Castro Laboreiro | castanho / preto / stripes | 0.58 | `se` | lie | 2 | 0 | yes | no |
-| `estrela` | Estrela | f | dog, Serra da Estrela | fulvo / — / plain | 0.68 | `santa-barbara` | sit | 3 | 0 | yes | no |
-| `pipoca` | Pipoca | f | dog, water dog | preto / branco / patches | 0.52 | `avenida` | stand | 5 | 0 | yes | no |
-| `bobi` | Bobi | m | dog, Rafeiro do Alentejo | branco / castanho / patches | 0.72 | `republica` | lie | 2 | 0 | yes | no |
-| `faisca` | Faísca | m | dog, Pointer | fulvo / branco / tuxedo | 0.54 | `municipio` | stand | 5 | 0 | yes | no |
-| `salsicha` | Salsicha | f | dog, dachshund | castanho / — / plain | 0.22 | `theatro-circo` | sit | 3 | 0 | yes | no |
-| `max` | Max | m | dog, Labrador | preto / — / plain | 0.56 | `santa-cruz` | sit | 3 | 0 | yes | no |
-| `trovao` | Trovão | m | dog, Barbado da Terceira | cinzento / — / plain | 0.52 | `coimbras` | lie | 2 | 0 | yes | no |
+| id | Name | Sex | Species, breed | Coat | `h` m | Zone | Pose | `home_m` | Collar | Shy |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `tareco` | Tareco | m | cat, brown tabby | castanho / preto / stripes | 0.24 | `arco` | loaf | 1.5 | no | no |
+| `mimi` | Mimi | f | cat, calico | branco / laranja / calico | 0.24 | `dds` | sit | 1.0 | no | yes |
+| `farrusco` | Farrusco | m | cat, black | preto / — / plain | 0.24 | `souto` | sit | 3 | no | no |
+| `nata` | Nata | f | cat, white | branco / — / plain | 0.24 | `souto` | sit | 1.0 | no | yes |
+| `riscas` | Riscas | m | cat, grey tabby | cinzento / preto / stripes | 0.24 | `se` | lie | 2 | no | no |
+| `pantufa` | Pantufa | f | cat, tuxedo | preto / branco / tuxedo | 0.24 | `santa-barbara` | lie | 2 | no | no |
+| `bolacha` | Bolacha | m | cat, ginger | laranja / — / plain | 0.24 | `republica` | sit | 3 | no | no |
+| `lua` | Lua | f | cat, colour-point | branco / castanho / points | 0.24 | `avenida` | sit | 1.0 | no | yes |
+| `tigre` | Tigre | m | cat, orange tabby | laranja / castanho / stripes | 0.24 | `vinha` | sit | 3 | no | no |
+| `mel` | Mel | f | cat, orange and white | laranja / branco / patches | 0.24 | `torre` | sit | 2 | no | yes |
+| `piloto` | Piloto | m | dog, Podengo | fulvo / branco / patches | 0.45 | `souto` | sit | 3 | yes | no |
+| `bolinha` | Bolinha | f | dog, rafeiro | castanho / branco / socks | 0.40 | `arco` | lie | 2 | yes | no |
+| `fiel` | Fiel | m | dog, Castro Laboreiro | castanho / preto / stripes | 0.58 | `se` | lie | 2 | yes | no |
+| `estrela` | Estrela | f | dog, Serra da Estrela | fulvo / — / plain | 0.68 | `santa-barbara` | sit | 3 | yes | no |
+| `pipoca` | Pipoca | f | dog, water dog | preto / branco / patches | 0.52 | `avenida` | stand | 5 | yes | no |
+| `bobi` | Bobi | m | dog, Rafeiro do Alentejo | branco / castanho / patches | 0.72 | `republica` | lie | 2 | yes | no |
+| `faisca` | Faísca | m | dog, Pointer | fulvo / branco / tuxedo | 0.54 | `municipio` | stand | 5 | yes | no |
+| `salsicha` | Salsicha | f | dog, dachshund | castanho / — / plain | 0.22 | `theatro-circo` | sit | 3 | yes | no |
+| `max` | Max | m | dog, Labrador | preto / — / plain | 0.56 | `santa-cruz` | sit | 3 | yes | no |
+| `trovao` | Trovão | m | dog, Barbado da Terceira | cinzento / — / plain | 0.52 | `coimbras` | lie | 2 | yes | no |
 
-Summary: 10 cats (brown tabby, calico, black, white, grey tabby, tuxedo, ginger, colour-point, orange tabby, orange and white), 10 dogs (7 Portuguese breeds, the Azorean barbado included, plus a mixed rafeiro, a teckel and a labrador). `shy` is data only in Phase 6. Amble is allowed for the 12 `stand` or `sit` residents on the ground: Mimi, Farrusco, Nata, Bolacha, Tigre, Mel, Piloto, Estrela, Pipoca, Faísca, Salsicha, Max. Lua is perched and never ambles.
+Summary: 10 cats (brown tabby, calico, black, white, grey tabby, tuxedo, ginger, colour-point, orange tabby, orange and white), 10 dogs (7 Portuguese breeds, the Azorean barbado included, plus a mixed rafeiro, a teckel and a labrador). `shy` is data only in Phase 6. The poses fill six cells: **cat sit** (Mimi, Farrusco, Nata, Bolacha, Lua, Tigre, Mel), **cat lie** (Riscas, Pantufa), **cat loaf** (Tareco), **dog sit** (Piloto, Estrela, Salsicha, Max), **dog lie** (Bolinha, Fiel, Bobi, Trovão), **dog stand** (Pipoca, Faísca). There is no cat stand and no dog loaf. Gate 7 photographs all 20.
+
+## Build order (each step leaves the tree buildable)
+
+| Step | Work | Checkpoint (all must pass before the next step) |
+|---|---|---|
+| C0 | Re-measure the reference runs (Gate 8) and the bytes before (`phase-6-bytes-before.txt`). Stop if the phone reference leaves fewer than 3 calls under 191. | the reference evidence files exist |
+| C1 | `src/pets-core.js` and `scripts/pets.test.mjs` (Gate 1 a, b, d, e, f, g). No `data/pets.json` yet. | `npm test` |
+| C2 | `data/pets.json` (copy `at` and `yaw_deg` from the evidence), `src/pets-check.js`, `checkPets` in `check-play3.mjs`, the `check-pt.mjs` row, `vercel.json` `noindex`; Gate 1 c. | `npm test`; Gate 2: `check-play3 --strict` and `place-pets --check` |
+| C3 | `src/pets.js` and the `main.js` wiring, with the start `POSE` values and the first coat paint; compile; `debug.play3` changes. | `npm run build`; Gate 4 steps 1, 2 and 3 on a served build; Gate 6 |
+| C4 | The prototype loop: tune `POSE`, the pose formulas and the paint thresholds against screenshots until the pose sheet passes. | Gate 7 (read by the agent, recorded) |
+| C5 | Amigos: `mochila.js`, `ui.js`, `main.js` fifth element, `mochila.test.mjs`, `check-hud` state `mochila-pets`. | `npm test`; Gate 5 |
+| C6 | Budgets, bytes, existing gates, `feature_list.json`, `claude-progress.md`, evidence. | Gates 3, 8, 9, 10 |
 
 ## Files (the write allowlist)
 
 | Path | Action | Content |
 |---|---|---|
-| `src/pets-core.js` | new | constants, tables, `hash01`, `makeRng`, `shapeOf`, `makePet`, `resetPet`, `step`, `glide`, `clampHome`, `shown`, `within` |
-| `src/pets.js` | new | `petGeometry`, material and shaders, `createPets`, `force`, `candidates`, `headAt` |
+| `src/pets-core.js` | new | constants, tables, `hash01`, `shapeOf`, `makePet`, `rowsOf`, `shown` |
+| `src/pets.js` | new | `petGeometry`, material and shaders, `createPets` |
 | `src/pets-check.js` | new | `petsErrors` (node only; the browser never requests it) |
-| `data/pets.json` | new | the schema and the 20 residents above (`at`, `yaw_deg`, `perch_m` from the evidence file) |
-| `scripts/place-pets.mjs` | new (this spec's Rev. 2 commit) | the placement rules and search; writes the evidence JSON only |
-| `src/main.js` | edit | `loadPetsDoc`, pets import after `dressingLoad`, `pets?.update(dt)` at `:2255`, `debug.play3` getter and `draw` sum, `petsDoc` option to `installMochila` |
+| `data/pets.json` | new | the schema and the 20 residents above (`at`, `yaw_deg` copied by the builder from the evidence file) |
+| `scripts/place-pets.mjs` | edited in this spec's Rev. 3 commit | the placement rules P1 to P9, `EXTRA_SOLIDS`, the search, `recheck`, `--check`; writes the evidence JSON only and prints two tables |
+| `src/main.js` | edit | `loadPetsDoc`, the pets chain in `onEnter`, `pets?.update(dt)` at `:2255`, `debug.play3` getter and `draw` sum, the fifth `Promise.all` element and the `petsDoc` option |
 | `src/mochila.js` | edit | `petsDoc` option, `SECTIONS`, `TITLES`, Amigos block |
 | `src/locales/ui.js` | edit | `'Друзья': ['Amigos', 'Friends']` (tuple order pt, en, as the neighbouring rows) |
-| `scripts/pets.test.mjs` | new | unit tests (Gates) |
-| `scripts/mochila.test.mjs` | edit | `Друзья` in the `ui.js` rows test (`:562`) |
+| `scripts/pets.test.mjs` | new | unit tests (Gate 1) |
+| `scripts/mochila.test.mjs` | edit | title and `Друзья` in the `ui.js` rows test (`:560`) |
 | `scripts/check-play3.mjs` | edit | `checkPets`, `'pets.json': checkPets` at `:136` |
-| `scripts/check-hud.mjs` | edit | state `pets-scene`, `PLAY3_STATES` (`:474`), `PLAY3_CLOCK` (`:2593`), `gatePlay3Off` asserts, `MO_SECS` and `MO_HEAD` pets variant, `--expect-play3` at `p-day` |
+| `scripts/check-pt.mjs`, `data/lt-exceptions.json` | edit | a `files` row `{ name: 'data/pets.json', required: false }` (`:109`); an exception row (rule, text, reason) for any LanguageTool match on a `{o}` line |
+| `scripts/check-hud.mjs` | edit | states `pets-scene` and `mochila-pets`; `PLAY3_CLOCK` rows; the `runPlay3` dispatch; `gatePlay3Off` asserts; `MO_SECS_PETS` |
 | `vercel.json` | edit | `noindex` for `/data/pets.json` |
-| `perf/budgets.json`, `scripts/check-walk.mjs`, `src/mochila.css`, `src/mochila-core.js`, `src/events.js` | no edit | limits unchanged; `--expect-play3` already reads `play3.draw`; no CSS; the model already reads `petsDoc.residents`; the event is generic |
+| `docs/specs/play-mobile-v3.md` | edit after acceptance | the pointer lines below |
+| `perf/budgets.json`, `scripts/check-walk.mjs`, `src/mochila.css`, `src/mochila-core.js`, `src/mochila-icons.js`, `src/events.js` | no edit | limits unchanged; `--expect-play3` already reads `play3.draw`; no CSS; the model already reads `petsDoc.residents`; the glyph fallback is accepted; the event is generic |
 | `assets/mochila/cat.webp`, `dog.webp`, `data/mochila.json` (`icon_v`) | owner step | art for the two silhouettes; `icon_v` raised in the same commit; the glyph shows until then |
-| `docs/evidence/play-mobile-v3/phase-6-*` | new (`git add -f`) | evidence (`phase-6-placement.json` and `.txt` exist from Rev. 2) |
+| `docs/evidence/play-mobile-v3/phase-6-*` | new (`git add -f`) | evidence (`phase-6-placement.json` and `.txt` exist from Rev. 2 and are refreshed in Rev. 3) |
 | `feature_list.json`, `claude-progress.md` | edit | the feature row and the state note |
 
-Not touched: `src/people.js`, `src/walk.js`, `src/dressing.js`, `src/models/kit.js`, `src/crowd-models.js`, `src/learn*.js`, `src/mochila-core.js`, `src/mochila-store.js`, `src/mochila-rules.js`.
+Not touched: `src/people.js`, `src/walk.js`, `src/dressing.js`, `src/streetscape.js`, `src/models/kit.js`, `src/crowd-models.js`, `src/learn*.js`, `src/mochila-core.js`, `src/mochila-store.js`, `src/mochila-rules.js`.
 
 ## Strings (pt-PT, en, ru; unreviewed)
 
@@ -536,75 +551,73 @@ Not touched: `src/people.js`, `src/walk.js`, `src/dressing.js`, `src/models/kit.
 | `pets.json` `ui`, seven rows | the parent table "Pet lines", copied unchanged | same | same |
 | Breed labels | Content | Content | Content |
 
-Phase 6 shows the section title, the count, "?" and the existing empty line. The pet names and the labels appear on screen from Phase 7. `check:pt` runs over `pets.json` (the labels and the seven rows). The pt-PT reviewer signs `pets.json` at ship-text.
+Phase 6 shows the section title, the count, "?" and the existing empty line. The pet names and the labels appear on screen from Phase 7. **`check:pt` covers `pets.json`** once the row is added to `files` in `scripts/check-pt.mjs` (`:109`; today the list is `learn`, `calendar`, `festas`, `mochila`): `lines()` collects every object with a string `pt` (the breed labels and the seven `ui` rows), and the line `text.replace(/\{[a-z]+\}/g, '1')` already sends `{o}`, `{name}` and `{n}` as the number 1. A match on those lines needs a row in `data/lt-exceptions.json` with a reason. `check:pt` needs a local LanguageTool and is not in `verify`; the build records its output, or the line "LanguageTool not available", in `phase-6-check-pt.txt`. The pt-PT reviewer signs `pets.json` at ship-text.
 
 ## Gates
 
-Order: units, check, verify, scene state, budgets, screenshots. Each "done" carries the command and its output in `docs/evidence/play-mobile-v3/phase-6-*.txt`.
+Order: units, check, verify, scene state, Amigos, off, pose sheet, budgets, bytes, existing gates. Each "done" carries the command and its output in `docs/evidence/play-mobile-v3/phase-6-*.txt`.
 
 1. **Units.** `npm test`. `scripts/pets.test.mjs` runs:
    - (a) `petGeometry()` has 12 parts, 432 vertices, 144 triangles; `PARTS` has 12 rows.
    - (b) `shapeOf` gives `k × (L + 0.25) = h` for all 11 breeds, within 1e-9.
-   - (c) `petsErrors`: each of E1 to E10 with one failing fixture, and the real data passing. E9 in three modes: `glossaryIds` null (one notice, no error); `glossaryTotal` 22 with ids missing (one notice naming them); `glossaryTotal` 117 with one id missing (an error). `residentErrors` fails the five negative cases of Placement (in a building, under the tree, by a person, outside the walk area, a perched pet with no bench) with P1, P5, P3, P8 and P9, P10. `data/pets.json` `at`, `yaw_deg`, `perch_m` equal the evidence file for all 20.
-   - (d) `shown`: cap 8 and 16, nearest first, nothing beyond 60 m for a new pet, a kept pet stays to 66 m, a pet at 63 m does not flicker over 100 random steps, a closer pet replaces the farthest only by `PET_SWAP_M`.
-   - (e) `step`: `rest` to `amble` after the timer with a free target; no amble with `env.quiet`; none with the walker inside 10 m; none for `lie`, `loaf` or `perch_m > 0`; `notice` inside 6 m and release beyond 8 m; `env.quiet` turning true ends an active notice and an active amble; `env.reduced` keeps `rest`; three failed targets set `t` to 8 s; two runs with the same seed give the same targets.
-   - (f) `glide`: stays inside the circle for 10 000 random steps; `clampHome` returns the edge for an outside point; a pet that arrives goes to `rest`; the walk weight falls from 1 to 0 in 0.4 s or less; `gait` stays in 0 to 2π; the pose index eases at `POSE_RATE`; `resetPet` returns the home centre and the authored pose.
-   - (g) `POSE`, `EARS`, `TAILS` rows are finite; the four idle terms at `t` and `t + PET_PERIOD` agree within 1e-9; the parent's constants equal the parent table; `hash01` equals the one of `mochila-rules.js`; `RULES.PERSON_M` equals `PERSON_M` of `festas-core.js`.
-   - (h) `force`: unknown id false; each key sets its override; `null` clears it; an override survives `resetPet`; `rest` is one-shot.
-   - (i) Source tests: `pets-core.js` imports neither `three`, `mochila-rules.js` nor a storage object; neither `pets.js` nor `pets-core.js` contains `setItem`, `localStorage` or `.update(` (read only).
-2. **Data check.** `node scripts/check-play3.mjs --strict` prints `pets.json: 20 residents, 11 breeds`, the line `note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)` while Phase 5 is not merged, and exits 0. `node scripts/place-pets.mjs --check` prints `ok  20 residents pass P1-P10`. `node scripts/place-pets.mjs` then `git diff --exit-code docs/evidence/play-mobile-v3/phase-6-placement.json` prints nothing (the rerun is stable).
+   - (c) `petsErrors`: each of E1 to E10 with one failing fixture, and the real data passing. E9 in three modes: `glossaryIds` null (one notice, no error); `glossaryTotal` 22 with ids missing (one notice naming them); `glossaryTotal` 117 with one id missing (an error). `residentErrors` fails four negative fixtures (in a building, under the tree, by a person, in Bom Jesus): each result contains its own rule id (P1, P5, P3, P8); other ids may appear. The `placement` strings sort to E6, E7 or E8 by rule number. A resident inside an `EXTRA_SOLIDS` entry fails P1. `data/pets.json` `at` and `yaw_deg` equal the evidence file for all 20; `seed`, `home_m`, `zone` equal `SEEDS`; `palette` equals `COAT_HEX`. The Gate 4 tour list covers all 20 ids. The three pose-site poses of `perf/budgets.json` `walk` (start, `avenida-central`, `se-braga`, metres = scene units × 4) each give `shown().length === 2`.
+   - (d) `shown`: cap 8 and 16 (with 20 synthetic pets); the result is sorted by `index`; nothing beyond 60 m for a new pet; a kept pet stays to 66 m; a pet at 63 m does not flicker over 100 random steps; over the cap the nearest are kept.
+   - (e) `makePet` and `rowsOf`: position in metres, `yaw` in radians from `yaw_deg`, pose index from the name, species from the breed; `rowsOf` gives equal rows for the same pet in any list order (slot independence) and the `iLook` fields of Shape map; the coat ids map `second` null to 6.
+   - (f) The three idle terms at `t` and `t + PET_PERIOD` agree within 1e-9; `POSE`, `EARS`, `TAILS`, `PARTS` rows are finite and have the stated lengths; `hash01` equals the one of `mochila-rules.js`; `RULES.PERSON_M` equals `PERSON_M` of `festas-core.js`.
+   - (g) Source tests: `pets-core.js` imports neither `three`, `mochila-rules.js` nor a storage object; neither `pets.js` nor `pets-core.js` contains `setItem`, `localStorage` or `quietNear`.
+2. **Data check.** `node scripts/check-play3.mjs --strict` prints `ok  pets.json: 0 warning(s); 20 residents, 11 breeds`, the line `note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)` while Phase 5 is not merged, and exits 0. `node scripts/place-pets.mjs --check` prints `ok  20 residents pass P1-P9`. `node scripts/place-pets.mjs` then `git diff --exit-code docs/evidence/play-mobile-v3/phase-6-placement.json` prints nothing (the rerun is stable).
 3. **Verify.** `npm run verify` passes.
-4. **Scene state.** `node scripts/check-hud.mjs --base http://localhost:5471/ --states pets-scene --langs en` at the four gate sizes, clock 2026-05-13 day, query `play3=1&hud=2&festas=1&learn=1&unreviewed=1`. Steps:
-   1. At the walk start `play3.pets.state.shown >= 2`; `play3.pets.state.draw` equals `{ calls: 1, tris: 144 × shown }`; the mesh `pets` has `castShadow` false; `play3.pets.state.quiet === false`; no console error.
-   2. `cap` is 8 on the phone profile and 16 on desktop.
-   3. A tour over the 13 zones of the zone table: for each, `walk.teleport(x, z)` to the tour resident's point (scene units, `at` through `project`), wait for lanes, then for each resident within 60 m: `walk.free(x, z)` true and `standAt(x, z).roofed === false`, except Lua, which instead asserts `|y − standAt.y − 0.40 × S| < 0.01`; for every other resident `|pet.y − standAt.y| < 0.01`. A failing resident goes back through the script (Placement, "What the script cannot see").
-   4. A second clock, 2026-12-10 `night` (Natal on): the same tour at Praça da República and Avenida, and every resident passes the clearance test against `dressing.placement()` (distance ≥ extent + 1.5 m, edge of the circle).
-   5. An amble run: for Pipoca and Faísca, with the walker teleported 15 m away, `force(id, { rest: 0 })`; within 2 s the state is `amble`; sample the pet every 0.25 s until the state returns to `rest`: every sample is `walk.free` and within `home_m` of its home centre.
-   6. The pose sheet through `force`: `stand`, `sit`, `lie`, `loaf` for one cat and one dog (screenshots), and one `force(id, { walk: 1 })` frame.
-   7. The Amigos section (`play3=1` includes `mochila`): 20 tiles (`.mo-slot` in `[data-sec="friends"]`), each unmet (`.is-empty`) with the caption "?", the count `0 of 20` in en, `0 de 20` in pt and `0 из 20` in ru, at the four sizes, no overflow; the section order is `books, souvenirs, finds, stamps, postcards, friends, words, badges`. With `play3=mochila` alone (the Phase 3 state) the order has no `friends`.
-   8. The `play3-off` asserts of Gate 5.
-5. **`play3-off`.** With no flag or `play3=dress`: no request for `pets.json`, no object named `pets` in the scene, no `friends` section in the Mochila DOM, and `window.__braga.play3?.pets` is null or undefined (assert `== null`).
-6. **Budgets, exact.** `play3.pets.state.draw` is at most `{ calls: 1, tris: 1 152 }` on `lite` and `{ calls: 1, tris: 2 304 }` else (parent Caps: 1 200 and 2 400).
-7. **Budgets, absolute, and relative.** `node scripts/check-walk.mjs --budget only --query 'play3=1&hud=2&festas=1&learn=1&unreviewed=1' --expect-play3 --date <d> --time <t>` for `p-day` (`2026-05-13T12:00+01:00`, `day`; the first run with `--expect-play3` there: pets draw at the start, so `play3.draw.calls > 0`), and for `p-natal` (`2026-12-10T18:30+00:00`, `night`); with `--site praca-republica` and `--site avenida-central` at `p-natal`. Each run has a reference run (same options, no `--query`). The limits stay `perf/budgets.json`: phone 191 calls and 1 590 000 triangles; desktop 329 and 3 360 000.
-   - Baseline on 2026-12-01 (`docs/evidence/play-mobile-v3/phase-3-walk-p-day-ref.txt` and `-play3.txt`): `p-day` phone 167 calls (reference) and 169 (with `play3`), 1.49 M triangles (limit 1.59 M); desktop 282 and 284 calls, 3.03 M. `p-natal` phone 166 and 168 calls, desktop 260 and 264.
-   - **Relative rule, the main one.** The pets run minus its reference run, in the same session, is exactly `+1` call and `+144 × pets.state.shown` triangles (read `shown` in the same run), plus whatever the earlier parts already added. A drift of the baseline cannot hide a pets cost.
-   - **Re-measure trigger.** Before the build starts, and again before ship, run the reference runs. If a phase between now and then merged (Phases 2 to 5 may), or `perf/budgets.json` `walk` changed, the baseline in this text is stale: record the new one in the evidence. If the phone reference leaves fewer than 3 calls of headroom under 191, stop and report: that is a finding, and the part does not ship until the scene fixes its count (parent Gates).
-   - Expected: `p-day` phone about 170 calls; at `p-natal` the dressing rows add about 2 more, so about 172.
-   - **Frame cost.** The budget file counts calls and triangles, not time, and headless GL cannot show GPU time. Two CPU numbers are measured in the page and recorded: `pets.state.cpuMs` over 300 frames at the walk start must stay at most 0.5 ms on both profiles (about five times the expected cost; a tripwire set before any measurement; the build records the real value and may tighten it); `pets.state.compileMs` is recorded, and above 400 ms the build tries `renderer.compileAsync` before ship (R1).
+4. **Scene state `pets-scene`.** `node scripts/check-hud.mjs --base http://localhost:5471/ --states pets-scene --langs en`. Pets show no text, so the state runs through the existing filter of `runPlay3` (`phone-p` and `desktop`, language `en`; the other cells return at once). Query `play3=1&hud=2&festas=1&learn=1&unreviewed=1`. `PLAY3_CLOCK` gets two rows: `pets-scene-1` (2026-05-13T12:00+01:00, `day`) and `pets-scene-2` (2026-12-10T18:30+00:00, `night`, Natal on). `runPlay3` dispatches `pets-scene` to a new `gatePetsScene`. `gatePlay3Off` gets the asserts of Gate 6. Steps:
+   1. At the walk start (clock 1): `play3.pets.state.shown >= 2` within 3 s after `walk.state.lanes > 0` (record the time); `play3.pets.state.draw` equals `{ calls: 1, tris: 144 × shown }`; the mesh `pets` has `castShadow` false; no console error. After the first visible frame and again after 300 frames, `renderer.info.programs` holds exactly one program whose `cacheKey` includes `pets-v1`, and it equals `state.programs` at the compile (R1). Record `compileMs`.
+   2. `state.cap` is 8 on the phone profile and 16 on desktop.
+   3. A tour of all 20 residents: for each, `walk.teleport(x, z)` to its point (scene units, `at` through `project`), wait for lanes, then: `walk.free(x, z)` true and `standAt(x, z).roofed === false`; the pet is in the visible list (`slot >= 0`); `|pet.y − standAt(x, z).y| < 0.01` (scene units); `state.shown` equals the number of residents within 60 m of the walker, computed from the data. A failing resident goes back through the script (Placement, `EXTRA_SOLIDS`).
+   4. Clock 2 (Natal on): the same tour at Praça da República and Avenida, and every resident passes the clearance test against `dressing.placement()` (distance ≥ extent + 1.5 m, edge of the circle).
+   5. Reduced motion (a context with `reducedMotion: 'reduce'`): `state.time` reads 0 twice, one second apart; in the default context the two reads differ.
+   6. The `play3-off` asserts of Gate 6.
+5. **Amigos (`mochila-pets`).** A state in `FESTAS_STATES`, `STATE_FLAGS` (`play3=mochila,pets`), the `mochila` clock and seed, run by the existing loops at the four gate sizes in en, pt and ru, with `gateMochila` taking `MO_SECS_PETS` when the state is `mochila-pets`: 20 tiles (`.mo-slot` in `[data-sec="friends"]`), each unmet (`.is-empty`) with the caption "?", the count `0 of 20` in en, `0 de 20` in pt and `0 из 20` in ru, no overflow; the section order is `books, souvenirs, finds, stamps, postcards, friends, words, badges`. With `play3=mochila` alone (the Phase 3 state) the order has no `friends`.
+6. **`play3-off`.** With no flag or `play3=dress`: no request for `pets.json` or a pets chunk (the `bad` regex of `gatePlay3Off` gains `pets`), no object named `pets` in the scene, no `friends` section in the Mochila DOM, and `window.__braga.play3?.pets` is null or undefined (assert `== null`).
+7. **Pose sheet, read by the agent (the shader gate).** Playwright, desktop size, day. For **every** resident (20): place the walker so that the camera sits 3 to 4 m from the pet and sees it from about 40 degrees off its heading (the third-person camera is 4.6 m behind the head: the walker stands 1.6 to 2.6 m beyond the pet on the view line; if `teleport` refuses, step 1 m further and record the distance), and take a screenshot. Also phone-p for the six representatives: Mimi (cat sit), Riscas (cat lie), Tareco (cat loaf), Piloto (dog sit), Fiel (dog lie), Pipoca (dog stand). The agent reads every screenshot with Read and records in `phase-6-pose-sheet.md`, per pet: pose, species, coat as drawn against the data, and a pass or fail for each of five checks: (V1) every paw touches the ground and no box floats or sinks; (V2) the head sits on the neck and the ears on the head; (V3) the tail sits on the rump; (V4) the coat shows the data colours and the pattern (not black unless the coat is `preto`); (V5) the pet reads as a cat or a dog, and a lying or loaf pet is not shaded as flat. The gate fails when one of the six cells has no screenshot or any check is a fail. Also one frame per pet with `mesh.visible = false` against the frame with it shown: the pixel region at the projected body centre differs (the pet draws). The sheet records the `POSE` table before and after tuning. Nothing else in the vertex shader is gated on paper.
+8. **Budgets (B1).** Limits are absolute: phone 191 calls and 1 590 000 triangles; desktop 329 and 3 360 000 (`perf/budgets.json`, unchanged). They are judged at poses where pets draw, with a reference run that differs from the pets run by the pets only.
+   - **Poses (all `shown = 2`, pinned by Gate 1 c).** The walk start (Tareco 7.9 m, Bolinha 5.1 m), `--site avenida-central` (Lua 20 m, Pipoca 32 m), `--site se-braga` (Fiel 2 m, Riscas 38 m). `praca-republica` is not used for pets: no pet is within 60 m of it (Bobi 75 m), so `shown` is 0 there and nothing could be measured.
+   - **Runs.** `node scripts/check-walk.mjs --budget only --query '<q>' [--site <id>] --date <d> --time <t>`, for `p-day` (`2026-05-13T12:00+01:00`, `day`) at the start and at `se-braga`, and `p-natal` (`2026-12-10T18:30+00:00`, `night`) at the start and at `avenida-central`. The pets run has `<q>` = `play3=1&hud=2&festas=1&learn=1&unreviewed=1` and `--expect-play3`. The **reference run** has the same options and `<q>` = `play3=dress,mochila,words,sorte&hud=2&festas=1&learn=1&unreviewed=1` (the same parts minus `pets`; the delta isolates the pets). At `p-day` the reference has no `--expect-play3`: in May the dressing draws nothing, so `play3.draw.calls > 0` could not hold; the pets run waits for the pets to draw.
+   - **Absolute rule.** Every pets run is within the limits of the file.
+   - **Relative rule.** The pets run minus its reference run is exactly `+1` call and `+288` triangles (`144 × 2`). The calls come from the `calls p50` of the budget line. The triangles come from the `info … play3 draw N calls, M triangles` line of both runs (exact counts): the difference is `1 call, 288 triangles`; at `p-day` the reference line is absent and the pets line itself reads `1 calls, 288 triangles`. A delta of 0 with `shown = 2` means the settle of `--expect-play3` passed before the pets arrived (the dressing satisfies it at `p-natal`); repeat the run. Nothing here depends on a run where `shown` is 0.
+   - Baseline on 2026-12-01 (`docs/evidence/play-mobile-v3/phase-3-walk-p-day-*.txt`, `phase-3-walk-p-natal-*.txt`; these runs have no `--site` and no pets): `p-day` phone 167 calls (no `play3`) and 169 (with `play3=1`), 1.49 M triangles; desktop 282 and 284 calls. `p-natal` phone 166 and 168, desktop 260 and 264. Expected with pets: `p-day` about 170 phone and 285 desktop, `p-natal` about 169 phone and 265 desktop.
+   - **Re-measure trigger.** Before the build starts (C0), and again before ship, run the reference runs. If a phase between now and then merged (Phases 2 to 5 may), the base commit changed, or `perf/budgets.json` `walk` changed, the baseline in this text is stale: record the new one in the evidence. If the phone reference leaves fewer than 3 calls of headroom under 191, stop and report: that is a finding, and the part does not ship until the scene fixes its count (parent Gates).
+   - **Frame cost.** The budget file counts calls and triangles, not time, and headless GL cannot show GPU time. Two CPU numbers are measured in the page and recorded: `pets.state.cpuMs` over 300 frames at the walk start must stay at most 0.5 ms on both profiles (a tripwire set before any measurement; the build records the real value and may tighten it); `pets.state.compileMs` is recorded, and above 400 ms the build tries `renderer.compileAsync` before ship (R1).
    - The SJ and Enterro pairs run when Phases 8 and 10 exist.
-8. **Bytes.** `npm run build`, then `gzip -9 -c <file> | wc -c` for each file of `dist/static` that the page requests with `play3=pets` and not with `play3=dress` (A-P16). The baseline is the same measure on the commit before the build starts, recorded in `docs/evidence/play-mobile-v3/phase-6-bytes-before.txt`. `pets` chunk (`pets.js` and `pets-core.js`) at most 7 000 B. Amigos code at most 800 B inside the `mochila` ceiling X of the Phase 3 spec (measure first; cut list: R9). Main entry at most +1 000 B for this phase.
-9. **Screenshots, read by the agent.** Playwright at the four sizes and day and night: Tareco at the start; Pantufa (lie); Lua on her bench (the bench under the cat, no box floating); three breeds (Estrela, Fiel, Pipoca) at 3 m; the pose sheet from step 6 (4 poses × cat and dog); the Amigos grid. The agent reads each file and records in the evidence what it saw (pose, coat, legs on the ground, no box floating, shading of a lying pet).
+9. **Bytes.** `npm run build`, then `gzip -9 -c <file> | wc -c` for each file of `dist/static` that the page requests with `play3=pets` and not with `play3=dress`. The baseline is the same measure on the commit before the build starts, recorded in `docs/evidence/play-mobile-v3/phase-6-bytes-before.txt`. `pets` chunk (`pets.js` and `pets-core.js`) at most **5 000 B**; the estimate, before any measurement, is about 3 500 B (geometry and tables 1 kB, shader strings 1.6 kB, core 0.4 kB, `createPets` 0.5 kB). Cut list: merge the `points` and `socks` patterns; drop the ear droop sizes to two. Amigos code at most 800 B inside the `mochila` ceiling X of the Phase 3 spec (measure first; cut list: R7). Main entry at most +1 000 B for this phase.
 10. **Existing gates unchanged.** The default `check-walk` run (no flags) still passes; `check-hud` default states and the Phase 3 `mochila` states pass; `check:social` passes (pets are not in the figure pool).
 
 ## Risks
 
 | Id | Sev | Lik | Risk | Mitigation |
 |---|---|---|---|---|
-| R1 | M | M | The first shader compile stalls the first frame a pet is in view. | `compile` at walk load with the mesh shown once (Wiring). `state.compileMs` is recorded; above 400 ms the build tries `compileAsync` (Gate 7). |
-| R2 | M | M | A pose looks wrong (floating legs, a head inside the body, a lying pet lit as if standing). | `POSE` is a table; the pose sheet screenshots (Gates 4 and 9) are read before done; tuning changes the `POSE` rows only. |
+| R1 | M | M | The compile builds a different program than the draw, or the first compile stalls the first frame a pet is in view. | `renderer.compile(scene, camera)` with the real scene (Rendering). Gate 4 step 1 counts the `pets-v1` programs after the compile and after 300 frames; a second program drops the compile call and accepts the first-frame compile. `compileMs` is recorded; above 400 ms the build tries `compileAsync`. |
+| R2 | M | M | A pose looks wrong (floating legs, a head inside the body, a lying pet lit as if standing, a black coat). | The shader is a prototype with a screenshot gate per pose and species (Gate 7, V1 to V5), and the build step C4 loops until it passes. The base colour path is fixed (Material and colour path). |
 | R3 | M | L | A later data change puts a pet inside a prop or on a road. | E6 to E8 in `check-play3` (in `verify`), whole-circle; the tour in `pets-scene`; the fix is a data-only commit through the script. |
-| R5 | L | L | Phone calls: 191 limit. | Pets add 1 call (baseline 167–169); Gate 7 judges the absolute and the relative limit. |
-| R6 | M | L | A pet stands under a roof (arch, arcade) and its `y` is wrong. | The Arco outline and passages are solid for the script; the `roofed` test on every `at` in Gate 4; the circle is at most 5 m for the ambling pets. |
-| R7 | M | H | The walker overlaps a pet (no collision, P6-D5). | Accepted for Phase 6. Phase 7's stroke stands the walker at 1.8 m; if the owner dislikes it at ship-look, one 0.3 m blocker per pet is the fix (a decision for Phase 7). |
-| R9 | M | M | The Mochila chunk ceiling X is exceeded by Amigos. | About 300 B expected against 800 B; cut list: the `aria-label` variant. The Phase 3 measure-first rule decides. |
-| R10 | M | M | Phase 5 is not merged, so the glossary ids of E9 do not exist. | E9 is one notice naming the missing ids until `glossaryTotal >= 117`, then an error. `check-play3` exits 0 under `--strict` with a notice. Phase 6 may merge before Phase 5. Phase 6 reads no Phase 5 code; no stub ids. |
-| R11 | M | L | A public body reads an animal as a claim about a real animal or breed. | `fiction: true` in the data; no fact sentence; breed labels name breeds only; `sources` is empty on purpose. |
-| R12 | L | M | `force` ships in production. | Counted in the 7 000 B; it only moves pet state and writes nothing; reachable only through `__braga.play3.pets`, which needs a `play3` flag. |
-| R13 | M | M | 60 new unreviewed pt strings delay ship-text (parent R9). | Phase 6 shows one new string (`Amigos`). The rest wait for the reviewer. |
-| R14 | L | M | A pet's circle holds a lamp, café table or square bench that `streetscape.js` places at run time and the script cannot see. | The ground check of Gate 4 (`walk.free` at every resident point); a pet that walks through a lamp is cosmetic; the fix is a data-only commit through the script. |
-| R15 | L | M | Five residents moved from the owner's named places (Bom Jesus, Sameiro, Parque da Ponte). | P6-D14 gives the reason. The names and breeds stay. A later phase may add a far-zone pack with its own lanes. |
+| R4 | L | L | Phone calls: 191 limit. | Pets add 1 call (baseline 168 to 169); Gate 8 judges the absolute and the relative limit. |
+| R5 | M | H | The walker overlaps a pet (no collision, P6-D5). | Accepted for Phase 6. Phase 7's stroke stands the walker at 1.8 m; if the owner dislikes it at ship-look, one 0.3 m blocker per pet is the fix (a decision for Phase 7). |
+| R6 | L | H | The crowd walks through pets: 8 of 20 centres lie within 1.0 m of a street line and the crowd lanes follow those lines (up to 1 500 walkers on desktop). Cars do not: P2 keeps 1 m of carriageway clearance. | Accepted as a known visual risk for static pets. The count is in the evidence (`lane_within_1m`). Phase 7 revisits it for pets that move. |
+| R7 | M | M | The Mochila chunk ceiling X is exceeded by Amigos. | About 300 B expected against 800 B; cut list: the `aria-label` variant. The Phase 3 measure-first rule decides. |
+| R8 | M | M | Phase 5 is not merged, so the glossary ids of E9 do not exist. | E9 is one notice naming the missing ids until `glossaryTotal >= 117`, then an error. `check-play3` exits 0 under `--strict` with a notice. Phase 6 may merge before Phase 5. Phase 6 reads no Phase 5 code; no stub ids. |
+| R9 | M | L | A public body reads an animal as a claim about a real animal or breed. | `fiction: true` in the data; no fact sentence; breed labels name breeds only; `sources` is empty on purpose. |
+| R10 | M | M | 60 new unreviewed pt strings delay ship-text (parent R9). | Phase 6 shows one new string (`Amigos`). The rest wait for the reviewer; `check:pt` covers them. |
+| R11 | L | M | A pet's centre holds a lamp, café table or square bench that `streetscape.js` places at run time and the script cannot see. | The ground check of Gate 4 step 3 (`walk.free` at every resident point); the fix is `EXTRA_SOLIDS` and a data-only commit. |
+| R12 | L | L | Five residents moved from the owner's named places (Bom Jesus, Sameiro, Parque da Ponte). | P6-D9 gives the reason. The names and breeds stay. A later phase may add a far-zone pack with its own lanes. |
+| R13 | L | M | The pets load later than the first frame of the walk. | The chunk and the doc start at walk entry in parallel with the dressing. Gate 4 step 1 asserts `shown >= 2` within 3 s of `lanes > 0` and records the time. |
 
 ## Pointers for the parent
 
 One line each, to add to "Pointers from the phase specs" when this file is accepted.
 
-- P6-P1: `step(pet, walker, dt, rnd, env)` has a fifth argument `env = { free, quiet, reduced }`; `glide(pet, dt, reduced)` runs every frame; `shown(pets, walker, cap, current)` has a hide radius `HIDE_M` 66 m.
-- P6-P2: `createPets` takes `{ scene, project, walk, doc, lite, reducedMotion, quietNear, compile }` and returns `{ update, candidates, headAt, force, state, dispose }`.
-- P6-P3: `data/pets.json` residents add `zone` (an id), `yaw_deg`, `seed`; the file adds `palette`, `fiction`; `shape` has `fur`, and `shape.ears` and `shape.tail` are enums that index `EARS` and `TAILS`.
-- P6-P4: the quiet rule of Phase 6 is "no notice and no amble"; hearts and purr are Phase 7.
-- P6-P5: `faisca` and `pipoca` change coats (P6-D1).
-- P6-P6: Amigos ships in Phase 6 with all tiles unmet; it needs `play3=mochila,pets`; the Mochila takes a `petsDoc` option.
-- P6-P7: the instance scale is `k = 4 h (1 − leg)` and the matrix carries `S` (not baked in the geometry).
-- P6-P8: scope beyond the parent's Phase 6 entry: the `amble` state, `glide`, the walk cycle, `force`, and Amigos (moved from Phase 3). The parent `createPets` options `hud`, `store`, `learn`, `isVisit`, `wallNow`, `getFx`, `getAudio`, `ui`, `onEvent` move to Phase 7.
-- P6-P9: the Phases table row 6 reads "1; 5 for E9 only": E9 is a notice until Phase 5 merges, then an error. `quietNear(x, z)` takes scene units; `dressing.quietNear` (Phase 7) must too.
-- P6-P10: `FIND_M` (6 m) and `PET_GAP_M` (4 m) live in `scripts/place-pets.mjs` (`RULES`), not in `pets-core.js`; the placement rules P1 to P10 replace the centre-point rules of the parent. Residents' `at` values are written by `node scripts/place-pets.mjs`. Five pets change place (P6-D14); `perch_m` is 0 except Lua's 0.40 (P6-D15); the parent's "sit on a sill", "on a bench", "on a step" poses for Mimi, Nata, Tareco, Riscas and Mel are dropped.
+- P6-P1: Phase 6 stops at static pets. `createPets` takes `{ scene, project, walk, doc, lite, reducedMotion, compile }` (the parent also had `heightAt`, `hud`, `store`, `learn`, `isVisit`, `wallNow`, `getFx`, `getAudio`, `ui`, `onEvent`) and returns `{ update, state, dispose }` (the parent also had `nearest`, `candidates`, `headAt`, `force`). The amble, `glide`, `step`, notice, `force`, `candidates`, `headAt` and the quiet rule move to Phase 7.
+- P6-P2: the parent gate `shown >= 1` is `>= 2` here (the walk start has two pets). `state` is `{ shown, cap, draw, cpuMs, compileMs, programs, time, pets }` against the parent's `{ shown, draw }`.
+- P6-P3: `data/pets.json` residents add `zone` (an id), `yaw_deg`, `seed`; the file adds `palette`, `fiction`; `shape` has `fur`, and `shape.ears` and `shape.tail` are enums that index `EARS` and `TAILS`. There is no `perch_m`.
+- P6-P4: `faisca` and `pipoca` change coats (P6-D1).
+- P6-P5: Amigos ships in Phase 6 with all tiles unmet; it needs `play3=mochila,pets`; the Mochila takes a `petsDoc` option.
+- P6-P6: the instance scale is `k = 4 h (1 − leg)` and the matrix carries `S` (not baked in the geometry).
+- P6-P7: the Phases table row 6 reads "1; 5 for E9 only": Phase 1 is on main, and E9 is a notice until Phase 5 merges, then an error.
+- P6-P8: `FIND_M` (6 m) and `PET_GAP_M` (4 m) live in `scripts/place-pets.mjs` (`RULES`), not in `pets-core.js`; the placement rules P1 to P9 replace the centre-point rules of the parent. The parent's `PERSON_M` is not imported by `pets-core.js`. Residents' `at` and `yaw_deg` are copied by the builder from the evidence of `node scripts/place-pets.mjs`. Five pets change place (P6-D9). The parent's "sit on a sill", "on a bench", "on a step" poses for Mimi, Nata, Tareco, Riscas, Mel and Lua are dropped: the data holds no sill, a bench is not drawn on the phone, and every pet sits on the ground (P6-D10).
+- P6-P9: `petsErrors` lives in node-only `src/pets-check.js` and returns `{ errors, notices }`; its `ctx` has five fields (`anchors`, `glossaryIds`, `glossaryTotal`, `placement`, `zones`). The parent said every resident point is `walk.free`; that holds for all 20.
+- P6-P10: `quietNear(x, z)` still has no caller after Phase 6; its unit (scene units) is Phase 7's decision.

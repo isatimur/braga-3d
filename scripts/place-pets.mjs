@@ -2,17 +2,20 @@
 //
 //   node scripts/place-pets.mjs            compute the 20 final points from SEEDS, print the
 //                                          table, write docs/evidence/play-mobile-v3/phase-6-placement.json
-//   node scripts/place-pets.mjs --check    read data/pets.json, run rules P1-P10 on every `at`,
+//   node scripts/place-pets.mjs --check    read data/pets.json, run rules P1-P9 on every `at`,
 //                                          print the failures, exit 1 on any (no file is written)
 //
-// The module is also the library of rules E6-E8 and E11 of petsErrors: scripts/check-play3.mjs
+// This script writes the evidence file only. It never writes data/pets.json: the builder copies `at`
+// and `yaw_deg` from the evidence into data/pets.json, and scripts/pets.test.mjs pins the two equal.
+//
+// The module is also the library of rules E6 and E7 of petsErrors: scripts/check-play3.mjs
 // imports { loadWorld, residentErrors } and never re-implements a distance. Pure node: no three.js, no DOM.
 //
 // Geometry. Metres on the scene plane around the origin of data/roads.json (x east, z south),
 // the projection of src/geo.js. A resident is a HOME CIRCLE: the centre `at` and the radius
 // `home_m` (a pet that ambles reaches every point of it). Every rule below tests the WHOLE
 // circle, exactly: a clearance is the distance from the centre to the thing, minus the radius.
-// A perched pet (perch_m > 0) never ambles: its circle is the 0.4 m of its seat.
+// Phase 6 pets do not move; the circle is the contract of Phase 7, which lets a pet amble inside it.
 //
 // What this is not: it is a geometry proxy for walk.free, standAt().roofed and the drawn road.
 // It reads the same files the scene reads, but it does not run the scene. Gate 4 of the spec
@@ -38,9 +41,14 @@ export const RULES = {
   START_M: 3,           // P7  circle edge to the walk start
   AREA_M: 900,          // P8  centre + radius inside this distance of ms_centre (lane radius of the phone tier is 1 000 m)
   STREET_M: 10,         // P9  the centre is at most this far from a foot, pedestrian or car-free street line
-  PERCH_BENCH_M: 0.4,   // P10 a perched pet sits on an OSM bench: the seat top is 0.40 m (streetscape.js bench())
-  PERCH_R: 0.4,         // the circle of a perched pet
 };
+
+// Solids that the script cannot see but a browser run found (Gate 4 of the spec). An entry is a square
+// or a circle that joins the solid outlines before any rule runs, so the search moves the pet and
+// `--check` and check-play3 fail a pet inside it. Add an entry, rerun the script, commit the evidence
+// and data/pets.json together. Shape: { id, at: [lat, lon], half: metres } (square) or { id, at, r: metres }
+// (circle), plus `why`. Empty today: no browser run has found one yet.
+export const EXTRA_SOLIDS = [];
 
 // ------------------------------------------------------------------ geometry
 const LAT0 = 41.5503, LON0 = -8.42; // data/roads.json origin
@@ -182,6 +190,12 @@ export function loadWorld() {
     }
   }
 
+  for (const e of EXTRA_SOLIDS) {
+    const [ex, ez] = toM(e.at[0], e.at[1]);
+    if (e.half) addSolid([[ex - e.half, ez - e.half], [ex + e.half, ez - e.half], [ex + e.half, ez + e.half], [ex - e.half, ez + e.half]], 'extra');
+    else addSolid(Array.from({ length: 16 }, (_, i) => [ex + e.r * Math.cos((i / 16) * 2 * Math.PI), ez + e.r * Math.sin((i / 16) * 2 * Math.PI)]), 'extra');
+  }
+
   // roads: carriageways (with the drawn half width) and street lines (foot, pedestrian, car-free)
   const carFree = (cityDoc.traffic?.car_free || []).map(([la, lo, r]) => ({ c: toM(la, lo), r }));
   const inCarFree = (x, z) => carFree.some((q) => Math.hypot(x - q.c[0], z - q.c[1]) < q.r);
@@ -233,25 +247,22 @@ export function loadWorld() {
   for (const set of readJson('data/festas.json').sets || []) for (const f of set.finds || []) finds.push({ id: f.id, at: toM(f.at[0], f.at[1]) });
   const people = PEOPLE.map((p) => ({ id: p.id, at: toM(p.at[0], p.at[1]) }));
   const walkStart = toM(...cityDoc.walk_districts[0].start);
-  // benches: OSM points, direction q[2] = degrees from north the sitter looks (src/streetscape.js)
-  const benches = readJson('data/streetscape.json').benches.map((q, i) => ({ i, at: toM(q[0], q[1]), dir: q.length > 2 ? q[2] : null })).filter((b) => near(b.at[0], b.at[1], 1100));
   // anchors: landmarks, dressing points, pois
   const anchors = {};
   for (const l of readJson('data/landmarks.json')) anchors[l.id] = toM(l.lat, l.lon);
   for (const p of dress.points || []) anchors[p.id] = toM(p.at[0], p.at[1]);
   for (const p of readJson('data/pois.json').pois) anchors[p.id] = toM(p.lat, p.lon);
-  return { msC, near, solids, car, line, props, finds, people, walkStart, benches, anchors, counts: { solids: nSolid, solidSrc, carSegs: nCar, lineSegs: nLine, benches: benches.length, props: props.length, finds: finds.length, people: people.length } };
+  return { msC, near, solids, car, line, props, finds, people, walkStart, anchors, counts: { solids: nSolid, solidSrc, carSegs: nCar, lineSegs: nLine, props: props.length, finds: finds.length, people: people.length } };
 }
 
 // ------------------------------------------------------------------ the rules on one circle
 // Edge clearances of a circle (centre x, z; radius r): the distance from the centre to the thing,
 // minus r. Exact, no sampling: a circle is convex, so a pet that walks a chord of it never leaves it,
 // and a wall 0.3 m thick cannot slip between sample points.
-function minSolid(W, x, z, r, cap = 3, skipBenches = false) {
+function minSolid(W, x, z, r, cap = 3) {
   let d = cap + r;
   for (const P of W.solids.near(x, z, cap + r)) {
     if (x < P.x0 - cap - r || x > P.x1 + cap + r || z < P.z0 - cap - r || z > P.z1 + cap + r) continue;
-    if (skipBenches && P.id === 'furniture-benches') continue; // a perched pet sits on one
     d = Math.min(d, polyDist(P, x, z));
     if (d === 0) break;
   }
@@ -290,9 +301,9 @@ export function measure(W, c, others = []) {
   return m;
 }
 // the failed rules of a measurement
-export function failures(m, perched) {
+export function failures(m) {
   const f = [];
-  if (!perched && m.solid < RULES.BODY_M) f.push(`P1 solid ${m.solid.toFixed(2)} m < ${RULES.BODY_M}`);
+  if (m.solid < RULES.BODY_M) f.push(`P1 solid ${m.solid.toFixed(2)} m < ${RULES.BODY_M}`);
   if (m.road < RULES.ROAD_M) f.push(`P2 carriageway ${m.road.toFixed(2)} m < ${RULES.ROAD_M}`);
   if (m.person < RULES.PERSON_M) f.push(`P3 person ${m.person.toFixed(1)} m < ${RULES.PERSON_M}`);
   if (m.find < RULES.FIND_M) f.push(`P4 find ${m.find.toFixed(1)} m < ${RULES.FIND_M}`);
@@ -305,7 +316,7 @@ export function failures(m, perched) {
 }
 
 // ------------------------------------------------------------------ yaw
-// face the nearest street line point; a bench gives its own direction
+// face the nearest street line point
 export function yawToward(W, x, z) {
   const n = nearestLine(W, x, z, 60);
   if (!n.s) return 0;
@@ -318,96 +329,86 @@ export function yawToward(W, x, z) {
 }
 
 // ------------------------------------------------------------------ the seeds
-// id, anchor id, metres east (dx) and SOUTH (dz; a negative dz is north), home_m, perch 'bench' or 0, zone id
+// id, anchor id, metres east (dx) and SOUTH (dz; a negative dz is north), home_m, zone id
 // The anchors Bom Jesus, Sameiro and Parque da Ponte lie 1 120 m to 4 900 m from ms_centre, outside the
 // 1 000 m lane radius of the phone tier, so their five residents move into the centre (spec, Placement).
+// Lua (a cat) no longer perches on an OSM bench: on the phone tier streetscape.js draws no bench (its KEEP set is
+// tall, lantern, table, umbrella), so a cat on a bench would sit on nothing. She sits on the ground by the avenue.
 export const SEEDS = [
-  ['tareco', 'arco-porta-nova', 8, 3, 1.5, 0, 'arco'],
-  ['mimi', 'arco-porta-nova', 91, 14, 1.0, 0, 'dds'],
-  ['farrusco', 'rua-do-souto', -45, 0, 3, 0, 'souto'],
-  ['nata', 'rua-do-souto', 35, 0, 1.0, 0, 'souto'],
-  ['riscas', 'se-braga', 0, -25, 2, 0, 'se'],
-  ['pantufa', 'santa-barbara', -12, -10, 2, 0, 'santa-barbara'],
-  ['bolacha', 'n1250319473', 0, 8, 3, 0, 'republica'],
-  ['lua', 'avenida-central', 34, -1, 1.0, 'bench', 'avenida'],
-  ['tigre', 'campo-da-vinha', 15, 10, 3, 0, 'vinha'],
-  ['mel', 'torre-menagem', 10, 30, 2, 0, 'torre'],
-  ['piloto', 'n1242340936', -10, 6, 3, 0, 'souto'],
-  ['bolinha', 'arco-porta-nova', -6, -8, 2, 0, 'arco'],
-  ['fiel', 'se-braga', -25, 0, 2, 0, 'se'],
-  ['estrela', 'santa-barbara', 12, 12, 3, 0, 'santa-barbara'],
-  ['pipoca', 'avenida-central', 18, -12, 5, 0, 'avenida'],
-  ['bobi', 'praca-republica', -12, 14, 2, 0, 'republica'],
-  ['faisca', 'praca-municipal', -20, -12, 5, 0, 'municipio'],
-  ['salsicha', 'theatro-circo', -10, 14, 3, 0, 'theatro-circo'],
-  ['max', 'santa-cruz', -8, -22, 3, 0, 'santa-cruz'],
-  ['trovao', 'coimbras', 12, 18, 2, 0, 'coimbras'],
+  ['tareco', 'arco-porta-nova', 8, 3, 1.5, 'arco'],
+  ['mimi', 'arco-porta-nova', 91, 14, 1.0, 'dds'],
+  ['farrusco', 'rua-do-souto', -45, 0, 3, 'souto'],
+  ['nata', 'rua-do-souto', 35, 0, 1.0, 'souto'],
+  ['riscas', 'se-braga', 0, -25, 2, 'se'],
+  ['pantufa', 'santa-barbara', -12, -10, 2, 'santa-barbara'],
+  ['bolacha', 'n1250319473', 0, 8, 3, 'republica'],
+  ['lua', 'avenida-central', 34, -1, 1.0, 'avenida'],
+  ['tigre', 'campo-da-vinha', 15, 10, 3, 'vinha'],
+  ['mel', 'torre-menagem', 10, 30, 2, 'torre'],
+  ['piloto', 'n1242340936', -10, 6, 3, 'souto'],
+  ['bolinha', 'arco-porta-nova', -6, -8, 2, 'arco'],
+  ['fiel', 'se-braga', -25, 0, 2, 'se'],
+  ['estrela', 'santa-barbara', 12, 12, 3, 'santa-barbara'],
+  ['pipoca', 'avenida-central', 18, -12, 5, 'avenida'],
+  ['bobi', 'praca-republica', -12, 14, 2, 'republica'],
+  ['faisca', 'praca-municipal', -20, -12, 5, 'municipio'],
+  ['salsicha', 'theatro-circo', -10, 14, 3, 'theatro-circo'],
+  ['max', 'santa-cruz', -8, -22, 3, 'santa-cruz'],
+  ['trovao', 'coimbras', 12, 18, 2, 'coimbras'],
 ];
 
 // ------------------------------------------------------------------ compute
 const R1 = (n) => Math.round(n * 10) / 10;
 export function placeAll(W, seeds = SEEDS) {
   const placed = [];
-  for (const [id, anchor, dx, dz, home, perch, zone] of seeds) {
+  for (const [id, anchor, dx, dz, home, zone] of seeds) {
     const a = W.anchors[anchor];
     if (!a) throw new Error(`${id}: anchor ${anchor} not found`);
     const sx = a[0] + dx, sz = a[1] + dz;
-    const perched = !!perch;
-    const r = perched ? RULES.PERCH_R : home;
+    const r = home;
     const others = placed.filter((p) => !p.failed).map((p) => ({ id: p.id, x: p.x, z: p.z, r: p.r }));
     let best = null;
-    const consider = (x0, z0, extra = {}) => {
+    const consider = (x0, z0) => {
       // test the point the data will hold: lat and lon rounded to 6 places (0.1 m), converted back
       const [la, lo] = toLL(x0, z0);
       const [x, z] = toM(Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6);
       const m = measure(W, { x, z, r }, others);
-      if (failures(m, perched).length) return;
+      if (failures(m).length) return;
       const cost = Math.hypot(x - sx, z - sz) + 0.5 * Math.max(0, m.street - 4);
-      if (!best || cost < best.cost - 1e-9) best = { x, z, cost, m, ...extra };
+      if (!best || cost < best.cost - 1e-9) best = { x, z, cost, m };
     };
-    if (perched) {
-      for (const b of W.benches) {
-        if (Math.hypot(b.at[0] - sx, b.at[1] - sz) > 60 || minSolid(W, b.at[0], b.at[1], 0, 0.1, true) <= 0) continue;
-        consider(b.at[0], b.at[1], { bench: b });
-      }
-    } else {
-      for (let ox = -45; ox <= 45; ox += 1) {
-        for (let oz = -45; oz <= 45; oz += 1) {
-          if (Math.hypot(ox, oz) > 45) continue;
-          consider(Math.round(sx + ox), Math.round(sz + oz));
-        }
+    for (let ox = -45; ox <= 45; ox += 1) {
+      for (let oz = -45; oz <= 45; oz += 1) {
+        if (Math.hypot(ox, oz) > 45) continue;
+        consider(Math.round(sx + ox), Math.round(sz + oz));
       }
     }
     if (!best) { placed.push({ id, anchor, dx, dz, failed: true, r, zone }); continue; }
-    const yaw = perched && best.bench?.dir != null ? Math.round(best.bench.dir) % 360 : yawToward(W, best.x, best.z);
+    const yaw = yawToward(W, best.x, best.z);
     const [lat, lon] = toLL(best.x, best.z);
     placed.push({
       id, zone, anchor, dx, dz, home_m: home, r, x: best.x, z: best.z,
       at: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6], yaw_deg: yaw,
-      perch_m: perched ? RULES.PERCH_BENCH_M : 0,
-      support: perched ? { kind: 'osm-bench', index: best.bench.i, at: [R1(best.bench.at[0]), R1(best.bench.at[1])], dir: best.bench.dir } : null,
       moved_m: R1(Math.hypot(best.x - sx, best.z - sz)), m: best.m,
     });
   }
   return placed;
 }
 
-// the rules on a residents array of data/pets.json (`at: [lat, lon]`, `home_m`, `perch_m`); [] when all pass
-export function residentErrors(W, residents) {
-  const errs = [];
+// Every clearance of every resident of a residents array (`at: [lat, lon]`, `home_m`), each against ALL the others.
+// This is the table the spec prints; `m.pet` here is the full-set value, not the placement-time one.
+export function recheck(W, residents) {
   const circ = residents.map((p) => {
     const [x, z] = toM(p.at[0], p.at[1]);
-    return { id: p.id, x, z, r: p.perch_m > 0 ? RULES.PERCH_R : p.home_m, perched: p.perch_m > 0, perch: p.perch_m };
+    return { id: p.id, x, z, r: p.home_m };
   });
-  for (const c of circ) {
-    const m = measure(W, c, circ.filter((o) => o.id !== c.id));
-    for (const f of failures(m, c.perched)) errs.push(`${c.id}: ${f}`);
-    if (c.perched) {
-      const b = W.benches.find((bb) => Math.hypot(bb.at[0] - c.x, bb.at[1] - c.z) < 0.3);
-      if (!b) errs.push(`${c.id}: P10 no OSM bench within 0.3 m of a perched pet`);
-      else if (Math.abs(c.perch - RULES.PERCH_BENCH_M) > 0.02) errs.push(`${c.id}: P10 perch_m ${c.perch} is not the bench seat ${RULES.PERCH_BENCH_M}`);
-    }
-  }
+  return circ.map((c) => ({ id: c.id, m: measure(W, c, circ.filter((o) => o.id !== c.id)) }));
+}
+
+// the rules on a residents array of data/pets.json; [] when all pass
+export function residentErrors(W, residents) {
+  const errs = [];
+  for (const { id, m } of recheck(W, residents)) for (const f of failures(m)) errs.push(`${id}: ${f}`);
   return errs;
 }
 
@@ -419,26 +420,43 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
     const doc = readJson('data/pets.json');
     const errs = residentErrors(W, doc.residents);
     for (const e of errs) console.error(`ERROR pets placement: ${e}`);
-    console.log(errs.length ? `FAIL ${errs.length} placement error(s)` : `ok  ${doc.residents.length} residents pass P1-P10`);
+    console.log(errs.length ? `FAIL ${errs.length} placement error(s)` : `ok  ${doc.residents.length} residents pass P1-P9`);
     process.exit(errs.length ? 1 : 0);
   }
   const placed = placeAll(W);
-  const hdr = 'id         zone           x_m     z_m    lat        lon         yaw perch home  moved  solid road  person find  prop   pet    start  area street';
-  console.log(hdr);
+  const f = (v, w = 6) => (Number.isFinite(v) ? R1(v).toFixed(1) : '-').padStart(w);
+  const cols = (m) => `${f(m.solid)}${f(m.road)}${f(m.person)}${f(m.find)}${f(m.prop)}${f(m.pet)}${f(m.start)}${f(m.area, 7)}${f(m.street, 7)}`;
+  console.log('table 1: the final points; clearances at placement time (each pet against the pets placed before it only)');
+  console.log('id         zone           x_m     z_m    lat        lon         yaw home  moved  solid road  person find  prop   pet    start  area street');
   for (const p of placed) {
     if (p.failed) { console.log(`${p.id.padEnd(10)} FAILED (anchor ${p.anchor} ${p.dx},${p.dz}): no feasible point within 45 m`); continue; }
-    const m = p.m, f = (v, w = 6) => (Number.isFinite(v) ? R1(v).toFixed(1) : '-').padStart(w);
-    console.log(`${p.id.padEnd(10)} ${p.zone.padEnd(13)} ${f(p.x, 7)} ${f(p.z, 7)}  ${p.at[0].toFixed(6)} ${p.at[1].toFixed(6)} ${String(p.yaw_deg).padStart(4)} ${f(p.perch_m, 5)} ${f(p.home_m, 4)} ${f(p.moved_m, 6)}${f(m.solid)}${f(m.road)}${f(m.person)}${f(m.find)}${f(m.prop)}${f(m.pet)}${f(m.start)}${f(m.area, 7)}${f(m.street, 7)}`);
+    console.log(`${p.id.padEnd(10)} ${p.zone.padEnd(13)} ${f(p.x, 7)} ${f(p.z, 7)}  ${p.at[0].toFixed(6)} ${p.at[1].toFixed(6)} ${String(p.yaw_deg).padStart(4)} ${f(p.home_m, 4)} ${f(p.moved_m, 6)}${cols(p.m)}`);
   }
   const failed = placed.filter((p) => p.failed);
-  // the final cross-check: the same rules on the finished set, each pet against all the others
-  const asDoc = placed.filter((p) => !p.failed).map((p) => ({ id: p.id, at: p.at, home_m: p.home_m, perch_m: p.perch_m }));
+  // the final cross-check: the same rules on the finished set, each pet against ALL the others (the table of the spec)
+  const asDoc = placed.filter((p) => !p.failed).map((p) => ({ id: p.id, at: p.at, home_m: p.home_m }));
+  const re = recheck(W, asDoc);
+  console.log('');
+  console.log('table 2: the recheck of the finished set (each pet against all the others); this is the clearance table of the spec');
+  console.log('id         solid road  person find  prop   pet    start  area street');
+  for (const { id, m } of re) console.log(`${id.padEnd(10)} ${cols(m)}`);
   const errs = residentErrors(W, asDoc);
   for (const e of errs) console.error(`ERROR recheck: ${e}`);
-  console.log(`${placed.length - failed.length} of ${placed.length} placed; recheck of the finished set: ${errs.length} error(s)`);
+  // crowd lanes follow the street lines: a pet whose centre lies within 1 m of one is walked through by the crowd (spec, risk)
+  const onLane = re.filter(({ m }) => m.street <= 1.0).map(({ id }) => id);
+  console.log(`${placed.length - failed.length} of ${placed.length} placed; recheck of the finished set: ${errs.length} error(s); ${onLane.length} of ${re.length} within 1.0 m of a street line: ${onLane.join(' ')}`);
   const out = resolve(ROOT, 'docs/evidence/play-mobile-v3/phase-6-placement.json');
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify({ about: 'node scripts/place-pets.mjs; rules in RULES; metres on the scene plane, x east, z south; edge distances', rules: RULES, world: W.counts, residents: placed, failed: failed.map((p) => p.id), recheck_errors: errs }, null, 1) + '\n');
-  console.log(`wrote ${out}`);
+  // floats rounded to 3 places, so a rerun on another platform leaves the file unchanged
+  // (`at` keeps its 6 places: it is the data)
+  const R3 = (n) => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 : null);
+  const slim = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, R3(v)]));
+  writeFileSync(out, JSON.stringify({
+    about: 'node scripts/place-pets.mjs; rules in RULES; metres on the scene plane, x east, z south; edge distances; `residents[].m` is the placement-time clearance, `recheck[].m` the full-set one',
+    rules: RULES, world: W.counts,
+    residents: placed.map((p) => (p.m ? { ...p, x: R3(p.x), z: R3(p.z), m: slim(p.m) } : p)), failed: failed.map((p) => p.id),
+    recheck: re.map(({ id, m }) => ({ id, m: slim(m) })), recheck_errors: errs, lane_within_1m: onLane,
+  }, null, 1) + '\n');
+  console.log(`wrote ${out.slice(ROOT.length + 1)}`);
   process.exit(failed.length || errs.length ? 1 : 0);
 }
