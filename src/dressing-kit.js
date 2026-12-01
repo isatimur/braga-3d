@@ -84,9 +84,9 @@ function helix(n, turns, y0, y1, off) {
   }
   return out;
 }
-function arvoreNatal(k, b, prop, { lite }) {
+function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24, H = (CONE.y1 - CONE.y0) / CONE.n;
-  k.cyl(6.4, 6.4, SKIRT, seg, 'wood', 0, -SKIRT, 0);
+  k.cyl(6.4, 6.4, SKIRT + drop, seg, 'wood', 0, -SKIRT - drop, 0);
   for (let i = 0; i < CONE.n; i++) {
     const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
     k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
@@ -208,8 +208,8 @@ function grinalda(k, b, prop, { lite }) {
 // ---- banca: circle 1.8. A 3.0 x 2.0 m wooden hut: plank walls, a maroon
 // pitched roof, a red-and-white valance and red-and-white front posts (the
 // stalls of the owner's 2025 video are wooden huts with red-white trim).
-function banca(k, b, prop, { lite }) {
-  k.box(3.0, 0.8, 2.0, 'wood', 0, -SKIRT, 0);
+function banca(k, b, prop, { lite, drop = 0 }) {
+  k.box(3.0, 0.8 + drop, 2.0, 'wood', 0, -SKIRT - drop, 0);
   for (const x of [-1.4, 1.4]) k.box(0.1, 2.3, 0.1, 'wood', x, 0, -0.9); // back posts
   for (const x of [-1.4, 1.4]) { // front posts: candy red and white (one red post on lite)
     if (lite) k.box(0.12, 2.3, 0.12, 'flowerRed', x, 0, 0.9);
@@ -232,8 +232,8 @@ function banca(k, b, prop, { lite }) {
 }
 
 // ---- casa-pai-natal: circle 2.5. A cream house 4.0 x 3.0 m, maroon gable roof, no bulbs.
-function casaPaiNatal(k) {
-  k.box(4.0, 0.8, 3.0, 'wood', 0, -SKIRT, 0);
+function casaPaiNatal(k, b, prop, { drop = 0 } = {}) {
+  k.box(4.0, 0.8 + drop, 3.0, 'wood', 0, -SKIRT - drop, 0);
   k.box(4.0, 2.4, 3.0, 'cream', 0, 0.2, 0);
   const g = new THREE.Shape();
   g.moveTo(-2.2, 2.6); g.lineTo(2.2, 2.6); g.lineTo(0, 4.2); g.closePath();
@@ -244,9 +244,9 @@ function casaPaiNatal(k) {
 }
 
 // ---- carrossel: circle 4.5, a platform, a gold pole, 8 posts, 8 horses, a maroon cone roof.
-function carrossel(k, b, prop, { lite }) {
+function carrossel(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24;
-  k.cyl(4.5, 4.5, 1.0, seg, 'white', 0, -SKIRT, 0);
+  k.cyl(4.5, 4.5, 1.0 + drop, seg, 'white', 0, -SKIRT - drop, 0);
   k.cyl(0.35, 0.35, 3.4, 12, 'gold', 0, 0.4, 0, NO);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
@@ -268,7 +268,7 @@ function carrossel(k, b, prop, { lite }) {
 
 // ---- roda-gigante: circle 6. The ring plane is the local x-y plane; hub at
 // (0, 13, 0), ring radius 11.5 (top 24.5 m), 16 spokes, an A-frame, 16 cabins.
-function rodaGigante(k, b, prop, { lite }) {
+function rodaGigante(k, b, prop, { lite, drop = 0 }) {
   const cy = 13.0, R = 11.5, br = bulbR(lite) * 1.5;
   k.cyl(0.6, 0.6, 1.2, 12, 'gold', 0, cy - 0.6, 0, { ...NO, rx: Math.PI / 2 });
   for (let i = 0; i < 32; i++) {
@@ -283,7 +283,7 @@ function rodaGigante(k, b, prop, { lite }) {
     for (const f of [1 / 3, 2 / 3]) bulb(b, ex * f, cy + (ey - cy) * f, 0, br);
   }
   for (const x of [-5, 5]) for (const z of [-0.7, 0.7]) {
-    k.box(1.2, 0.8, 1.2, 'granite', x, -SKIRT, z);
+    k.box(1.2, 0.8 + drop, 1.2, 'granite', x, -SKIRT - drop, z);
     k.segment([x, 0.2, z], [0, cy, 0], 0.35, 0.35, 'steel');
   }
   const paint = ['flowerRed', 'flowerYellow', 'white', 'doorBlue'];
@@ -295,8 +295,10 @@ function rodaGigante(k, b, prop, { lite }) {
 }
 
 // ---- pista-gelo: rectangle 12 x 20. A slab, a rail, 16 posts, a hut with a maroon roof.
-function pistaGelo(k, b, prop, { lite }) {
-  k.box(12, 0.7, 20, ICE, 0, -SKIRT, 0, { mat: MAT.smooth });
+function pistaGelo(k, b, prop, { lite, drop = 0 }) {
+  // a granite plinth from the lowest ground to the ice, so on a slope the rink reads as a platform, not a pale slab in the air
+  k.box(12, SKIRT + drop, 20, 'granite', 0, -SKIRT - drop, 0);
+  k.box(12, 0.1, 20, ICE, 0, 0, 0, { mat: MAT.smooth });
   b.box(11.6, 0.02, 19.6, ICE_LIT, 0, 0.14, 0, { emit: 0.5, mat: MAT.flat, jit: 0 }); // the lit ice by night, 0.04 m over the slab
   for (const x of [-6, 6]) k.box(0.1, 0.08, 20, 'wood', x, 1.0, 0);
   for (const z of [-10, 10]) k.box(12, 0.08, 0.1, 'wood', 0, 1.0, z);
@@ -313,10 +315,10 @@ function pistaGelo(k, b, prop, { lite }) {
 // Município where the giant bolo-rei is cut and served (the owner's 2025
 // video): a white cloth on trestles, a red runner, the ring cake in the
 // middle, and trays of cut slices along the table. No bulbs.
-function boloReiGigante(k, b, prop, { lite }) {
+function boloReiGigante(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24, L = 8.0;
   const legs = lite ? [-3.7, 3.7] : [-3.7, 0, 3.7];
-  for (const x of legs) for (const z of [-0.8, 0.8]) k.box(0.12, 1.38, 0.12, 'wood', x, -SKIRT, z);
+  for (const x of legs) for (const z of [-0.8, 0.8]) k.box(0.12, 1.38 + drop, 0.12, 'wood', x, -SKIRT - drop, z);
   k.box(L, 0.1, 2.0, 'white', 0, 0.78, 0); // the cloth
   k.box(L - 0.4, 0.03, 0.6, 'flowerRed', 0, 0.88, 0); // the runner
   const trays = lite ? [-2.4, 2.4] : [-3.2, -2.4, -1.6, 1.6, 2.4, 3.2];

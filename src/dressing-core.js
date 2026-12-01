@@ -127,6 +127,39 @@ export function propAt(site, prop, lat0) {
   return [site.at[0] + north / M_LAT, site.at[1] + east / (Math.cos((lat0 * Math.PI) / 180) * M_LON)];
 }
 
+// The points where a prop's base meets the ground: its centre and eight round
+// its blocker outline. shape: { x, z, r } or { x, z, w, d, ry } as walk.addBlocker
+// reads it (the walk-collide.js frame: local x along w, local z along d, ry the
+// three.js turn about y). A prop with no shape has only its centre. Scene units.
+export function footprintPoints(shape, at) {
+  if (!shape) return [[at.x, at.z]];
+  const pts = [[shape.x, shape.z]];
+  if (shape.r != null) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 2 * Math.PI;
+      pts.push([shape.x + Math.cos(a) * shape.r, shape.z + Math.sin(a) * shape.r]);
+    }
+    return pts;
+  }
+  const c = Math.cos(shape.ry || 0), s = Math.sin(shape.ry || 0);
+  for (const [u, v] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) {
+    const lx = (u * shape.w) / 2, lz = (v * shape.d) / 2;
+    pts.push([shape.x + lx * c + lz * s, shape.z - lx * s + lz * c]);
+  }
+  return pts;
+}
+
+// One level base for a prop that stands on ground that is not level. ys: the
+// ground height under each footprint point (scene units). The base stands at
+// the highest point, so no ground pokes through it, and its skirt reaches the
+// lowest point, so nothing hangs in the air. Returns { top, dropM }: the base
+// height (scene units) and the extra skirt depth (metres, S = scene units per metre).
+export function levelBase(ys, S) {
+  let top = -Infinity, low = Infinity;
+  for (const y of ys) { if (y > top) top = y; if (y < low) low = y; }
+  return { top, dropM: (top - low) / S };
+}
+
 // The sites to draw. sites: [{ site, xm, zm }] (metres on the scene plane),
 // posM: { x, z } the walker in the same metres, shownIds: the ids drawn now.
 // 1. Sort by distance d, nearest first; a tie keeps the input order.

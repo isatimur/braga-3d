@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, M_LAT, M_LON } from '../src/dressing-core.js';
+import { shapeHit } from '../src/walk-collide.js';
+import { footprintPoints, levelBase, SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, M_LAT, M_LON } from '../src/dressing-core.js';
 import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
 import { planeM } from '../src/festas-core.js';
 import { stampAt } from '../src/calendar-core.js';
@@ -526,6 +527,47 @@ test('dressingWarnings: the one warn rule (D19)', () => {
   // a quiet set with hours_basis never warns for its hours (a notice does that)
   const ss = { sets: [{ id: 'semana-santa', calendar_id: 'semana-santa', usual_from: '03-20', quiet: true, hours_basis: '2026 programme' }] };
   assert.deepEqual(dressingWarnings(ss, { today: '2027-02-01', calendarYears: new Map([['semana-santa', new Set([2026, 2027])]]) }), []);
+});
+
+// A flat base on sloping ground: one sample under the centre left the rink
+// partly buried and partly in the air (the Campo da Vinha rink, 0.9 m of
+// ground over its 12 x 20 m). The base stands at the highest ground under the
+// footprint and its skirt reaches the lowest.
+test('footprintPoints: the centre and eight points round the blocker outline', () => {
+  assert.deepEqual(footprintPoints(null, { x: 3, z: 4 }), [[3, 4]]);
+  const c = footprintPoints({ x: 0, z: 0, r: 2 }, null);
+  assert.equal(c.length, 9);
+  for (const [x, z] of c.slice(1)) assert.ok(Math.abs(Math.hypot(x, z) - 2) < 1e-9);
+  // the rink, 12 x 20, ry 0: corners at (+-6, +-10)
+  const r0 = footprintPoints({ x: 10, z: 20, w: 12, d: 20, ry: 0 }, null);
+  assert.equal(r0.length, 9);
+  assert.ok(r0.some(([x, z]) => Math.abs(x - 4) < 1e-9 && Math.abs(z - 10) < 1e-9));
+  assert.ok(r0.some(([x, z]) => Math.abs(x - 16) < 1e-9 && Math.abs(z - 30) < 1e-9));
+  // turned a quarter: the long side lies along x, the frame of walk-collide.js shapeHit
+  const shape = { x: 0, z: 0, w: 12, d: 20, ry: Math.PI / 2 };
+  for (const [x, z] of footprintPoints(shape, null)) assert.ok(shapeHit(shape, x, z, 1e-6), `(${x}, ${z}) is on the outline`);
+});
+
+test('levelBase: the highest ground is the base, the spread is the extra skirt', () => {
+  const S = 0.25; // scene units per metre
+  assert.deepEqual(levelBase([-1.63, -1.63], S), { top: -1.63, dropM: 0 });
+  const b = levelBase([-1.75, -1.63, -1.51], S);
+  assert.equal(b.top, -1.51);
+  assert.ok(Math.abs(b.dropM - 0.96) < 1e-9, 'a 0.24 unit spread is 0.96 m');
+});
+
+test('the kit: a prop on a slope reaches down to the lowest ground and keeps its top', () => {
+  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante']) {
+    const at = (drop) => {
+      const body = new Kit(7), bulbs = new Kit(8);
+      BUILD[kind](body, bulbs, { kind, size: { w_m: 8 } }, { lite: false, drop });
+      const g = body.build();
+      return { minY: g.boundingBox.min.y, maxY: g.boundingBox.max.y };
+    };
+    const flat = at(0), slope = at(1.5);
+    assert.ok(Math.abs(slope.minY - (flat.minY - 1.5)) < 1e-6, `${kind}: the base goes 1.5 m lower`);
+    assert.ok(Math.abs(slope.maxY - flat.maxY) < 1e-6, `${kind}: the top stays`);
+  }
 });
 
 test('constants of the spec', () => {
