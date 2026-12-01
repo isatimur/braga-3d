@@ -184,6 +184,8 @@ async function one(browser, cpu) {
     await page.reload({ waitUntil: 'commit' });
     await page.waitForFunction(`${A}?.ready === true`, null, { timeout: 300000, polling: 100 });
     await ctx.setOffline(true);
+    // a real phone offline reports navigator.onLine false at load; the emulation does not
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
     const o0 = Date.now();
     try {
       await page.reload({ waitUntil: 'commit' });
