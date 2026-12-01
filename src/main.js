@@ -461,6 +461,7 @@ async function start() {
     for (const g of [city.group, walls.group, schools.group, marks.group]) compactGeometry(g);
     for (const g of [city.group, walls.group, schools.group]) releaseOnUpload(g);
     debug.phoneGeoMs = +(performance.now() - t0).toFixed(1);
+    debug.releasedArrays = releasedArrays; // how many CPU copies upload has freed so far
   }
   // the wayside crosses and shrines (data/churches.json), same material
   const wayside = buildWayside(loaded.churches, { project, heightAt, material: marks.material });
