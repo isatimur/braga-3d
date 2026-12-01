@@ -56,7 +56,7 @@ export function createGameVfx({ scene, scale = 1 }) {
 
   const _c = new THREE.Color();
   let any = false;
-  function burst(x, y, z, { count = 55, color = 0xffd27a, spread = 16, up = 12 } = {}) {
+  function burst(x, y, z, { count = 55, color = 0xffd27a, spread = 16, up = 12, aim, cone = Math.PI } = {}) {
     _c.set(color);
     spread *= scale;
     up *= scale;
@@ -65,7 +65,9 @@ export function createGameVfx({ scene, scale = 1 }) {
     for (let n = 0; n < count; n++) {
       const i = cursor;
       cursor = (cursor + 1) % MAX;
-      const a = Math.random() * Math.PI * 2;
+      // aim (radians, x = cos a, z = sin a) limits every point and its spawn jitter to aim +- cone;
+      // absent, the full circle as before (the same single Math.random call)
+      const a = aim === undefined ? Math.random() * Math.PI * 2 : aim + (Math.random() * 2 - 1) * cone;
       const r = Math.random() * spread;
       const sp = 0.4 + Math.random() * 1.2;
       pos[i * 3] = x + Math.cos(a) * r * 0.15;
