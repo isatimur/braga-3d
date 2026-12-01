@@ -8,7 +8,7 @@
 // textContent. Save: localStorage braga-hud-v1 (src/EGM.md).
 import './hud.css';
 import { t } from './i18n.js';
-import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from './hud-core.js';
+import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
@@ -529,6 +529,13 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     ic.setAttribute('aria-hidden', 'true');
     if (it.icon) ic.innerHTML = it.icon;
     b.append(ic, document.createTextNode(it.label));
+    if (it.kbd) {
+      const k = document.createElement('kbd');
+      k.className = 'hud-menu-kbd';
+      k.textContent = it.kbd;
+      k.setAttribute('aria-hidden', 'true');
+      b.append(k);
+    }
     if (it.checked) {
       b.setAttribute('role', 'menuitemcheckbox');
       b.setAttribute('aria-checked', String(!!it.checked()));
@@ -559,10 +566,12 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   document.addEventListener('pointerdown', onDocDown, true);
   const menu = {
     // group: 'play' | 'city' | 'settings'; within a group, order then insertion
-    add({ id, label, icon = null, group = 'settings', order = 0, modes = ['walk'], checked = null, onPress }) {
-      const it = { id, label, icon, group, order, modes, checked, onPress };
+    add({ id, label, icon = null, group = 'settings', order = 0, modes = ['walk'], checked = null, kbd = null, onPress }) {
+      const it = { id, label, icon, group, order, modes, checked, kbd, onPress };
+      if (kbd) kbdSeen.set(id, { id, kbd });
       items.push(it);
       return () => {
+        if (kbd) kbdSeen.delete(id);
         const i = items.indexOf(it);
         if (i >= 0) items.splice(i, 1);
       };
@@ -610,8 +619,16 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     if (mode !== 'walk' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isField(e.target)) return;
     const match = [...actions.values()].filter((a) => a.kbd && e.code === 'Key' + a.kbd);
     const a = pickAction(match, openId);
-    if (!a) return;
-    a.onPress?.();
+    if (a) {
+      a.onPress?.();
+      e.preventDefault();
+      return;
+    }
+    const mi = menuKeyTarget(items, mode, e.code, openId);
+    if (!mi) return;
+    closeMenu();
+    if (openId === mi.id) close(openId);
+    else mi.onPress?.();
     e.preventDefault();
   };
   window.addEventListener('keydown', onKey, true);

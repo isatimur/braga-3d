@@ -443,7 +443,8 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     }
     markNote();
   }
-  const api = { update, dispose, syncWords, openBook };
+  // openBook answers true when it opened the book, false once the part is disposed
+  const api = { update, dispose, syncWords, openBook: () => !disposed && (openBook(), true) };
   let dbg = null;
   try {
     offs.push(onVoices((vs) => {

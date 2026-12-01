@@ -149,7 +149,9 @@ async function start() {
   // festas and the Caderneta (docs/specs/play-mobile-v2.md 6.8): ?festas=1
   // under the HUD v2 shell, Braga only. Without it nothing loads.
   const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || PLAY3_MORE || (CITY.festas_default === true && params.get('festas') !== '0'));
+  const MOCHILA = FESTAS && play3.has('mochila');
   let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
+  let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
   let dressing = null, dressingLoad = null;
@@ -160,6 +162,7 @@ async function start() {
   if (play3.size) {
     debug.play3 = {
       get dressing() { return dressing; },
+      get mochila() { return mochila; },
       get draw() {
         const d = dressing?.state.draw;
         return { calls: d?.calls ?? 0, tris: d?.tris ?? 0 };
@@ -1637,6 +1640,22 @@ async function start() {
   if (FESTAS) {
     festasDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/festas.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })).catch(() => ({ doc: null, mark: false }));
     cadernetaLoad = import('./caderneta.js').then((m) => (debug.caderneta = m.installCaderneta({ hud, city: CITY.id, mountTool, docLoad: festasDocLoad, now: festasNow, onEvent: festasEmit, openPhraseBook: () => learn?.openBook(), hasPhraseBook: () => !!learn && hud.mode === 'walk' }))).catch(() => null);
+  }
+  // the Mochila sheet (play3=mochila): installs only when data/mochila.json loads and is reviewed
+  if (MOCHILA) {
+    mochilaLoad = Promise.all([
+      import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })),
+      festasDocLoad,
+      cadernetaLoad,
+      import('./mochila.js'),
+    ]).then(([r, fd, cad, m]) => {
+      if (!r?.doc) { console.info('[braga] mochila: no doc'); return null; }
+      return m.installMochila({
+        hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks,
+        getLearn: () => learn, goMap: () => { if (walk?.active) walk.stop(); },
+        assetUrl, isVisit: () => !!visit, onEvent: festasEmit,
+      });
+    }).then((m) => { mochila = m; }).catch((e) => { mochila = null; console.warn('[braga] mochila off', e); });
   }
   // History routes: a few landmarks each, one question per stop (quest.js, data/quest.json)
   const questCtx = () => ({

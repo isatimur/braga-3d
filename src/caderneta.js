@@ -68,18 +68,27 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
     }
   }
 
-  async function open(section = null, id = null) {
-    const my = ++gen;
+  // docs, saves and the model, with no render and no hud call (the Mochila reads it too)
+  async function load() {
     const [{ doc, mark }, quest] = await Promise.all([
       Promise.resolve(docLoad).then((d) => d || { doc: null, mark: false }).catch(() => ({ doc: null, mark: false })),
       loadQuest(),
     ]);
-    if (my !== gen) return; // a newer open won
     const ymd = lisbonDay(now()).ymd; // the wall clock, never the scene clock (6.6)
     // a new quest and game reader each time: both cache their first read
     const qp = quest ? createQuestProgress(city, quest.legacy?.v2) : null;
     const routes = qp && Array.isArray(quest.routes) ? quest.routes.map((r) => ({ id: r.id, title: r.title, summary: questSummary(r.stops || [], qp.route(r.id)) })) : [];
     const model = cadernetaModel({ doc, save: store.read(), missions: MISSIONS, missionSave: readMissions(), routes, game: createGameProgress(city).state, ymd });
+    return { doc, mark, model, routes, ymd };
+  }
+  // the model alone; null on a throw, so it never rejects. It leaves gen and last alone
+  const buildModel = async () => { try { return (await load()).model; } catch { return null; } };
+
+  async function open(section = null, id = null) {
+    const my = ++gen;
+    const r = await load();
+    if (my !== gen) return; // a newer open won
+    const { doc, mark, model, routes, ymd } = r;
     last = model;
     const body = render({ doc, mark, model, routes, ymd });
     hud.open('caderneta', body, { height: 'full', title: t('Кадернета'), focus: true });
@@ -296,6 +305,7 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
   return {
     open,
     model: () => last,
+    buildModel,
     dispose() {
       offMenu();
       hud.menu.note('festas', null);

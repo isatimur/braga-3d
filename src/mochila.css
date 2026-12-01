@@ -1,0 +1,30 @@
+.hud-sheet:has(.mo) { background: #1a1510; }
+.mo { font: 400 15px/1.45 var(--sans); color: var(--text); padding-bottom: 8px; }
+.mo-sec { margin: 0 0 14px; }
+.mo-h { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 6px; font: 700 14px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.mo-count { margin-left: auto; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); }
+.mo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.mo-books, .mo-badges { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
+.mo-slot {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 64px; padding: 8px 2px;
+  font: 500 14px/1.2 var(--sans); color: var(--text); background: rgba(240, 222, 192, 0.06); border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.mo-slot[aria-pressed='true'] { background: var(--gold-soft); border-color: var(--gold); }
+.mo-slot.is-empty { background: transparent; border: 1.5px dashed var(--text-3); }
+.mo-slot.is-empty .mo-ic { opacity: 0.35; }
+.mo-slot[aria-disabled='true'] { opacity: 0.55; }
+.mo-ic { flex: none; width: 40px; height: 40px; color: var(--text-2); }
+.mo-cap { padding: 0 2px; text-align: center; hyphens: auto; overflow-wrap: break-word; }
+.mo-n { position: absolute; top: 2px; right: 6px; font: 700 14px/1 var(--sans); color: var(--gold); }
+.mo-detail { margin: 8px 0 0; padding: 4px 12px 8px; border-left: 2px solid var(--gold-soft); }
+.mo-detail:empty { display: none; }
+.mo-detail p { margin: 0 0 4px; }
+.mo-word { font: 700 17px/1.25 var(--sans); color: var(--gold); }
+.mo-gloss, .mo-tr, .mo-hint, .mo-years, .mo-date, .mo-where, .mo-nolearn { font-size: 14px; color: var(--text-2); }
+.mo a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--gold); text-decoration: underline; text-underline-offset: 2px; }
+.mo-say, .mo-learn { min-height: 44px; margin: 6px 0 0; padding: 8px 14px; font: 600 14px/1 var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.mo-photo { margin: 6px 0 0; }
+.mo-photo img { display: block; width: 100%; max-width: 240px; height: auto; border-radius: 8px; }
+.mo-photo figcaption { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
+.mo-visit { margin: 8px 0 0; font-size: 14px; color: var(--gold); }
+.mo .fc-foot { margin: 8px 0 0; font-size: 14px; font-style: italic; color: var(--text-2); }

@@ -555,3 +555,71 @@ test('mochilaErrors: one failing fixture per rule', () => {
   assert.deepEqual(errs(d), []);
   assert.ok(mochilaNotices(d, CTX).some((n) => n.includes('set other is not in dressing.json yet')));
 });
+
+// ---- Phase 3: strings, glyphs, source tests, the icon rule
+test('ui.js: the 7 Mochila rows have pt and en, with equal placeholders', async () => {
+  const { messages } = await import('../src/locales/ui.js');
+  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}'];
+  const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
+  for (const k of rows) {
+    const [pt, en] = messages[k] || [];
+    assert.ok(pt && en, `${k}: pt and en`);
+    assert.equal(ph(pt), ph(k), `${k}: pt placeholders`);
+    assert.equal(ph(en), ph(k), `${k}: en placeholders`);
+  }
+  for (const k of rows.slice(1, 6)) for (const v of messages[k]) assert.ok(v.length <= 12, `${k}: ${v} is at most 12 characters`);
+  for (const k of ['Находки', 'Слова']) for (const v of messages[k]) assert.ok(v.length <= 12, `${k}: ${v}`);
+});
+
+test('glyphFor: every id of doc.icons maps to a glyph', async () => {
+  const { GLYPHS, glyphFor } = await import('../src/mochila-icons.js');
+  for (const id of DOC.icons) assert.ok(GLYPHS[glyphFor(id)], id);
+});
+
+test('mochila.js and mochila-icons.js: read-only, comments included', () => {
+  for (const f of ['src/mochila.js', 'src/mochila-icons.js']) {
+    const s = src(f);
+    for (const w of ['localStorage', 'setItem', '.update(']) assert.ok(!s.includes(w), `${f} holds ${w}`);
+  }
+});
+
+test('mochila.js: the visit guard is the first statement of installMochila', () => {
+  const s = src('src/mochila.js');
+  assert.equal(s.match(/setVisitGuard\(isVisit\)/g).length, 1);
+  assert.match(s, /export function installMochila\(\{[^}]*\}\)\s*\{\s*setVisitGuard\(isVisit\);/);
+  assert.doesNotMatch(s, /mochila-rules/);
+});
+
+test('check-play3 icon rule: nine cases', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const root = new URL('..', import.meta.url).pathname;
+  const run = (dir) => spawnSync(process.execPath, ['scripts/check-play3.mjs', '--icons', dir, '--today', '2026-11-30', '--strict'], { cwd: root, encoding: 'utf8' });
+  const head = (fmt, size = 4) => { const b = Buffer.alloc(size); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(size - 8, 4); b.write('WEBP', 8, 'latin1'); b.write(fmt, 12, 'latin1'); return b; };
+  const vp8x = (w, h, flags = 0x10, size = 120) => { const b = head('VP8X', size); b.writeUInt32LE(10, 16); b[20] = flags; b.writeUIntLE(w - 1, 24, 3); b.writeUIntLE(h - 1, 27, 3); return b; };
+  const vp8l = (w, h, alpha, size = 120) => {
+    const b = head('VP8L', size);
+    b[20] = 0x2f;
+    b[21] = (w - 1) & 0xff;
+    b[22] = (((w - 1) >> 8) & 0x3f) | (((h - 1) & 3) << 6);
+    b[23] = ((h - 1) >> 2) & 0xff;
+    b[24] = (((h - 1) >> 10) & 0x0f) | (alpha << 4);
+    return b;
+  };
+  const dir = (files) => { const d = mkdtempSync(`${tmpdir()}/mo-icons-`); for (const [n, b] of Object.entries(files)) writeFileSync(`${d}/${n}`, b); return d; };
+  const none = run(`${tmpdir()}/mo-no-such-dir`);
+  assert.equal(none.status, 0);
+  assert.match(none.stdout, /note: icons: 34 of 34/);
+  const one = run(dir({ 'pastel.webp': vp8x(96, 96) }));
+  assert.equal(one.status, 0);
+  assert.match(one.stdout, /33 of 34/);
+  assert.equal(run(dir({ 'pastel.webp': Buffer.alloc(120) })).status, 1, 'no RIFF');
+  assert.equal(run(dir({ 'pastel.webp': head('VP8 ', 120) })).status, 1, 'plain VP8');
+  assert.equal(run(dir({ 'pastel.webp': vp8x(96, 96, 0) })).status, 1, 'alpha flag clear');
+  assert.equal(run(dir({ 'pastel.webp': vp8x(129, 96) })).status, 1, '129 wide');
+  assert.equal(run(dir({ 'pastel.webp': vp8l(96, 96, 0) })).status, 1, 'VP8L alpha hint 0');
+  assert.equal(run(dir({ 'stray.webp': vp8x(96, 96) })).status, 1, 'not in doc.icons');
+  assert.equal(run(dir({ 'pastel.webp': vp8x(96, 96, 0x10, 4600) })).status, 1, 'over 4 500 B');
+  assert.equal(run(dir({ 'pastel.webp': vp8l(96, 96, 1) })).status, 0, 'a valid VP8L file');
+});

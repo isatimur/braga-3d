@@ -127,6 +127,13 @@ export function menuModel(items, mode) {
   return out;
 }
 
+// The sheet key of a menu item (play-mobile-v3 Phase 3): the first item whose kbd
+// matches the key code and whose modes hold the mode, only when no sheet is open
+// or the open sheet is the item's own (then the caller closes it).
+export function menuKeyTarget(items, mode, code, openId = null) {
+  return items.find((it) => it.kbd && code === 'Key' + it.kbd && (it.modes ?? ['walk']).includes(mode) && (openId == null || openId === it.id)) || null;
+}
+
 // objective kinds per mode, in order (spec 3.7; festas daily and set,
 // play-mobile-v2 3.8)
 const KINDS = { walk: ['mission', 'daily', 'set'], game: ['game'], map: [] };

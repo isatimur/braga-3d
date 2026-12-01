@@ -681,6 +681,7 @@ mic).
 | KeyG | `festa-pick`, `festa-stamp` | HUD |
 | KeyL | `learn-look` | HUD |
 | KeyT | `coder-chat` | HUD |
+| KeyB | `mochila` (a menu item with `kbd`, `?play3=mochila`; `menuKeyTarget` in `hud-core.js`) | HUD |
 | KeyV | first/third person | `walk.js:636` |
 | KeyW/A/S/D, arrows, Shift | movement | `walk.js:640` |
 | KeyM | social mic | `social.js:1572` (walk guard at `:1571`) |

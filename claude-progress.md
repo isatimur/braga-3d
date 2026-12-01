@@ -1116,3 +1116,9 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Spec: kit rows, per-site line, Natal v2 look rev. 2 paragraph, Set natal table (site 6, tree row), pose note. Tests: kit table, rule 9/13/14 numbers, six sites.
 - Seen and not touched: bulbs on `lite` phone are chunky at 26 m (0.28 m octahedra); the arch is not lit at night by the landmark's own model, so the outline floats 0.3 m in front of dark stone; the video's facade has dense light rows, ours are single lines.
 - Screenshots and side-by-sides: /tmp/play3-natal3/ (compare-tree-night.png, compare-porta-nova.png, tree-night-phone.png, tree-day-phone.png, porta-nova-night-phone.png).
+
+### 2026-12-01 — Play v3 phase 3: the Mochila sheet (branch feat/mochila, braga-073)
+
+- New `src/mochila.js` (lazy chunk, `?play3=mochila`), `mochila-icons.js`, `mochila.css`. Seven sections with empty slots and one detail at a time; key B and the "⋯" menu item in walk mode, `#mochila-toggle` in map mode. `hud.js` `menu.add({ kbd })` and `hud-core.js` `menuKeyTarget`; `caderneta.js` `buildModel()`; `learn.js` `openBook` returns a boolean; `check-play3` icon rule and `--icons`. The sheet writes no save.
+- Bytes (gzip -9): mochila chunk 6 213 B (X 7 690, cap 8 463), css 908 B, main entry +263 B. Proof: npm test 481/481, verify OK, check-hud new states 927 ok, play3-off 34 ok, regression 239 ok, check-walk budgets within limits. Evidence `docs/evidence/play-mobile-v3/phase-3.json`.
+- Next: Phase 4 (not started).

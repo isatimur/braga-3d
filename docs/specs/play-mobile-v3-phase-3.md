@@ -12,7 +12,7 @@ Rev. 3 (2026-11-30): the slot grid is computed from the real sheet widths (a 4, 
 
 ## Prerequisites
 
-Phase 3 starts only when Phase 2 is built and merged. Check: `git ls-files src/mochila-core.js src/mochila-rules.js src/mochila-store.js data/mochila.json scripts/mochila.test.mjs` lists all five, and `node --test scripts/mochila.test.mjs` passes. The names below are the Phase 2 contract as of Rev. 5 of both specs (Rev. 4 pinned `doc.books`, the icon rule in the `checkMochila` adapter and the Gate 5 diff test; Rev. 5 adds the `-bad` skip in a visit and the Phase 11 guard rule). If the Phase 2 text changes a name, the builder follows the final Phase 2 text and fixes this table in the same commit (the Files table lists this spec as an edit for that reason).
+Phase 3 starts only when Phase 2 is built and merged. Check: `git ls-files src/mochila-core.js src/mochila-rules.js src/mochila-store.js src/mochila-check.js data/mochila.json scripts/mochila.test.mjs` lists all six (`mochila-check.js` is the file the `checkMochila` adapter calls; the default `iconsDir` is `new URL('../assets/mochila', import.meta.url).pathname`; `FILES` is `check-play3.mjs:78-82` on main), and `node --test scripts/mochila.test.mjs` passes. The names below are the Phase 2 contract as of Rev. 5 of both specs (Rev. 4 pinned `doc.books`, the icon rule in the `checkMochila` adapter and the Gate 5 diff test; Rev. 5 adds the `-bad` skip in a visit and the Phase 11 guard rule). If the Phase 2 text changes a name, the builder follows the final Phase 2 text and fixes this table in the same commit (the Files table lists this spec as an edit for that reason).
 
 | Phase 2 item | What Phase 3 uses | Where |
 |---|---|---|

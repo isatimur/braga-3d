@@ -23,6 +23,20 @@ test('emit dispatches p3d:event with the seven documented keys', async () => {
   delete globalThis.window;
 });
 
+test('mochila_open carries the section id in type, with route and stop null', async () => {
+  globalThis.window = new EventTarget();
+  const { emit, EVENT } = await import('../src/events.js');
+  const got = [];
+  window.addEventListener(EVENT, (e) => got.push(e.detail));
+  emit('mochila_open', { type: 'postcards' });
+  assert.equal(got[0].name, 'mochila_open');
+  assert.equal(got[0].type, 'postcards');
+  assert.equal(got[0].route, null);
+  assert.equal(got[0].stop, null);
+  assert.ok(SOURCE.includes("'mochila_open'"), 'schema comment: mochila_open');
+  delete globalThis.window;
+});
+
 test('the module sends nothing, keeps nothing, reads no identity or location', () => {
   const code = SOURCE.replace(/\/\/.*$/gm, ''); // the header comment may name the listener
   for (const word of ['fetch', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'cookie', 'navigator', 'geolocation', 'location', 'import(']) {
