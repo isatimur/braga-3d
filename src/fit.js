@@ -159,7 +159,11 @@ function samplePoly(pts, fn) {
 // ------------------------------------------------------------ the fit
 // ctx: { project, rawAt(x,z) (terrain without pads), heightAt(x,z) (the
 // drawn ground, optional), footprints }
-export function fitLandmark(l, ctx) {
+// The part of the fit that needs no model: the site frame, the base, the
+// part pad and the footprint the builder draws on. It is cheap (a few
+// hundred terrain reads), so the boot can level a landmark's pad before its
+// model exists (fit-pre.js).
+export function fitSite(l, ctx) {
   const fp = ctx.footprints?.[l.id];
   const dims = dimsFor(l.id);
   const rule = { ...FIT_RULES[l.id], ...builderRule(l.model, l.id) };
@@ -245,6 +249,26 @@ export function fitLandmark(l, ctx) {
     partsOf: (re) => frame.parts.filter((p) => matches(p, re)),
   };
 
+  return { fp, dims, rule, spec, fit, src, frame, rawM, baseM, partPad, footprint };
+}
+
+// The level of a part pad: world (x, z) in units -> height in world units.
+// Null for a site without a part pad (its pad is flat at the base).
+export function padLevelOf({ frame, baseM, partPad }) {
+  if (!partPad) return null;
+  return (x, z) => {
+    const [lx, lz] = frame.toLocal([x / S, z / S]);
+    return (baseM + partPad.level(lx, lz)) * S;
+  };
+}
+
+export function fitLandmark(l, ctx) {
+  return fitModel(l, ctx, fitSite(l, ctx));
+}
+
+// The rest of the fit: build the model, place it, measure it.
+export function fitModel(l, ctx, site) {
+  const { fp, dims, rule, spec, fit, src, frame, rawM, baseM, partPad, footprint } = site;
   // --- build (metric builders draw in metres on this footprint)
   let g = buildModel(l.model, l.id, { footprint, dims });
   let glass = g.userData.glass || null;
@@ -351,11 +375,7 @@ export function fitLandmark(l, ctx) {
   if (partPad) {
     padPlan = planOf({ x0: partPad.cx - partPad.hv, x1: partPad.cx + partPad.hv, z0: partPad.cz - partPad.hu, z1: partPad.cz + partPad.hu });
     padPlan.fall = partPad.fallM * S;
-    // world (x, z) in units -> level in world units
-    padLevel = (x, z) => {
-      const [lx, lz] = frame.toLocal([x / S, z / S]);
-      return (baseM + partPad.level(lx, lz)) * S;
-    };
+    padLevel = padLevelOf(site);
   }
 
   // --- report: real size vs the OSM extent it stands for

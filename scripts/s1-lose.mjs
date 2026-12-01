@@ -1,0 +1,23 @@
+import { pathToFileURL } from 'node:url';
+const { chromium, devices } = await import(pathToFileURL(process.env.PLAYWRIGHT_CORE).href);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 3 });
+const page = await ctx.newPage();
+const errs = [];
+page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+await page.goto(`${process.argv[2]}play?intro=0&lang=en#walk&time=day&weather=clear&live=0`, { waitUntil: 'commit' });
+await page.waitForFunction('window.__braga?.ready === true', null, { timeout: 300000, polling: 200 });
+await page.waitForFunction('(window.__braga.walk.state?.lanes ?? 1) > 0', null, { timeout: 300000, polling: 200 });
+const rel = await page.evaluate(() => { window.__marker = 1; return window.__braga.releasedArrays?.() ?? null; });
+let navigated = false;
+page.on('framenavigated', () => { navigated = true; });
+await page.evaluate(() => {
+  const gl = window.__braga.renderer.getContext();
+  const ext = gl.getExtension('WEBGL_lose_context');
+  ext.loseContext();
+  setTimeout(() => ext.restoreContext(), 500);
+});
+await page.waitForFunction('window.__marker !== 1', null, { timeout: 20000, polling: 200 }).catch(() => {});
+const marker = await page.evaluate(() => window.__marker).catch(() => 'navigated');
+console.log('reloaded:', navigated || marker !== 1, 'errors', JSON.stringify(errs), 'released', rel);
+await browser.close();

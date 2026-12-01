@@ -222,6 +222,11 @@ export async function loadData(onStep = () => {}) {
   const force = new URLSearchParams(location.search).has('demo');
   const D = CITY.data_dir;
   const braga = CITY.id === 'braga';
+  // the precomputed landmark fits (fit-pre.js, scripts/precompute-fits.mjs):
+  // Braga only, optional, and used only when its hash is this build's
+  const fitsLoad = braga && typeof __FITS_V__ === 'string' && new URLSearchParams(location.search).get('fits') !== '0'
+    ? fetchJSON(dataPath('landmark-fits.json')).catch(() => null)
+    : Promise.resolve(null);
 
   const [lmRes, rdRes, rtRes, trRes, fpRes, bdRes, locRes, ntRes, dims, life, axes, walls, schools, churches, passages, structures] = await Promise.allSettled([
     fetchJSON(CITY.landmarks_file).then(cleanLandmarks),
@@ -320,6 +325,6 @@ export async function loadData(onStep = () => {}) {
   landmarks = landmarks.map((l) => localizeLandmark(l, tr?.landmarks?.[l.id]));
   routes = routes.map((r) => localizeRoute(r, tr?.routes?.[r.id]));
 
-  return { landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, passages: passages.value || {}, structures: structures.value || {}, ...geo };
+  return { landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, passages: passages.value || {}, structures: structures.value || {}, fits: await fitsLoad, ...geo };
 }
 

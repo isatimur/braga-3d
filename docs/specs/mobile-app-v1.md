@@ -173,3 +173,71 @@ Read this honestly:
 - `node scripts/check-walk.mjs --budget only`: desktop 282 calls (limit 329), phone 132 (limit 191).
 - `node scripts/check-hud.mjs --sizes phone-p,desktop --langs en,pt --states map,walk,walk-menu`: OK, 168 assertions.
 - Screenshots (Read): `docs/evidence/net/phone-3g-walk.png`, `phone-3g-walk-perf-overlay.png` (the `net slow [both]` line), `offline-note.png`.
+
+## Stage 1 (branch feat/mobile-perf-2): memory
+
+Measured with `scripts/perf-phone.mjs`, 4x CPU, Fast 4G, auto class S. Logs and JSON: `docs/evidence/mobile/base1.log`, `f1.log`, `perf-phone-base1-cpu4.json`, `perf-phone-f1-cpu4.json`.
+
+| | base (Stage 0) | after Stage 1 |
+| --- | --- | --- |
+| GPU MB at the 4 poses | 282 to 289 | 203 to 212 (target 250: met) |
+| JS heap MB at the 4 poses | 510, 429, 358, 416 | 304, 252, 171, 226 |
+| draw calls at the 4 poses | 135, 78, 85, 80 | 129, 78, 85, 80 |
+| first visible frame | 5.2 s | 5.2 s |
+| interactive | 16.9 s | 16.9 s |
+
+What bought the memory:
+
+- Compact vertex formats on phones (Int8 normals, Uint8 colours, Int16 ids).
+- Free the CPU copy of buildings, walls and schools after upload (`releaseOnUpload`; 176 arrays freed, `debug.releasedArrays`).
+- Free the build arrays that closures kept alive (roads, walls, buildings, calcada): heap after GC 347 to 166 MB.
+- Lighter school fences and wider yard cells on phones.
+- A bucket table for the terrain grid lookup (same result, fewer steps).
+
+Gates (Stage 1 commits): `npm test` 525 pass; `npm run verify` OK; `check-walk --budget only` desktop 282 calls (limit 329), phone 133 (limit 191); `check-hud --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride` 234 assertions OK; `check-play3 --strict` OK; the context-loss reload test reloads with no page error; the desktop start screenshot matches main (`stage1-main-desktop-start.png`, `stage1-branch-desktop-start.png`).
+
+Boot did not move: it is CPU-bound in landmark fits, roads, buildings and landmarks (Part 2 below).
+
+## Stage 1, part 2: boot time (walk start)
+
+Target: interactive at most 8 s at 4x CPU. Result: about 10 s (from 15.3 to 16.0 s). Not met. Roads (2.4 s at 4x) are the largest piece left.
+
+What changed:
+
+1. `terrain.js addPad` drops only the cached ground nodes the pad reaches (it dropped all of them, so the roads re-sampled the whole city). `heightAtNoPads` gives late landmark fits the ground the early ones saw. Test: `scripts/terrain-pad-cache.test.mjs`.
+2. Precomputed fits. `scripts/precompute-fits.mjs` (the `prebuild` step) fits every landmark in node and writes `data/landmark-fits.json`: the numbers of the fit (pad plan, base, box, plan, sizes) and a hash of the inputs (`scripts/fits-hash.mjs`: data, builders, fit, terrain, three version). `vite.config.js` injects the same hash as `__FITS_V__`; the app uses the file only when the hashes match and fits at boot otherwise (also with `?fits=0`). The model builders are 3.4 s of the 3.7 s of fits at 4x, so the file cannot hold the models: it lets the boot level every pad at once, build only the near models first and the others later. `src/fit-pre.js` (`packFit`, `liteFit`), `fit.js` split into `fitSite` and `fitModel`. Tests: `scripts/fit-pre.test.mjs` (the file is fresh; every landmark's runtime fit equals the file; a lite fit pads the ground like the full one).
+3. Near first (a `#walk` start with a matching file). Built before the first full frame: the pads, the models whose box reaches within 300 m of the walk start, the houses within 300 m, roads (whole city), walls, monuments. Built after it, one task per piece: the other models nearest first (`landmarks.upgrade`), the houses in two rings (`buildBuildings` with `region` and `into`; same facade seeds, same stats), the schools. Nature and life wait for them. `walk.addSolids` hands the walker the far houses as they come. A map start (no `#walk`) and a stale file take the old path.
+4. The boot view draws its first frame before the near fits (a missing `nextFrame` had moved it from 4.9 to 6.0 s).
+
+Boot marks, seconds, 4x CPU, Fast 4G, iPhone profile, auto class S (two runs each; the Mac was busy from the third run on, so read the quiet runs):
+
+| mark | before run 1 | before run 2 | after run 1 | after run 2 (quiet) |
+| --- | --- | --- | --- | --- |
+| data | 2.6 | 2.6 | 2.6 | 2.8 |
+| ground | 4.6 | 4.6 | 4.6 | 5.3 |
+| first visible frame | 5.0 | 4.9 | 4.7 | 5.5 |
+| fits (before: all, after: lite) | 8.5 | 8.3 | 4.8 | 5.5 |
+| pads | 9.2 | 9.0 | 5.2 | 6.0 |
+| near fits | - | - | 6.0 | 7.0 |
+| roads | 11.6 | 11.4 | 8.4 | 10.1 |
+| buildings | 13.1 | 12.8 | 8.7 | 10.5 |
+| landmarks | 15.6 | 14.9 | 9.9 | 12.1 |
+| interactive | 16.0 | 15.3 | 10.2 | 12.6 |
+| late models done | - | - | 16.1 | 20.9 |
+| late houses done | - | - | 17.4 | 23.7 |
+| far city done (schools) | - | - | 18.0 | 25.2 |
+| nature | 18.1 | 17.5 | 20.0 | 27.3 |
+| life | 19.7 | 19.1 | 20.3 | 27.6 |
+| ready | 22.2 | 21.4 | 20.3 | 27.6 |
+
+Interactive at 6x: 23.1 and 23.4 s before; 14.0 and 14.1 s after (an earlier build of the same change, quiet Mac), 15.1 to 24.3 s in the final runs under load. Logs: `docs/evidence/mobile/boot/`.
+
+What each change bought at 4x, from the marks of the first run: precomputed fits with near-first models 2.9 s (first frame to pads done: 4.2 s before, fits 3.4 s + pads 0.8 s; after, pads 0.5 s + near fits 0.8 s = 1.3 s), near-first houses 1.1 s (1.4 s before, 0.3 s after), schools after the first frame about 0.5 s (profile), the missing first-frame yield 0 (it cost 1.1 s until fixed). The pad cache showed no gain on the roads (2.4 s before and after); it is kept because it is exact and cheap, and `heightAtNoPads` needs the same cache logic. `ready` is the same or later by up to 1 s: the work moved after interactive, the far pieces now sit between interactive and nature.
+
+Cost and risk:
+
+- Desktop `check-walk --budget`: 293 draw calls (282 before; limit 329). The near and far passes split the 1 km house tiles into more meshes. A desktop `#walk` start reaches interactive in 2.7 s instead of 4.1 to 4.3 s; ready 6.9 to 7.1 s against 6.5 to 6.9 s.
+- For about 6 s at 4x after the first frame the models and houses beyond 300 m pop in, nearest first, and the walker collides with the far houses only as they arrive.
+- Phone GPU stays 194 to 227 MB (the CPU copy of a late buffer is freed before its first draw).
+
+Next to reach 8 s: roads (`buildNetwork`, `planCuts`: 1.1 s) by a near and far split of the network; the stone textures (0.5 s, a pure function of nothing: a worker or a baked file); the ground grid (1.8 s before the first frame).

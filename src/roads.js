@@ -1068,6 +1068,18 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
 
   if (hint) legendToggle((on) => api.setTunnelHint(on));
 
+  // the build arrays are copied into the geometry: the closures below
+  // (updateCells and the rest) must not keep them alive in the JS heap
+  for (const T of Object.values(surf)) {
+    T.pos = [];
+    T.nor = [];
+    T.col = [];
+    T.idx = [];
+    if (T.pat) T.pat = [];
+  }
+  for (const k of Object.keys(buckets)) buckets[k] = [];
+  hintArr.length = 0;
+
   // Every mesh and line set here spans the whole city: each draws only the
   // grid cells in view (cell-runs.js; the shadow camera's too for the
   // structures, which cast). 1 km cells, at most 3 draws per object; over the

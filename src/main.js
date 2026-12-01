@@ -16,6 +16,7 @@ import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
+import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
 import { buildWayside } from './wayside.js';
@@ -26,6 +27,7 @@ import { createEffects } from './effects.js';
 import { createIntro } from './intro.js';
 import { createInstruments } from './ui.js';
 import { fitLandmark, padFor } from './fit.js';
+import { liteFit, usablePre } from './fit-pre.js';
 import { modelCover, MASS_M } from './model-cover.js';
 import { createCameraRig } from './camera.js';
 import { createSkyline, createCinema } from './tour.js';
@@ -311,13 +313,32 @@ async function start() {
   // Fit every landmark to its footprint: the fits level the ground under
   // them (terrain pads), and everything after reads that ground. Yield
   // every ~60 ms, so the boot view keeps drawing.
+  //
+  // Walk start with a matching precomputed file (data/landmark-fits.json,
+  // fit-pre.js): the pads come from the file at once, only the landmarks near
+  // the start are built now, the rest after the first full frame (nearFirst).
   const fits = [];
-  let tYield = performance.now();
-  for (const l of landmarks) {
-    fits.push(fitLandmark(l, { project, rawAt: terrain.rawAt, heightAt: terrain.heightAt, footprints }));
-    if (performance.now() - tYield > 60) {
-      await nextFrame();
-      tYield = performance.now();
+  const fitCtx = { project, rawAt: terrain.rawAt, heightAt: terrain.heightAt, footprints };
+  const preFits = usablePre(loaded.fits, typeof __FITS_V__ === 'string' ? __FITS_V__ : '');
+  const wantsWalk = /(^|[#&])walk(=|&|$)/.test(location.hash);
+  const nearFirst = !!preFits && wantsWalk && landmarks.every((l) => preFits[l.id]);
+  debug.nearFirst = nearFirst;
+  debug.fitMs = {}; // per landmark: where the boot time goes (?perf=1, checks)
+  if (nearFirst) {
+    // a model fitted late must see the ground the early ones saw: no pads
+    fitCtx.heightAt = terrain.heightAtNoPads;
+    for (const l of landmarks) fits.push(liteFit(l, fitCtx, preFits[l.id]));
+    await nextFrame(); // the boot view draws its first frame (the legacy loop yields too)
+  } else {
+    let tYield = performance.now();
+    for (const l of landmarks) {
+      const t0 = performance.now();
+      fits.push(fitLandmark(l, fitCtx));
+      debug.fitMs[l.id] = +(performance.now() - t0).toFixed(1);
+      if (performance.now() - tYield > 60) {
+        await nextFrame();
+        tYield = performance.now();
+      }
     }
   }
   mark('fits');
@@ -325,10 +346,41 @@ async function start() {
   ground.userData.applyPads();
   mark('pads');
 
+  // nearFirst: where the walker starts (main.js startMode 'walk'), and the
+  // radius within which houses and models are built before the first full
+  // frame. A landmark whose box reaches into the circle is built now (it
+  // masks houses there); the others are built, nearest first, after it.
+  const NEAR_M = 300;
+  const nearU = NEAR_M * proj.S;
+  const startD = PLAY ? CITY.walk_districts?.[0] : null;
+  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
+  const boxDist = (b) => Math.hypot(Math.max(b.min.x - startAt.x, 0, startAt.x - b.max.x), Math.max(b.min.z - startAt.z, 0, startAt.z - b.max.z));
+  const lateFits = []; // landmark indices still lite, nearest first
+  if (nearFirst) {
+    fits.forEach((f, i) => {
+      if (boxDist(f.box) > nearU) lateFits.push(i);
+      else {
+        const t0 = performance.now();
+        fits[i] = fitLandmark(landmarks[i], fitCtx);
+        debug.fitMs[landmarks[i].id] = +(performance.now() - t0).toFixed(1);
+      }
+    });
+    lateFits.sort((a, b) => boxDist(fits[a].box) - boxDist(fits[b].box));
+    mark('nearFits');
+  }
+  const planOf = (f) => ({
+    ...f.plan,
+    id: f.id,
+    box: { x0: f.box.min.x, x1: f.box.max.x, z0: f.box.min.z, z1: f.box.max.z }, // the whole model
+    cover: modelCover(f.geometry.attributes.position.array, f.geometry.index?.array ?? null, f.pivot, heightAt, MASS_M / METRES_PER_UNIT),
+  });
+  const planned = (f) => !f.lite && !f.fallback && footprints?.[f.id]?.exclude_outline !== false;
+
   loader.set(0.6, t('Прокладываем улицы'));
   await nextFrame();
   const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE });
   scene.add(roadLayer.group);
+  if (perf.caps.mobile) compactGeometry(roadLayer.group); // phones: smaller vertex formats
   // The glowing road lines and the gold outlines of the places belong to
   // the map view. From the street they hang in the air, so walk mode hides
   // them. The water line and the tunnel hint keep their own rule (roads.js:
@@ -357,7 +409,7 @@ async function start() {
     }
     roadLayer.updateCells(camera, shadowCam);
     walls.updateCells(camera, shadowCam);
-    schools.updateCells(camera);
+    schools?.updateCells(camera);
   }
   mark('roads');
 
@@ -408,19 +460,14 @@ async function start() {
   // outline alone masks.
   // The box is larger than the model: a house in a corner of the box that
   // the model does not stand over is drawn (plan.cover, model-cover.js).
-  const buildingPlans = fits
-    .filter((f) => !f.fallback && footprints?.[f.id]?.exclude_outline !== false)
-    .map((f) => ({
-      ...f.plan,
-      id: f.id,
-      box: { x0: f.box.min.x, x1: f.box.max.x, z0: f.box.min.z, z1: f.box.max.z }, // the whole model
-      cover: modelCover(f.geometry.attributes.position.array, f.geometry.index?.array ?? null, f.pivot, heightAt, MASS_M / METRES_PER_UNIT),
-    }));
+  // (nearFirst: only the models built so far have a cover; a landmark still
+  // lite has no box in the near circle, so no house there is masked by it)
+  const buildingPlans = fits.filter(planned).map(planOf);
   debug.buildingPlans = buildingPlans; // checks: which house a model box masks, and why
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: outlines.filter(Boolean),
     plans: buildingPlans,
-  }, loaded.passages);
+  }, loaded.passages, nearFirst ? { region: { x: startAt.x, z: startAt.z, r0: 0, r1: nearU } } : {});
   scene.add(city.group);
   debug.buildings = city.stats;
   debug.footprints = city.footprints; // outlines in world units (checks measure how a house meets the ground)
@@ -442,15 +489,34 @@ async function start() {
   // the school grounds (data/schools.json): yards, pitches, covered yards,
   // fences, in the same material; the yard keeps off the buildings, the
   // landmarks and nature's green areas
-  const schools = buildSchools(loaded.schools, {
-    project,
-    heightAt,
-    material: marks.material,
-    nature: loaded.nature,
-    holes: [...city.footprints, ...outlines.filter(Boolean)],
-  });
-  scene.add(schools.group);
-  debug.schools = schools;
+  // (nearFirst: after the first full frame, once every house exists: the
+  // yards keep off them)
+  let schools = null;
+  const makeSchools = () => {
+    schools = buildSchools(loaded.schools, {
+      project,
+      heightAt,
+      material: marks.material,
+      nature: loaded.nature,
+      holes: [...city.footprints, ...outlines.filter(Boolean)],
+      lite: !!perf.caps.mobile,
+    });
+    scene.add(schools.group);
+    debug.schools = schools;
+  };
+  if (!nearFirst) makeSchools();
+  // phones: the CPU copy of the geometry nothing reads again goes after upload
+  // (the walker reads the roads, the ground and the landmark models: those stay)
+  const lightenForPhone = () => {
+    if (!perf.caps.mobile) return;
+    const t0 = performance.now();
+    const roots = [city.group, walls.group, schools?.group, marks.group].filter(Boolean);
+    for (const g of roots) compactGeometry(g);
+    for (const g of roots) if (g !== marks.group) releaseOnUpload(g);
+    debug.phoneGeoMs = +((debug.phoneGeoMs || 0) + performance.now() - t0).toFixed(1);
+    debug.releasedArrays = releasedArrays; // how many CPU copies upload has freed so far
+  };
+  lightenForPhone();
   // the wayside crosses and shrines (data/churches.json), same material
   const wayside = buildWayside(loaded.churches, { project, heightAt, material: marks.material });
   scene.add(wayside.group);
@@ -462,7 +528,7 @@ async function start() {
   const extraPolys = [...monuments.polys, ...walls.polys, ...structures.polys, ...(roadLayer.polys || [])];
   // the walker and the crowd pass under a raised building (src/passages.js)
   const citySolids = city.solids || city.footprints;
-  const solidPolys = extraPolys.length ? [...citySolids, ...extraPolys] : citySolids;
+  const solidPolys = nearFirst || extraPolys.length ? [...citySolids, ...extraPolys] : citySolids; // nearFirst: the far houses join later
   debug.landmarks = marks.items.map((it) => ({
     id: it.data.id,
     type: it.type,
@@ -479,6 +545,49 @@ async function start() {
   }));
 
   mark('landmarks');
+
+  // nearFirst: the rest of the city, built after the first full frame, one
+  // piece per idle slot: the far models (nearest first), the houses ring by
+  // ring, the schools. Nature and life wait for it (deferLayers): they read
+  // the footprints. The walker gets the new solids as they come (walk.addSolids).
+  const finishCity = async () => {
+    // one task per piece: the browser draws a frame between two pieces (an
+    // idle callback waited too long: ready came 1.5 s later on a desktop)
+    const idle = () => new Promise((r) => setTimeout(r, 0));
+    try {
+      for (const i of lateFits) {
+        await idle();
+        const t0 = performance.now();
+        fits[i] = fitLandmark(landmarks[i], fitCtx);
+        marks.upgrade(i, fits[i]);
+        lightenForPhone(); // before the first frame that draws it: a buffer uploaded already keeps its CPU copy
+        debug.fitMs[landmarks[i].id] = +(performance.now() - t0).toFixed(1);
+      }
+      mark('lateFits');
+      const plans = fits.filter(planned).map(planOf);
+      debug.buildingPlans = plans;
+      let r0 = nearU;
+      // two rings: every ring splits the 1 km tiles it crosses into one more mesh (draw call)
+      for (const m of [900, Infinity]) {
+        await idle();
+        const before = city.solids.length;
+        buildBuildings(buildings, project, heightAt, { outlines: outlines.filter(Boolean), plans }, loaded.passages, { region: { x: startAt.x, z: startAt.z, r0, r1: m * proj.S }, into: city });
+        lightenForPhone();
+        const added = city.solids.slice(before);
+        for (const p of added) solidPolys.push(p);
+        walk?.addSolids?.(added);
+        r0 = m * proj.S;
+      }
+      mark('lateBuildings');
+      await idle();
+      makeSchools();
+      lightenForPhone();
+      mark('farDone');
+    } catch (e) {
+      console.error('[braga] the far city failed', e);
+    }
+  };
+  let farDone = Promise.resolve();
 
   // #quest deep link: the route's card opens now, over the boot view. Its
   // camera flights, the UI hooks and the skyline come with attach() once the
@@ -913,6 +1022,8 @@ async function start() {
     debug.contextLost = (debug.contextLost || 0) + 1;
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    // buffers whose CPU copy was freed (cpu-release.js) cannot be uploaded again
+    if (releasedArrays() > 0) return void location.reload();
     lostNotice?.remove();
     lostNotice = null;
     atmosphere.rebuildEnv();
@@ -2346,7 +2457,7 @@ async function start() {
     roadLayer.setWaterLine(camDist > 320);
     roadLayer.setViewDistance(camDist);
     walls.setViewDistance(walk?.active ? 0 : camDist);
-    schools.setViewDistance(walk?.active ? 0 : camDist);
+    schools?.setViewDistance(walk?.active ? 0 : camDist);
     wayside.setViewDistance(walk?.active ? 0 : camDist);
     lightInfo.color.copy(atmosphere.sun.color).multiplyScalar(atmosphere.sun.intensity);
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
@@ -2519,6 +2630,7 @@ async function start() {
     const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 60)));
     const t0 = performance.now();
     while (intro?.active && performance.now() - t0 < 6000) await nextFrame();
+    await farDone; // the houses and models the layers below read
     const step = async (name, fn) => {
       await idle();
       try {
@@ -2672,6 +2784,7 @@ async function start() {
   boot.stop();
   stopBoot = null;
   frame();
+  if (nearFirst) farDone = finishCity();
   deferLayers();
 
   applyHash();

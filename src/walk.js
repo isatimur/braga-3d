@@ -331,6 +331,19 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // The street layer often arrives after the walk started (/play opens in
   // walk mode at once), so update() reads it again until it is in.
   let streetSeen = null;
+  let streetSolids = []; // the furniture and seated people the collider holds beside `polys`
+  // Houses built after the walk started (main.js nearFirst): they join the
+  // solids and the collider is made again. A walker who now stands in one
+  // steps out of it.
+  function addSolids(more) {
+    if (!more?.length) return;
+    for (const p of more) polys.push(p);
+    collider = createCollider([...polys, ...streetSolids], 8, also, open);
+    if (active && collider.blocked(pos.x, pos.z, BODY)) {
+      const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);
+      if (free) { pos.x = free.x; pos.z = free.z; }
+    }
+  }
   function readStreet() {
     readLanes();
     const built = street();
@@ -357,6 +370,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       }
     }
     solidCount = extra.length - before;
+    streetSolids = extra;
     collider = createCollider([...polys, ...extra], 8, also, open);
     // a walker who now stands in a new obstacle steps out of it
     if (active && collider.blocked(pos.x, pos.z, BODY)) {
@@ -1086,6 +1100,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     },
     // tests, and social "Go there": put the walker at a point (world units);
     // false when it is blocked. The walker arrives standing still.
+    addSolids,
     teleport(x, z) {
       if (collider.blocked(x, z, BODY)) return false;
       pos.x = x;

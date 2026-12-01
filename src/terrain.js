@@ -50,17 +50,32 @@ function withDetail(lines, spans) {
 }
 
 // Index of the grid interval that holds v (arr ascending).
-function interval(arr, v) {
-  let lo = 0;
-  let hi = arr.length - 2;
+// A bucket table (4 buckets per node, kept on the array) gives the start
+// index; the nodes are strictly ascending, so a short scan finishes the job.
+// Same result as the binary search it replaces: heightAt is the hottest call
+// of the boot (roads, buildings, nature, ground AO).
+export function interval(arr, v) {
+  const hi = arr.length - 2;
   if (v <= arr[0]) return 0;
   if (v >= arr[hi]) return hi;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (arr[mid] <= v) lo = mid;
-    else hi = mid - 1;
+  let lut = arr.__lut;
+  if (!lut) {
+    const n = arr.length;
+    const k = 4 * n;
+    const x0 = arr[0];
+    const inv = k / (arr[n - 1] - x0);
+    const tab = new Int32Array(k + 1);
+    let i = 0;
+    for (let b = 0; b <= k; b++) {
+      const xb = x0 + b / inv;
+      while (i < hi && arr[i + 1] <= xb) i++;
+      tab[b] = i;
+    }
+    lut = arr.__lut = { x0, inv, tab };
   }
-  return lo;
+  let i = lut.tab[((v - lut.x0) * lut.inv) | 0];
+  while (i < hi && arr[i + 1] <= v) i++;
+  return i;
 }
 
 // data: parsed terrain.json or null (flat fallback).
@@ -213,7 +228,37 @@ export function createTerrain(data, toMetres, S, { exaggeration = VERTICAL_EXAGG
   function addPad(p) {
     const pad = { ...p, r: Math.hypot(p.hu, p.hv) + p.fall };
     pads.push(pad);
-    meshH = null; // heightAt reads the padded mesh again
+    // heightAt reads the padded mesh again, but only where the pad reaches:
+    // a node's height reads applyPads at the node and 8 units around it
+    // (slopeOf), so a node farther than r + 9 from the centre keeps its
+    // value. The rest of the city need not be sampled twice.
+    if (meshH) {
+      const { xs, zs } = groundAxes();
+      const nx = xs.length;
+      const reach = pad.r + 9;
+      const r2 = reach * reach;
+      const lower = (arr, v) => {
+        let lo = 0;
+        let hi = arr.length - 1;
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1;
+          if (arr[mid] < v) lo = mid + 1;
+          else hi = mid;
+        }
+        return lo;
+      };
+      const i0 = Math.max(0, lower(xs, pad.cx - reach) - 1);
+      const i1 = Math.min(nx - 1, lower(xs, pad.cx + reach) + 1);
+      const j0 = Math.max(0, lower(zs, pad.cz - reach) - 1);
+      const j1 = Math.min(zs.length - 1, lower(zs, pad.cz + reach) + 1);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const dx = xs[i] - pad.cx;
+          const dz = zs[j] - pad.cz;
+          if (dx * dx + dz * dz <= r2) meshH[j * nx + i] = NaN;
+        }
+      }
+    }
     return pad;
   }
 
@@ -419,9 +464,40 @@ export function createTerrain(data, toMetres, S, { exaggeration = VERTICAL_EXAGG
   // on heightAt, which every builder already receives.
   heightAt.inWalkDistrict = (x, z) => districts.some((d) => x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1);
 
+  // heightAt as it was before any pad: the ground a landmark model is fitted
+  // on. A model built after the pads exist (the boot builds the far ones late)
+  // must see the same ground as one built before, so the fit reads this. Own
+  // cache, never dropped.
+  let rawH = null;
+  function heightAtNoPads(x, z) {
+    const { xs, zs } = groundAxes();
+    const nx = xs.length;
+    if (!rawH) rawH = new Float32Array(nx * zs.length).fill(NaN);
+    const i = interval(xs, x);
+    const j = interval(zs, z);
+    const at = (ii, jj) => {
+      const n = jj * nx + ii;
+      let h = rawH[n];
+      if (h !== h) h = rawH[n] = groundMeshRawAt(xs[ii], zs[jj]);
+      return h;
+    };
+    let u = (x - xs[i]) / (xs[i + 1] - xs[i]);
+    let v = (z - zs[j]) / (zs[j + 1] - zs[j]);
+    u = u < 0 ? 0 : u > 1 ? 1 : u;
+    v = v < 0 ? 0 : v > 1 ? 1 : v;
+    const a = at(i, j);
+    const b = at(i + 1, j);
+    const c = at(i, j + 1);
+    const d = at(i + 1, j + 1);
+    if (u + v <= 1) return a + (b - a) * u + (c - a) * v;
+    return d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  }
+  heightAtNoPads.inWalkDistrict = heightAt.inWalkDistrict;
+
   return {
     ok,
     heightAt,
+    heightAtNoPads,
     dataAt,
     groundAxes,
     rawAt,

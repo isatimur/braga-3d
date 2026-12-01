@@ -426,13 +426,26 @@ export function attrsOf(b, pts, reversed) {
 
 // masks: { outlines: [[{x,z}]], plans: [{cx,cz,ux,uz,hu,hv}] } in world units
 // passages: data/passages.json (src/passages.js), or null
-export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null) {
-  const group = new THREE.Group();
+export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null, opts = {}) {
+  // Passes (the boot, main.js): `region` { x, z, r0, r1 } (world units) builds
+  // only the houses whose centre lies at r0 <= distance < r1; the later calls
+  // pass the first call's result as `into` and add to its group, stats and
+  // arrays. The facade seed is the building's index, so the passes draw the
+  // same houses as one. The 1.5 M triangle rule (below) needs the whole list
+  // and is skipped when a region is given.
+  const region = opts.region || null;
+  const into = opts.into || null;
+  const wanted = (cx, cz) => {
+    if (!region) return true;
+    const d = Math.hypot(cx - region.x, cz - region.z);
+    return d >= region.r0 && d < region.r1;
+  };
+  const group = into?.group ?? new THREE.Group();
   group.name = 'buildings';
-  const stats = { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, keptInPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0, raised: 0, passageBuildings: 0, openings: 0, vaults: 0, passageWays: 0 };
+  const stats = into?.stats ?? { input: 0, built: 0, skippedOutline: 0, skippedPlan: 0, keptInPlan: 0, droppedSmall: 0, degenerate: 0, tiles: 0, triangles: 0, vertices: 0, raised: 0, passageBuildings: 0, openings: 0, vaults: 0, passageWays: 0 };
   const plan = passagePlan(passages, project);
-  const corridors = [];
-  const cutWays = new Set();
+  const corridors = into?.corridors ?? [];
+  const cutWays = into?.cutWays ?? new Set();
   // `list` is the JSON array, or the packed list of buildings-pack.js (length
   // and at(i), both work on an array too)
   const list = data?.buildings;
@@ -465,8 +478,15 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     const seed = seedOf(bi);
     const b = list.at(bi);
     if (!Array.isArray(b.p) || b.p.length < 3 || !(b.h > 0)) {
-      stats.degenerate++;
+      if (!region || region.r0 === 0) stats.degenerate++; // once, in the first pass
       continue;
+    }
+    // A building more than 300 m from the circle's edge is decided by its
+    // first corner (no house is 300 m long): the other pass skips it unseen.
+    if (region) {
+      const p0 = project(b.p[0][0], b.p[0][1]);
+      const d0 = Math.hypot(p0.x - region.x, p0.z - region.z);
+      if (d0 >= region.r1 + 300 * S || d0 < region.r0 - 300 * S) continue;
     }
     // i: the index in b.p, so the shop-front edges (b.s) survive the clean-up
     let pts = b.p.map((q, i) => ({ ...project(q[0], q[1]), i }));
@@ -476,7 +496,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
       return Math.hypot(n.x - p.x, n.z - p.z) > 1e-4;
     });
     if (pts.length < 3) {
-      stats.degenerate++;
+      if (wanted(pts[0]?.x ?? 0, pts[0]?.z ?? 0)) stats.degenerate++;
       continue;
     }
     let area2 = 0;
@@ -491,6 +511,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     }
     cx /= pts.length;
     cz /= pts.length;
+    if (!wanted(cx, cz)) continue;
     if (Math.abs(area2) < 1e-6) {
       stats.degenerate++;
       continue;
@@ -549,7 +570,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   }
 
   let keep = items;
-  if (tris > MAX_TRIS) {
+  if (!region && tris > MAX_TRIS) {
     keep = items.filter((it) => !(it.far && it.areaM2 < SMALL_M2));
     stats.droppedSmall = items.length - keep.length;
     console.info(`[braga] buildings: ${tris} triangles > ${MAX_TRIS}; dropped ${stats.droppedSmall} buildings < ${SMALL_M2} m² beyond ${FAR_M} m`);
@@ -570,7 +591,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     stats.built++;
   }
 
-  const material = createBuildingMaterial();
+  const material = into?.material ?? createBuildingMaterial();
   for (const T of tiles.values()) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
@@ -611,6 +632,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     stats.trianglesMid = (stats.trianglesMid || 0) + (nB + nC) / 3;
     stats.vertices += T.pos.length / 3;
   }
+  tiles.clear(); // the per-tile build arrays are copied into the geometry
   // Very far tiles draw their roofs only: a tile wholly beyond 6 km from the
   // camera (`cam`) and 3 km from the focus. Called by src/tiles.js.
   // Tiles beyond MID from the camera draw flat caps instead of the pitched
@@ -621,6 +643,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   // walk mode (main.js walkProfile, walk-lod.js): the roof-only tier from
   // vfarU, no focus keep (the focus sits by the walker), 20 % hysteresis;
   // null puts the map's 6 km / 3 km back
+  if (!into) { // the second pass adds meshes to the first pass's group, which has these
   let farTier = null;
   group.userData.setFarTier = (p) => {
     farTier = p ? { vfarU: p.vfarU } : null;
@@ -651,6 +674,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
       if (want !== now) mesh.geometry = want ? roofs : full;
     }
   };
+  }
   // projected footprints, for the nature layer's masks
   // (a canopy on posts is no obstacle: the walker and the crowd pass under it)
   // solids: the walk and crowd obstacles, without the raised buildings (the
@@ -658,5 +682,13 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   stats.passageWays = cutWays.size;
   const footprints = keep.filter((it) => it.k !== 'roof').map((it) => it.pts);
   const solids = keep.filter((it) => it.k !== 'roof' && !(it.attrs?.raisedM > 0)).map((it) => it.pts);
-  return { group, stats, material, footprints, solids, corridors };
+  if (into) {
+    // the arrays are the ones the walker, the crowd and the nature masks hold
+    for (const p of footprints) into.footprints.push(p);
+    for (const p of solids) into.solids.push(p);
+    stats.rawTris = (stats.rawTris || 0) + tris;
+    return into;
+  }
+  stats.rawTris = tris;
+  return { group, stats, material, footprints, solids, corridors, cutWays };
 }

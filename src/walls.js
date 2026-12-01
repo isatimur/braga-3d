@@ -57,12 +57,12 @@ export function buildWalls(doc, { project, heightAt, material, render = null, pi
   const polys = [];
   if (!doc?.walls?.length || !material) return { group, mesh: null, polys, stats, updateCells() {}, setViewDistance() {} };
   const o6 = [Math.round(doc.origin.lat * 1e6), Math.round(doc.origin.lon * 1e6)];
-  const pos = [];
-  const nor = [];
-  const col = [];
-  const uv = [];
-  const mat = [];
-  const idx = [];
+  let pos = [];
+  let nor = [];
+  let col = [];
+  let uv = [];
+  let mat = [];
+  let idx = [];
   // a flat quad a-b-c-d (counter-clockwise seen from its front), normal n
   const quad = (a, b, c, d, n, cl, m, ua, ub, va, vb) => {
     const i = pos.length / 3;
@@ -161,6 +161,8 @@ export function buildWalls(doc, { project, heightAt, material, render = null, pi
   group.add(mesh);
   stats.triangles = idx.length / 3;
   stats.km = +stats.km.toFixed(1);
+  // the arrays are copied into the geometry; the closures below must not keep them
+  pos = nor = col = uv = mat = idx = null;
   const culler = createCellCuller();
   culler.add(mesh, { cell: 125, maxRuns: 3, min: 1000 });
   // the cells are tested against a copy of the view camera whose far plane

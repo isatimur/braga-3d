@@ -1,0 +1,21 @@
+== v2 cpu 4x, net fast4g, quality auto
+cold: first frame 10.3 s, walk 11.6 s, ready 21.4 s, street 23.7 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.3, models 1.3, start 1.3, data 2.6, atmosphere 2.8, ground 4.7, fits 4.7, pads 5.2, nearFits 5.9, firstFrame 6.0, roads 8.4, buildings 8.7, landmarks 9.9, ui 10.0, preFrame 10.2, interactive 10.3, lateFits 17.0, lateBuildings 18.5, farDone 19.1, nature 21.0, life 21.3, ready 21.4
+== v2 cpu 4x, net fast4g, quality auto
+cold: first frame 10.0 s, walk 11.3 s, ready 21.2 s, street 23.6 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.3, models 1.3, start 1.3, data 2.6, atmosphere 2.8, ground 4.6, fits 4.6, pads 5.0, nearFits 5.8, firstFrame 5.9, roads 8.2, buildings 8.5, landmarks 9.7, ui 9.8, preFrame 9.9, interactive 10.0, lateFits 16.6, lateBuildings 18.2, farDone 18.9, nature 20.9, life 21.1, ready 21.2
+MEASURE-DONE
+== base cpu 6x, net fast4g, quality auto
+cold: first frame 23.1 s, walk 27.9 s, ready 32.1 s, street 32.3 s; 4.3 MB in 51 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.08,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.5, models 1.5, start 1.5, data 2.8, atmosphere 3.1, ground 5.9, firstFrame 6.5, fits 12.1, pads 13.1, roads 16.8, buildings 18.8, landmarks 22.5, ui 22.7, preFrame 22.9, interactive 23.1, nature 26.3, life 28.6, ready 28.7
+== base cpu 6x, net fast4g, quality auto
+cold: first frame 23.4 s, walk 27.9 s, ready 32.5 s, street 32.6 s; 4.3 MB in 51 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.08,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.5, models 1.5, start 1.5, data 2.8, atmosphere 3.1, ground 5.9, firstFrame 6.6, fits 12.1, pads 13.1, roads 16.9, buildings 19.1, landmarks 22.8, ui 22.9, preFrame 23.2, interactive 23.4, nature 26.4, life 31.5, ready 32.2
+MEASURE-DONE
+== v2 cpu 6x, net fast4g, quality auto
+cold: first frame 14.0 s, walk 15.8 s, ready 29.6 s, street 33.0 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.5, models 1.5, start 1.5, data 2.8, atmosphere 3.1, ground 5.8, fits 5.9, pads 6.5, nearFits 7.8, firstFrame 7.9, roads 11.4, buildings 11.8, landmarks 13.5, ui 13.7, preFrame 13.8, interactive 14.0, lateFits 23.1, lateBuildings 25.3, farDone 26.2, nature 29.1, life 29.5, ready 29.6
+== v2 cpu 6x, net fast4g, quality auto
+cold: first frame 14.1 s, walk 16.0 s, ready 31.1 s, street 34.7 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.4, models 1.4, start 1.4, data 2.8, atmosphere 3.1, ground 5.7, fits 5.8, pads 6.5, nearFits 7.6, firstFrame 7.7, roads 11.3, buildings 11.7, landmarks 13.5, ui 13.7, preFrame 13.9, interactive 14.1, lateFits 23.9, lateBuildings 26.4, farDone 27.4, nature 30.5, life 31.0, ready 31.0
+MEASURE-DONE
