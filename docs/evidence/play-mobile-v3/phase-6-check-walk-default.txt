@@ -1,0 +1,94 @@
+ok   walklod=0: walk keeps the map's far plane and tiers (far 16000, ring 3000 m)
+ok   /play: 8 mission people stand on the paving, none under a roof
+ok   walklod=0: no page errors
+ok   desktop: walk mode is on (#walk)
+ok   desktop: eye height 1.7 m
+ok   desktop: the start point is in the street, clear of houses and café seats
+ok   desktop: the walker stands on the paving, 0.49 m above the terrain
+ok   desktop: the street layer gave 146292 lane points and 2055 staying spots
+ok   desktop: 4796 lamps, benches, tables and trees block the walker
+ok   desktop: the orbit controls are off
+ok   desktop: near plane 0.30 m
+ok   desktop: 35595 outlines in the collider
+ok   desktop: the link says #walk&time=day
+ok   desktop: the Go up button shows
+ok   desktop: the stick is hidden
+ok   desktop: third person, the figure shows
+ok   desktop: the camera is 3.52 m behind, in the street
+ok   desktop: the walk profile is on (far 1250, fade 750-1187.5, sky 1125)
+ok   desktop: walk tiers (ring 1500 m, ms 1500 m, core roofs from 1500 m)
+ok   desktop: never inside a building (0 of 32 samples)
+ok   desktop: walked 32.2 m
+ok   desktop: eye height after the walk 1.73 m
+ok   desktop: a pedestrian pushes the walker out (1.55 m from its centre, 187 drawn)
+ok   desktop: a vehicle pushes the walker out (2.88 m from its centre, 21 drawn)
+ok   desktop: water blocks the walker (730 of 736 water areas)
+ok   desktop: the walker may enter Praça da República (true) and Avenida Central (true)
+ok   desktop: the Praça fountain's pool blocks the walker (free false)
+ok   desktop: the fonte-pelicano tank blocks the walker, its square does not (centre free false, 8 m out free true)
+ok   desktop: the walker goes through the Norton de Matos passage (18 of 17.9 m, inside 0)
+ok   desktop: the house beside the passage still blocks (both sides 4 m out free: false)
+ok   desktop: the walker stops at the wall of the se-braga part w953084304 (closest 0.3 m, inside 0, centre free false)
+ok   desktop: the walker stops at the wall of the ucp-braga part w118358119 (closest 0.3 m, inside 0, centre free false)
+ok   desktop: the walker stops at the wall of the coimbras part w146342996 (closest 0.3 m, inside 0, centre free false)
+ok   desktop: the walker stops at the wall of the sao-marcos part w146343003 (closest 0.3 m, inside 0, centre free false)
+ok   desktop: a drag turns the view (0 to 0.504)
+ok   desktop: first person, the camera is at the eyes
+ok   desktop: back to third person (a wall behind, so the view is from the eyes)
+ok   desktop: by the cathedral a place is within reach (20 m from its centre)
+ok   desktop: the place button shows: Braga Cathedral ›
+ok   desktop: the button ends the walk and opens the place (#place=se-braga&time=day)
+ok   desktop: walk mode is off after Esc
+ok   desktop: the orbit controls are back
+ok   desktop: the lens is back (38)
+ok   desktop: the camera is 104 m up again
+ok   desktop: the link no longer says walk (#time=day)
+ok   desktop: the figure is gone
+ok   desktop: the orbit near plane is back
+ok   desktop: after the walk far, fog, sky and tile tiers match the map
+ok   desktop: no page errors
+ok   phone: walk mode is on (#walk)
+ok   phone: eye height 1.7 m
+ok   phone: the start point is in the street, clear of houses and café seats
+ok   phone: the walker stands on the paving, 0.49 m above the terrain
+ok   phone: the street layer gave 93646 lane points and 1980 staying spots
+ok   phone: 2061 lamps, benches, tables and trees block the walker
+ok   phone: the orbit controls are off
+ok   phone: near plane 0.30 m
+ok   phone: 32866 outlines in the collider
+ok   phone: the link says #walk&time=day
+ok   phone: the Go up button shows
+ok   phone: the stick shows
+ok   phone: third person, the figure shows
+ok   phone: the camera is 3.52 m behind, in the street
+ok   phone: the walk profile is on (far 1250, fade 750-1187.5, sky 1125)
+ok   phone: walk tiers (ring 1500 m, ms 1500 m, core roofs from 1500 m)
+ok   phone: never inside a building (0 of 32 samples)
+ok   phone: walked 15.7 m
+ok   phone: eye height after the walk 1.71 m
+ok   phone: a pedestrian pushes the walker out (0.87 m from its centre, 14 drawn)
+ok   phone: a vehicle pushes the walker out (2.70 m from its centre, 3 drawn)
+ok   phone: water blocks the walker (733 of 736 water areas)
+ok   phone: the walker may enter Praça da República (true) and Avenida Central (true)
+ok   phone: the Praça fountain's pool blocks the walker (free false)
+ok   phone: the fonte-pelicano tank blocks the walker, its square does not (centre free false, 8 m out free true)
+ok   phone: a drag turns the view (0 to 0.504)
+ok   phone: first person, the camera is at the eyes
+ok   phone: back to third person (a wall behind, so the view is from the eyes)
+ok   phone: by the cathedral a place is within reach (20 m from its centre)
+ok   phone: the place button shows: Braga Cathedral ›
+ok   phone: the button ends the walk and opens the place (#place=se-braga&time=day)
+ok   phone: walk mode is off after Go up
+ok   phone: the orbit controls are back
+ok   phone: the lens is back (38)
+ok   phone: the camera is 104 m up again
+ok   phone: the link no longer says walk (#time=day)
+ok   phone: the figure is gone
+ok   phone: the orbit near plane is back
+ok   phone: after the walk far, fog, sky and tile tiers match the map
+ok   phone: no page errors
+ok   budget desktop: calls p50 282 p95 282 max 282 (limit 329, 86 %); triangles p50 3.02 M p95 3.03 M max 3.03 M (limit 3.36 M, 90 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+ok   budget phone: calls p50 167 p95 167 max 167 (limit 191, 87 %); triangles p50 1.49 M p95 1.49 M max 1.49 M (limit 1.59 M, 93 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+
+all passed
+exit 0

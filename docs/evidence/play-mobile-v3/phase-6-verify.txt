@@ -1,0 +1,15 @@
+ok  dmaria-ii        school         7154 tris   205.9 x 120.9 x 13.6 m
+ok  sao-frutuoso     visigothic     4929 tris   47.1 x 67.7 x 9.0 m
+ok  diogo-sousa      museum-roman   6214 tris +2 glass   123.7 x 127.0 x 12.8 m
+ok  coimbras         chapel-manueline  27570 tris   49.6 x 49.4 x 16.0 m
+ok  congregados      basilica-twin  19143 tris   63.7 x 47.2 x 32.0 m
+    nogueira-silva: pieces -; markers 1
+ok  nogueira-silva   house-museum  21516 tris   40.4 x 148.3 x 14.0 m
+ok  sao-marcos       hospital-church  15942 tris   129.7 x 109.2 x 20.5 m
+ok  leonardo-da-vinci school-ldv    11006 tris   65.1 x 155.7 x 15.3 m
+ok  fonte-pelicano   monument       7968 tris
+ok  sao-vicente      monument       8841 tris
+ok  total 536760 tris (536618 opaque, 142 glass), budget 600000, per model 4000..40000
+PASS  models
+
+verify: OK — 1 check(s) skipped, data not produced yet

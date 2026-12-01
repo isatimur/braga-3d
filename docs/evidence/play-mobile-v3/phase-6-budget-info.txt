@@ -1,0 +1,19 @@
+Phase 6, Gate 8: info lines (no pass or fail). The gate is the absolute limits: every pets load below exited 0 (phone <= 191 calls, desktop <= 329, floors held).
+Pets arm: play3=1&hud=2&festas=1&learn=1&unreviewed=1 with --expect-play3, three loads per cell, all loads identical within the cell (p50 = p95 = max).
+Reference arm (same parts minus pets) from C0: three loads at each p-natal cell; p-day: one load, no --expect-play3 ("ref: none" for the delta, headroom only).
+
+cell                 tier     ref calls   pets calls   delta   pets draw line (play3 draw)
+p-day start          phone    169 (1 load, headroom)   170   +1   1 call, 288 tris (pets only: May has no dressing)
+p-day start          desktop  284 (1 load, headroom)   285   +1   1 call, 288 tris
+p-day se-braga       phone    -                        128   -    1 call, 288 tris
+p-day se-braga       desktop  250 (1 load, headroom)   251   +1   1 call, 288 tris
+p-natal start        phone    170 (median of 3)        171   +1   3 calls, 2648 tris  (ref line: 2 calls, 2360 tris -> +1 call, +288 tris: holds the pets)
+p-natal start        desktop  264 (median of 3)        265   +1   5 calls, 5144 tris  (ref line: 4 calls, 4856 tris -> +1 call, +288 tris: holds the pets)
+p-natal avenida      phone    105 (median of 3)        106   +1   3 calls, 3548 tris  (ref line: 2 calls, 3260 tris -> +1, +288: holds the pets)
+p-natal avenida      desktop  199 (median of 3)        200   +1   5 calls, 17552 tris (ref line: 4 calls, 17264 tris -> +1, +288: holds the pets)
+
+Triangles (absolute limit only): phone max 1.49 M of 1.59 M (p-day start), desktop max 3.03 M of 3.36 M (p-day start).
+Largest call counts with pets: phone 171 (limit 191, p-natal start), desktop 285 (limit 329, p-day start).
+Cap check (deterministic, from play3.pets.state.draw in check-hud pets-scene): { calls: 1, tris: 144 x shown } at all 20 tour stops and at the three poses, both profiles; see phase-6-scene.txt.
+C0 re-measure: the phone reference median left 21 calls under 191 at p-natal start (170), far above the 3-call stop line.
+cpuMs 0.000 to 0.017 ms over 300 frames (tripwire 0.5). compileMs 4.0 to 6.0 ms on the phone (programs 21 -> 24 around the call); desktop does not compile at load (see the spec R1 note in phase-6-scene.txt: a compile there builds the srgb variant, the fx target needs srgb-linear, so a second pets-v1 program appeared).
