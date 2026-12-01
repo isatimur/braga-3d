@@ -48,12 +48,12 @@ varying vec3 vBase;
 varying vec4 vLook;
 varying vec3 vLocal;
 varying float vPart;
+varying float vTop;
 const vec2 EARS[6] = ${arr('vec2', EARS.map(vec))};
 const vec2 TAILS[8] = ${arr('vec2', TAILS.map(vec))};
 const vec4 POSE_A[4] = ${arr('vec4', POSE.map((r) => vec(r.slice(0, 4))))};
 const vec4 POSE_B[4] = ${arr('vec4', POSE.map((r) => vec(r.slice(4, 8))))};
 const float POSE_YAW[4] = ${arr('float', POSE.map((r) => f(r[8])))};
-// a roll about a pivot in the x-y plane and a yaw in the x-z plane (the spec's helpers)
 vec2 petRoll(vec2 p, vec2 pv, float a) {
   float c = cos(a), s = sin(a);
   return vec2(pv.x + (p.x - pv.x) * c + (p.y - pv.y) * s, pv.y + (p.y - pv.y) * c - (p.x - pv.x) * s);
@@ -62,7 +62,6 @@ vec2 petYaw(vec2 p, vec2 pv, float a) {
   float c = cos(a), s = sin(a);
   return vec2(pv.x + (p.x - pv.x) * c - (p.y - pv.y) * s, pv.y + (p.y - pv.y) * c + (p.x - pv.x) * s);
 }
-// a pitch about the x axis through (y0, z0): a positive angle lifts a point in front of the pivot
 vec2 petPitch(vec2 yz, vec2 pv, float a) {
   float c = cos(a), s = sin(a);
   float dy = yz.x - pv.x, dz = yz.y - pv.y;
@@ -81,7 +80,6 @@ float dog = step(7.5, iLook.y);
 float ph = uPetIdle * iLook.w * 6.2832;
 float t = uPetTime;
 float sg = v.x > 0.0 ? 1.0 : -1.0;
-// (1) the shape transform (fixed by the spec)
 if (pi == 0) { v.y += dL; v.z *= ls; }
 else if (pi <= 2) { v.y += dL; v.z += dz; }
 else if (pi == 3) { v.y += dL; v.z = 0.50 + (v.z - 0.50) * iLook.z + dz; }
@@ -94,13 +92,11 @@ else if (pi <= 5) {
 else if (pi <= 9) { v.y *= L / 0.25; v.z *= ls; }
 else if (pi == 10) { v.y += dL; v.z -= dz; }
 else { v.y += dL; v.z = -0.36 + (v.z + 0.36) * TL.y - dz; }
-// (2) the idle, about the pivots of the shaped body
 if (pi >= 10) {
   v.xz = petYaw(v.xz, vec2(0.0, -0.30 * ls), mix(0.25, 0.18, dog) * sin(1.3 * t + ph));
 } else if (pi == 4 || pi == 5) {
   v.xy = petRoll(v.xy, vec2(sg * 0.0525, 0.68 + dL), sg * 0.25 * pow(max(0.0, sin(0.7 * t + 5.0 * ph)), 20.0));
 }
-// (3) the pose: rigid moves of the shaped and swayed parts
 int po = int(iPose + 0.5);
 vec4 pa = POSE_A[po];
 vec4 pb = POSE_B[po];
@@ -118,8 +114,8 @@ if (pi <= 5) {
   float dz0 = zc + 0.30 * ls;
   float top = L + drop + dz0 * sin(pitch);
   float zt = -0.30 * ls + dz0 * cos(pitch);
-  float len = fore ? max(top, pa.w) : (pb.y < 0.0 ? L : pb.y);
   float fold = fore ? pb.x : pb.z;
+  float len = max(top / max(cos(fold), 0.15), fore ? pa.w : max(pb.y, 0.0));
   float k = v.y / L;
   vec2 d = vec2((k - 1.0) * len, v.z - zc);
   float c = cos(fold), s = sin(fold);
@@ -134,12 +130,12 @@ if (pi <= 5) {
   vec2 moved = petPitch(root, rump, pitch);
   v.yz += moved - root;
 }
-// (4) the breath
 if (pi <= 5 || pi >= 10) v.y += 0.005 * sin(2.4 * t + ph);
 vBase = instanceColor;
 vLook = iLook;
 vLocal = position;
 vPart = aPart;
+vTop = normal.y;
 vec3 transformed = v;`;
 
 const FRAG_COMMON = `#include <common>
@@ -147,6 +143,7 @@ varying vec3 vBase;
 varying vec4 vLook;
 varying vec3 vLocal;
 varying float vPart;
+varying float vTop;
 const vec3 PAL[6] = ${arr('vec3', Object.values(COAT_HEX).map((h) => `vec3(${lin(h).join(', ')})`))};
 const vec3 COLLAR = vec3(${lin(COLLAR_HEX).join(', ')});
 float petCell(vec3 c, float seed) { return fract(sin(dot(c, vec3(12.9898, 78.233, 37.719)) + 91.7 * seed) * 43758.5453); }
@@ -199,7 +196,9 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
     sh.uniforms.uPetTime = uniforms.uPetTime;
     sh.uniforms.uPetIdle = uniforms.uPetIdle;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_COMMON).replace('#include <begin_vertex>', VERT_BODY);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_COMMON).replace('#include <color_fragment>', 'diffuseColor.rgb = petPaint(vBase, vLook, vLocal, vPart);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_COMMON).replace('#include <color_fragment>', 'diffuseColor.rgb = petPaint(vBase, vLook, vLocal, vPart);')
+      // a small lift so a black coat keeps its shape in shade: more on faces that look up
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.02 + 0.03 * max(vTop, 0.0));');
   };
 
   const mesh = new THREE.InstancedMesh(geo, mat, cap);

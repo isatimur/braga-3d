@@ -42,7 +42,7 @@ export const FUR_W = { short: 1.0, long: 1.12, curly: 1.08 };
 // per pose: gap pitch head foreMin foreFold hind hindFold tailK tailYaw (tuned against Gate 7)
 export const POSE = [
   [-1, 0.0, 0.0, 0.0, 0.0, -1, 0.0, 1.0, 0.0],
-  [0.05, 0.5, -0.3, 0.12, 0.0, 0.12, 1.25, 0.4, 0.0],
+  [0.05, 0.7, -0.55, 0.12, 0.0, 0.12, 1.0, 0.4, 0.0],
   [0.02, 0.0, 0.1, 0.22, 1.45, 0.14, 1.35, 0.3, 0.35],
   [0.02, -0.04, 0.05, 0.05, 0.0, 0.05, 0.0, 0.0, 1.1],
 ];
