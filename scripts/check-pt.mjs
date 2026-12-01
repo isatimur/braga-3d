@@ -106,7 +106,7 @@ for (const c of CANARIES) {
 console.log(`server ${LT_URL}, ${version}`);
 
 // ---- data
-const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }];
+const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }, { name: 'data/mochila.json', required: false }];
 let sent = 0;
 for (const f of files) {
   const url = new URL(f.name, root);
@@ -119,7 +119,7 @@ for (const f of files) {
   for (const { path, line } of lines(doc, f.name)) {
     const pt = line.pt;
     // glossary lines and festas word lines ("o farnel") go in the frame
-    const glossary = /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path) || /^data\/festas\.json\..*\.word$/.test(path);
+    const glossary = /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path) || /^data\/festas\.json\..*\.word$/.test(path) || /^data\/mochila\.json\.items\[\d+\]\.word$/.test(path);
     const de = line.deliberate_error;
     // lt_ignore: each span whole, then masked
     let text = pt;
@@ -127,6 +127,7 @@ for (const f of files) {
       if (ltMask(pt, [s]) === pt) fail(`${path}: lt_ignore span ${JSON.stringify(s)} is not in the line as a whole span`);
     }
     if (line.lt_ignore?.length) text = ltMask(pt, line.lt_ignore);
+    text = text.replace(/\{[a-z]+\}/g, '1'); // a {name} placeholder is sent as a number (data/mochila.json)
     const framed = glossary ? `${FRAME}${text}.` : text;
     const start = glossary ? FRAME.length : 0;
     const ms = await check(framed);

@@ -1,0 +1,288 @@
+{
+  "v": 1,
+  "review": { "status": "not-reviewed", "reviewer": null, "reviewed_on": null },
+  "icon_v": 1,
+  "sources": [
+    {
+      "id": "natal-braga",
+      "url": "https://natal.braga.pt/",
+      "status": "V",
+      "read_on": "2026-11-30",
+      "quote": "O Mercado de Natal e a Casa do Pai Natal ficam na Avenida Central, com o carrossel e a roda gigante; a árvore de Natal está na Praça da República e a pista de gelo no Campo da Vinha."
+    },
+    {
+      "id": "sj-n24",
+      "url": "https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/",
+      "status": "V",
+      "read_on": "2026-11-30",
+      "quote": "Por entre martelos, manjericos e alhos-porros, os bracarenses e visitantes percorreram as ruas da cidade"
+    },
+    {
+      "id": "sj-farturas",
+      "url": "https://saojoaobraga.pt/2026/06/22/churraria-yolanda-e-a-fartura-das-festas-de-sao-joao-de-braga-2026/",
+      "status": "V",
+      "read_on": "2026-11-30",
+      "quote": "Este ano, estiveram a concurso doze roulotes de farturas."
+    }
+  ],
+  "ui": {
+    "no_learn": { "pt": "Abre o guia de conversação em /play.", "en": "Open the phrase book at /play.", "ru": "Открой разговорник на /play.", "reviewed": false },
+    "open_book": { "pt": "Guia de conversação", "en": "Phrase book", "ru": "Разговорник", "reviewed": false },
+    "open_caderneta": { "pt": "Abrir a Caderneta", "en": "Open the stamp book", "ru": "Открыть кадернету", "reviewed": false },
+    "no_caderneta": { "pt": "A Caderneta não abriu. Tenta mais tarde.", "en": "The stamp book did not load. Try again later.", "ru": "Кадернета не загрузилась. Попробуй позже.", "reviewed": false },
+    "open_map": { "pt": "Mostrar no mapa", "en": "Show on the map", "ru": "Показать на карте", "reviewed": false },
+    "due": { "pt": "{n} para rever", "en": "{n} to review", "ru": "{n} повторить", "reviewed": false },
+    "level": { "pt": "Nível {n}", "en": "Level {n}", "ru": "Уровень {n}", "reviewed": false },
+    "years": { "pt": "Anos: {list}", "en": "Years: {list}", "ru": "Годы: {list}", "reviewed": false },
+    "empty": { "pt": "Ainda não tens isto.", "en": "You do not have this yet.", "ru": "Этого у тебя пока нет.", "reviewed": false },
+    "where": { "pt": "Onde: {place}", "en": "Where: {place}", "ru": "Где: {place}", "reviewed": false },
+    "visit_line": { "pt": "Visita: o progresso não fica guardado", "en": "Visit: progress is not saved", "ru": "Визит: прогресс не сохраняется", "reviewed": false },
+    "entry_natal": { "pt": "Braga é Natal: a árvore está na Praça da República.", "en": "Braga é Natal: the tree is in the Praça da República.", "ru": "В Браге Рождество: ёлка на Праса-да-Република.", "reviewed": false }
+  },
+  "icons": [
+    "pastel", "galao", "guitarra", "chave", "azulejo", "martelinho", "manjerico", "fartura", "natal-arvore", "natal-mercado", "natal-gelo", "bolo-rei",
+    "find-alho-porro", "find-rusga", "find-concertina", "find-farnel", "find-cidade", "find-miliario", "find-fonte", "find-museu", "find-termas",
+    "badge-bichos", "badge-postais", "badge-palavras", "badge-festa", "badge-livro",
+    "book-caderneta", "book-guia", "book-mapa",
+    "stamp", "find", "postcard", "cat", "dog"
+  ],
+  "books": [
+    { "id": "caderneta", "icon": "book-caderneta" },
+    { "id": "guia", "icon": "book-guia" },
+    { "id": "mapa", "icon": "book-mapa" }
+  ],
+  "items": [
+    {
+      "id": "pastel",
+      "word": { "pt": "o pastel", "en": "pastry", "ru": "пирожное", "reviewed": false },
+      "gloss": { "pt": "Um bolo pequeno de pastelaria.", "en": "A small cake from a pastry shop.", "ru": "Маленькое пирожное из пастелярии.", "reviewed": false },
+      "sentence": { "pt": "Queria um pastel, por favor.", "en": "I would like a pastry, please.", "ru": "Мне, пожалуйста, пирожное.", "reviewed": false },
+      "hint": { "pt": "Termina a missão da Dona Rosa.", "en": "Finish Dona Rosa's mission.", "ru": "Пройди миссию доны Розы.", "reviewed": false },
+      "source": null,
+      "how": "mission",
+      "mission": "pasteis",
+      "years": false,
+      "icon": "pastel"
+    },
+    {
+      "id": "galao",
+      "word": { "pt": "o galão", "en": "milky coffee", "ru": "кофе с молоком", "reviewed": false },
+      "gloss": { "pt": "Café com muito leite, num copo alto.", "en": "Coffee with a lot of milk, in a tall glass.", "ru": "Кофе с большим количеством молока в высоком стакане.", "reviewed": false },
+      "sentence": { "pt": "Um galão e um pastel, por favor.", "en": "A milky coffee and a pastry, please.", "ru": "Кофе с молоком и пирожное, пожалуйста.", "reviewed": false },
+      "hint": { "pt": "Faz a tarefa da pastelaria no guia de conversação.", "en": "Do the pastry-shop task in the phrase book.", "ru": "Выполни задание пастелярии в разговорнике.", "reviewed": false },
+      "source": null,
+      "how": "errand",
+      "errand": "galao",
+      "years": false,
+      "icon": "galao"
+    },
+    {
+      "id": "guitarra",
+      "word": { "pt": "a guitarra", "en": "guitar", "ru": "гитара", "reviewed": false },
+      "gloss": { "pt": "Um instrumento de cordas.", "en": "A string instrument.", "ru": "Струнный инструмент.", "reviewed": false },
+      "sentence": { "pt": "O músico toca guitarra.", "en": "The musician plays the guitar.", "ru": "Музыкант играет на гитаре.", "reviewed": false },
+      "hint": { "pt": "Termina a missão do Sr. Armando.", "en": "Finish Mr. Armando's mission.", "ru": "Пройди миссию сеньора Армандо.", "reviewed": false },
+      "source": null,
+      "how": "mission",
+      "mission": "guitarra",
+      "years": false,
+      "icon": "guitarra"
+    },
+    {
+      "id": "chave",
+      "word": { "pt": "a chave", "en": "key", "ru": "ключ", "reviewed": false },
+      "gloss": { "pt": "Serve para abrir uma porta.", "en": "It opens a door.", "ru": "Ею открывают дверь.", "reviewed": false },
+      "sentence": { "pt": "Onde está a chave?", "en": "Where is the key?", "ru": "Где ключ?", "reviewed": false },
+      "hint": { "pt": "Termina a missão da Avó Conceição.", "en": "Finish Grandma Conceição's mission.", "ru": "Пройди миссию бабушки Консейсан.", "reviewed": false },
+      "source": null,
+      "how": "mission",
+      "mission": "chave",
+      "years": false,
+      "icon": "chave"
+    },
+    {
+      "id": "azulejo",
+      "word": { "pt": "o azulejo", "en": "tile", "ru": "азулежу (плитка)", "reviewed": false },
+      "gloss": { "pt": "Uma peça de cerâmica pintada.", "en": "A piece of painted ceramic.", "ru": "Расписанная керамическая плитка.", "reviewed": false },
+      "sentence": { "pt": "Este azulejo é azul e branco.", "en": "This tile is blue and white.", "ru": "Эта плитка сине-белая.", "reviewed": false },
+      "hint": { "pt": "Encontra um azulejo no jogo.", "en": "Find a tile in the tile game.", "ru": "Найди плитку в игре.", "reviewed": false },
+      "source": null,
+      "how": "game",
+      "years": false,
+      "icon": "azulejo"
+    },
+    {
+      "id": "martelinho",
+      "word": { "pt": "o martelinho", "en": "little hammer", "ru": "молоточек", "reviewed": false },
+      "gloss": { "pt": "Um martelo de brincar.", "en": "A toy hammer.", "ru": "Игрушечный молоток.", "reviewed": false },
+      "sentence": { "pt": "Tenho um martelinho.", "en": "I have a little hammer.", "ru": "У меня есть молоточек.", "reviewed": false },
+      "hint": { "pt": "Dá 3 toques numa noite de São João.", "en": "Give 3 taps on a São João night.", "ru": "Сделай 3 касания в ночь Сан-Жуана.", "reviewed": false },
+      "source": "sj-n24",
+      "how": "taps",
+      "taps": 3,
+      "years": true,
+      "icon": "martelinho"
+    },
+    {
+      "id": "manjerico",
+      "word": { "pt": "o manjerico", "en": "basil pot", "ru": "горшок с базиликом", "reviewed": false },
+      "gloss": { "pt": "Uma planta pequena, num vaso.", "en": "A small plant in a pot.", "ru": "Небольшое растение в горшке.", "reviewed": false },
+      "sentence": { "pt": "O manjerico está no vaso.", "en": "The basil is in the pot.", "ru": "Базилик стоит в горшке.", "reviewed": false },
+      "hint": { "pt": "Dá 7 toques numa noite de São João.", "en": "Give 7 taps on a São João night.", "ru": "Сделай 7 касаний в ночь Сан-Жуана.", "reviewed": false },
+      "source": "sj-n24",
+      "how": "taps",
+      "taps": 7,
+      "years": true,
+      "icon": "manjerico"
+    },
+    {
+      "id": "fartura",
+      "word": { "pt": "a fartura", "en": "fried dough", "ru": "фартура (жареное тесто)", "reviewed": false },
+      "gloss": { "pt": "Massa frita, comprida, com açúcar.", "en": "Long fried dough with sugar.", "ru": "Длинное жареное тесто с сахаром.", "reviewed": false },
+      "sentence": { "pt": "Uma fartura, por favor.", "en": "A fried dough, please.", "ru": "Одну фартуру, пожалуйста.", "reviewed": false },
+      "hint": { "pt": "Olha para a roulote das farturas, na festa de São João.", "en": "Look at the fartura van during São João.", "ru": "Посмотри на фургон с фартурой в праздник Сан-Жуана.", "reviewed": false },
+      "source": "sj-farturas",
+      "how": "look",
+      "set": "sao-joao",
+      "prop_kind": "roulote-farturas",
+      "years": false,
+      "icon": "fartura"
+    },
+    {
+      "id": "natal-arvore",
+      "word": { "pt": "a árvore de Natal", "en": "Christmas tree", "ru": "рождественская ёлка", "reviewed": false },
+      "gloss": { "pt": "Uma árvore com luzes, no Natal.", "en": "A tree with lights, at Christmas.", "ru": "Дерево с огнями на Рождество.", "reviewed": false },
+      "sentence": { "pt": "A árvore tem muitas luzes.", "en": "The tree has many lights.", "ru": "На ёлке много огней.", "reviewed": false },
+      "hint": { "pt": "Olha para a árvore, no Natal.", "en": "Look at the tree at Christmas.", "ru": "Посмотри на ёлку в дни Рождества.", "reviewed": false },
+      "source": "natal-braga",
+      "how": "look",
+      "set": "natal",
+      "prop_kind": "arvore-natal",
+      "years": true,
+      "icon": "natal-arvore"
+    },
+    {
+      "id": "natal-mercado",
+      "word": { "pt": "o mercado de Natal", "en": "Christmas market", "ru": "рождественский рынок", "reviewed": false },
+      "gloss": { "pt": "Bancas com coisas para o Natal.", "en": "Stalls with things for Christmas.", "ru": "Прилавки с товарами к Рождеству.", "reviewed": false },
+      "sentence": { "pt": "Vamos ao mercado de Natal.", "en": "Let us go to the Christmas market.", "ru": "Пойдём на рождественский рынок.", "reviewed": false },
+      "hint": { "pt": "Olha para uma banca, no Natal.", "en": "Look at a stall at Christmas.", "ru": "Посмотри на прилавок в дни Рождества.", "reviewed": false },
+      "source": "natal-braga",
+      "how": "look",
+      "set": "natal",
+      "prop_kind": "banca",
+      "years": true,
+      "icon": "natal-mercado"
+    },
+    {
+      "id": "natal-gelo",
+      "word": { "pt": "a pista de gelo", "en": "ice rink", "ru": "каток", "reviewed": false },
+      "gloss": { "pt": "Um sítio para patinar no gelo.", "en": "A place to skate on ice.", "ru": "Место, где катаются на коньках.", "reviewed": false },
+      "sentence": { "pt": "Quero patinar na pista de gelo.", "en": "I want to skate on the ice rink.", "ru": "Хочу покататься на катке.", "reviewed": false },
+      "hint": { "pt": "Olha para a pista, no Natal.", "en": "Look at the rink at Christmas.", "ru": "Посмотри на каток в дни Рождества.", "reviewed": false },
+      "source": "natal-braga",
+      "how": "look",
+      "set": "natal",
+      "prop_kind": "pista-gelo",
+      "years": true,
+      "icon": "natal-gelo"
+    },
+    {
+      "id": "bolo-rei",
+      "word": { "pt": "o bolo-rei", "en": "king cake", "ru": "болу-рей", "reviewed": false },
+      "gloss": { "pt": "Um bolo redondo de Natal, com fruta.", "en": "A round Christmas cake with fruit.", "ru": "Круглый рождественский пирог с фруктами.", "reviewed": false },
+      "sentence": { "pt": "O bolo-rei é doce.", "en": "The king cake is sweet.", "ru": "Болу-рей сладкий.", "reviewed": false },
+      "hint": { "pt": "Faz a tarefa da palavra «bolo-rei» na Caderneta, no Natal.", "en": "Do the daily word task «bolo-rei» in the stamp book at Christmas.", "ru": "Выполни задание дня со словом «bolo-rei» в кадернете в дни Рождества.", "reviewed": false },
+      "source": null,
+      "how": "festas-daily",
+      "daily": "word-bolo-rei",
+      "years": false,
+      "icon": "bolo-rei"
+    }
+  ],
+  "finds": [
+    { "key": "sao-joao/alho-porro", "icon": "find-alho-porro" },
+    { "key": "sao-joao/martelinho", "icon": "martelinho" },
+    { "key": "sao-joao/rusga", "icon": "find-rusga" },
+    { "key": "sao-joao/concertina", "icon": "find-concertina" },
+    { "key": "sao-joao/farnel", "icon": "find-farnel" },
+    { "key": "bracara/cidade", "icon": "find-cidade" },
+    { "key": "bracara/miliario", "icon": "find-miliario" },
+    { "key": "bracara/fonte", "icon": "find-fonte" },
+    { "key": "bracara/museu", "icon": "find-museu" },
+    { "key": "bracara/termas", "icon": "find-termas" }
+  ],
+  "badges": [
+    {
+      "id": "amigo-dos-bichos",
+      "title": { "pt": "Amigo dos bichos", "en": "Friend of the animals", "ru": "Друг животных", "reviewed": false },
+      "rule": { "kind": "pets-met", "n": 5 },
+      "hint": { "pt": "Conhece 5 bichos.", "en": "Meet 5 pets.", "ru": "Познакомься с 5 питомцами.", "reviewed": false },
+      "icon": "badge-bichos"
+    },
+    {
+      "id": "melhor-amigo",
+      "title": { "pt": "Melhor amigo", "en": "Best friend", "ru": "Лучший друг", "reviewed": false },
+      "rule": { "kind": "pet-level", "n": 3 },
+      "hint": { "pt": "Um bicho no nível 3.", "en": "One pet at level 3.", "ru": "Один питомец на уровне 3.", "reviewed": false },
+      "icon": "badge-bichos"
+    },
+    {
+      "id": "passeante",
+      "title": { "pt": "Passeante", "en": "Walker", "ru": "Гуляка", "reviewed": false },
+      "rule": { "kind": "places", "n": 10 },
+      "hint": { "pt": "10 postais.", "en": "10 postcards.", "ru": "10 открыток.", "reviewed": false },
+      "icon": "badge-postais"
+    },
+    {
+      "id": "conhece-braga",
+      "title": { "pt": "Conhece Braga", "en": "Knows Braga", "ru": "Знаток Браги", "reviewed": false },
+      "rule": { "kind": "places-all" },
+      "hint": { "pt": "Um postal de cada monumento.", "en": "A postcard of every landmark.", "ru": "Открытка с каждой достопримечательностью.", "reviewed": false },
+      "icon": "badge-postais"
+    },
+    {
+      "id": "palavras-25",
+      "title": { "pt": "25 palavras", "en": "25 words", "ru": "25 слов", "reviewed": false },
+      "rule": { "kind": "words", "n": 25 },
+      "hint": { "pt": "Aprende 25 palavras.", "en": "Learn 25 words.", "ru": "Выучи 25 слов.", "reviewed": false },
+      "icon": "badge-palavras"
+    },
+    {
+      "id": "palavras-100",
+      "title": { "pt": "100 palavras", "en": "100 words", "ru": "100 слов", "reviewed": false },
+      "rule": { "kind": "words", "n": 100 },
+      "hint": { "pt": "Aprende 100 palavras.", "en": "Learn 100 words.", "ru": "Выучи 100 слов.", "reviewed": false },
+      "icon": "badge-palavras"
+    },
+    {
+      "id": "natal",
+      "title": { "pt": "Natal {year}", "en": "Christmas {year}", "ru": "Рождество {year}", "reviewed": false },
+      "rule": { "kind": "natal-year", "items": ["natal-arvore", "natal-mercado", "natal-gelo"] },
+      "hint": { "pt": "As três lembranças do Natal.", "en": "The three Christmas souvenirs.", "ru": "Три рождественских сувенира.", "reviewed": false },
+      "icon": "badge-festa"
+    },
+    {
+      "id": "sao-joao",
+      "title": { "pt": "São João {year}", "en": "São João {year}", "ru": "Сан-Жуан {year}", "reviewed": false },
+      "rule": { "kind": "sorte-year", "n": 15 },
+      "hint": { "pt": "15 toques numa noite.", "en": "15 taps in one night.", "ru": "15 касаний за одну ночь.", "reviewed": false },
+      "icon": "badge-festa"
+    },
+    {
+      "id": "caderneta-cheia",
+      "title": { "pt": "Caderneta cheia", "en": "Full stamp book", "ru": "Полная кадернета", "reviewed": false },
+      "rule": { "kind": "stamps-all" },
+      "hint": { "pt": "Um carimbo de cada festa.", "en": "A stamp of every festival.", "ru": "Штамп каждого праздника.", "reviewed": false },
+      "icon": "badge-livro"
+    },
+    {
+      "id": "todas-as-missoes",
+      "title": { "pt": "Todas as missões", "en": "All missions", "ru": "Все миссии", "reviewed": false },
+      "rule": { "kind": "missions-all" },
+      "hint": { "pt": "Uma pontuação em cada missão.", "en": "A score in every mission.", "ru": "Результат в каждой миссии.", "reviewed": false },
+      "icon": "badge-livro"
+    }
+  ],
+  "sights": []
+}

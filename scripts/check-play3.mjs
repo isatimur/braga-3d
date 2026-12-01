@@ -9,7 +9,8 @@
 // exits 1. Each phase of the spec adds the check of its own file to FILES.
 import { readFileSync, existsSync } from 'node:fs';
 import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
-import { PEOPLE } from '../src/street-missions-data.js';
+import { mochilaErrors, mochilaNotices } from '../src/mochila-check.js';
+import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 import { METRES_PER_UNIT } from '../src/geo.js';
 
 // play3 is Braga only: another city (or one this checkout does not hold) has
@@ -74,10 +75,21 @@ function checkDressing(doc, { today }) {
   };
 }
 
+// mochila.json (Part `mochila`): the rules M1-M14; a planned set is a notice, never a warning
+function checkMochila(doc) {
+  const ctx = { festasDoc: readData('festas.json'), missionIds: MISSIONS.map((m) => m.id), dressingDoc: readData('dressing.json') };
+  return {
+    errors: mochilaErrors(doc, ctx),
+    warnings: [],
+    notices: mochilaNotices(doc, ctx),
+    summary: `${doc.items.length} items, ${doc.finds.length} finds, ${doc.badges.length} badges, ${doc.icons.length} icons, ${doc.sources.length} sources`,
+  };
+}
+
 // name -> check(doc, { today }) -> { errors, warnings, summary }; null: no check yet
 const FILES = {
   'dressing.json': checkDressing,
-  'mochila.json': null,
+  'mochila.json': checkMochila,
   'pets.json': null,
 };
 

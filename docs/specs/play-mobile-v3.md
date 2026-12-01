@@ -1228,6 +1228,27 @@ Starts only after the owner answers Open question 3 with a yes (D15). Files: `sr
 
 Files: `src/play3-walk.js` (`looked(id)`: when `id` is a glossary entry whose `bind.decor` names the kind of a prop of a shown site, `earn(set)` holds and no visit, `grant` the matching item), `src/dressing.js` (map mode by the camera focus, D13), `data/calendar.json` (one value: `braga-e-natal` 2026 `place.heading_deg` 257 to 77, so that "Go there" faces east along the garden toward the market instead of west away from it; then `node scripts/check-calendar.mjs` runs, and `npm run verify` covers it), `scripts/check-hud.mjs` (states `dress-natal-item`, `dress-map`, `play3-all`), `data/festas.json` and `src/festas-core.js` only if the owner takes Open question 6 (a `pet` daily), `claude-progress.md`, `feature_list.json`. `dress-natal-item`: an in-season Look at the tree gives `natal-arvore` with 2026; the same Look in a visit gives nothing. `dress-map`: map mode, page clock 2026-12-10, `time=night`, the camera focused on the Praça: the tree site draws while the camera focus is within `SITE_NEAR_M` (350 m) of the site `at` (`sitesNear` with the focus in place of the walker), and not when the focus is 2 km away. `play3-all` (every part that was built; Phase 10 only if it ran, see the Phases table): every flag, four sizes, three languages, zero faults by the hud-one measure in walk rows; plus the Natal visit step of CUJ 11 (the page clock 2026-11-30, map mode, "In the city" › Braga é Natal › "Go there": the Avenida site and its lights draw, and `braga-mochila-v1` is byte-equal after a stroke or a postcard). All budget pairs and triples pass (without `p-enterro` and the `se-braga` triple when Phase 10 did not run); `check-play3 --strict` (it fails on a warn only; the `hours_basis` notice does not fail it). Then ship-look and ship-text.
 
+### Pointers from the phase specs
+
+One line each. The phase spec wins where it differs from the text above. A pointer is cited as `A-P<n>` for Phase 2 (`play-mobile-v3-phase-2.md`, "Pointers for the parent") and `B-P<n>` for Phase 3, so the two lists never collide.
+
+- A-P1: `mochilaErrors` and `mochilaNotices` live in `src/mochila-check.js` (node only), not in `mochila-core.js`.
+- A-P2: `grant(save, item, ymd, year)` takes the item row; `year` is the festival season, the `year` of the calendar row.
+- A-P3: `mochilaModel` takes no `ymd`.
+- A-P4: item rows have `hint`; the file has `icons`, `books`, `finds`; its `ui` object has 12 keys (`no_learn`, `open_book`, `open_caderneta`, `no_caderneta`, `open_map`, `due`, `level`, `years`, `empty`, `where`, `visit_line`, `entry_natal`); this file lists 11 and lacks `no_caderneta`; rule M3 enforces the 12.
+- A-P5: badges are ten families; year families repeat per year; `badgesFor(model, doc)` reads the thresholds from the data.
+- A-P6: `model.stamps` is `{ sets, routes, shards }`.
+- A-P7: the learn `summary()` contract is `{ total, have, due, byCat, errands }` (Phase 2 P2-R1).
+- A-P8: item icons are images (`assets/mochila/<id>.webp`, Phase 3), not hand-drawn SVG.
+- A-P9: `normPt` is exported by `mochila-core.js`; Phase 5 builds `glossaryPt` with it and calls `souvenirWords`.
+- A-P10: the store refuses writes, the `-bad` copy included, while its visit guard is true; every installer that can write calls `setVisitGuard(isVisit)` first (Phase 11 goes through the Phase 4 installer).
+- A-P11: a pet point needs a strictly later Lisbon day; a night day never reopens once a later night is stored.
+- A-P12: the Phase 5 learn `summary()` test runs the Phase 2 model test against the real `summary()` (the `errands.galao.passes` key).
+- A-P13: the figure `mochila` at most 6 000 B gzip (Chunk budgets text above; phase rows) is replaced by the measured ceilings of Phases 2 and 3. Phase 2 measured 2 598 B for core and store (ceiling 3 349 B) and 815 B for the rules (ceiling 1 101 B). The owner may restate the limit.
+- A-P14: `mochila-core.js` keeps the model and the save cleaning; the writer rules (`stroke`, `nightYmd`, `hash01`, `sorteTap`, `grant`, `visit`) are in `mochila-rules.js`. The text "`mochila-core` rides in the chunk" means the core and the store.
+- A-P15: `data/mochila.json` has `icon_v`, the cache version of the images; the owner raises it in the same commit that adds or replaces any icon image.
+- A-P16 (round 5, Nit P2-5-9): the byte measures of Chunk budgets read the built files in `dist/static`, the Vite output directory (`vite.config.js`), not `dist/assets/`.
+
 ### Rollout
 
 | Gate | Who | Turns on |

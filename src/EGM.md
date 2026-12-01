@@ -290,6 +290,18 @@ in `scripts/` import them.
   Solid props block the walker (`walk.addBlocker`). `state` is `{ sets, sites,
   siteAt, props, blockers, draw, siteTris, buildMs, lite }`. It reads
   `data/dressing.json` and shows no text.
+- `mochila-core.js` (pure; imports nothing) - the Mochila of
+  `docs/specs/play-mobile-v3-phase-2.md`: `readMochilaSave(raw)` (cleans the
+  save `braga-mochila-v1` one field at a time), `levelOf`, `mochilaModel`,
+  `badgesFor`, `normPt`, `souvenirWords` and the constants. No UI imports it yet.
+- `mochila-rules.js` (pure; imports `festas-core.js` and the core) - the writer
+  rules: `stroke`, `nightYmd`, `hash01`, `sorteTap`, `grant`, `visit`.
+- `mochila-store.js` - the one owner of `braga-mochila-v1`: `store.read`,
+  `store.update(fn)`, `setVisitGuard(isVisit)` (a visit writes nothing, the
+  `-bad` copy included) and the test-only `resetStore`.
+- `mochila-check.js` (node only, never requested by the browser) -
+  `mochilaErrors` (rules M1-M14) and `mochilaNotices`, run by
+  `scripts/check-play3.mjs`.
 - `game-progress.js` - `createGameProgress(city)`.
 - `walk.js` - `EYE`, `NEAR`, `createWalk(opts)` (`addBlocker(shape)` takes a
   circle `{ x, z, r }` or a rectangle `{ x, z, w, d, ry }`, joins the collider
