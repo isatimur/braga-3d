@@ -54,7 +54,9 @@ const q = (a, p) => {
 async function one(browser, cpu) {
   const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 3 });
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(DATE);
+  // NO_CLOCK=1: Playwright's fixed clock empties performance.getEntriesByType('resource'),
+  // which the network estimator (src/net-quality.js) reads; the #time= hash already fixes the sun
+  if (!process.env.NO_CLOCK) await page.clock.setFixedTime(DATE);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
