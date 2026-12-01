@@ -1506,6 +1506,26 @@
       "notes": "Branch feat/mochila. New: mochila.js, mochila-icons.js, mochila.css. Edited: hud.js (menu kbd), hud-core.js (menuKeyTarget), caderneta.js (buildModel), learn.js (openBook returns a boolean), main.js, events.js, ui.js, check-play3.mjs (icon rule). Status stays in-progress until the owner accepts ship-text."
     },
     {
+      "id": "braga-074",
+      "priority": 74,
+      "area": "walk",
+      "title": "Play v3 Phase 4: postcards and sights (docs/specs/play-mobile-v3-phase-4.md, Rev. 5.2)",
+      "user_visible_behavior": "With ?play3=mochila, walking into the radius of one of 30 landmarks or 6 sights saves a postcard in the Mochila, says one line, sends place_visit and (for a place that is not religious) plays a gold burst ahead of the walker",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "node scripts/check-play3.mjs --strict",
+        "node scripts/check-hud.mjs --base <url> --states postal --sizes phone-p,desktop --langs en,pt,ru",
+        "node scripts/check-hud.mjs --base <url> --states natal-entry,play3-off --sizes phone-p,desktop --langs en",
+        "node scripts/check-hud.mjs --base <url> --states mochila,mochila-pets,pets-scene,dress-natal,walk-menu-learn --sizes phone-p,desktop",
+        "node scripts/check-walk.mjs --base <url> --budget only --query 'play3=1&hud=2&festas=1&learn=1&unreviewed=1' --expect-play3 [--site <id>] --date <d> --time <t>"
+      ],
+      "evidence": [
+        "2026-12-01 (preview :5681): npm test 522/522; check-play3 --strict OK; postal 175 ok 0 FAIL, step 8 reach_all 36 of 36; natal-entry + play3-off 87 ok; regression 1179 ok; budgets desktop max 285 of 329, phone max 171 of 191; bytes B 1 149, R1 6 652, R1-R0 313, main +543; check:pt not run (no LanguageTool); docs/evidence/play-mobile-v3/phase-4-rev52-*"
+      ],
+      "notes": "Branch feat/postal. Rev. 5.2: landmark_r_m gives estadio-braga 150 m, estadio-1-maio 142 m, uminho-gualtar 620 m, diogo-sousa 108 m. Status stays in-progress until the owner accepts ship-text."
+    },
+    {
       "id": "braga-075",
       "priority": 75,
       "area": "walk",
