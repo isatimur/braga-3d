@@ -4,19 +4,20 @@ import { CITY, dataPath } from './city.js';
 import { setDims } from './fit.js';
 import { unpackBuildings } from './buildings-pack.js';
 import { erasOf } from './eras.js';
+import { versioned } from './version.js';
 
 const BASE = import.meta.env.BASE_URL;
 
 export function assetUrl(path) {
   if (!path) return '';
   if (/^https?:\/\//.test(path)) return path;
-  return BASE + String(path).replace(/^\.?\//, '');
+  return versioned(BASE + String(path).replace(/^\.?\//, ''));
 }
 
 // The Vite dev server answers a missing file with index.html and status 200,
 // so a 200 alone proves nothing. Require JSON content and a clean parse.
 async function fetchJSON(path) {
-  const res = await fetch(assetUrl(path), { cache: 'no-cache' });
+  const res = await fetch(assetUrl(path));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = res.headers.get('content-type') || '';
   if (!type.includes('json')) throw new Error(`content-type "${type}" is not JSON`);

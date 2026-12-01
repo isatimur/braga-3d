@@ -27,6 +27,8 @@
 // PH and SH rules are ignored, month-limited rules too.
 import * as THREE from 'three';
 import { dataPath } from './city.js';
+import { anisotropy } from './aniso.js';
+import { versioned } from './version.js';
 import { lisbonClock } from './traffic-model.js';
 import { SIGN_ICON as ICON } from './street-kinds.js';
 
@@ -209,7 +211,7 @@ const STORE = { list: [], loaded: false, source: '', fetched: '', error: null };
 let readyP = null;
 
 async function fetchPois() {
-  const res = await fetch(`${import.meta.env.BASE_URL}${dataPath('pois.json')}`, { cache: 'no-cache' });
+  const res = await fetch(versioned(`${import.meta.env.BASE_URL}${dataPath('pois.json')}`));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   // the dev server answers a missing file with index.html
   if (!(res.headers.get('content-type') || '').includes('json')) throw new Error('not JSON');
@@ -477,7 +479,7 @@ export function createPoiSigns({ list, place, lite = false }) {
   tex.colorSpace = THREE.NoColorSpace;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy(4);
   const colors = ICON_COLOR.map((h) => new THREE.Color(h));
   const uniforms = {
     uAtlas: { value: tex },

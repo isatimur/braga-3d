@@ -11,7 +11,7 @@ import { learnAllowed } from './learn-core.js';
 export async function loadFestasDoc({ url, dev, host, params }) {
   let doc;
   try {
-    const r = await fetch(url, { cache: 'no-cache' });
+    const r = await fetch(url); // main.js passes assetUrl(...): the URL carries the data version
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     doc = await r.json();
     if (!doc || typeof doc !== 'object') throw new Error('not a JSON object');

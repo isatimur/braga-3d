@@ -10,6 +10,7 @@ import { MISSIONS, MISSIONS_SAVE } from './street-missions-data.js';
 import { createQuestProgress, questSummary } from './quest-progress.js';
 import { createGameProgress } from './game-progress.js';
 import { onVoices, pickVoice, speak } from './speech.js';
+import { versioned } from './version.js';
 import './caderneta.css';
 
 // Braga's data dir is data/ (festas are Braga only); no data.js or city.js
@@ -37,7 +38,7 @@ export function installCaderneta({ hud, city, mountTool, docLoad, now = () => ne
   let voice = null;
   const offVoices = onVoices((vs) => { voice = pickVoice(vs, 'pt-PT'); });
   let questLoad = null;
-  const loadQuest = () => (questLoad ??= fetch(QUEST_URL, { cache: 'no-cache' })
+  const loadQuest = () => (questLoad ??= fetch(versioned(QUEST_URL))
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null));
   let last = null;

@@ -9,6 +9,7 @@
 // it, but must read it lazily (after loadCity() resolved), since ES imports
 // evaluate before the fetch answers. main.js awaits loadCity() first.
 import { language, t } from './i18n.js';
+import { versioned } from './version.js';
 
 const HOSTS = { 'braga-3d.com': 'braga', 'www.braga-3d.com': 'braga', 'braga-3d.vercel.app': 'braga' };
 const ID_RE = /^[a-z][a-z0-9-]*$/;
@@ -60,7 +61,7 @@ function withDefaults(cfg) {
 
 export async function loadCity(id = CITY_ID) {
   const base = import.meta.env.BASE_URL;
-  const res = await fetch(`${base}cities/${id}.json`, { cache: 'no-cache' });
+  const res = await fetch(versioned(`${base}cities/${id}.json`));
   if (!res.ok) throw new Error(`cities/${id}.json: HTTP ${res.status}`);
   if (!(res.headers.get('content-type') || '').includes('json')) throw new Error(`cities/${id}.json is not JSON (unknown city?)`);
   const cfg = withDefaults(await res.json());

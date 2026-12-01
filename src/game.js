@@ -124,7 +124,7 @@ export function createGame(ctx) {
   async function loadConfig() {
     if (config) return config;
     if (loading) return loading;
-    loading = fetch(assetUrl('data/game.json'), { cache: 'no-cache' })
+    loading = fetch(assetUrl('data/game.json'))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((json) => {
         config = json;

@@ -52,7 +52,7 @@ const pick = (o) => (o && typeof o === 'object' ? o[language] ?? o.ru : o) ?? ''
 let questData = null;
 export function preloadQuest() {
   questData ??= (async () => {
-    const res = await fetch(assetUrl(dataPath('quest.json')), { cache: 'no-cache' });
+    const res = await fetch(assetUrl(dataPath('quest.json')));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     if (!(res.headers.get('content-type') || '').includes('json')) throw new Error('not JSON');
     return res.json();

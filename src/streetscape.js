@@ -28,6 +28,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { S } from './geo.js';
+import { versioned } from './version.js';
 import { setRingBounds } from './bounds.js';
 import { CITY, dataPath } from './city.js';
 import { buildNetwork } from './road-network.js';
@@ -546,7 +547,7 @@ function furnitureMaterial(uniforms, key) {
 
 // ------------------------------------------------------------ data
 async function fetchStreet() {
-  const res = await fetch(`${import.meta.env.BASE_URL}${dataPath('streetscape.json')}`, { cache: 'no-cache' });
+  const res = await fetch(versioned(`${import.meta.env.BASE_URL}${dataPath('streetscape.json')}`));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   if (!(res.headers.get('content-type') || '').includes('json')) throw new Error('not JSON');
   return JSON.parse(await res.text());

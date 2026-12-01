@@ -24,7 +24,7 @@ export function loadCalendar() {
     const file = dataPath('calendar.json');
     let res;
     try {
-      res = await fetch(assetUrl(file), { cache: 'no-cache' });
+      res = await fetch(assetUrl(file));
     } catch (e) {
       console.info(`[braga] ${file} unavailable (${e.message}); no calendar.`);
       return [];

@@ -1,6 +1,30 @@
 import { defineConfig } from 'vite';
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+
+// One content hash of data/ and cities/ (paths and bytes, never mtimes). The app
+// adds it to every data URL as ?v=<hash> (src/version.js), so a data file is
+// cached for good until the data changes, and the service worker can key its
+// data cache on the URL. Dev builds skip it.
+function dataVersion(root) {
+  const h = createHash('sha1');
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir).sort()) {
+      if (name === '.cache' || name.startsWith('.')) continue;
+      const p = resolve(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else {
+        h.update(p.slice(root.length));
+        h.update(readFileSync(p));
+      }
+    }
+  };
+  walk(resolve(root, 'data'));
+  walk(resolve(root, 'cities'));
+  return h.digest('hex').slice(0, 10);
+}
 
 // In dev, Vite serves /data, /assets and /cities straight from the project
 // root. For the build, copy them into dist/ when they exist. The bundle goes
@@ -75,7 +99,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     publicDir: 'public',
-    define: { __KNOWN_CITIES__: JSON.stringify(known) },
+    define: { __KNOWN_CITIES__: JSON.stringify(known), __DATA_V__: JSON.stringify(mode === 'development' ? '' : dataVersion(ROOT)) },
     build: {
       assetsDir: 'static',
       chunkSizeWarningLimit: 1200,

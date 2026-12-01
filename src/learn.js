@@ -66,7 +66,7 @@ function shuffle(a) {
 
 async function loadData() {
   const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(5000) : undefined;
-  const r = await fetch(assetUrl('data/learn.json'), { cache: 'no-cache', signal });
+  const r = await fetch(assetUrl('data/learn.json'), { signal });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
