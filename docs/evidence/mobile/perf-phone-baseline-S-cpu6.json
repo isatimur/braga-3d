@@ -1,0 +1,192 @@
+{
+  "label": "baseline-S",
+  "cpu": 6,
+  "net": "fast4g",
+  "quality": "low",
+  "cold": {
+    "time": {
+      "firstFrame": 23206,
+      "walkActive": 27801,
+      "ready": 32182,
+      "lanes": 32273
+    },
+    "marks": {
+      "city": 1433,
+      "models": 1435,
+      "start": 1442,
+      "data": 2778,
+      "atmosphere": 3087,
+      "ground": 6173,
+      "firstFrame": 6768,
+      "fits": 11858,
+      "pads": 12886,
+      "roads": 16387,
+      "buildings": 18372,
+      "landmarks": 22604,
+      "ui": 22779,
+      "preFrame": 23022,
+      "interactive": 23179,
+      "nature": 26316,
+      "life": 28525,
+      "ready": 31818
+    },
+    "beforeFirstFrame": {
+      "bytes": 1954293,
+      "reqs": 36,
+      "topFilesMB": []
+    },
+    "bytes": 7241645,
+    "reqs": 56,
+    "failed": 0,
+    "byTypeMB": {
+      ".html": 0.02,
+      ".js": 0.67,
+      ".css": 0.02,
+      ".json": 1.08,
+      ".gz": 0.16,
+      ".webmanifest": 0,
+      ".png": 0.11,
+      ".glb": 5.18
+    }
+  },
+  "warm": null,
+  "poses": [
+    {
+      "id": "start",
+      "frames": 517,
+      "p50": 18,
+      "p95": 28,
+      "max": 51,
+      "fps": 51.9,
+      "longTasks": 1,
+      "longMs": 50,
+      "worstLong": 50,
+      "calls": 134,
+      "tris": 1364337,
+      "gpuMB": 342.9,
+      "texMB": 83.6,
+      "bufMB": 256.3,
+      "peakMB": 342.9,
+      "heapMB": 581,
+      "textures": 37,
+      "geometries": 240,
+      "programs": 40,
+      "cls": "S",
+      "knobs": {
+        "res": 1,
+        "dpr": 1.25,
+        "shadow": 1024,
+        "post": 4,
+        "pressure": 0
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "praca-republica",
+      "frames": 515,
+      "p50": 18,
+      "p95": 24,
+      "max": 218,
+      "fps": 51.7,
+      "longTasks": 2,
+      "longMs": 271,
+      "worstLong": 216,
+      "calls": 100,
+      "tris": 1022931,
+      "gpuMB": 347,
+      "texMB": 83.6,
+      "bufMB": 260.4,
+      "peakMB": 347,
+      "heapMB": 654,
+      "textures": 37,
+      "geometries": 253,
+      "programs": 41,
+      "cls": "S",
+      "knobs": {
+        "res": 1,
+        "dpr": 1.25,
+        "shadow": 1024,
+        "post": 4,
+        "pressure": 0
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "avenida-central",
+      "frames": 606,
+      "p50": 16,
+      "p95": 20,
+      "max": 69,
+      "fps": 60.8,
+      "longTasks": 1,
+      "longMs": 65,
+      "worstLong": 65,
+      "calls": 104,
+      "tris": 1158569,
+      "gpuMB": 348.8,
+      "texMB": 83.6,
+      "bufMB": 262.2,
+      "peakMB": 348.8,
+      "heapMB": 440,
+      "textures": 37,
+      "geometries": 262,
+      "programs": 41,
+      "cls": "S",
+      "knobs": {
+        "res": 1,
+        "dpr": 1.25,
+        "shadow": 1024,
+        "post": 4,
+        "pressure": 0
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "arco-porta-nova",
+      "frames": 594,
+      "p50": 16,
+      "p95": 23,
+      "max": 57,
+      "fps": 59.7,
+      "longTasks": 1,
+      "longMs": 53,
+      "worstLong": 53,
+      "calls": 87,
+      "tris": 718762,
+      "gpuMB": 351.2,
+      "texMB": 83.6,
+      "bufMB": 264.6,
+      "peakMB": 351.2,
+      "heapMB": 421,
+      "textures": 37,
+      "geometries": 270,
+      "programs": 41,
+      "cls": "S",
+      "knobs": {
+        "res": 1,
+        "dpr": 1.25,
+        "shadow": 1024,
+        "post": 4,
+        "pressure": 0
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    }
+  ],
+  "errors": []
+}
