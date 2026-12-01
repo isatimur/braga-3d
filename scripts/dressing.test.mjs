@@ -345,7 +345,7 @@ test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', ()
   const real = Math.min(...DOC.sets[0].sites[1].props.map((p) => planeM(propAt(DOC.sets[0].sites[1], p, LAT0), [church.lat, church.lon], LAT0)));
   assert.ok(real > 90, `nearest prop ${real.toFixed(1)} m`);
   // an avoid point
-  has(errorsOf(() => {}, { avoid: [[41.55131, -8.42297]] }), /^\[9\] site natal\/republica prop 0 \(arvore-natal\): under 60 m from an avoid point \(0 m\)/);
+  has(errorsOf(() => {}, { avoid: [[41.551283, -8.422872]] }), /^\[9\] site natal\/republica prop 0 \(arvore-natal\): under 60 m from an avoid point \(0 m\)/);
   // a cortejo route is sampled every 5 m
   has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, route: [[41.55156, -8.4200], [41.55111, -8.4222]] }]; }), /^\[9\] cortejo natal\/parada: the route passes under 60 m from congregados/);
   // a quiet set may stand by a church
@@ -376,16 +376,16 @@ test('dressingErrors rule 12: a prop with on_way stands within 3 m of that way',
 });
 
 test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every solid prop', () => {
-  // the tree is at the natal/republica origin; a pose 2 m from it is inside 3.5 + 1 m
+  // the tree is at the natal/republica origin; a pose 2 m from it is inside 7 + 1 m
   const tree = project(DOC.sets[0].sites[0].at);
   has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 2, z: tree.z } } })), /^\[13\] pose bad is 2\.0 m from natal\/republica arvore-natal/);
-  assert.deepEqual(dressingErrors(DOC, ctxOf({ poses: { ok: { x: tree.x + 5, z: tree.z } } })), []);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ poses: { ok: { x: tree.x + 9, z: tree.z } } })), []);
 });
 
 test('dressingErrors rule 14: a solid prop keeps PICK_M + extent from a find and 12 m from a person', () => {
   const [lat, lon] = DOC.sets[0].sites[0].at;
-  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 5 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: 5\.0 m from a festas find \(needs 6\.0 m\)/);
-  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 6.5 / 110574, lon]] })), []);
+  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 5 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: 5\.0 m from a festas find \(needs 9\.5 m\)/);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 10 / 110574, lon]] })), []);
   has(dressingErrors(DOC, ctxOf({ people: [[lat + 11 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: .* from a mission person \(needs 12 m\)/);
 });
 
@@ -398,7 +398,7 @@ test('dressingErrors rule 15: at most one of solid_r and solid_wd', () => {
 
 test('data/dressing.json: the Natal table of the spec', () => {
   const sites = Object.fromEntries(DOC.sets[0].sites.map((s) => [s.id, s]));
-  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/vinha', 'natal/municipal', 'natal/souto']);
+  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/vinha', 'natal/municipal', 'natal/souto', 'natal/porta-nova']);
   assert.ok(sites['natal/avenida'].props.every((p) => p.year === 2026 && p.when.day.from === 'start' && p.when.day.to === '2027-01-06'));
   assert.deepEqual(sites['natal/municipal'].props[0].when, { day: '2026-12-12' });
   assert.equal(sites['natal/municipal'].props[0].year, 2026);
@@ -419,7 +419,7 @@ function project([lat, lon]) {
 // the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
 // [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
-  'arvore-natal': [1400, 800, 400, 200], 'arco-natal': [520, 340, 64, 32], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  'arvore-natal': [2300, 1200, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
 };
 const tris = (k) => {
@@ -444,12 +444,12 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.ok(lite.body.n <= bl, `${kind} lite body ${lite.body.n} over ${bl}`);
     assert.ok(desk.body.n + desk.bulbs.n <= bd + nd * 8, `${kind} desktop ${desk.body.n + desk.bulbs.n} over its row`);
     assert.ok(lite.body.n + lite.bulbs.n <= bl + nl * 8, `${kind} lite ${lite.body.n + lite.bulbs.n} over its row`);
-    // the bulb count of the table, desktop and lite: 400, 64, 16, 12, 0, 48, 64, 8, 0 on desktop
+    // the bulb count of the table, desktop and lite: 1200, 536, 16, 12, 0, 48, 64, 8, 0 on desktop
     assert.equal(desk.octa, nd, `${kind} desktop bulbs`);
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 48, 64, 64, 400]);
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 48, 64, 536, 1200]);
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {

@@ -55,14 +55,15 @@ function bulb(k, x, y, z, r, dx = 0, dz = 1) {
 // the j-th bulb of n is kept: all on desktop, every second one on lite
 const keep = (j, lite) => !lite || j % 2 === 0;
 
-// ---- arvore-natal: circle 3.5, 18 m. Braga é Natal's tree is a tall cone of
-// warm-white lights with a lit gold star and a lit gate at its foot (the
-// owner's 2025 video). So the body is one smooth dark-green cone (five
-// stacked frusta, bottom r 3.5 at y 2.0 to the tip at y 17.4) with 12 vertical
-// light strings; by night a warm lit skin and a helix of bulbs, equally spaced
-// along its path, turn it into a cone of lights.
-const CONE = { y0: 2.0, y1: 17.4, r0: 3.5, n: 5 };
-const coneR = (y) => (y <= CONE.y0 ? CONE.r0 : y >= CONE.y1 ? 0 : CONE.r0 * (1 - (y - CONE.y0) / (CONE.y1 - CONE.y0)));
+// ---- arvore-natal: circle 7.0, 28 m. Braga é Natal's tree is a very tall dome-
+// cone of warm-white lights with a lit gold star and a lit walk-through gate
+// at its foot (the owner's 2025 video: about 28 m high, 13 m across). So the
+// body is one smooth dark-green cone (eight stacked frusta, bottom r 6.5 at
+// the ground to the tip at y 27.2, a slightly convex profile) with 12 dark
+// and 24 lit vertical strings; by night a warm lit skin and a helix of bulbs,
+// equally spaced along its path, turn it into a dense cone of lights.
+const CONE = { y0: 0, y1: 27.2, r0: 6.5, n: 8 };
+const coneR = (y) => (y <= CONE.y0 ? CONE.r0 : y >= CONE.y1 ? 0 : CONE.r0 * Math.pow(1 - (y - CONE.y0) / (CONE.y1 - CONE.y0), 0.8));
 // `n` points at equal arc length on a helix of `turns` turns over y0..y1, `off` m outside the cone
 function helix(n, turns, y0, y1, off) {
   const steps = 4000, pts = [];
@@ -85,77 +86,109 @@ function helix(n, turns, y0, y1, off) {
 }
 function arvoreNatal(k, b, prop, { lite }) {
   const seg = lite ? 12 : 24, H = (CONE.y1 - CONE.y0) / CONE.n;
-  k.cyl(3.4, 3.4, SKIRT, seg, 'wood', 0, -SKIRT, 0);
-  k.cyl(0.5, 0.5, 2.5, 12, 'wood', 0, 0, 0);
+  k.cyl(6.4, 6.4, SKIRT, seg, 'wood', 0, -SKIRT, 0);
   for (let i = 0; i < CONE.n; i++) {
     const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
     k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
     // the night skin: the same frustum 0.08 m wider, open at both ends, in the lights mesh
     b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.55, mat: MAT.flat, jit: 0.03 });
   }
-  // 12 vertical light strings (6 on lite) on the cone, unlit by day
+  // 12 dark vertical strings (6 on lite) on the cone by day, and 24 lit ones (12) in the lights mesh
   const strings = lite ? 6 : 12;
   for (let i = 0; i < strings; i++) {
-    const a = (i / strings) * TAU, r0 = coneR(2.4) + 0.12, r1 = coneR(17.0) + 0.12;
-    k.segment([Math.cos(a) * r0, 2.4, Math.sin(a) * r0], [Math.cos(a) * r1, 17.0, Math.sin(a) * r1], 0.07, 0.07, 'cream');
+    const a = ((i + 0.5) / strings) * TAU, r0 = coneR(5.0) + 0.12, r1 = coneR(26.0) + 0.12;
+    k.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.0, Math.sin(a) * r1], 0.1, 0.1, 'cream');
   }
-  k.ico(0.4, 0, 'gold', 0, 17.6, 0, NO); // the star: top 18.0 (TREE_H, a look choice)
-  b.ico(0.6, 0, HOT, 0, 17.55, 0, { emit: 1, mat: MAT.flat, jit: 0 }); // the star by night (20 triangles)
-  // the gate at the foot: two piers and an arch 3.15 m in front of the axis, lit by night
-  const gz = 3.15, gr = 1.25, gy = 3.0;
-  for (const x of [-gr, gr]) k.box(0.4, gy, 0.5, 'cream', x, 0, gz);
-  for (let i = 0; i < 6; i++) {
-    const a0 = (i / 6) * Math.PI, a1 = ((i + 1) / 6) * Math.PI;
-    k.segment([gr * Math.cos(a0), gy + gr * Math.sin(a0), gz], [gr * Math.cos(a1), gy + gr * Math.sin(a1), gz], 0.5, 0.4, 'cream', { ext: 0.05 });
+  const lit = lite ? 12 : 24;
+  for (let i = 0; i < lit; i++) {
+    const a = (i / lit) * TAU, r0 = coneR(5.0) + 0.2, r1 = coneR(26.5) + 0.2;
+    b.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.5, Math.sin(a) * r1], 0.16, 0.16, HOT, { emit: 0.9, mat: MAT.flat, jit: 0 });
   }
-  glow(b, 2.1, gy + 0.6, 0.06, 0, 0, gz - 0.1); // the lit doorway
-  const r = bulbR(lite) * (lite ? 1.0 : 1.2);
+  k.ico(0.7, 0, 'gold', 0, 27.4, 0, NO); // the star: top 28.1 (TREE_H, a look choice)
+  b.ico(1.0, 0, HOT, 0, 27.4, 0, { emit: 1, mat: MAT.flat, jit: 0 }); // the star by night (20 triangles)
+  // the gate at the foot: two piers and an arch, its front plane 6.6 m in front of the axis (inside the circle 7.0), lit by night
+  const gz = 6.6, gr = 1.9, gy = 4.0;
+  for (const x of [-gr, gr]) k.box(0.5, gy, 0.6, 'cream', x, 0, gz);
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI, a1 = ((i + 1) / 8) * Math.PI;
+    k.segment([gr * Math.cos(a0), gy + gr * Math.sin(a0), gz], [gr * Math.cos(a1), gy + gr * Math.sin(a1), gz], 0.6, 0.5, 'cream', { ext: 0.05 });
+  }
+  glow(b, 3.4, gy + 0.6, 0.06, 0, 0, gz - 0.05); // the lit doorway, its top hidden by the arch
+  const r = bulbR(lite) * 1.5;
   // 20 gate bulbs (10 on lite): 5 up each pier, 10 along the arch
   for (let j = 0; j < 20; j++) {
     if (!keep(j, lite)) continue;
-    if (j < 10) bulb(b, j < 5 ? -gr : gr, 0.5 + (j % 5) * 0.55, gz + 0.3, r);
-    else { const a = ((j - 10 + 0.5) / 10) * Math.PI; bulb(b, gr * Math.cos(a), gy + gr * Math.sin(a), gz + 0.3, r); }
+    if (j < 10) bulb(b, j < 5 ? -gr : gr, 0.5 + (j % 5) * 0.75, gz + 0.35, r);
+    else { const a = ((j - 10 + 0.5) / 10) * Math.PI; bulb(b, gr * Math.cos(a), gy + gr * Math.sin(a), gz + 0.35, r); }
   }
-  // 380 bulbs (190 on lite) on a helix of 16 turns, equally spaced along it
-  helix(380, 16, 2.4, 17.0, 0.12).forEach((p, j) => {
+  // 1 180 bulbs (590 on lite) on a helix of 26 turns, equally spaced along it
+  helix(1180, 26, 0.6, 26.5, 0.12).forEach((p, j) => {
     if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a));
-    // 12 ornaments (6 on lite) at every 32nd bulb position, a little further out
-    if (j % 32 === 0 && keep(j / 32, lite)) k.ico(0.2, 0, (j / 32) % 2 ? 'gold' : 'flowerRed', p.x + Math.cos(p.a) * 0.15, p.y, p.z + Math.sin(p.a) * 0.15, (j / 32) % 2 ? NO : {});
+    // 20 ornaments (10 on lite) at every 59th bulb position, a little further out
+    if (j % 59 === 0 && keep(j / 59, lite)) k.ico(0.3, 0, (j / 59) % 2 ? 'gold' : 'flowerRed', p.x + Math.cos(p.a) * 0.2, p.y, p.z + Math.sin(p.a) * 0.2, (j / 59) % 2 ? NO : {});
   });
 }
 
-// ---- arco-natal: no footprint, spans the street (local x). A light portal:
-// two piers with gold pinnacles, an arch of boxes between them, and a crown
-// with a lit star and ring. The owner's 2025 video shows such a portal of warm
-// bulbs over a street of the old town. It carries no text: the motif is the star.
-function arcoNatal(k, b, prop, { lite }) {
-  const hw = (prop.size?.w_m ?? 8) / 2, pierTop = 6.0, rise = 2.4, n = lite ? 7 : 14;
-  for (const x of [-hw, hw]) {
-    k.box(1.1, 0.8, 1.1, 'granite', x, -SKIRT, 0);
-    k.box(0.8, pierTop, 0.8, 'cream', x, 0.2, 0);
-    k.cone(0.55, 1.6, 4, 'gold', x, pierTop + 0.2, 0, NO);
+// ---- contorno-porta-nova: no footprint. The Arco da Porta Nova (src/models/
+// arco.js, landmark `arco-porta-nova`) outlined with warm bulbs, as in the
+// owner's 2025 video, and a lit crown hung under its opening. The prop frame
+// is the model's frame: x across the 7.9 m gate, y up, +z the richer (west)
+// face, origin on the street at the centre of the footprint. The numbers are
+// those of arco.js (opening 3.7 m wide, 7.1 m to the keystone, entablature top
+// 8.5 m, pinnacles 12 m, statue 13.5 m). Both faces carry the outline, 1.6 m
+// out from the middle for the piers, arch and cornice, closer for the parts
+// that stand nearer the middle. Bulbs sit on lines at a fixed spacing; `lite`
+// keeps every second one. No text: the motif is the crown.
+const PN = { hw: 3.95, spring: 5.25, arch: 2.15, ey: 8.5 };
+// bulb positions at `step` m along the polyline `pts` (the end points included)
+function along(pts, step) {
+  const out = [];
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / step));
+    for (let s = i === 1 ? 0 : 1; s <= n; s++) out.push([ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n]);
   }
-  const at = (i) => { const a = (i / n) * Math.PI; return [-hw * Math.cos(a), pierTop + rise * Math.sin(a), 0]; };
-  for (let i = 0; i < n; i++) {
-    k.segment(at(i), at(i + 1), 0.45, 0.5, 'cream', { ext: 0.06 });
-    b.segment(at(i), at(i + 1), 0.55, 0.3, HOT, { ext: 0.06, emit: 0.7, mat: MAT.flat, jit: 0 }); // the lit band of the arch
+  return out;
+}
+function contornoPortaNova(k, b, prop, { lite }) {
+  const { hw, spring, arch, ey } = PN, r = bulbR(lite) * 1.4;
+  // footings under the street (the 0.6 m skirt), inside the piers
+  for (const x of [-hw + 0.2, hw - 0.2]) k.box(0.3, 0.8, 0.3, 'granite', x, -SKIRT, 0);
+  const mirror = (pts) => pts.slice().reverse().map(([x, y]) => [-x, y]);
+  const archPts = [];
+  for (let i = 0; i <= 24; i++) { const a = Math.PI - (i / 24) * Math.PI; archPts.push([arch * Math.cos(a), spring + arch * Math.sin(a)]); }
+  const ped = [[hw, ey + 0.35], [3.0, ey + 0.45], [2.35, ey + 0.8], [1.95, ey + 1.3], [1.75, ey + 1.6], [1.2, ey + 1.9], [0.6, ey + 2.8]]; // pediment and crest, right half
+  const lines = [
+    { z: 1.6, step: 0.42, pts: archPts }, // the round arch round the opening
+    { z: 1.6, step: 0.5, pts: [[-arch, 0.3], [-arch, spring]] },
+    { z: 1.6, step: 0.5, pts: [[arch, 0.3], [arch, spring]] },
+    { z: 1.6, step: 0.5, pts: [[-hw, 0.3], [-hw, ey + 0.35]] }, // the outer edges of the piers
+    { z: 1.6, step: 0.5, pts: [[hw, 0.3], [hw, ey + 0.35]] },
+    { z: 1.6, step: 0.45, pts: [[-hw, ey + 0.35], [hw, ey + 0.35]] }, // the cornice
+    { z: 1.25, step: 0.45, pts: [...mirror(ped), ...ped.slice(1)] }, // the pediments, the crest
+    { z: 0.55, step: 0.4, pts: [[0, ey + 3.0], [0, 13.5]] }, // the statue
+    { z: 0.6, step: 0.4, pts: [[-3.45, ey + 0.1], [-3.45, 12]] }, // four pinnacles
+    { z: 0.6, step: 0.4, pts: [[-2.55, ey + 0.1], [-2.55, 12]] },
+    { z: 0.6, step: 0.4, pts: [[2.55, ey + 0.1], [2.55, 12]] },
+    { z: 0.6, step: 0.4, pts: [[3.45, ey + 0.1], [3.45, 12]] },
+    { z: 1.6, step: 0.5, pts: [[-2.9, 0.5], [-2.9, ey - 0.3]] }, // four strings up the piers
+    { z: 1.6, step: 0.5, pts: [[-3.45, 0.5], [-3.45, ey - 0.3]] },
+    { z: 1.6, step: 0.5, pts: [[2.9, 0.5], [2.9, ey - 0.3]] },
+    { z: 1.6, step: 0.5, pts: [[3.45, 0.5], [3.45, ey - 0.3]] },
+  ];
+  // one list per face (the lines, then the crown under the opening); an even count, so lite is exactly half
+  const crown = [[-1, 3.6], [-1, 4.8], [-0.5, 4.2], [0, 5.1], [0.5, 4.2], [1, 4.8], [1, 3.6], [-1, 3.6]];
+  const face = [];
+  for (const ln of lines) for (const [x, y] of along(ln.pts, ln.step)) face.push([x, y, ln.z]);
+  for (const [x, y] of along(crown, 0.32)) face.push([x, y, 0.16]);
+  if (face.length % 2) face.pop();
+  for (const f of [1, -1]) face.forEach(([x, y, z], j) => { if (keep(j, lite)) bulb(b, f > 0 ? x : -x, y, f * z, r, 0, f); });
+  // the crown under the opening, hung from the keystone by two iron rods; gold by day, lit by night
+  for (let i = 1; i < crown.length; i++) {
+    const [ax, ay] = crown[i - 1], [bx, by] = crown[i];
+    k.segment([ax, ay, 0], [bx, by, 0], 0.14, 0.14, 'gold', NO);
+    b.segment([ax, ay, 0], [bx, by, 0], 0.2, 0.2, HOT, { emit: 0.8, mat: MAT.flat, jit: 0 });
   }
-  // the crown: a pediment block over the keystone and a star of four gold bars
-  const cy = pierTop + rise + 1.9;
-  k.box(1.4, 1.5, 0.5, 'cream', 0, pierTop + rise - 0.3, 0);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI, c = Math.cos(a), s = Math.sin(a);
-    k.segment([-c * 1.5, cy - s * 1.5, 0.05], [c * 1.5, cy + s * 1.5, 0.05], 0.14, 0.14, 'gold', NO);
-    b.segment([-c * 1.5, cy - s * 1.5, 0.12], [c * 1.5, cy + s * 1.5, 0.12], 0.2, 0.2, HOT, { emit: 0.8, mat: MAT.flat, jit: 0 });
-  }
-  const r = bulbR(lite) * 1.3;
-  let j = 0;
-  const lamp = (x, y) => { if (keep(j++, lite)) bulb(b, x, y, 0.4, r); };
-  for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * Math.PI; lamp(-hw * Math.cos(a), pierTop + rise * Math.sin(a)); } // 24 along the arch
-  for (const x of [-hw, hw]) for (let i = 0; i < 8; i++) lamp(x, 0.6 + i * 0.7); // 8 up each pier
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; lamp(Math.cos(a) * 1.6, cy + Math.sin(a) * 1.6); } // the 8 tips of the star
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; lamp(Math.cos(a) * 0.8, cy + Math.sin(a) * 0.8); } // the ring round its heart
-  for (const x of [-hw, hw]) for (const y of [pierTop + 0.9, pierTop + 1.7]) lamp(x, y); // 4 on the pinnacles
+  for (const x of [-0.6, 0.6]) k.segment([x, 4.3, 0], [x, 6.85, 0], 0.05, 0.05, 'iron');
 }
 
 // ---- grinalda: no footprint, hangs across the street. A wire of 5 boxes
@@ -302,7 +335,7 @@ function boloReiGigante(k, b, prop, { lite }) {
 
 export const BUILD = {
   'arvore-natal': arvoreNatal,
-  'arco-natal': arcoNatal,
+  'contorno-porta-nova': contornoPortaNova,
   grinalda,
   banca,
   'casa-pai-natal': casaPaiNatal,

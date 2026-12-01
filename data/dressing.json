@@ -27,10 +27,10 @@
         {
           "id": "natal/republica",
           "anchor": "praca-republica",
-          "at": [41.55131, -8.42297],
+          "at": [41.551283, -8.422872],
           "heading_deg": 82,
           "props": [
-            { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 3.5, "claim": true, "source": "natal-braga" }
+            { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 7, "claim": true, "source": "natal-braga" }
           ]
         },
         {
@@ -78,7 +78,7 @@
           "heading_deg": 82,
           "props": [
             { "kind": "grinalda", "dx": 0, "dz": -90, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
-            { "kind": "arco-natal", "dx": 0, "dz": -75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
+            { "kind": "grinalda", "dx": 0, "dz": -75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -60, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -45, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": -30, "ry": 0, "size": { "w_m": 8 }, "on_way": "w22745037", "claim": false },
@@ -90,6 +90,15 @@
             { "kind": "grinalda", "dx": 0, "dz": 60, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": 75, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false },
             { "kind": "grinalda", "dx": 0, "dz": 90, "ry": 0, "size": { "w_m": 8 }, "on_way": "w654254882", "claim": false }
+          ]
+        },
+        {
+          "id": "natal/porta-nova",
+          "anchor": "arco-porta-nova",
+          "at": [41.550238, -8.429338],
+          "heading_deg": 265.9,
+          "props": [
+            { "kind": "contorno-porta-nova", "dx": 0, "dz": 0, "ry": 0, "claim": false }
           ]
         }
       ],

@@ -2287,7 +2287,7 @@ async function play3Open(sizeId, lang, tag, extra, stepId) {
   ok(lite === phone, `${tag}: perfSystem.lite is ${lite} (want ${phone}) at ${clock.slice(0, 16)} ${time}`);
   return { ctx, page, errors, urls, phone };
 }
-const play3Stand = (page, p) => page.evaluate((p) => { const w = window.__braga.walk; const moved = w.teleport(p.x, p.z); w.turn(p.yaw, 0); return moved; }, p);
+const play3Stand = (page, p) => page.evaluate((p) => { const w = window.__braga.walk; const moved = w.teleport(p.x, p.z); w.turn(p.yaw, p.pitch || 0); return moved; }, p);
 const play3Shown = (page, id, ms = 8000) => until(page, (id) => window.__braga.play3?.dressing?.state.sites.includes(id), id, ms);
 // the dressing's state, the sum, the dressing meshes and the base of every prop against the drawn ground (metres)
 const play3Read = (page) => page.evaluate(() => {
@@ -2412,14 +2412,14 @@ async function gateDressNatal(sizeId, lang, tag) {
     await play3SiteAsserts(page, st, [site1], (w) => step(1, w), gapLog);
     console.log(`note ${tag}: buildMs ${st.buildMs} (evidence, not gated); site tris ${JSON.stringify(st.siteTris)}`);
     if (!treeWaived) {
-      // step 2: the tree is solid. A teleport into it is refused; from 6 m along compass 262 (the pose-rule bearing),
-      // 3 s of walking at SPEED 1.4 m/s (4.2 m, twice the 2.1 m needed) stops at r + GROW = 3.9 m
+      // step 2: the tree is solid. A teleport into it is refused; from 10 m along compass 262 (the pose-rule bearing),
+      // 3 s of walking at SPEED 1.4 m/s (4.2 m, more than the 2.6 m needed) stops at r + GROW = 7.4 m
       const solid = await page.evaluate(() => {
         const B = window.__braga, S = 0.25;
         const tree = B.play3.dressing.state.props.find((p) => p.kind === 'arvore-natal');
         const b = (262 * Math.PI) / 180;
         const into = B.walk.teleport(tree.x, tree.z);
-        const q = { x: tree.x + 6 * S * Math.sin(b), z: tree.z - 6 * S * Math.cos(b) };
+        const q = { x: tree.x + 10 * S * Math.sin(b), z: tree.z - 10 * S * Math.cos(b) };
         const p = B.walk.freeNear(q.x, q.z, 3);
         if (!p) return { into, start: null, tree };
         B.walk.teleport(p.x, p.z);
@@ -2428,10 +2428,10 @@ async function gateDressNatal(sizeId, lang, tag) {
         return { into, start: p, tree };
       });
       ok(solid.into === false, step(2, 'walk.teleport into the tree returns false'));
-      if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 6 m from the tree on compass 262'))) {
+      if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 10 m from the tree on compass 262'))) {
         await page.waitForTimeout(3000);
         const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
-        ok(d >= 3.5 && d <= 4.5, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (3.5 to 4.5 m)`));
+        ok(d >= 7 && d <= 8, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (7 to 8 m)`));
       }
     }
     ok(P.errors.length === 0, step(1, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
@@ -2479,8 +2479,8 @@ async function gateDressNatal(sizeId, lang, tag) {
       await play3SiteAsserts(page, st, [site.id], (w) => step(4, w), gapLog);
       console.log(`note ${tag}: ${site.id} buildMs ${st.buildMs}, ${st.draw.calls} calls, siteTris ${st.siteTris[site.id]}, ${st.props} props shown`);
       if (site.id === 'natal/souto') {
-        const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda' || p.kind === 'arco-natal').map((p) => B.walk.free(p.x, p.z)); });
-        ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland and arch centres of natal/souto are walk.free`));
+        const free = await page.evaluate(() => { const B = window.__braga; return B.play3.dressing.state.props.filter((p) => p.kind === 'grinalda').map((p) => B.walk.free(p.x, p.z)); });
+        ok(free.length === 13 && free.every(Boolean), step(4, `the ${free.length} garland centres of natal/souto are walk.free`));
       }
     }
     console.log(`info ${tag} gap/hgap (m) ${JSON.stringify(gapLog)}`);
@@ -2566,11 +2566,11 @@ async function gateDressNatal(sizeId, lang, tag) {
       const out = { freeBefore: B.walk.free(t.x, t.z) };
       B.walk.teleport(t.x, t.z);
       for (let b = 0; b < 360; b += 15) {
-        const r = (b * Math.PI) / 180, px = t.x + Math.sin(r) * (3.5 + 5) * S, pz = t.z - Math.cos(r) * (3.5 + 5) * S;
+        const r = (b * Math.PI) / 180, px = t.x + Math.sin(r) * (7 + 5) * S, pz = t.z - Math.cos(r) * (7 + 5) * S;
         if (B.walk.free(px, pz)) { out.far = { x: px, z: pz }; break; }
       }
       B.walk.teleport(out.far.x, out.far.z);
-      const off = B.walk.addBlocker({ x: t.x, z: t.z, r: 3.5 * S });
+      const off = B.walk.addBlocker({ x: t.x, z: t.z, r: 7 * S });
       out.blocked = !B.walk.free(t.x, t.z); out.n1 = B.walk.state.blockers;
       B.walk.rebuildStreet();
       out.blockedAfter = !B.walk.free(t.x, t.z);
@@ -2593,16 +2593,20 @@ async function gateDressNatal(sizeId, lang, tag) {
     const { page } = P;
     const shots = [['market', 'natal/avenida', poses['avenida-central']]];
     if (!treeWaived) {
-      shots.unshift(['tree', 'natal/republica', poses['praca-republica']]);
-      // from the edge of the square, for the proportion of an 18 m tree (TREE_H, a look choice) to the square
+      // a 28 m tree is taller than the level view at 75 m: the screenshot looks up a little (pitch 0.3)
+      shots.unshift(['tree', 'natal/republica', { ...poses['praca-republica'], pitch: 0.3 }]);
+      // from the edge of the square, for the proportion of a 28 m tree (TREE_H, a look choice) to the square
       shots.push(['tree-square', 'natal/republica', await page.evaluate(() => {
         const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt['natal/republica'];
-        const b = (82 * Math.PI) / 180, f = B.walk.freeNear(t.x + Math.sin(b) * 32 * S, t.z - Math.cos(b) * 32 * S, 10) || t;
-        return { x: f.x, z: f.z, yaw: Math.atan2(t.x - f.x, -(t.z - f.z)) };
+        const b = (82 * Math.PI) / 180, f = B.walk.freeNear(t.x + Math.sin(b) * 55 * S, t.z - Math.cos(b) * 55 * S, 10) || t;
+        return { x: f.x, z: f.z, yaw: Math.atan2(t.x - f.x, -(t.z - f.z)), pitch: 0.3 };
       })]);
     }
     const souto = sites.find((s) => s.id === 'natal/souto');
     shots.push(['souto', 'natal/souto', await page.evaluate(([at, h]) => { const B = window.__braga, c = B.project(at[0], at[1]); const f = B.walk.freeNear(c.x - Math.sin((h * Math.PI) / 180) * 50 * 0.25, c.z + Math.cos((h * Math.PI) / 180) * 50 * 0.25, 20) || c; return { x: f.x, z: f.z, yaw: (h * Math.PI) / 180 }; }, [souto.at, souto.heading_deg])]);
+    // the Arco da Porta Nova outline: 28 m out along the site heading (the rich west face), looking back at the gate
+    const pn = sites.find((s) => s.id === 'natal/porta-nova');
+    shots.push(['porta-nova', 'natal/porta-nova', await page.evaluate(([at, h]) => { const B = window.__braga, c = B.project(at[0], at[1]), r = (h * Math.PI) / 180; const f = B.walk.freeNear(c.x + Math.sin(r) * 28 * 0.25, c.z - Math.cos(r) * 28 * 0.25, 20) || c; return { x: f.x, z: f.z, yaw: r + Math.PI }; }, [pn.at, pn.heading_deg])]);
     for (const [name, id, pose] of shots) {
       await play3Stand(page, pose);
       ok(await play3Shown(page, id, 8000), step(6, `${id} is shown for the ${name} screenshot`));
