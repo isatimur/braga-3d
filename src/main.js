@@ -1637,7 +1637,7 @@ async function start() {
             // play v3, part mochila, Phase 4: the postcard tick; the burst chunk is not awaited (P4-D1)
             walkEntries++;
             if (MOCHILA) loadVfx();
-            if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
+            if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, landmarkR: r.doc.landmark_r_m || {}, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
             // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry.
             // Desktop renders through the fx target (srgb-linear): a compile builds the other variant and a second
             // program appears (spec R1), so only the phone compiles at load; on desktop the first frame builds it.

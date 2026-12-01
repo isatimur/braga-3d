@@ -226,7 +226,7 @@ test('sources: the code has no store key, no rank, no heightAt, three imports an
 
 // ---- the stand-point proof on the real data
 const places = [
-  ...LANDMARKS.map((l) => { const q = project(l.lat, l.lon); return { id: l.id, x: q.x, z: q.z, r: 40 }; }),
+  ...LANDMARKS.map((l) => { const q = project(l.lat, l.lon); return { id: l.id, x: q.x, z: q.z, r: DOC.landmark_r_m?.[l.id] ?? 40 }; }),
   ...DOC.sights.map((s) => { const q = project(s.at[0], s.at[1]); return { id: s.id, x: q.x, z: q.z, r: s.r_m ?? 40 }; }),
 ];
 
@@ -239,6 +239,32 @@ test('standCandidates: every place has at least 6 candidates per mode and each o
     const outs = standCandidates(places, X.id, dout, 'out');
     assert.ok(outs.length >= 6, `${X.id} out: ${outs.length}`);
     for (const c of outs) assert.equal(nearestPlace(places, c.x, c.z, new Set()), null, `${X.id} out`);
+  }
+});
+
+test('Rev. 5.2: every one of the 36 places has a stand point inside its radius and outside its own footprint', () => {
+  assert.equal(places.length, 36);
+  const FP = read('data/footprints.json');
+  const inside = (pt, ring) => { // ray casting on the projected outline
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      if ((ring[i][1] > pt.z) !== (ring[j][1] > pt.z) && pt.x < ((ring[j][0] - ring[i][0]) * (pt.z - ring[i][1])) / (ring[j][1] - ring[i][1]) + ring[i][0]) c = !c;
+    }
+    return c;
+  };
+  // Node has no collider, so the footprint stands in for it. Most centres lie inside a hull that the walker can leave
+  // within 38 m (courtyards, parks); the gate (step 8) proves those in the browser. The four named places cannot.
+  for (const X of places) {
+    const cands = standCandidates(places, X.id, Math.min(35, X.r - 5), 'in');
+    assert.ok(cands.length > 0, `${X.id}: no stand point inside r ${X.r}, clear of the other places`);
+  }
+  const BIG = ['estadio-braga', 'estadio-1-maio', 'uminho-gualtar', 'diogo-sousa'];
+  for (const id of BIG) {
+    const X = places.find((p) => p.id === id), ring = FP[id].outline.map(([la, lo]) => { const q = project(la, lo); return [q.x, q.z]; });
+    const circ = Math.max(...ring.map(([x, z]) => Math.hypot(x - X.x, z - X.z)));
+    assert.ok(X.r >= Math.max(40, circ + 15) - 1, `${id}: r ${X.r} is under the circumradius ${circ.toFixed(1)} plus 15`);
+    const out = standCandidates(places, id, X.r - 2, 'in').filter((c) => !inside(c, ring));
+    assert.ok(out.length > 0, `${id}: no stand point outside its own footprint within r ${X.r}`);
   }
 });
 

@@ -604,6 +604,9 @@ test('S0 to S8 each fail on a fixture', () => {
   only('S6', fixture((d) => { d.sights = [{ ...sight(0), r_m: 41 }]; }));
   only('S6', fixture((d) => { d.sights = [{ ...sight(0), religious: 'no' }]; }));
   only('S7', fixture((d) => { d.sights = Array.from({ length: 13 }, (_, k) => sight(k)); }));
+  only('S9', fixture((d) => { d.landmark_r_m = { 'no-such-place': 100 }; }));
+  only('S9', fixture((d) => { d.landmark_r_m = { [LANDMARKS[0].id]: 39 }; }));
+  only('S9', fixture((d) => { d.landmark_r_m = [100]; }));
   const p = freePoint(0);
   only('S8', fixture((d) => { d.sights = [{ ...sight(0), at: p }, { ...sight(1), at: [p[0] + 30 / 110574, p[1]] }]; }));
   assert.deepEqual(errs(fixture((d) => { d.sights = Array.from({ length: 12 }, (_, k) => sight(k)); })), []);

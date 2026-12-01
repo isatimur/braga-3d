@@ -126,6 +126,12 @@ export function mochilaErrors(doc, ctx = {}) {
     if (!vIds.has(s?.source) || !str(s?.quote)) e.push(`S5: ${w} source is not a V row of sources, or quote is empty`);
     if ((s?.r_m !== undefined && !(typeof s.r_m === 'number' && s.r_m >= 10 && s.r_m <= 40)) || typeof s?.religious !== 'boolean') e.push(`S6: ${w} r_m is not 10 to 40, or religious is not a boolean`);
   });
+  // S9: landmark_r_m, the grant radius of a landmark whose centre lies inside a large footprint (Rev. 5.2)
+  if (doc.landmark_r_m !== undefined) {
+    const m = doc.landmark_r_m;
+    if (!isObj(m)) e.push('S9: landmark_r_m is not an object');
+    else for (const [id, r] of Object.entries(m)) if ((ctxOk && !lms.some((l) => l?.id === id)) || !(typeof r === 'number' && r >= 40 && r <= 700)) e.push(`S9: landmark_r_m ${id} is not a landmark id with a radius from 40 to 700`);
+  }
   if (ctxOk) {
     const pts = [...lms.map((l) => ({ id: l.id, p: [l.lat, l.lon] })), ...sights.filter((s) => Array.isArray(s?.at) && s.at.every(Number.isFinite)).map((s) => ({ id: s.id, p: s.at }))];
     for (let i = 0; i < pts.length; i++) {

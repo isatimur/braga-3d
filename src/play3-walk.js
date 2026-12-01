@@ -21,14 +21,14 @@ export function nearestPlace(places, x, z, held) {
   return best;
 }
 
-export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], ui, wallNow, isVisit, dressing, burst, onEvent, entry, nowMs, t, lang, M }) {
+export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], landmarkR = {}, ui, wallNow, isVisit, dressing, burst, onEvent, entry, nowMs, t, lang, M }) {
   setVisitGuard(isVisit);
   const L = (l) => l[lang] || l.en || '';
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
   const places = [];
   for (const l of landmarks) {
     const q = project(l.lat, l.lon);
-    places.push({ id: l.id, x: q.x / M, z: q.z / M, r: VISIT_M, religious: l.category === 'religious', name: l.name });
+    places.push({ id: l.id, x: q.x / M, z: q.z / M, r: landmarkR[l.id] ?? VISIT_M, religious: l.category === 'religious', name: l.name });
   }
   for (const s of sights) {
     const q = project(s.at[0], s.at[1]);

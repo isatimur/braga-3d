@@ -298,6 +298,7 @@
       "icon": "badge-livro"
     }
   ],
+  "landmark_r_m": { "estadio-braga": 150, "estadio-1-maio": 142, "uminho-gualtar": 620, "diogo-sousa": 108 },
   "sights": [
     {
       "id": "misericordia",

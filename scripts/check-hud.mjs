@@ -2954,12 +2954,12 @@ function play3Name(id, lang) {
 }
 const play3Text = (id, lang) => PLAY3_POSTAL[lang] + play3Name(id, lang);
 // [{ id, x, z, r, religious }] in metres: landmarks in file order, then the sights
-const play3Places = (page) => page.evaluate(({ lms, sights }) => {
+const play3Places = (page) => page.evaluate(({ lms, sights, lr }) => {
   const B = window.__braga, mpu = B.projection.metresPerUnit, out = [];
-  for (const l of lms) { const q = B.project(l.lat, l.lon); out.push({ id: l.id, x: q.x * mpu, z: q.z * mpu, r: 40, religious: l.category === 'religious' }); }
+  for (const l of lms) { const q = B.project(l.lat, l.lon); out.push({ id: l.id, x: q.x * mpu, z: q.z * mpu, r: lr[l.id] ?? 40, religious: l.category === 'religious' }); }
   for (const s of sights) { const q = B.project(s.at[0], s.at[1]); out.push({ id: s.id, x: q.x * mpu, z: q.z * mpu, r: s.r_m ?? 40, religious: s.religious }); }
   return out;
-}, { lms: LANDMARKS.map((l) => ({ id: l.id, lat: l.lat, lon: l.lon, category: l.category })), sights: MO_DOC.sights });
+}, { lms: LANDMARKS.map((l) => ({ id: l.id, lat: l.lat, lon: l.lon, category: l.category })), sights: MO_DOC.sights, lr: MO_DOC.landmark_r_m || {} });
 async function play3StandAt(page, places, id, d, mode) {
   const X = places.find((p) => p.id === id);
   const cands = standCandidates(places, id, d, mode);
