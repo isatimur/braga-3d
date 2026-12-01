@@ -1,0 +1,104 @@
+# Mobile app v1, Stage 0: make phones acceptable
+
+Status: Stage 0 done on branch feat/mobile-app (not pushed). Brief: concepts_brief-mobile-app.md.
+
+## What the measurement says
+
+The brief guessed that bytes and decode time were the cause. The numbers say otherwise.
+
+- Bytes are small. Before the first full frame the page loads 2.0 MB in 36 requests (gzip, over the wire). The whole cold load to "ready" is 6 to 8 MB. The 103 MB dist, the 61 MB of photos and the 18 MB of raw JSON are not on the cold path. Photos load on demand already.
+- The cost is main-thread CPU. At 4x CPU the boot view draws at 5.2 s, then the main thread builds the city until 16 s (terrain, landmark fits, roads, buildings, landmarks). The phases, in seconds at 4x: fits 3.3, roads 2.3, buildings 1.3 to 2.2, landmarks 2.8. No function holds more than 0.9 s of self time: the cost is spread over geometry building.
+- Memory is the other cost. JS heap sits at 450 to 650 MB. GPU memory was 350 to 360 MB before the work (260 MB of it geometry buffers). Geometry by scene group at S: roads 130 MB, walls 95 MB, landmarks 77 MB, buildings 37 MB, schools 36 MB, mission characters 30 MB.
+- Auto class on a phone profile is M (score 54, "phone cap 54"). The CI gate pins S, so the path a real phone takes was untested.
+
+## Method
+
+- Probe: `scripts/perf-phone.mjs` through `scripts/throttle-server.mjs` (Fast 4G: 9 Mbps, 165 ms RTT, one shared line, workers throttled too). Playwright iPhone 15 Pro profile at DPR 3, touch, CPU throttle 4x and 6x.
+- GPU is the host Metal GPU: frame times are a floor for a phone (62 fps at 4x CPU is not a phone number). Bytes, requests, load time, GPU MB, JS heap, calls and long tasks carry over.
+- The Mac was busy (load average 11 to 60: a simulator and Chrome ran beside the probe). Times move by about 10 percent between runs of the same build. Bytes, GPU MB, calls and class are exact.
+- "Visible frame": the boot view draws sky, terrain and one pin per landmark, and the loader goes (`marks.firstFrame`). "Interactive": the first full frame, `__braga.frames > 0` (`marks.interactive`). Controls go live there.
+- Auto class: no `?quality=`. Pinned S: `?quality=low`.
+- Fixed in the probe: the throttle server cut gzip responses short (it dropped the tail of large files, so a page could hang). It now streams in order.
+- Evidence: `docs/evidence/mobile/*.json`.
+
+## Fixes
+
+### a. Phones start in class S
+
+`perf.js`: a phone (coarse pointer, short side under 820 px) starts in S whatever the chip says; the detected class (M on every iPhone) stays the governor ceiling, so the governor promotes only after 60 s of calm frames (`governor.js promoteCalmMs`). S now has no sun shadow pass (`shadow: 0`). `createRenderer` takes `phone`: no MSAA, default power preference. Tone mapping stays (one cheap curve, no composer at S). Anisotropy comes from the class (`aniso`: XL/L 8, M 4, S 2, P 1) through `src/aniso.js`. DPR cap stays 1.25 (the S value). Desktop is untouched: desktop auto picks L or XL, and the shadow, MSAA and anisotropy changes read the phone flag or the S table.
+
+### b. Defer what the first frame does not need
+
+The probe showed there is little to defer by bytes: 2.0 MB and 36 requests before the first full frame, photos already load on demand (`loading="lazy"`, gallery on open), the ring tiles and live data are off at S by the `compact` layer preset. What it did show:
+
+- The eight mission characters (about 1 MB each, 30 MB of geometry, 32 MB of textures) loaded at the start of /play. On phone budgets (`lazyModels: LITE`) a person's model loads when the walker is within 80 m; until then the stand-in figure is hidden (its extra draw calls broke the phone call gate at first).
+- Walls were 95 MB of geometry (5.7k walls, one vertex set per 8 m). On phone budgets a wall piece is 16 m (`pieceM`).
+
+Not done, and why: the boot is CPU-bound in terrain, landmark fits, roads, buildings and landmarks. None of them is a file to defer; each needs its own work (lazy fits, a worker for JSON parse, freeing CPU-side geometry arrays after upload). That is Stage 1.
+
+### c. Cache data, do not revalidate it
+
+`cache: 'no-cache'` is gone from data fetches. `vite.config.js` hashes `data/` and `cities/` (paths and bytes) into `__DATA_V__`; `src/version.js` adds `?v=<hash>` to every data and cities URL (`assetUrl` and the three direct fetches). `vercel.json` gives a `?v=` data URL `immutable` for a year. A repeat visit loads the data from disk, and a data release changes the URL. `scripts/version.test.mjs` covers the query. Dev server: no hash, Vite's own no-cache headers.
+
+### d. Service worker with three caches
+
+`public/sw.js`: `braga-shell-v4` (page, manifest, icons; network first with a 4 s fallback to the cached shell), `braga-static-v1` (hashed bundles, cache first), `braga-data-v1` (`?v=` data and `/assets` cache first; unversioned data stale-while-revalidate; a new `?v=` replaces older copies of the same path). Activation deletes only old shell caches and the old `braga-v3`; a shell bump never wipes data. Checked in a browser: the three caches exist, no data entry lacks `?v=`, and an offline reload reaches the first frame with no page error.
+
+### e. ?perf=1 overlay
+
+The overlay and Export JSON existed. Added: a Copy JSON button (clipboard, with a text-area fallback; 40 px targets on touch), the first visible frame, the interactive frame, wire MB and requests before them, a viewport block in the JSON, and a guard for a missing `performance.memory` (Safari has none: the heap reads "-"). The owner opens `/play?perf=1`, walks for a minute, taps Copy JSON and pastes it. Screenshot: `docs/evidence/mobile/after-perf-overlay.png`.
+
+## Before and after (auto class, iPhone 15 Pro profile, DPR 3, Fast 4G)
+
+| | baseline 4x | after 4x | baseline 6x | after 6x |
+| --- | --- | --- | --- | --- |
+| class | M | S | M | S |
+| visible frame (boot view) | 5.2 s | 5.4 s | 6.8 s | 7.0 s |
+| interactive (first full frame) | 16.2 s | 16.7 s | 22.8 s | 23.9 s |
+| ready | 22.2 s | 23.3 s | 32.6 s | 33.5 s |
+| wire MB / requests before interactive | 2.0 / 36 | 2.0 / 37 | 2.0 / 36 | 2.0 / 37 |
+| wire MB / requests, whole cold load | 5.9 / 51 | 4.3 / 51 | 7.7 / 58 | 4.3 / 51 |
+| GPU MB (max over 4 poses) | 359 | 289 | 359 | 287 |
+| of which textures MB | 91.5 | 44 | 91.5 | 44 |
+| JS heap MB (max) | 497 | 466 | 645 | 620 |
+| frame p50 / p95 max (host GPU) | 16 / 22 ms | 16 / 20 ms | 18 / 27 ms | 16 / 25 ms |
+| long tasks (n / ms) in 40 s walk | 1 / 50 | 3 / 309 | 3 / 346 | 3 / 401 |
+| draw calls at the 4 poses | 164, 100, 91, 86 | 135, 78, 85, 80 | 164, 100, 91, 109 | 128, 78, 85, 80 |
+| repeat visit, wire before first frame | not measured | 0.17 MB / 2 req | not measured | 0.17 MB / 2 req |
+| repeat visit, interactive | not measured | 14.1 s | not measured | 20.2 s |
+
+Pinned S baseline (quality=low): interactive 16.0 s at 4x and 23.2 s at 6x, GPU 352 MB, 164, 84, 104, 86 calls.
+
+Times move by about 10 percent between runs on this Mac (it was busy). Read them as equal. The bytes, GPU and call rows are exact.
+
+What each fix bought (GPU MB at 4x, from the run logs):
+
+| step | GPU MB | note |
+| --- | --- | --- |
+| baseline, auto class M | 359 | |
+| a: class S, no MSAA, no shadow, aniso 2 | 325 to 337 | textures 91.5 to 76; run file not kept (its warm pass was broken) |
+| b: lazy mission models, 16 m walls | 276 to 289 | textures 76 to 44; GLB wire 5.6 MB to 2.25 MB |
+| c, d, e | none | repeat visits only; no cold-load effect |
+
+## Targets
+
+| target | result |
+| --- | --- |
+| at most 30 MB before first frame, cold | met: 2.0 MB (gzip, wire) |
+| first frame within 6 s at 4x CPU, Fast 4G | visible frame 5.4 s: met. Interactive frame 16.7 s: not met |
+| at least 30 fps p50 at 4x CPU | 62 fps on the host GPU, which is a floor only: not proven for a phone |
+| GPU at most 250 MB on a phone | not met: 289 MB (359 before). Geometry buffers are 235 MB: roads 130, landmarks 77, buildings 37, schools 36 |
+
+## Gates
+
+- `npm test`: 524 pass.
+- `npm run verify`: OK (one check skipped, data not produced).
+- `node scripts/check-walk.mjs --budget only`: desktop 282 calls (limit 329), phone 132 calls (limit 191).
+- `node scripts/check-hud.mjs --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride`: OK, 234 assertions.
+- Screenshots (iPhone 15 Pro profile, DPR 3): `docs/evidence/mobile/before-start.png`, `before-praca.png`, `after-start.png`, `after-praca.png`. The after look has no sun shadows and hard edges (no MSAA); the scene, HUD and walker are intact.
+
+## Next (Stage 1)
+
+1. CPU: lazy landmark fits (3.3 s at 4x), JSON parse off the main thread, free CPU-side geometry arrays after upload (JS heap 450 to 650 MB is the iOS risk).
+2. GPU: roads (130 MB) and landmarks (77 MB) need phone variants; schools 36 MB.
+3. Owner: run `/play?perf=1` on the phone and send the JSON. Without it the real class, frame rate and memory stay unknown.

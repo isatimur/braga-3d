@@ -1,0 +1,338 @@
+{
+  "label": "after-auto",
+  "cpu": 6,
+  "net": "fast4g",
+  "quality": "auto",
+  "cold": {
+    "time": {
+      "firstFrame": 26337,
+      "walkActive": 31570,
+      "ready": 36283,
+      "lanes": 36321
+    },
+    "marks": {
+      "city": 1840,
+      "models": 1844,
+      "start": 1852,
+      "data": 3251,
+      "atmosphere": 3641,
+      "ground": 6705,
+      "firstFrame": 7548,
+      "fits": 13685,
+      "pads": 14757,
+      "roads": 18694,
+      "buildings": 21158,
+      "landmarks": 25617,
+      "ui": 25829,
+      "preFrame": 26113,
+      "interactive": 26305,
+      "nature": 29769,
+      "life": 32438,
+      "ready": 36163
+    },
+    "beforeFirstFrame": {
+      "bytes": 1955846,
+      "reqs": 37,
+      "topFilesMB": [
+        [
+          "/data/roads.json",
+          0.575
+        ],
+        [
+          "/static/index-D368TEK0.js",
+          0.424
+        ],
+        [
+          "/data/buildings.bin.gz",
+          0.159
+        ],
+        [
+          "/icons/icon-512.png",
+          0.091
+        ],
+        [
+          "/static/three.module-C-qzSQAP.js",
+          0.084
+        ],
+        [
+          "/data/nature.json",
+          0.08
+        ],
+        [
+          "/static/three.core-DkFYmETO.js",
+          0.076
+        ],
+        [
+          "/data/walls.json",
+          0.073
+        ],
+        [
+          "/data/terrain.json",
+          0.06
+        ],
+        [
+          "/data/footprints.json",
+          0.058
+        ],
+        [
+          "/data/landmarks.json",
+          0.053
+        ],
+        [
+          "/data/pois.json",
+          0.032
+        ],
+        [
+          "/static/en-DCN_qtbY.js",
+          0.027
+        ],
+        [
+          "/static/index-BwaHg728.css",
+          0.022
+        ],
+        [
+          "/data/dimensions.json",
+          0.022
+        ],
+        [
+          "/data/routes.json",
+          0.021
+        ],
+        [
+          "/static/i18n-CYmioTp4.js",
+          0.02
+        ],
+        [
+          "/icons/icon-192.png",
+          0.018
+        ],
+        [
+          "/data/schools.json",
+          0.015
+        ],
+        [
+          "/play",
+          0.009
+        ],
+        [
+          "/",
+          0.009
+        ],
+        [
+          "/data/passages.json",
+          0.005
+        ],
+        [
+          "/data/traffic-axes.json",
+          0.004
+        ],
+        [
+          "/data/structures.json",
+          0.004
+        ],
+        [
+          "/data/calendar.json",
+          0.003
+        ],
+        [
+          "/static/geo-C6-BnKOR.js",
+          0.003
+        ],
+        [
+          "/cities/braga.json",
+          0.002
+        ],
+        [
+          "/static/BufferGeometryUtils-Btiq1-Gb.js",
+          0.002
+        ],
+        [
+          "/sw.js",
+          0.002
+        ],
+        [
+          "/data/churches.json",
+          0.001
+        ],
+        [
+          "/data/life.json",
+          0.001
+        ],
+        [
+          "/data/layers.json",
+          0.001
+        ],
+        [
+          "/manifest.webmanifest",
+          0
+        ],
+        [
+          "/static/version-CD53CQTk.js",
+          0
+        ]
+      ]
+    },
+    "bytes": 4308864,
+    "reqs": 51,
+    "failed": 0,
+    "byTypeMB": {
+      ".html": 0.02,
+      ".js": 0.68,
+      ".css": 0.02,
+      ".json": 1.08,
+      ".gz": 0.16,
+      ".webmanifest": 0,
+      ".png": 0.11,
+      ".glb": 2.25
+    }
+  },
+  "warm": {
+    "time": {
+      "firstFrame": 22199,
+      "bytesBeforeFirstFrame": 167545,
+      "reqsBeforeFirstFrame": 2,
+      "ready": 32400
+    },
+    "bytes": 167545,
+    "reqs": 2
+  },
+  "poses": [
+    {
+      "id": "start",
+      "frames": 413,
+      "p50": 23,
+      "p95": 34,
+      "max": 73,
+      "fps": 41.5,
+      "longTasks": 2,
+      "longMs": 139,
+      "worstLong": 70,
+      "calls": 207,
+      "tris": 1318201,
+      "gpuMB": 275.9,
+      "texMB": 44,
+      "bufMB": 229,
+      "peakMB": 275.9,
+      "heapMB": 613,
+      "textures": 24,
+      "geometries": 292,
+      "programs": 35,
+      "cls": "S",
+      "knobs": {
+        "res": 0.8,
+        "dpr": 1,
+        "shadow": 0,
+        "post": 4,
+        "pressure": 4
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "praca-republica",
+      "frames": 444,
+      "p50": 21,
+      "p95": 30,
+      "max": 110,
+      "fps": 44.6,
+      "longTasks": 2,
+      "longMs": 181,
+      "worstLong": 104,
+      "calls": 72,
+      "tris": 714204,
+      "gpuMB": 278.8,
+      "texMB": 44,
+      "bufMB": 231.8,
+      "peakMB": 278.8,
+      "heapMB": 551,
+      "textures": 24,
+      "geometries": 301,
+      "programs": 35,
+      "cls": "S",
+      "knobs": {
+        "res": 0.7,
+        "dpr": 0.875,
+        "shadow": 0,
+        "post": 4,
+        "pressure": 8
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "avenida-central",
+      "frames": 592,
+      "p50": 16,
+      "p95": 23,
+      "max": 90,
+      "fps": 59.4,
+      "longTasks": 1,
+      "longMs": 81,
+      "worstLong": 81,
+      "calls": 85,
+      "tris": 907420,
+      "gpuMB": 285.2,
+      "texMB": 44,
+      "bufMB": 238.2,
+      "peakMB": 285.2,
+      "heapMB": 416,
+      "textures": 24,
+      "geometries": 324,
+      "programs": 36,
+      "cls": "S",
+      "knobs": {
+        "res": 0.7,
+        "dpr": 0.875,
+        "shadow": 0,
+        "post": 4,
+        "pressure": 10
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    },
+    {
+      "id": "arco-porta-nova",
+      "frames": 601,
+      "p50": 16,
+      "p95": 22,
+      "max": 35,
+      "fps": 60.3,
+      "longTasks": 0,
+      "longMs": 0,
+      "worstLong": 0,
+      "calls": 80,
+      "tris": 656022,
+      "gpuMB": 288.3,
+      "texMB": 44,
+      "bufMB": 241.4,
+      "peakMB": 288.3,
+      "heapMB": 373,
+      "textures": 24,
+      "geometries": 338,
+      "programs": 36,
+      "cls": "S",
+      "knobs": {
+        "res": 0.7,
+        "dpr": 0.875,
+        "shadow": 0,
+        "post": 4,
+        "pressure": 10
+      },
+      "size": [
+        393,
+        659,
+        3
+      ]
+    }
+  ],
+  "errors": []
+}
