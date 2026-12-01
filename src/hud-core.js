@@ -149,6 +149,15 @@ export function pickObjective(items, mode) {
   return best;
 }
 
+// The "+n" mark (hud-one-v1, Changes to the shell 6): how many other kinds of
+// the mode have a live item, besides the picked one.
+export function objectiveMore(items, mode) {
+  const kinds = KINDS[mode] || [];
+  const live = new Set();
+  for (const it of items) if (kinds.includes(it.kind)) live.add(it.kind);
+  return Math.max(0, live.size - 1);
+}
+
 // the save braga-hud-v1 (spec 3.14)
 export function readHudSave(raw) {
   const out = { v: 1, hand: 'right', hintSeen: false };

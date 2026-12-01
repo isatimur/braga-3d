@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from '../src/hud-core.js';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from '../src/hud-core.js';
 
 const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
 
@@ -130,6 +130,16 @@ test('pickObjective: walk order mission, daily, set (play-mobile-v2 3.8)', () =>
   assert.equal(pickObjective([set, daily], 'walk').id, 'festa-daily');
   assert.equal(pickObjective([set], 'walk').id, 'festa-set');
   assert.equal(pickObjective([set, daily], 'map'), null);
+});
+
+test('objectiveMore: other live kinds of the mode', () => {
+  const set = { id: 's', kind: 'set' }, daily = { id: 'd', kind: 'daily' }, mission = { id: 'm', kind: 'mission' };
+  assert.equal(objectiveMore([mission, daily], 'walk'), 1);
+  assert.equal(objectiveMore([mission, daily, set], 'walk'), 2);
+  assert.equal(objectiveMore([daily], 'walk'), 0);
+  assert.equal(objectiveMore([set, { id: 's2', kind: 'set' }], 'walk'), 0);
+  assert.equal(objectiveMore([mission, daily], 'map'), 0);
+  assert.equal(objectiveMore([], 'walk'), 0);
 });
 
 test('readHudSave: defaults on bad input', () => {

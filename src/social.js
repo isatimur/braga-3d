@@ -230,6 +230,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   let panelLine = null;
   let retryBtn = null;
   let roomBtn = null;
+  let offLayout = null; // HUD: the phrase-row edge listener
+  let phraseEdges = () => {};
   let inviteEl = null;
   let logEl = null;
   let noteEl = null;
@@ -259,7 +261,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
 
   function build() {
     if (root) return;
-    avatars = createAvatars({ scene, camera, lite, mpu, onTag: (id) => openPanel(id) });
+    avatars = createAvatars({ scene, camera, lite, mpu, onTag: hud ? null : (id) => openPanel(id) });
     state.view = Math.min(lite ? 16 : 24, avatars.cap);
     root = document.createElement('div');
     root.className = 'social-root';
@@ -272,7 +274,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
           <span class="social-badge" hidden></span>
         </button>
         <button type="button" class="social-btn social-chat" aria-expanded="false" aria-controls="social-chat-panel" title="${esc(t('Чат'))}" aria-label="${esc(t('Чат'))}" hidden>
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17h-1A1.5 1.5 0 0 1 3 15.5V7a1.5 1.5 0 0 1 1.5-1.5z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 4.5h11v7H8l-3 3v-3H3z"/><path d="M17 8.5h4v7h-2v3l-3-3h-5v-2"/></svg>
           <span class="social-dot" hidden></span>
         </button>
         <button type="button" class="social-btn social-mic" aria-pressed="false" title="${esc(t('Голос'))}: ${esc(t('Включить микрофон'))} (M)" aria-label="${esc(t('Включить микрофон'))}" hidden>
@@ -377,6 +379,16 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     if (hud) {
       col.dataset.hudMode = 'walk';
       hud.slot('rc').appendChild(col);
+      // F17: fade the edge of the phrase row that has more to scroll; "Invite a friend" tops People
+      const ph = chat.querySelector('.social-phrases');
+      phraseEdges = () => {
+        const can = ph.scrollWidth > ph.clientWidth + 1;
+        ph.classList.toggle('is-scroll-start', can && ph.scrollLeft > 1);
+        ph.classList.toggle('is-scroll-end', can && ph.scrollLeft + ph.clientWidth < ph.scrollWidth - 1);
+      };
+      ph.addEventListener('scroll', phraseEdges, { passive: true });
+      offLayout = hud.onLayout(phraseEdges);
+      roomBtn.parentElement.prepend(roomBtn, inviteEl);
     }
     micBtn.addEventListener('click', () => toggleMic());
     peopleBtn.addEventListener('click', () => (open === 'people' ? closePanel() : openPanel()));
@@ -511,6 +523,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     const el = kind === 'chat' ? chat : panel;
     const title = t(kind === 'chat' ? 'Чат' : 'Люди рядом');
     hud.open(kind, el, { height: kind === 'chat' ? 'full' : 'peek', title, focus: false, onClose: closePanel });
+    if (kind === 'chat') phraseEdges();
   }
   function openPanel(id = null) {
     if (!root) return;
@@ -1654,6 +1667,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
       window.removeEventListener('keydown', onKey);
       document.removeEventListener('visibilitychange', onVisibility);
       avatars?.dispose();
+      offLayout?.();
+      offLayout = null;
       if (hud && open) hud.close(open);
       col?.remove(); // in the rc slot under the HUD
       root?.remove();

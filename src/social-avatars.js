@@ -45,12 +45,12 @@ export function createAvatars({ scene, camera, lite, mpu = 4, onTag }) {
   layer.className = 'social-tags';
   const tags = [];
   for (let i = 0; i < TAGS; i++) {
-    const el = document.createElement('button');
-    el.type = 'button';
+    const el = document.createElement(onTag ? 'button' : 'div');
+    if (onTag) el.type = 'button';
     el.className = 'social-tag';
     el.hidden = true;
     el.innerHTML = '<span class="social-bubble" role="status" hidden><span class="social-bubble-main"></span><span class="social-bubble-sub" hidden></span></span><span class="social-tag-name"></span><span class="social-tag-mic" aria-hidden="true" hidden>🎙</span>';
-    el.addEventListener('click', () => el.dataset.id && onTag?.(el.dataset.id));
+    if (onTag) el.addEventListener('click', () => el.dataset.id && onTag(el.dataset.id));
     layer.appendChild(el);
     const [bubble, name, mic] = el.children;
     tags.push({ el, name, mic, bubble, main: bubble.firstChild, sub: bubble.lastChild, shown: null, id: null });

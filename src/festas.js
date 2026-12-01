@@ -115,6 +115,8 @@ export async function createFestas({ scene, walk, hud, project, landmarks = [], 
     if (e?.kind === 'word') openCard('word', e.ref);
     else openCaderneta('week');
   };
+  // the "+n" mark on a mission chip (hud-one-v1, F11) opens the same week view
+  hud.objective.onMore(() => openCaderneta('week'));
   const onMission = (ev) => {
     const d = ev.detail;
     if (d?.name === 'mission_pass' && entries) dailyCheck('mission', d.route);
