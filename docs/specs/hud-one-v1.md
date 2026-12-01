@@ -1,8 +1,8 @@
 # One HUD for every feature (braga-066)
 
 *   **Author:** Timur Isachenko
-*   **Status:** Rev. 5.1 — accepted at the EGM cap (5 rounds). See
-    Review status.
+*   **Status:** Rev. 6 — Rev. 5.1 (accepted at the EGM cap, 5 rounds) plus
+    the Phase 5a result (Q9). See Review status.
 *   **Date:** 2026-11-30
 *   **Predecessor:** [`docs/specs/hud-integration.md`](hud-integration.md)
     (audit, commit ffc0b61, findings F1–F21). The audit's screenshots in
@@ -34,6 +34,7 @@
 | 4 | 2026-11-30 | EGM round 3. The report measure is scoped: `outside` only in walk and game rows, with the exemption list `OUTSIDE_EXEMPT`; map rows count faults inside `#hud-sheets` only. G4 names its panels (`LEGACY_PANELS`). Scope cut: social name tags no longer hide behind slots (D14), so risk R3 (name tags behind slots) goes. Exact bodies for the guide `setOpen` and the calendar sheet focus; every `check-calendar-ui.mjs` site for `hud=2`; named gate states with their flags, seed, clock and routing; a per-phase "Depends on" list; a menu icon contract; Phase 8 selectors and method. The Caderneta phrase book button shows in walk only. Risk rows R3 (name tags, D14) and R4 (the lazy calendar chunk, dropped in Rev. 3) are removed; the numbers R5–R14 stay. The Q9 spike now writes Rev. 5. |
 | 5 | 2026-11-30 | EGM round 4. Under `hud` the guide panel is never in `<body>`: it lives only inside `#hud-sheets` while open (gate assertion in Phase 2). Map `-all` report rows are report-only and never join `--zero`; the `scope` argument of `measure` is gone. Map sheets are gated by narrow assertions over the HUD roots (`map-guide`, `map-calendar`, `map-caderneta`). Game mode: G1 becomes "no new `outside` target" against the Phase 0 list. The `chat` gate gets bots from the existing `social-dev-server.mjs --bots`; the bubble timing check is dropped. The `-all` states have exact `urlFor` and `enter` branches; Phase 8 gates the walk `-all` rows through `--report --zero`, not through `GATE_STATES`. "Depends on" is filled from the file lists (the chain is linear). Concrete sheet CSS for the guide and the calendar, after the Caderneta rules. F16 and F17 have contracts and checks. Phase 3 lists `game-hud.js` and `walk.js`. The Q9 spike now writes Rev. 6. |
 | 5.1 | 2026-11-30 | EGM round 5, accepted at the cap. The open walk menu is a top-layer popover: an overlap between one of its items and a target outside it is not a fault (the top-layer rule in `measure` and `probe`), and `gateMenu` proves by `elementFromPoint` that the menu takes the tap. The guide log and the calendar body stay the scrollers inside their sheets (corrected CSS and two gate steps). The `map-guide` button text uses the localized landmark name. The redundant `tc` touch rule is dropped (`hud.css:186` has it). `openCadMenu` taps by `data-menu-id`. `--zero` lists are cumulative. Review status section added. |
+| 6 | 2026-11-30 | Phase 5a result (Q9 closed). The learn card opens scrolled because the shared `.hud-sheet-body` keeps its `scrollTop` from the sheet before (the book, the Caderneta, the calendar, the guide) and `hud.open` never resets it; `hud.open` also returns early for the same sheet, so a second card keeps the offset too. Not the focus (a) and not the `:has` rule (c). Phase 6 resets the body scroll in `showPanel` on a new open or a new card; no `focus: false`. Evidence: `docs/evidence/hud-one-v1/q9.md`. |
 
 ## Review status
 
@@ -45,8 +46,8 @@ What stays open:
 *   Open Nits: none from round 5. One earlier Nit stays contested:
     structural-4-11 (the Strings section stays after Detailed
     Implementation; round 4 log).
-*   Q9 (the scrolled learn card, F12): open by design. Phase 5a finds the
-    cause and writes Rev. 6 before Phase 6.
+*   Q9 (the scrolled learn card, F12): closed in Rev. 6. The cause is the
+    shared sheet body's stale `scrollTop` (`docs/evidence/hud-one-v1/q9.md`).
 *   Q10 (the real guide answer layout): open. It needs the owner's API
     key; until then the gates use the Phase 0 stub.
 *   Not proven by the review, checked by the phases: the top-layer rule
@@ -325,9 +326,10 @@ and Q9 and Q10 keep their Rev. 2 numbers so the review logs stay valid.
 *   **D15 Place card buttons on a phone (new, Rev. 4):** **under `hud` the
     place card action row wraps, so "Walk there" moves to a second row
     inside the card** (default); or shorter labels; or an ellipsis.
-*   **Q9 (technical):** the cause of the scrolled learn card (F12). Phase 5a
-    is a time-boxed spike; its result goes back into this spec as Rev. 6
-    before Phase 6.
+*   **Q9 (technical, closed in Rev. 6):** the cause of the scrolled learn
+    card (F12). Phase 5a found it: the shared sheet body keeps the
+    `scrollTop` of the sheet before it, and `hud.open` never resets it. The
+    fix is in Phase 6.
 *   **Q10 (technical):** the guide was never asked a real question in the
     audit (no API key). Phase 0 stubs `/api/guide` in check-hud; the real
     answer layout waits for the owner's key.
@@ -2026,12 +2028,24 @@ Why: Q9's cause is unknown, so it gets its own step before the learn fix.
     `learn.js:145` and sets the sheet body's `scrollTop = 0` right after
     it.
 *   Report rows to zero: none (no app change).
+*   **Result (Rev. 6, 2026-11-30).** Cause: the shared sheet body. See
+    `docs/evidence/hud-one-v1/q9.md`. (a) the focus and (c) the `:has` rule
+    leave `scrollTop` at 0; (b) in its wider form (the body keeps the
+    `scrollTop` of the sheet before; 73 px of the book clamps to 39 px on a
+    181 px card) hides the word (top -29 px). The `focus: false` fallback
+    above is not used.
 
 ### Phase 6 — F12 (learn card)
 
 Why: the learn card is the only sheet that opens with its content hidden.
 
-*   `src/learn.js` / `src/learn.css`: the fix from 5a; the word in Roboto
+*   `src/learn.js` (Rev. 6, from 5a): in `showPanel`, under `hud`, a new open
+    or a changed card or book (`hud.openId !== 'learn'`, or `panelKind` or
+    `panelArg` differs) sets `panel.parentElement.scrollTop = 0` right after
+    `hud.open`. A redraw of the same card keeps the player's scroll.
+    `hud.open`'s own reset for every sheet is not in this phase (engine,
+    outside the file list).
+*   `src/learn.js` / `src/learn.css`: the word in Roboto
     Flex at its current size (no serif): `#hud-sheets .learn-word-pt,
     #hud-sheets .learn-title { font-family: var(--sans); }` in
     `learn.css` (today `Cormorant Garamond` at `learn.css:37`, `:39`;

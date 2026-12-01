@@ -1591,6 +1591,7 @@ async function start() {
                 debug.missions = missions;
                 learnMod?.then((m) => m && m.createLearn({
                   walk, missions, debug, hud,
+                  festasWords: () => festas?.words() ?? [],
                   street: () => (life?.street?.object?.visible ? life.street.built : null),
                   landmarks: () => marks.items.map((it, i) => ({ id: it.data.id, outline: outlines[i] ?? null })),
                   now: () => life?.live.now() ?? new Date(),
@@ -1599,7 +1600,7 @@ async function start() {
               }).catch(() => { missionsLoad = null; });
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
-            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: festasEmit, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; }).catch(() => { festasLoad = null; });
+            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
             // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
             if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
           },
@@ -1635,7 +1636,7 @@ async function start() {
   // the Caderneta: the HUD menu in walk mode and a tools button, also in map mode on /
   if (FESTAS) {
     festasDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/festas.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })).catch(() => ({ doc: null, mark: false }));
-    cadernetaLoad = import('./caderneta.js').then((m) => (debug.caderneta = m.installCaderneta({ hud, city: CITY.id, mountTool, docLoad: festasDocLoad, now: festasNow, onEvent: festasEmit }))).catch(() => null);
+    cadernetaLoad = import('./caderneta.js').then((m) => (debug.caderneta = m.installCaderneta({ hud, city: CITY.id, mountTool, docLoad: festasDocLoad, now: festasNow, onEvent: festasEmit, openPhraseBook: () => learn?.openBook(), hasPhraseBook: () => !!learn && hud.mode === 'walk' }))).catch(() => null);
   }
   // History routes: a few landmarks each, one question per stop (quest.js, data/quest.json)
   const questCtx = () => ({

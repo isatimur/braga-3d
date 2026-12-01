@@ -1077,3 +1077,25 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Spec: kit table rows, Natal v2 look paragraph, new section "Natal v2 (from the owner's 2025 video)" (parade to Phase 8; fireworks, São Silvestre run, stage and dome tents to a new Natal-v2 phase).
 - Seen and not touched: the arch has bulbs on its +z face only (the back is bare bulbs seen edge-on); the tree is narrower than the video's (r 3.5 is the footprint of the spec).
 - Screenshots and side-by-sides: /tmp/play3-natal2/.
+
+- Next: Phase 5 (footers).
+
+### 2026-11-30 — One HUD, phase 5: the phrase book feed and one footer per sheet (branch feat/hud-integration, braga-066)
+
+- `learn-core.js`: `feedWords`, `normPt`, `needsMark` (pure, exported). `festas.js`: `words()` (finds, then done word dailies; the rule of `cadernetaModel`), class `hud-foot` on the card footer. `learn.js`: `festasWords` option, `fed`, `ptKeys`, `lineOf` reads `fed` first, `footer(keys)` through `needsMark`, `markNote()` counts fed lines, `syncWords()` and `openBook` in `api`, backfill at the end of `createLearn`. `main.js`: `festasWords`, `learn?.syncWords()` when festas resolves and on `festa_find` (find) and `daily_done` (word), `openPhraseBook` and `hasPhraseBook` (walk mode) to `installCaderneta`. `caderneta.js`: `button.cad-btn.cad-phrasebook` at the end of Words, one `foot(root)`. `calendar.js`: `hud-foot` on the card footer. `hud.css`: the one `.hud-foot` rule (it was missing). `locales/ui.js`: `Разговорник`.
+- Tests: 6 new `learn.test.mjs` cases (feed, reload, own key, skips, f: kept out of `list()`, `needsMark`). check-hud: `festas-find-learn`, `caderneta-learn`; `[F7]`/`[F8]` assertions in `caderneta`, `map-caderneta`, `festas-find`, `learn`, `calendar`.
+- Proof (preview :5601): npm test 438/438; verify OK; check-hud new states 4 sizes x en, pt, ru green; regression gate (four parallel size runs) 6 587 ok, only load fails (chat port clash, talk phone-l [12], festas-find tablet 0.5 s), each re-run alone OK; phase-5.json `--zero guide-all,walk-menu-all,calendar-all` clean; check-learn all passed; check-walk 282 / 167, all flags + 3 bots phone 170, all passed; bundle main js 419 681 (+101 B on b62a63d), caderneta 3 550 + 2 251 = 5 801 (limit 6 000). Screenshots read: /tmp/hudint-shots2/{phrasebook-fed.phone-p.pt,caderneta-phrasebook.desktop.ru}.png.
+- Next: Phase 5a (Q9 spike), then Phase 6.
+
+### 2026-11-30 — One HUD, phase 5a: Q9 spike (branch feat/hud-integration, braga-066)
+
+- No app change. Root cause of the scrolled learn card: the one shared `.hud-sheet-body` keeps its `scrollTop` from the sheet before it (book, Caderneta, calendar, guide), and `hud.open` never resets it (`hud.js:430`); `hud.open` also returns early for the same sheet, so a second card keeps the offset. Focus (a) and the `:has` rule (c) leave `scrollTop` at 0. Reproduced at phone-p: book scrolled to 73 px, closed, card opened: `scrollTop` 39, word top -29 px. Evidence `docs/evidence/hud-one-v1/q9.md`; spec Rev. 6 (change log, Q9, Phase 5a result, Phase 6 text).
+- Next: Phase 6 (reset the body scroll in `learn.js` `showPanel`; sheet-tied action; no serif; one close control).
+
+### 2026-11-30 — One HUD, phase 6: the learn card (branch feat/hud-integration, braga-066)
+
+- `learn.js`: `showPanel` resets the sheet body `scrollTop` on a new open or a new card or book (Q9); `learn-look` passes `sheet: 'learn'`; `closeBtn()` is null under `hud` (the sheet × is the one close control). `hud-core.js`: `pickAction` skips an action whose `sheet` equals `openId`; `hud.js`: `action.set({ sheet })`, stored and compared. `learn.css`: word and title in `var(--sans)` inside `#hud-sheets`. Test: `hud-core.test.mjs` sheet rule.
+- check-hud: gate state `learn` runs `learnCardF12` after the card opens and after a scrolled book (the Q9 repro); the card closes with the sheet ×.
+- Deviation: the body Close button is dropped in the book and review screens too (all of `learn.js`'s sheet bodies), not only on the card, so each learn sheet has one close control.
+- Proof (preview :5601): npm test 439/439; verify OK; regression gate (four parallel size runs) 6 658 ok, only load fails, each re-run alone OK; phase-6.json `--zero guide-all,walk-menu-all,calendar-all` clean; check-learn all passed; check-walk 282 / 167, all flags + 3 bots 285 / 170; bundle main js 419 680, hud js 6 890, learn js 4 520. Screenshots read: /tmp/q9-spike/{BEFORE,AFTER}-fix-phone-p-en.png.
+- Next: Phase 7 (not started).

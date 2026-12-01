@@ -463,7 +463,7 @@ async function runReport() {
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide'];
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
 // Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1); Phase 4: calendar
 // (walk) and map-calendar (map, #place=se-braga), the date pinned to 2026-11-27
@@ -1356,6 +1356,31 @@ async function standLook(page) {
   }
   return null;
 }
+// hud-one-v1 Phase 6 (F12, Q9): the card with its content in view, no serif, one
+// close control, and no Look action while the sheet is open
+async function learnCardF12(G, when) {
+  const { page, tag } = G;
+  const m = await page.evaluate(() => {
+    const b = document.querySelector('.hud-sheet-body');
+    const br = b.getBoundingClientRect();
+    const inView = (n) => { if (!n) return null; const r = n.getBoundingClientRect(); return r.height > 0 && r.top >= br.top - 1 && r.bottom <= br.bottom + 1; };
+    const listen = document.querySelector('.hud-sheet-body .learn-word [data-learn=speak]');
+    const fonts = [...document.querySelectorAll('#hud-sheets [class*="learn-"]')].map((n) => getComputedStyle(n).fontFamily).filter((f) => /cormorant|georgia/i.test(f));
+    return {
+      scrollTop: b.scrollTop,
+      word: inView(document.querySelector('.hud-sheet-body .learn-word-pt')),
+      listen: listen && !listen.hidden ? inView(listen) : null,
+      fonts,
+      closes: document.querySelectorAll('#hud-sheets .hud-sheet-close').length,
+      own: document.querySelectorAll('#hud-sheets [data-learn="panel-close"]').length,
+      action: window.__braga.hud.state.action,
+    };
+  });
+  ok(m.scrollTop === 0 && m.word === true && m.listen !== false, `${tag}: [F12] ${when}: scrollTop ${m.scrollTop}, the word in view ${m.word}, Listen in view ${m.listen}`);
+  ok(m.fonts.length === 0, `${tag}: [F12] no serif font on the learn text (${m.fonts.join(' | ')})`);
+  ok(m.closes === 1 && m.own === 0, `${tag}: [F12] one close control: the sheet × (${m.closes}), no body Close (${m.own})`);
+  ok(m.action !== 'learn-look', `${tag}: [F12] the action is not learn-look while the learn sheet is open (${m.action})`);
+}
 async function gateLearn(G) {
   const { page, tag, sizeId, touch, lang } = G;
   if (!ok(await until(page, () => !!window.__braga.learn, null, 30000), `${tag}: learn starts under the HUD`)) return;
@@ -1381,6 +1406,7 @@ async function gateLearn(G) {
     await page.waitForTimeout(400);
     const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, title: document.querySelector('.hud-sheet-title')?.textContent }));
     ok(st.open === 'learn' && st.title === bookLabel, `${tag}: the item opens the learn sheet "${st.title}"`);
+    ok(await page.evaluate(() => document.querySelectorAll('#hud-sheets .hud-foot').length) === 1, `${tag}: [F8] one .hud-foot in the learn book`);
     await sheetPass(G, 'learn-book');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
@@ -1400,10 +1426,24 @@ async function gateLearn(G) {
     await pressAction(G, 'L');
     const st = await page.evaluate(() => ({ open: window.__braga.hud.state.openId, panels: document.querySelectorAll('.learn-panel').length, word: document.querySelector('.hud-sheet-body .learn-word-pt')?.textContent }));
     ok(st.open === 'learn' && st.panels === 1 && !!st.word, `${tag}: [11] one Look press opens the glossary card once (${JSON.stringify(st)})`);
+    ok(await page.evaluate(() => document.querySelectorAll('#hud-sheets .hud-foot').length) === 1, `${tag}: [F8] one .hud-foot in the learn card`);
+    await learnCardF12(G, 'right after the card opens');
     await sheetPass(G, 'learn-card');
-    await page.evaluate(() => document.querySelector('.hud-sheet-body [data-learn="panel-close"]')?.click());
+    await tapSel(G, '#hud-sheets .hud-sheet-close');
     await page.waitForTimeout(250);
-    ok((await hudSt(page)).openId === null, `${tag}: the card's Close closes the learn sheet`);
+    ok((await hudSt(page)).openId === null, `${tag}: the sheet × closes the learn card`);
+    // Q9 (Phase 6): a sheet scrolled before must leave no offset on the card
+    await page.evaluate(() => window.__braga.learn.openBook());
+    await page.waitForTimeout(300);
+    const pre = await page.evaluate(() => { const b = document.querySelector('.hud-sheet-body'); b.scrollTop = 9999; return b.scrollTop; });
+    ok(sizeId !== 'phone-p' || pre > 0, `${tag}: [Q9] the book body is scrolled before the card (${pre} px)`);
+    await page.evaluate(() => window.__braga.hud.close('learn'));
+    if (ok(await until(page, () => window.__braga.hud.state.action === 'learn-look', null, 2000), `${tag}: [F12] Look is back after the sheet closes`)) {
+      await pressAction(G, 'L');
+      await until(page, () => window.__braga.hud.state.openId === 'learn' && !!document.querySelector('.hud-sheet-body .learn-word-pt'), null, 2000);
+      await learnCardF12(G, 'after a scrolled sheet');
+      await page.evaluate(() => window.__braga.hud.close('learn'));
+    }
   }
   // the errand in the mission sheet
   await page.evaluate(() => { const m = window.__braga.missions; m.talk('musico'); m.accept(); });
@@ -1617,6 +1657,7 @@ const FESTAS_CLOCK = {
   'festas-find': '2026-10-14T12:00:00+01:00', 'festas-quiz': '2026-10-14T12:00:00+01:00', 'festas-stamp': '2026-06-20T12:00:00+01:00', 'festas-quiet': '2027-03-20T22:00:00+00:00',
   'festas-daily': '2026-10-13T12:00:00+01:00',
   'festas-find-guide': '2026-10-14T12:00:00+01:00',
+  'festas-find-learn': '2026-10-14T12:00:00+01:00', 'caderneta-learn': '2026-10-14T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
 const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
@@ -1645,7 +1686,10 @@ async function openCadMenu(G) {
 }
 async function cadFooter(G) {
   const f = await G.page.evaluate(() => [...document.querySelectorAll('.cad .fc-foot')].map((p) => p.textContent.trim()));
-  ok(f.length >= 1 && f.every((s) => s === FESTAS_FOOT[G.lang]), `${G.tag}: the Caderneta festas sections end with the footer "${FESTAS_FOOT[G.lang]}" (${f.length}: ${f[0]})`);
+  ok(f.length >= 1 && f.every((s) => s === FESTAS_FOOT[G.lang]), `${G.tag}: the Caderneta ends with the footer "${FESTAS_FOOT[G.lang]}" (${f.length}: ${f[0]})`);
+  // hud-one-v1 Phase 5 (F8): one footer per sheet, at the end of the body
+  const hf = await G.page.evaluate(() => ({ n: document.querySelectorAll('#hud-sheets .hud-foot').length, last: document.querySelector('.cad')?.lastElementChild?.classList.contains('hud-foot') }));
+  ok(hf.n === 1 && hf.last, `${G.tag}: [F8] one .hud-foot in the Caderneta sheet, last in the body (${hf.n}, last ${hf.last})`);
   await G.page.locator('.cad .fc-foot').first().scrollIntoViewIfNeeded();
   const vis = await G.page.evaluate(() => { const r = document.querySelector('.cad .fc-foot').getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; });
   ok(vis, `${G.tag}: the footer is on screen once scrolled to`);
@@ -1657,8 +1701,8 @@ async function runFestas(sizeId, lang, state, tag) {
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
-    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {},
-    caderneta: FESTAS_SEED,
+    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {}, 'festas-find-learn': {},
+    caderneta: FESTAS_SEED, 'caderneta-learn': FESTAS_SEED,
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
     'festas-stamp': { 'braga-festas-v1': { v: 1, finds: SJ_FINDS } },
@@ -1695,6 +1739,8 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-quiet') await gateFestasQuiet(G);
     if (state === 'festas-daily') await gateFestasDaily(G);
     if (state === 'festas-find-guide') await gateFestasFindGuide(G);
+    if (state === 'festas-find-learn') await gateFestasFindLearn(G);
+    if (state === 'caderneta-learn') await gateCadernetaLearn(G);
     release();
     ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
   } catch (e) {
@@ -1736,6 +1782,7 @@ async function gateCaderneta(G) {
   ok(/ 1\/5 /.test(m.rows.routes[0]) && /1$/.test(m.rows.routes[0]) && / 0\/5 /.test(m.rows.routes[1]), `${tag}: routes rows equal the quest save (${m.rows.routes.join(' | ')})`);
   ok(/2/.test(m.rows.azulejo[0]) && /1200/.test(m.rows.azulejo[0]), `${tag}: azulejo row equals the game save (${m.rows.azulejo[0]})`);
   ok(m.rows.festas.length === 2 && m.rows.festas.every((r) => / 0\/5$/.test(r)) && m.rows.traditions.length === 6, `${tag}: festas rows 0/5 and six traditions (${m.rows.festas.join(' | ')})`);
+  ok(await page.evaluate(() => document.querySelectorAll('.cad-phrasebook').length) === 0, `${tag}: [F7] no phrase book button without learn=1`);
   await cadFooter(G);
   await common(page, tag, sizeId, touch, ' (caderneta sheet)');
   await shot(page, `caderneta.${sizeId}.${lang}`);
@@ -1760,6 +1807,7 @@ async function gateMapCaderneta(G) {
   await tapIn(G, '.cad-row[data-id="bracara"]');
   const q = await page.evaluate(() => ({ expanded: document.querySelector('.cad-row[data-id="bracara"]').getAttribute('aria-expanded'), tokens: [...document.querySelectorAll('.cad-quiz button[data-token]')].map((b) => b.dataset.token) }));
   ok(q.expanded === 'true' && q.tokens.length === 3 && q.tokens.includes('fim-seculo-i-ac'), `${tag}: the bracara row (5/5) holds the quiz (${q.tokens.join(', ')})`);
+  ok(await page.evaluate(() => document.querySelectorAll('.cad-phrasebook').length) === 0, `${tag}: [F7] no phrase book button in map mode`);
   await cadFooter(G);
   await tapIn(G, '.cad-quiz button[data-token="seculo-xv"]');
   const w = await page.evaluate(() => { const b = document.querySelector('.cad-quiz button[data-token="seculo-xv"]'); return { tried: b.classList.contains('is-tried'), disabled: b.disabled, status: document.querySelector('.cad-quiz [role=status]').textContent.trim() }; });
@@ -1837,6 +1885,7 @@ async function gateFestasFind(G) {
   ok(ev.length === 1 && ev[0].name === 'festa_find' && ev[0].route === 'bracara' && ev[0].stop === 'cidade' && ev[0].type === 'find', `${tag}: festa_find ${JSON.stringify(ev)}`);
   const foot = await page.evaluate(() => document.querySelector('#hud-sheets .fc .fc-foot')?.textContent.trim());
   ok(foot === FESTAS_FOOT[lang], `${tag}: the card footer "${foot}"`);
+  ok(await page.evaluate(() => document.querySelectorAll('#hud-sheets .hud-foot').length) === 1, `${tag}: [F8] one .hud-foot in the festa card`);
   // a toast shown beside the open card (the first-walk hint) is not cut off
   const toast = await page.evaluate(() => {
     const n = document.querySelector('#hud .hud-toast');
@@ -1888,6 +1937,47 @@ async function gateFestasFind(G) {
   ok(await until(page, () => window.__braga.hud.openId === null && window.__braga.hud.state.action === 'mission-talk', null, 500), `${tag}: within 0.5 s the card closes and the action is mission-talk (${JSON.stringify(await page.evaluate(() => ({ open: window.__braga.hud.openId, action: window.__braga.hud.state.action })))})`);
   await page.evaluate(() => window.__braga.walk.stop());
   ok(await until(page, () => !window.__braga.walk.active && window.__braga.festas.state.draw.calls === 0 && window.__braga.festas.state.action === null, null, 5000), `${tag}: after walk exit draw.calls 0 and no festa action`);
+}
+
+// hud-one-v1 Phase 5 (F7, G6): a found festas word reaches the phrase book
+async function gateFestasFindLearn(G) {
+  const { page, tag, lang } = G;
+  await until(page, () => !!window.__braga.missions, null, 30000);
+  if (!ok(await until(page, () => !!window.__braga.learn, null, 30000), `${tag}: learn starts (festas on)`)) return;
+  if (!ok(await until(page, () => window.__braga.festas?.state.tokens > 0, null, 30000), `${tag}: festas draw tokens`)) return;
+  const before = await page.evaluate(() => window.__braga.learn.state.items);
+  ok(await teleportTo(page, FIND_AT['bracara/cidade']), `${tag}: teleport to bracara/cidade`);
+  ok(await until(page, () => window.__braga.hud.state.action === 'festa-pick', null, 3000), `${tag}: action festa-pick`);
+  await pressFesta(G);
+  ok(await until(page, () => window.__braga.hud.openId === 'festa-card', null, 3000), `${tag}: the festa-card is open`);
+  const after = await page.evaluate(() => window.__braga.learn.state.items);
+  ok(after === before + 1, `${tag}: learn items grow by 1 after the pickup (${before} -> ${after})`);
+  await page.evaluate(() => { window.__braga.hud.close('festa-card'); window.__braga.learn.openBook(); });
+  const word = FESTAS_DOC.sets.find((s) => s.id === 'bracara').finds.find((f) => f.id === 'cidade').word.pt;
+  const box = `${LEARN_DATA.ui.box[lang]} 1`;
+  ok(await until(page, () => window.__braga.hud.openId === 'learn', null, 3000), `${tag}: the phrase book opens`);
+  const li = await page.evaluate(() => [...document.querySelectorAll('#hud-sheets .learn-item')].map((n) => ({ pt: n.querySelector('.learn-item-pt')?.textContent, box: n.querySelector('.learn-item-box')?.textContent })));
+  ok(li.some((x) => x.pt === word && x.box === box), `${tag}: the book lists "${word}" at "${box}" (${JSON.stringify(li)})`);
+  const ft = await page.evaluate(() => ({ learn: document.querySelectorAll('#hud-sheets .learn-footer').length, hud: document.querySelectorAll('#hud-sheets .hud-foot').length }));
+  ok(ft.learn === 1 && ft.hud === 1, `${tag}: [F8] one .learn-footer and one .hud-foot in the book (${JSON.stringify(ft)})`);
+  // the peek sheet on phone-p shows only the top: lift it to see the list
+  if (G.sizeId === 'phone-p') { await snap(page, true); await page.waitForTimeout(450); }
+  await page.waitForTimeout(400);
+  await shot(page, `phrasebook-fed.${G.sizeId}.${lang}`);
+}
+async function gateCadernetaLearn(G) {
+  const { page, tag, lang } = G;
+  if (!ok(await until(page, () => !!window.__braga.caderneta, null, 20000), `${tag}: __braga.caderneta exists`)) return;
+  if (!ok(await until(page, () => !!window.__braga.learn, null, 30000), `${tag}: learn starts (festas on)`)) return;
+  if (!ok(await openCadMenu(G), `${tag}: the menu item opens the Caderneta`)) return;
+  const n = await page.evaluate(() => ({ all: document.querySelectorAll('.cad-phrasebook').length, inWords: document.querySelectorAll('.cad-sec[data-sec="words"] > button.cad-btn.cad-phrasebook').length, text: document.querySelector('.cad-phrasebook')?.textContent }));
+  ok(n.all === 1 && n.inWords === 1, `${tag}: [F7] one .cad-phrasebook at the end of Words ("${n.text}")`);
+  await page.locator('.cad-phrasebook').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await shot(page, `caderneta-phrasebook.${G.sizeId}.${lang}`);
+  await tapIn(G, '.cad-phrasebook');
+  ok(await until(page, () => window.__braga.hud.openId === 'learn', null, 3000), `${tag}: [F7] the button opens the phrase book (openId ${(await hudSt(page)).openId})`);
+  ok(await page.evaluate(() => document.querySelectorAll('.cad').length) === 0, `${tag}: the learn sheet replaced the Caderneta`);
 }
 
 async function gateFestasQuiz(G) {
@@ -2596,6 +2686,8 @@ async function gateCalendarSheet(G, map) {
   ok(c.openId === 'calendar', `${tag}: openId calendar with the card (${c.openId})`);
   ok(c.go === map, `${tag}: [D9] "Go there" ${map ? 'shows in map mode' : 'is absent in walk'} (${c.go})`);
   ok(c.unrev === (lang === 'ru' ? 0 : 1), `${tag}: ${c.unrev} .calendar-unreviewed (want ${lang === 'ru' ? 0 : 1})`);
+  const cf = await page.evaluate(() => document.querySelectorAll('#hud-sheets .hud-foot').length);
+  ok(cf === (lang === 'ru' ? 0 : 1), `${tag}: [F8] ${cf} .hud-foot in the calendar card (want ${lang === 'ru' ? 0 : 1})`);
   await page.waitForTimeout(300);
   await common(page, tag, sizeId, touch, ` (${name} card)`);
   await shot(page, `${name}-card.${sizeId}.${lang}`);

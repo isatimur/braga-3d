@@ -79,6 +79,8 @@ export function pickAction(actions, openId = null) {
   let best = null;
   for (const a of actions) {
     if (openId === 'mission' && !String(a.id).startsWith('mission-')) continue;
+    // an action tied to a sheet drops out while that sheet is open (hud-one-v1, F12)
+    if (a.sheet && a.sheet === openId) continue;
     if (!best || a.priority > best.priority
       || (a.priority === best.priority && ((a.dist ?? 0) < (best.dist ?? 0)
         || ((a.dist ?? 0) === (best.dist ?? 0) && (a.seq ?? 0) > (best.seq ?? 0))))) best = a;

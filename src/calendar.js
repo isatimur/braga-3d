@@ -210,7 +210,7 @@ export function mountCalendar({ entries: list, now, onGo, onOpen, toast, hud = n
     }
     card.append(sourceLine(e));
     if (e.status === 'press' || e.status === 'computed') card.append(el('p', 'calendar-unconfirmed', t('Дата ещё не подтверждена на официальном сайте')));
-    if (language !== 'ru' && !(e.name?.reviewed && e.blurb?.reviewed)) card.append(el('p', 'calendar-unreviewed', t('Текст ещё не проверен носителем языка')));
+    if (language !== 'ru' && !(e.name?.reviewed && e.blurb?.reviewed)) card.append(el('p', 'calendar-unreviewed hud-foot', t('Текст ещё не проверен носителем языка')));
     body.append(card);
     body.scrollTop = 0;
     if (fine.matches) back.focus({ preventScroll: true });
