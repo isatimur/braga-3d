@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from '../src/hud-core.js';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from '../src/hud-core.js';
 
 const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
 
@@ -167,6 +167,7 @@ const KEYS_HUD = [
   { id: 'festa-stamp', kbd: 'G' },
   { id: 'learn-look', kbd: 'L' },
   { id: 'coder-chat', kbd: 'T' },
+  { id: 'mochila', kbd: 'B' },
 ];
 // keys other listeners own (walk view, movement, social mic)
 const NON_HUD = ['V', 'M', 'W', 'A', 'S', 'D'];
@@ -186,6 +187,19 @@ test('keyClashes: mission-off and mission-ride on F are one owner', () => {
 
 test('Keys table: no HUD row uses a non-HUD key', () => {
   assert.deepEqual(KEYS_HUD.filter((r) => NON_HUD.includes(r.kbd)), []);
+});
+
+test('menuKeyTarget: the sheet key rule', () => {
+  const bag = { id: 'mochila', kbd: 'B', modes: ['walk'] };
+  const other = { id: 'other', kbd: 'B', modes: ['walk'] };
+  const mapOnly = { id: 'mapx', kbd: 'N', modes: ['map'] };
+  assert.equal(menuKeyTarget([bag], 'walk', 'KeyX', null), null, 'no match');
+  assert.equal(menuKeyTarget([bag], 'walk', 'KeyB', null), bag, 'walk match');
+  assert.equal(menuKeyTarget([mapOnly], 'walk', 'KeyN', null), null, 'a map-only item in walk');
+  assert.equal(menuKeyTarget([bag], 'walk', 'KeyB', 'mission'), null, 'another sheet open');
+  assert.equal(menuKeyTarget([bag], 'walk', 'KeyB', 'mochila'), bag, 'its own sheet open');
+  assert.equal(menuKeyTarget([bag, other], 'walk', 'KeyB', null), bag, 'first wins');
+  assert.equal(menuKeyTarget([{ id: 'nokey', modes: ['walk'] }], 'walk', 'KeyB', null), null, 'no kbd');
 });
 
 // the callers table of docs/specs/hud-one-v1.md (Phase 3), in the order the
