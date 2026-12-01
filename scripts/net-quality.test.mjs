@@ -17,7 +17,8 @@ test('thresholds', () => {
   assert.equal(classify({ downMbps: 3, rttMs: 150 }), 'medium');
   assert.equal(classify({ downMbps: 5, rttMs: 200 }), 'fast');
   assert.equal(classify({ downMbps: 9, rttMs: 165 }), 'fast');
-  assert.equal(classify({ downMbps: 50, rttMs: 250 }), 'medium');
+  assert.equal(classify({ downMbps: 7, rttMs: 205 }), 'fast');
+  assert.equal(classify({ downMbps: 50, rttMs: 300 }), 'medium');
   assert.equal(classify({}), 'medium', 'unknown is medium');
   assert.equal(classify({ downMbps: 50, rttMs: 20, saveData: true }), 'slow');
   assert.equal(classify({ downMbps: 50, rttMs: 20, saveData: true, online: false }), 'offline');

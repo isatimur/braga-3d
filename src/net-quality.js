@@ -6,7 +6,7 @@
 //   offline  navigator.onLine is false
 //   slow     about 3G: under 1.5 Mbps, or RTT over 400 ms, or saveData
 //   medium   in between (also the answer while nothing is known yet)
-//   fast     5 Mbps or more and RTT 200 ms or less
+//   fast     5 Mbps or more and RTT 250 ms or less
 //
 // Sources, in order:
 //   1. navigator.connection (Chromium): effectiveType, downlink, rtt, saveData,
@@ -26,7 +26,7 @@ const MIN_RTT_SAMPLES = 3; // a measured RTT counts after this many small respon
 export const SLOW_MBPS = 1.5;
 export const SLOW_RTT_MS = 400;
 export const FAST_MBPS = 5;
-export const FAST_RTT_MS = 200;
+export const FAST_RTT_MS = 250; // Chrome calls under 270 ms "4g"; a 165 ms line measures about 200
 const ALPHA = 0.3; // EWMA weight of the newest sample
 const UP = 1.2; // hysteresis: to move up a class the numbers must clear the line by 20 percent
 const SLOW_TYPES = new Set(['slow-2g', '2g', '3g']);
