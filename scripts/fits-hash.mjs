@@ -37,7 +37,9 @@ export function fitsHash(root) {
     for (const name of readdirSync(dir).sort()) {
       const r = join(rel, name);
       if (statSync(resolve(root, r)).isDirectory()) walk(r);
-      else if (name.endsWith('.js')) take(r);
+      // index.<city>.js is another city's model list (e.g. a local, gitignored
+      // Guimarães fork): not a Braga fit input, and absent on CI
+      else if (name.endsWith('.js') && !/^index\.[a-z-]+\.js$/.test(name)) take(r);
     }
   };
   for (const f of FILES) take(f);
