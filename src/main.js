@@ -74,6 +74,7 @@ const perf = initPerf();
 const TIER = { tier: perf.lite ? 'low' : 'high', reason: perf.reason, weak: perf.cls === 'S' || perf.cls === 'P', cls: perf.cls, score: perf.detected.score };
 // light mode: every module gets its phone budget through `mobile`
 const LITE = perf.lite;
+const M = 1 / METRES_PER_UNIT; // world units per metre (as festas.js:22, walk.js:27, beam.js:7)
 DPR.cap = perf.cfg.dprCap;
 if (LITE || perf.cfg.waterLite) {
   setWaterLite(true);
@@ -155,6 +156,25 @@ async function start() {
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
   let dressing = null, dressingLoad = null;
+  // play v3, part mochila, Phase 4: the postcard tick (src/play3-walk.js) and its burst, which is
+  // createGameVfx (src/game-vfx.js) loaded outside the gate of the part (P4-D1, P4-D17)
+  let mochilaDocLoad = null, play3Walk = null, play3WalkLoad = null, vfxLoad = null, vfxMod = null, play3Vfx = null, walkEntries = 0;
+  const ensureVfx = () => { // idle and hidden: points.visible is false until a burst
+    if (!vfxMod || reducedMotion) return false;
+    if (!play3Vfx) { play3Vfx = vfxMod.createGameVfx({ scene, scale: M }); play3Vfx.points.name = 'play3-burst'; play3Vfx.points.castShadow = play3Vfx.points.receiveShadow = false; }
+    return true;
+  };
+  const burstAt = (x, y, z, yaw) => { // false until the chunk is in, and on any throw: the grant is already saved, said and emitted
+    try {
+      if (!ensureVfx()) return false;
+      play3Vfx.burst(x, y, z, { count: LITE ? 20 : 40, color: 0xf2c14e, aim: yaw - Math.PI / 2, cone: Math.PI / 3 });
+      return true;
+    } catch (e) { console.warn('[braga] play3 burst off', e); return false; }
+  };
+  const loadVfx = () => { // fire and forget: nothing awaits it, nothing gates on it
+    if (vfxLoad || reducedMotion) return;
+    vfxLoad = import('./game-vfx.js').then((m) => { vfxMod = m; ensureVfx(); }).catch(() => null);
+  };
   // shared helper of the later parts (D25): fails closed, true until the dressing exists;
   // dressing.quietNear arrives in Phase 7 and gives false while no quiet set is in the data
   // eslint-disable-next-line no-unused-vars
@@ -163,9 +183,11 @@ async function start() {
     debug.play3 = {
       get dressing() { return dressing; },
       get mochila() { return mochila; },
+      get walk() { return play3Walk; },
+      get burst() { return play3Vfx?.points ?? null; },
       get draw() {
         const d = dressing?.state.draw;
-        return { calls: d?.calls ?? 0, tris: d?.tris ?? 0 };
+        return { calls: (d?.calls ?? 0) + (play3Vfx?.points.visible ? 1 : 0), tris: d?.tris ?? 0 };
       },
     };
   }
@@ -1606,6 +1628,10 @@ async function start() {
             if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
             // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
             if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
+            // play v3, part mochila, Phase 4: the postcard tick; the burst chunk is not awaited (P4-D1)
+            walkEntries++;
+            if (MOCHILA) loadVfx();
+            if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -1643,8 +1669,9 @@ async function start() {
   }
   // the Mochila sheet (play3=mochila): installs only when data/mochila.json loads and is reviewed
   if (MOCHILA) {
+    mochilaDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), dev: import.meta.env.DEV === true, host: location.hostname, params }));
     mochilaLoad = Promise.all([
-      import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })),
+      mochilaDocLoad,
       festasDocLoad,
       cadernetaLoad,
       import('./mochila.js'),
@@ -2253,6 +2280,8 @@ async function start() {
     missions?.update(dt);
     festas?.update(dt);
     dressing?.update(dt);
+    if (play3Walk) try { play3Walk.update(); } catch (e) { console.warn('[braga] play3 walk failed', e); try { play3Walk.dispose(); } catch { /* gone */ } play3Walk = null; }
+    play3Vfx?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);
