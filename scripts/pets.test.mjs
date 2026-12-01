@@ -38,6 +38,15 @@ test('b: shapeOf keeps the standing height for all 11 breeds', () => {
   assert.ok(Math.abs(t.k - 0.572) < 1e-3 && Math.abs(t.L - 0.1346) < 1e-3 && Math.abs(t.ls - 1.154) < 1e-3);
 });
 
+test('a: the geometry has 12 parts, 432 vertices and 144 triangles', async () => {
+  const { petGeometry } = await import('../src/pets.js');
+  const g = petGeometry();
+  assert.equal(PARTS.length, 12);
+  assert.equal(g.attributes.position.count, 432);
+  assert.equal(g.attributes.position.count / 3, 144);
+  assert.equal(new Set(g.attributes.aPart.array).size, 12);
+});
+
 // ---- d: shown
 const mk = (id, index, x, z) => ({ id, index, species: 'cat', x, z, yaw: 0, pose: 0, y: 0, slot: -1 });
 test('d: shown caps, sorts by index and keeps the hysteresis band', () => {
@@ -298,7 +307,9 @@ test('c: metres equal the projection; pairs near the show radius; counts at the 
     }
     maxNear = Math.max(maxNear, n);
   }
-  assert.deepEqual(pairs.sort(), ['mel-bobi', 'piloto-bobi', 'tareco-mimi'].sort());
+  // Rev. 5.1 listed three pairs. The browser tour (Gate 4 step 3) found roofed and blocked cells under five seeds,
+  // EXTRA_SOLIDS moved Farrusco, Bolacha, Lua, Pipoca and Salsicha, and Bolacha now lies 59.9-66.1 m from Piloto.
+  assert.deepEqual(pairs.sort(), ['bolacha-piloto', 'mel-bobi', 'piloto-bobi', 'tareco-mimi'].sort());
   assert.ok(maxNear <= 4, `${maxNear}`);
   const budget = read('perf/budgets.json').walk;
   for (const pose of [budget.probe.start, budget.sites['avenida-central'], budget.sites['se-braga']]) {

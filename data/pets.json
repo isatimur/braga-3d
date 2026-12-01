@@ -379,7 +379,7 @@
    "collar": false,
    "at": [
     41.550626,
-    -8.425966
+    -8.426182
    ],
    "zone": "souto",
    "home_m": 3,
@@ -482,12 +482,12 @@
    },
    "collar": false,
    "at": [
-    41.551295,
-    -8.423349
+    41.551286,
+    -8.423205
    ],
    "zone": "republica",
    "home_m": 3,
-   "yaw_deg": 66,
+   "yaw_deg": 42,
    "pose": "sit",
    "shy": false,
    "seed": {
@@ -508,8 +508,8 @@
    },
    "collar": false,
    "at": [
-    41.551693,
-    -8.420408
+    41.551648,
+    -8.420372
    ],
    "zone": "avenida",
    "home_m": 1,
@@ -690,12 +690,12 @@
    },
    "collar": true,
    "at": [
-    41.55172,
-    -8.420588
+    41.551638,
+    -8.420684
    ],
    "zone": "avenida",
    "home_m": 5,
-   "yaw_deg": 183,
+   "yaw_deg": 100,
    "pose": "stand",
    "shy": false,
    "seed": {
@@ -768,8 +768,8 @@
    },
    "collar": true,
    "at": [
-    41.549414,
-    -8.422641
+    41.549441,
+    -8.422569
    ],
    "zone": "theatro-circo",
    "home_m": 3,
