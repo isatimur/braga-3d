@@ -1106,7 +1106,15 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Phase 7 addition (spec, Phase 7 list): `hud.open` resets the shared `.hud-sheet-body` scrollTop when `openId !== id`, after the sheet shows (a hidden box ignores scrollTop; the first try failed the gate for that reason).
 - check-hud: `chat` runs with 3 bots in gate mode; `mission-daily` joins `FESTAS_STATES`; `walk` asserts the scrollTop reset; `tcText` leaves out the "+n" mark.
 - Proof: see the phase 7 line in `feature_list.json` (npm test 475/475, verify OK, chat 373 ok, mission-daily 111 ok, regression subset 859 ok, phase-7.json zero clean, check-walk budgets pass).
-- Next: Phase 8 (not started).
+- Next: Phase 8 (done below).
+
+### 2026-12-01 — One HUD, phase 8: Map exit, map Menu 44 px, place card wrap, final gate (branch feat/hud-integration, braga-066)
+
+- F16: the walk exit reads "Map" under `hud` (`walk.js`). F18: on touch the map Menu tools and `#tools-close` are 44 px, group titles 12 px (`style.css`, `html[data-hud]`). F13: `.callout-acts` wraps under `hud`; the phone-l duplicate is deleted; the desktop Save/Share-on-photo rule (126a1c6) is untouched. G1 game check compares `outside` with `phase-0-game.json`.
+- Deviation: the phone-p compass offset under an open place card moves 200 px -> 284 px (the wrapped card is 218 px high; the first run showed the close button over the compass).
+- check-hud: `gateMap` adds F18 (phone-p, phone-l) and F13 (phone-p, phone-l); `gateWalk` adds F16; `gateGame` adds G1.
+- Proof (preview :5601): npm test 482/482; verify OK; map, map-place, walk, game 809 ok + 2 fails fixed, map-place re-run 99 ok; final gate (`--zero walk-all,walk-menu-all,guide-all,calendar-all`) exit 0, 72 rows; regression subset 1 032 ok; chat phone-p 113 ok; check-walk 282 / 167, all flags + 3 bots 170, passed. Evidence `docs/evidence/hud-one-v1/phase-8.json`, README.
+- hud-one-v1 is complete (spec Rev. 7). `hud_default` is NOT on. Before it can go on for Braga: the owner plays Braga on a phone with `?hud=2`, then one commit sets `"hud_default": true` in `cities/braga.json` (play-mobile-v1 6.1 G1).
 
 ### 2026-11-30 — Play v3 phase 2: Mochila core, store and data, no UI (branch feat/mochila, braga-072)
 

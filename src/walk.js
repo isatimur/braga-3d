@@ -481,7 +481,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   root.className = 'walk-hud';
   root.hidden = true;
   root.innerHTML = `
-    <button type="button" class="walk-exit">${t('Наверх')}</button>
+    <button type="button" class="walk-exit">${hud ? t('Карта') : t('Наверх')}</button>
     <button type="button" class="walk-view" aria-pressed="false">${t('От первого лица')}</button>
     <button type="button" class="walk-place" hidden></button>
     ${onReport && !hud ? `<button type="button" class="walk-report">${t('Исправить карту')}</button>` : ''}

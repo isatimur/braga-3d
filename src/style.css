@@ -2318,7 +2318,13 @@ body.is-walk canvas { cursor: grab; touch-action: none; }
 html[data-hud] .place-tag { font-size: 12px; }
 html[data-hud] .scalebar-label { font-size: 12px; }
 html[data-hud] .search-kbd { font-size: 12px; }
+html[data-hud] .tools-group-title { font-size: 12px; }
+/* F13 (D15): "Walk there" wraps to a second row inside the card */
+html[data-hud] .callout-acts { flex-wrap: wrap; }
 @media (pointer: coarse) {
+  /* F18: the map Menu sheet */
+  html[data-hud] .tools-sheet .tool { min-height: 44px; }
+  html[data-hud] .tools-close { width: 44px; height: 44px; }
   html[data-hud] .hbtn,
   html[data-hud] .mode-btn { min-height: var(--tap, 44px); height: var(--tap, 44px); }
   html[data-hud] .search { height: var(--tap, 44px); }
@@ -2349,7 +2355,9 @@ html[data-hud] .search-kbd { font-size: 12px; }
   html[data-hud] .instruments { right: calc(12px + var(--sa-r)); }
   html[data-hud] .side { padding-left: var(--sa-l); padding-right: var(--sa-r); }
   html[data-hud] body.is-callout .callout { bottom: calc(16px + var(--sa-b)); }
-  html[data-hud] body.is-callout .instruments { bottom: calc(200px + var(--sa-b)); }
+  /* the card is 218 px high plus its 16 px gap since "Walk there" wraps to a
+     second row (F13): the compass sits above it */
+  html[data-hud] body.is-callout .instruments { bottom: calc(284px + var(--sa-b)); }
   /* the list sheet peeks at 30 dvh: the 44 px chips scroll sideways in one
      row each, so the list keeps its room; the credit and the compass follow */
   html[data-hud] .side { height: 30dvh; }
@@ -2374,7 +2382,6 @@ html[data-hud='phone-l'] .callout-inner { grid-template-columns: 1fr; }
 html[data-hud='phone-l'] .callout-figure { min-height: 80px; height: 80px; border-radius: 2px 2px 0 0; }
 html[data-hud='phone-l'] .callout-body { border-radius: 0 0 2px 2px; }
 /* Save and Share leave the photo for the action row */
-html[data-hud='phone-l'] .callout-acts { flex-wrap: wrap; }
 html[data-hud='phone-l'] .callout-acts .discover-card-actions { position: static; margin-left: auto; }
 /* phone-l: a 30 dvh bottom sheet (117 px) has no room for one list row under
    the tabs and the chips, so the list is a left panel under the header, as on

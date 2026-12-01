@@ -1,9 +1,10 @@
 # One HUD for every feature (braga-066)
 
 *   **Author:** Timur Isachenko
-*   **Status:** Rev. 6 — Rev. 5.1 (accepted at the EGM cap, 5 rounds) plus
-    the Phase 5a result (Q9). See Review status.
-*   **Date:** 2026-11-30
+*   **Status:** Rev. 7 — complete. Phases 0–8 are built and gated
+    (2026-12-01). `hud_default` is still off for every city. See Review
+    status.
+*   **Date:** 2026-11-30 (Rev. 7: 2026-12-01)
 *   **Predecessor:** [`docs/specs/hud-integration.md`](hud-integration.md)
     (audit, commit ffc0b61, findings F1–F21). The audit's screenshots in
     `/tmp/hud-audit/` do not last; Phase 0 writes the lasting baseline to
@@ -35,8 +36,38 @@
 | 5 | 2026-11-30 | EGM round 4. Under `hud` the guide panel is never in `<body>`: it lives only inside `#hud-sheets` while open (gate assertion in Phase 2). Map `-all` report rows are report-only and never join `--zero`; the `scope` argument of `measure` is gone. Map sheets are gated by narrow assertions over the HUD roots (`map-guide`, `map-calendar`, `map-caderneta`). Game mode: G1 becomes "no new `outside` target" against the Phase 0 list. The `chat` gate gets bots from the existing `social-dev-server.mjs --bots`; the bubble timing check is dropped. The `-all` states have exact `urlFor` and `enter` branches; Phase 8 gates the walk `-all` rows through `--report --zero`, not through `GATE_STATES`. "Depends on" is filled from the file lists (the chain is linear). Concrete sheet CSS for the guide and the calendar, after the Caderneta rules. F16 and F17 have contracts and checks. Phase 3 lists `game-hud.js` and `walk.js`. The Q9 spike now writes Rev. 6. |
 | 5.1 | 2026-11-30 | EGM round 5, accepted at the cap. The open walk menu is a top-layer popover: an overlap between one of its items and a target outside it is not a fault (the top-layer rule in `measure` and `probe`), and `gateMenu` proves by `elementFromPoint` that the menu takes the tap. The guide log and the calendar body stay the scrollers inside their sheets (corrected CSS and two gate steps). The `map-guide` button text uses the localized landmark name. The redundant `tc` touch rule is dropped (`hud.css:186` has it). `openCadMenu` taps by `data-menu-id`. `--zero` lists are cumulative. Review status section added. |
 | 6 | 2026-11-30 | Phase 5a result (Q9 closed). The learn card opens scrolled because the shared `.hud-sheet-body` keeps its `scrollTop` from the sheet before (the book, the Caderneta, the calendar, the guide) and `hud.open` never resets it; `hud.open` also returns early for the same sheet, so a second card keeps the offset too. Not the focus (a) and not the `:has` rule (c). Phase 6 resets the body scroll in `showPanel` on a new open or a new card; no `focus: false`. Evidence: `docs/evidence/hud-one-v1/q9.md`. |
+| 7 | 2026-12-01 | Phase 8 built; hud-one-v1 is complete (section Completion). The phone-p compass offset under an open place card moves from 200 px to 284 px, because the wrapped "Walk there" row makes the card taller. What remains before `hud_default`: the owner's phone test. |
+
+## Completion (Rev. 7, 2026-12-01)
+
+hud-one-v1 is complete. Phase 8 (F13, F16, F18 and the final gate) is
+built on `feat/hud-integration`. The final gate (Phase gates item 4) with
+`--zero walk-all,walk-menu-all,guide-all,calendar-all` exits 0: 72 rows, 0
+failed to load, the four walk rows clean at 4 sizes x en, pt, ru. The map
+`-all` rows stay report-only (G8). Evidence: `docs/evidence/hud-one-v1/phase-8.json`
+and `README.md` in the same folder.
+
+Two edits differ from the Phase 8 text:
+
+*   The desktop place card keeps Save and Share on the photo (commit
+    126a1c6). D15 reads on top of it: `html[data-hud] .callout-acts {
+    flex-wrap: wrap; }` wraps only the three text buttons. At phone-p
+    "Walk there" now takes a second row, so the card grows to 218 px, and
+    the phone-p `html[data-hud] body.is-callout .instruments` offset moves
+    from 200 px to 284 px. Without it the compass sat under the card's
+    close button (`[2]` overlap in `map-place`).
+*   The legacy `html[data-hud='phone-l'] .callout-acts { flex-wrap: wrap; }`
+    is deleted as planned. Its `.discover-card-actions` neighbour stays.
+
+What remains before `hud_default` can be turned on for Braga: the owner
+plays Braga on a phone with `?hud=2` (map, walk, guide, calendar, learn)
+and signs off. Then one commit sets `"hud_default": true` in
+`cities/braga.json` (play-mobile-v1 phase 4, G1 in section 6.1). This
+spec does not set it.
 
 ## Review status
+
+Rev. 7: Phase 8 done; see Completion above.
 
 Rev. 5.1 is accepted at the EGM cap of 5 rounds (owner default). Round 5
 had 1 Blocker, 5 Majors and 15 Nits; Rev. 5.1 fixes all of them

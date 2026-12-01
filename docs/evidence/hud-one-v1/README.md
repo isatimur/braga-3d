@@ -290,3 +290,34 @@ No app change. See [`q9.md`](q9.md). Cause: the shared sheet body keeps the
 - Screenshots (read): before `/tmp/q9-spike/BEFORE-fix-phone-p-en.png` (the
   word hidden, Listen cut at the top), after
   `/tmp/q9-spike/AFTER-fix-phone-p-en.png`.
+
+## Phase 8 — F13, F16, F18 and the final gate (2026-12-01)
+
+Spec Rev. 7: hud-one-v1 is complete. Served by `npx vite preview --port 5601`.
+
+- F16: `walk.js` reads `t('Карта')` under `hud` (`t('Наверх')` without it).
+  `gateWalk` asserts `#hud .walk-exit` is Map, Mapa, Карта.
+- F18: on touch, map Menu tools and `#tools-close` are 44 px; group titles
+  are 12 px. State `map` at phone-p and phone-l asserts it (15 tools, min 44).
+- F13: `html[data-hud] .callout-acts { flex-wrap: wrap; }`; the phone-l
+  duplicate is deleted; phone-p compass offset 200 -> 284 px so the taller
+  card (218 px) does not cover it. State `map-place` asserts "Walk there"
+  inside `#callout` and the buttons at 44 px.
+- G1 (game): `gateGame` compares `outside` names with `phase-0-game.json`.
+- Gate run, states `map,map-place,walk,game` x 4 sizes x en, pt, ru: 809 ok
+  and 2 fails (phone-p en, pt `map-place`: close button over the compass).
+  After the compass fix `map-place` alone: 99 ok, 0 FAIL.
+- Final gate: `--report --states walk-all,walk-menu-all,guide-all,map-guide-all,calendar-all,map-calendar-all
+  --json docs/evidence/hud-one-v1/phase-8.json --zero walk-all,walk-menu-all,guide-all,calendar-all`:
+  72 rows, 0 failed to load, `--zero` clean, exit 0. Map `-all` rows are
+  report-only (map-guide-all `over` 1-12, map-calendar-all `over` 1-3).
+- Regression subset (phone-p, desktop x en, pt, ru: walk-menu, map-guide,
+  map-calendar, guide, calendar, walk-place, mission): 1 032 ok, 0 FAIL.
+  `chat` phone-p alone: 113 ok.
+- Budgets: check-walk `--budget only` desktop 282, phone 167; all flags + 3
+  bots phone 170; all passed. Bundle gzip -9: main js 420 302, css 22 130,
+  hud js 7 301, hud css 4 840.
+- Screenshots (read), copies in `phase-8/` (untracked, `docs/` is ignored):
+  `walk.phone-p.pt.png`, `walk.desktop.ru.png`, `map-menu.phone-p.pt.png`,
+  `map-place.phone-l.en.png`.
+- Not done by this spec: `hud_default`. The owner's phone test comes first.

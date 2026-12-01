@@ -484,6 +484,8 @@ const hud = HUD2 ? createHud({ reducedMotion }) : null; debug.hud = hud
 | G1 | `"hud_default": true` in `cities/braga.json` when `check-hud`, the budget and the all-flags run pass and the owner played on a phone; `?hud=1` keeps the old HUD for one release |
 | G2 | delete the old fixed offsets and `?hud=1` |
 
+**State on 2026-12-01 (hud-one-v1 complete, braga-066).** The automated half of G1 is met: `check-hud` gate mode, the walk `-all` rows at zero faults, the budgets. One item remains before `"hud_default": true` goes into `cities/braga.json`: the owner plays Braga on a phone with `?hud=2` and signs off. Nobody has set `hud_default`; a default visitor still gets the legacy HUD. After the sign-off, one commit sets the key (phase 4 of this spec) and `?hud=1` keeps the old HUD for one release.
+
 ### 6.2 Analytics event (`src/events.js`)
 
 `walk_start`, emitted in the walk `onEnter` (4.4), with `type` = the layout class, or `'legacy'` without the HUD, and `lang`. It is telemetry, so it fits B7. The seven keys stay; the `events.js` header documents `type` on `walk_start` (today `type` is the quest task type, `events.js:22-23`). The layout class adds a 2-bit device signal; it is coarse and needed to measure the HUD. Nothing is counted until the owner turns on Web Analytics (roadmap decision 3).

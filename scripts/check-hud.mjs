@@ -216,7 +216,8 @@ async function waitPage(page, state) {
 // hud-one-v1: menu item texts the all-flags states look for
 const ASK_GUIDE = { en: 'Ask the guide', pt: 'Perguntar ao guia', ru: 'Спросить гида' };
 const IN_CITY = { en: 'In the city', pt: 'Na cidade', ru: 'В городе' };
-const SHOW_ON_MAP = { en: 'Show on the map', pt: 'Mostrar no mapa', ru: 'Показать на карте' };
+const MAP = { en: 'Map', pt: 'Mapa', ru: 'Карта' }; // the walk exit label under hud (F16, D1)
+const SHOW_ON_MAP ={ en: 'Show on the map', pt: 'Mostrar no mapa', ru: 'Показать на карте' };
 const GUIDE_Q = 'O que é isto?';
 // the /api/guide stub (the reply shape of api/guide.js), before goto
 const stubGuide = (page) => page.route('**/api/guide', (r) => r.fulfill({
@@ -731,6 +732,8 @@ async function gateWalk(page, tag, sizeId, touch, lang) {
   ok(r.covered <= LIMIT[sizeId], `${tag}: [5] coverage ${r.covered} % ≤ ${LIMIT[sizeId]} %`);
   ok(r.under.length === 0, `${tag}: [6] the walker (${r.point?.x},${r.point?.y}) is under no panel${r.under.length ? ' — ' + r.under.join('; ') : ''}`);
   ok(r.centre.length === 0, `${tag}: [9] no opaque HUD element in the centre third${r.centre.length ? ' — ' + r.centre.join('; ') : ''}`);
+  const exit = await page.evaluate(() => document.querySelector('#hud .walk-exit')?.textContent.trim() ?? null);
+  ok(exit === MAP[lang], `${tag}: [F16] the walk exit reads "${MAP[lang]}" (${exit})`);
   await shot(page, `walk.${sizeId}.${lang}`);
   // banner (assertion 7)
   await page.evaluate((lang) => window.__braga.hud.banner({ en: 'Mission accepted', pt: 'Missão aceite', ru: 'Задание принято' }[lang], { en: 'The cake for Dona Rosa', pt: 'O bolo da Dona Rosa', ru: 'Торт для доны Розы' }[lang], { s: 30 }), lang);
@@ -1569,6 +1572,33 @@ async function gateMap(G, state) {
     ok(g.w <= Math.min(340, 0.4 * 844) + 1 && g.r <= 80 && g.tabs, `${tag}: [F6] the place card is a right panel ${g.w} px wide, ${g.r} px from the right; the tabs stay on screen: ${g.tabs}`);
   }
   await shot(page, `${state}.${sizeId}.${lang}`);
+  if (state === 'map' && (sizeId === 'phone-p' || sizeId === 'phone-l')) {
+    // F18: the Menu sheet on touch
+    await openToolsSheet(G);
+    const t = await page.evaluate(() => {
+      const vis = (el) => { const r = el.getBoundingClientRect(); return r.width >= 1 && r.height >= 1 && getComputedStyle(el).visibility !== 'hidden'; };
+      const h = (el) => Math.round(el.getBoundingClientRect().height * 10) / 10;
+      return {
+        tools: [...document.querySelectorAll('.tools-sheet .tool')].filter(vis).map(h),
+        close: [...document.querySelectorAll('#tools-close')].filter(vis).map(h),
+        titles: [...document.querySelectorAll('.tools-group-title')].filter(vis).map((el) => parseFloat(getComputedStyle(el).fontSize)),
+      };
+    });
+    ok(t.tools.length > 0 && t.tools.every((v) => v >= 44) && t.close.length === 1 && t.close[0] >= 44, `${tag}: [F18] ${t.tools.length} Menu tools ≥ 44 px (min ${Math.min(...t.tools)}), close ${t.close[0]} px`);
+    ok(t.titles.length > 0 && t.titles.every((v) => v >= 12), `${tag}: [F18] group titles ≥ 12 px (min ${Math.min(...t.titles)})`);
+    await shot(page, `map-menu.${sizeId}.${lang}`);
+  }
+  if (state === 'map-place' && (sizeId === 'phone-p' || sizeId === 'phone-l')) {
+    // F13: the method row wraps inside the card; the buttons are 44 px
+    const c = await page.evaluate(() => {
+      const card = document.querySelector('#callout').getBoundingClientRect();
+      const w = document.querySelector('#callout-walk').getBoundingClientRect();
+      const btns = [...document.querySelectorAll('#callout .callout-acts .btn-primary, #callout .callout-acts .btn-ghost')].filter((b) => b.getBoundingClientRect().width > 0).map((b) => Math.round(b.getBoundingClientRect().height));
+      return { dl: w.left - card.left, dr: card.right - w.right, dt: w.top - card.top, db: card.bottom - w.bottom, btns };
+    });
+    ok(c.dl >= -0.5 && c.dr >= -0.5 && c.dt >= -0.5 && c.db >= -0.5, `${tag}: [F13] "Walk there" lies inside the place card (${[c.dl, c.dr, c.dt, c.db].map((v) => v.toFixed(1)).join(', ')})`);
+    ok(c.btns.length > 0 && c.btns.every((v) => v >= 44), `${tag}: [F13] the place card buttons are ≥ 44 px (${c.btns.join(', ')})`);
+  }
 }
 
 // the game (3.4): every piece in its slot, the sheets, keys and lifecycle
@@ -1600,6 +1630,12 @@ async function gateGame(G) {
   ok(place.chipBox[0] <= 120 && place.chipBox[1] <= 48, `${tag}: [3.4] the score chip is ${place.chipBox.join(' x ')} px (max 120 x 48)`);
   const r = await common(page, tag, sizeId, touch, ' (game)');
   ok(r.centre.length === 0, `${tag}: [9] no opaque HUD element in the centre third${r.centre.length ? ' — ' + r.centre.join('; ') : ''}`);
+  // G1: no outside target the Phase 0 game baseline did not have
+  const base = JSON.parse(readFileSync(join(ROOT, 'docs/evidence/hud-one-v1/phase-0-game.json'), 'utf8')).rows[`game.${sizeId}.${lang}`];
+  const known = new Set((base?.outside ?? []).map((x) => x.el));
+  const gm = await page.evaluate(measure, { touch, outside: true, exemptSel: OUTSIDE_EXEMPT });
+  const fresh = gm.outside.filter((x) => !known.has(x.el));
+  ok(!!base && fresh.length === 0, `${tag}: [G1] no new outside target against Phase 0${base ? '' : ' (no baseline row)'}${fresh.length ? ' — ' + fresh.map((x) => x.el).join('; ') : ''}`);
   await shot(page, `game.${sizeId}.${lang}`);
   // the banner (assertion 7): the game's banner is the HUD's
   await page.evaluate(() => window.__braga.game.hud.banner('Azulejo!'));
