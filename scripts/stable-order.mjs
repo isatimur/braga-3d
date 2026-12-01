@@ -72,3 +72,39 @@ export function stableOrder(prev, next, { near = 30 } = {}) {
   }
   return { order: at, kept, changed, added, moved, gone: gone - changed };
 }
+
+// Facade seeds of the OSM building file (fetch-buildings.mjs, src/buildings.js
+// seedOf): a building the written file has keeps its seed, a new one takes a
+// seed after the largest written one, in list order.
+//
+// stableSeeds(prevDoc, recs, pOf = r => r.b.p) -> recs
+//   prevDoc  { gaps, buildings: [{ p }] }: the written file. The seed of
+//            written record i is i plus the gaps at or below it.
+//   recs     [{ b: { p }, sd, ... }] in list order
+//   returns  a new array sorted by seed; every record has rec.sd set
+// Records with one ring take the written seeds of that ring in file order.
+// Without a prevDoc the records keep their sd and their order.
+export function stableSeeds(prevDoc, recs, pOf = (r) => r.b.p) {
+  if (!prevDoc?.buildings) return recs;
+  const gaps = Array.isArray(prevDoc.gaps) ? prevDoc.gaps : [];
+  const seeds = new Map(); // ring JSON -> written seeds, file order
+  let gi = 0;
+  let max = -1;
+  prevDoc.buildings.forEach((b, i) => {
+    while (gi < gaps.length && gaps[gi] <= i + gi) gi++;
+    const sd = i + gi;
+    const k = JSON.stringify(b.p);
+    const a = seeds.get(k);
+    if (a) a.push(sd);
+    else seeds.set(k, [sd]);
+    if (sd > max) max = sd;
+  });
+  const fresh = [];
+  for (const r of recs) {
+    const a = seeds.get(JSON.stringify(pOf(r)));
+    if (a?.length) r.sd = a.shift();
+    else fresh.push(r);
+  }
+  for (const r of fresh) r.sd = ++max;
+  return [...recs].sort((a, b) => a.sd - b.sd);
+}

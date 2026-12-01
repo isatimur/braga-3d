@@ -41,6 +41,7 @@ import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing
 import { remainderRings } from './remainder.mjs';
 import { loadRoadMask, clipOutOfStreets } from './road-overlap.mjs';
 import { stableOrder } from './stable-order.mjs';
+import { outlineKey, decodeTile, checkExclusions, makeExclusions, placeViolations } from './ms-gates.mjs';
 import { loadOpenSpace, groundVerdict, OPEN_GROUND_SHARE, OPEN_GROUND_MAX_M2, FOOT_CROSS_MAX_M2, FOOT_MIN_M } from './open-space.mjs';
 
 const RAW = cachePath('ms-raw');
@@ -277,22 +278,6 @@ const polyOf = (ll, extra = {}) => {
 };
 
 // ------------------------------------------------------------ OSM and landmarks
-function decodeTile(t) {
-  const out = [];
-  for (const rec of t.b) {
-    const pts = [];
-    let x = 0;
-    let y = 0;
-    for (let i = 2; i + 1 < rec.length; i += 2) {
-      x += rec[i];
-      y += rec[i + 1];
-      pts.push([(t.o[0] + y) / 1e5, (t.o[1] + x) / 1e5]);
-    }
-    if (pts.length >= 3) out.push({ p: pts, h: rec[0] / 10 });
-  }
-  return out;
-}
-
 function loadOsm() {
   const osm = [];
   const core = JSON.parse(readFileSync(dataPath('buildings.json'), 'utf8'));
@@ -455,7 +440,23 @@ function build() {
     return { n, mean: n ? s / n : 0 };
   };
 
-  const c = { scanned: raw.scanned, nearBbox: raw.polys.length, exactDupFiles: raw.exactDup, inBbox: 0, degenerate: 0, sliver: 0, dupOsm: 0, dupLandmark: 0, dupMs: 0, msHeight: 0, core: 0, ring: 0 };
+  const c = { scanned: raw.scanned, nearBbox: raw.polys.length, exactDupFiles: raw.exactDup, inBbox: 0, degenerate: 0, sliver: 0, dupOsm: 0, dupLandmark: 0, dupMs: 0, msHeight: 0, core: 0, ring: 0, excluded: 0 };
+  // ---- exclusion list (data/overrides/buildings-exclude.json, authored input):
+  // an excluded ring acts as if the source never had it. The filter sits in
+  // front of every duplicate test, so an excluded ring blocks no neighbour.
+  const EXCLUDE = dataPath('overrides', 'buildings-exclude.json');
+  const ex = makeExclusions(existsSync(EXCLUDE) ? checkExclusions(JSON.parse(readFileSync(EXCLUDE, 'utf8'))) : []);
+  if (ex.duplicate.length) {
+    for (const d of ex.duplicate) console.log(`exclusion entry ${d.i} (report #${d.report}) repeats an earlier entry`);
+    throw new Error('duplicate exclusion entries');
+  }
+  const excluded = (P, why) => {
+    const e = ex.isExcluded(P.ll);
+    if (!e) return false;
+    c.excluded++;
+    if (args.includes('--why')) console.log(`excluded ${why} ${P.ll[0].join(',')} ${Math.abs(area(P.ll.map(toXY))).toFixed(0)} m2 report #${e.report}`);
+    return true;
+  };
   const cand = [];
   for (const rec of raw.polys) {
     let ring = rec.r;
@@ -591,21 +592,20 @@ function build() {
   // keeps its index and a new one goes last; a re-run does not re-roll the
   // facades of the houses that were there before. Written buildings also go
   // first through the duplicate test, so a new outline never displaces one.
-  const keyOf = (ll) => ll.map(([la, lo]) => `${q5(la)},${q5(lo)}`).join(';');
   const prevOrder = (list) => new Map(list.map((rec, i) => [rec, i]));
-  const prevCore = existsSync(OUT_CORE) ? prevOrder(JSON.parse(readFileSync(OUT_CORE, 'utf8')).buildings.map((b) => keyOf(b.p))) : new Map();
+  const prevCore = existsSync(OUT_CORE) ? prevOrder(JSON.parse(readFileSync(OUT_CORE, 'utf8')).buildings.map((b) => outlineKey(b.p))) : new Map();
   const prevTiles = new Map();
   if (existsSync(OUT_DIR)) {
     for (const f of readdirSync(OUT_DIR)) {
       if (!/^\d+_\d+\.json$/.test(f)) continue;
       const t = JSON.parse(readFileSync(join(OUT_DIR, f), 'utf8'));
-      prevTiles.set(f.replace('.json', ''), prevOrder(t.b.map((rec) => keyOf(decodeTile({ o: t.o, b: [rec] })[0]?.p || []))));
+      prevTiles.set(f.replace('.json', ''), prevOrder(t.b.map((rec) => outlineKey(decodeTile({ o: t.o, b: [rec] })[0]?.p || []))));
     }
   }
   const prevTile = (x, y) => prevTiles.get(`${x}_${y}`) || new Map();
   const written = new Set([...prevCore.keys(), ...[...prevTiles.values()].flatMap((m) => [...m.keys()])]);
   const stable = (list, prev) => {
-    const at = (P) => prev.get(keyOf(P.ll)) ?? Infinity;
+    const at = (P) => prev.get(outlineKey(P.ll)) ?? Infinity;
     return list.map((P, i) => ({ P, i, at: at(P) })).sort((a, b) => a.at - b.at || a.i - b.i).map((e) => e.P);
   };
   c.newCore = 0;
@@ -627,6 +627,7 @@ function build() {
         return p[0] !== n[0] || p[1] !== n[1];
       });
       if (ll.length < 3 || !(b.h > 0)) throw new Error(`${dataRel('buildings-traced.json')}: a building needs p (3+ points) and h > 0: ${JSON.stringify(b).slice(0, 120)}`);
+      if (excluded({ ll }, 'traced')) continue; // never reaches tracedIdx, so it blocks no MS outline
       const P = polyOf(ll, { ll, msH: -1, traced: true, h: b.h });
       P.c = centroidXY(P.xy);
       P.cLL = toLL(P.c);
@@ -682,7 +683,8 @@ function build() {
     return out;
   };
   {
-    const pieces = cand.flatMap(clipStreet);
+    const pieces = [];
+    for (const P of cand.flatMap(clipStreet)) if (!excluded(P, 'candidate')) pieces.push(P);
     cand.length = 0;
     cand.push(...pieces);
   }
@@ -691,7 +693,7 @@ function build() {
   const dups = []; // dropped as a duplicate: the remainder pass looks at them again
   const msIdx = makeIndex(50);
   // written first, then larger first, so a seam duplicate keeps its larger copy
-  for (const P of cand) P.was = written.has(keyOf(P.ll));
+  for (const P of cand) P.was = written.has(outlineKey(P.ll));
   cand.sort((a, b) => b.was - a.was || b.area - a.area);
   c.dupTraced = 0;
   for (const P of cand) {
@@ -777,6 +779,7 @@ function build() {
         // a piece on a street is cut at it, and what is left must still be a house
         for (const Q of clipStreet(Q0)) {
           if (Q !== Q0 && Q.area < REMAINDER_MIN_M2) continue;
+          if (excluded(Q, 'remainder')) continue;
           // the same tests an outline of its own would meet
           if (inCorridor(Q) || centreBlob(Q) || onGround(Q, 'remainder') || overlaps(Q, blockers)) continue;
           msIdx.add(Q);
@@ -791,6 +794,14 @@ function build() {
     c.remainderHa = +c.remainderHa.toFixed(1);
   }
   for (const P of traced) kept.push(P);
+  // an entry that no candidate, remainder piece or traced outline matched is
+  // stale (an MS refresh or a new street cut changed the ring): stop before any write
+  const stale = ex.stale();
+  if (stale.length) {
+    const entries = JSON.parse(readFileSync(EXCLUDE, 'utf8')).entries;
+    for (const s of stale) console.log(`stale exclusion entry ${s.i} (report #${s.report}), first vertex ${entries[s.i].ring[0].join(',')}`);
+    throw new Error(`${stale.length} stale exclusion entries in ${dataRel('overrides', 'buildings-exclude.json')}: delete or re-add them`);
+  }
 
   // heights, split core / ring
   const coreP = [];
@@ -825,10 +836,26 @@ function build() {
     return [v.reduce((s, p) => s + p[0], 0) / v.length, v.reduce((s, p) => s + p[1], 0) / v.length];
   };
   const prevCoreKeys = [...prevCore.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: keyXY(key)[0], y: keyXY(key)[1] }));
-  const coreSo = stableOrder(prevCoreKeys, coreP.map((P) => ({ key: keyOf(P.ll), x: P.c[0], y: P.c[1] })));
+  const coreNext = coreP.map((P) => ({ key: outlineKey(P.ll), x: P.c[0], y: P.c[1] }));
+  const coreSo = stableOrder(prevCoreKeys, coreNext);
   c.coreOrder = { kept: coreSo.kept, redrawnInPlace: coreSo.changed, added: coreSo.added, moved: coreSo.moved, gone: coreSo.gone };
+  // a ring building the OSM tiles now draw is dropped: its place goes to a
+  // new building, else to the last one, so the rest keep their index.
+  // Every order is computed and checked before any file is written.
+  const tilePlans = [...ringTiles.values()].sort((a, b) => a.y - b.y || a.x - b.x).map((T) => {
+    const prev = prevTile(T.x, T.y);
+    const prevKeys = [...prev.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: keyXY(key)[0], y: keyXY(key)[1] }));
+    const nextKeys = T.list.map((P) => ({ key: outlineKey(P.ll), x: P.c[0], y: P.c[1] }));
+    return { T, prev, prevKeys, nextKeys, so: stableOrder(prevKeys, nextKeys) };
+  });
+  c.ringOrder = { tiles: tilePlans.length, moved: tilePlans.reduce((s, p) => s + p.so.moved, 0) };
+  const violations = [
+    ...placeViolations(prevCoreKeys, coreNext, coreSo.order).map((i) => `core place ${i}`),
+    ...tilePlans.flatMap((p) => placeViolations(p.prevKeys, p.nextKeys, p.so.order).map((i) => `tile ${p.T.x}_${p.T.y} place ${i}`)),
+  ];
+  if (violations.length) throw new Error(`stable order broken, nothing written: ${violations.slice(0, 10).join(', ')}${violations.length > 10 ? ` (+${violations.length - 10})` : ''}`);
   const coreList = coreSo.order.map((j) => coreP[j]).map((P) => {
-    if (!prevCore.has(keyOf(P.ll))) c.newCore++;
+    if (!prevCore.has(outlineKey(P.ll))) c.newCore++;
     return { p: P.ll, h: P.hOut, k: P.traced ? 'dgt' : 'ms' };
   });
   const coreDoc = {
@@ -846,18 +873,13 @@ function build() {
   const index = [];
   const want = new Set();
   let total = 0;
-  for (const T of [...ringTiles.values()].sort((a, b) => a.y - b.y || a.x - b.x)) {
+  for (const { T, prev, so } of tilePlans) {
     const box = tileBox(T.x, T.y);
     const o = [q5(box.s), q5(box.w)];
     const out = { v: 1, x: T.x, y: T.y, bbox: [box.s, box.w, box.n, box.e].map((v) => +v.toFixed(6)), o, b: [], r: [], w: [], a: [] };
-    const prev = prevTile(T.x, T.y);
-    // a ring building the OSM tiles now draw is dropped: its place goes to a
-    // new building, else to the last one, so the rest keep their index
-    const prevKeys = [...prev.entries()].sort((a, b) => a[1] - b[1]).map(([key]) => ({ key, x: keyXY(key)[0], y: keyXY(key)[1] }));
     const nextList = T.list;
-    const so = stableOrder(prevKeys, nextList.map((P) => ({ key: keyOf(P.ll), x: P.c[0], y: P.c[1] })));
     for (const P of so.order.map((j) => nextList[j])) {
-      if (!prev.has(keyOf(P.ll))) c.newRing++;
+      if (!prev.has(outlineKey(P.ll))) c.newRing++;
       out.b.push([Math.round(P.hOut * 10), 0, ...enc(P.ll, o)]);
     }
     const json = JSON.stringify(out);

@@ -4,7 +4,10 @@
 // (default city: braga; see cities/<id>.json)
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { gunzipSync } from 'node:zlib';
+import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel, readReply } from './geo-lib.mjs';
+import { stableSeeds } from './stable-order.mjs';
+import { idShapes } from './ms-gates.mjs';
 import { osmExtras, HIST_M } from '../src/facades.js';
 import { schoolHeight, schoolLevel, SCHOOL_OVERRIDES } from './school-heights.mjs';
 
@@ -25,7 +28,12 @@ if (process.argv.includes('--dry-run')) {
 }
 
 // ---- 1. Download a 3x3 grid of tiles (cached, so a re-run does not hit Overpass) ----
-mkdirSync(CACHE_DIR, { recursive: true });
+// --from-land: take the buildings from the audit cache (land-check-raw.json.gz)
+// instead of the nine tile files. The elements keep the order of that file; the
+// cache is read and never written (docs/specs/osm-buildings-v1.md, S3).
+const FROM_LAND = process.argv.includes('--from-land');
+const inBbox = (g) => g.lat >= BBOX.s && g.lat <= BBOX.n && g.lon >= BBOX.w && g.lon <= BBOX.e;
+if (!FROM_LAND) mkdirSync(CACHE_DIR, { recursive: true });
 const tiles = [];
 for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
   const s = BBOX.s + ((BBOX.n - BBOX.s) * i) / GRID, n = BBOX.s + ((BBOX.n - BBOX.s) * (i + 1)) / GRID;
@@ -34,7 +42,19 @@ for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
 }
 
 const byKey = new Map(); // "w123" / "r456" -> element (dedup across tile borders)
-for (const t of tiles) {
+if (FROM_LAND) {
+  const landFile = cachePath('land-check-raw.json.gz');
+  if (!existsSync(landFile)) throw new Error(`--from-land: no ${dataRel('.cache', 'land-check-raw.json.gz')} (node scripts/check-land.mjs --fetch)`);
+  const { elements } = readReply(JSON.parse(gunzipSync(readFileSync(landFile))));
+  for (const el of elements) {
+    if (!el.tags?.building || (el.type !== 'way' && el.type !== 'relation')) continue;
+    if (el.type === 'relation' && el.tags.type !== 'multipolygon') continue;
+    const pts = el.type === 'way' ? el.geometry || [] : (el.members || []).flatMap((m) => m.geometry || []);
+    if (pts.some(inBbox)) byKey.set(el.type[0] + el.id, el);
+  }
+  console.log(`--from-land: ${byKey.size} buildings from ${dataRel('.cache', 'land-check-raw.json.gz')}`);
+}
+for (const t of FROM_LAND ? [] : tiles) {
   const file = join(CACHE_DIR, `buildings-${t.name}.json`);
   let els;
   if (existsSync(file)) {
@@ -50,12 +70,16 @@ for (const t of tiles) {
 }
 
 // ---- 2. Landmark exclusion list ----
-const excludeIds = new Set();
+// An id in a landmark `osm_ids` is dropped per ring: a ring whose centroid lies in
+// a landmark shape (outline or closed part) is the landmark's; another ring of
+// the same OSM element is drawn. An id of a landmark with no shape is dropped
+// whole (docs/specs/osm-buildings-v1.md, S3).
+let landmarkIds = new Map(); // id -> xy[][] | null
 const excludeOutlines = [];
 if (existsSync(FOOT)) {
   const fp = JSON.parse(readFileSync(FOOT, 'utf8'));
+  landmarkIds = idShapes(fp, toXY);
   for (const v of Object.values(fp)) {
-    for (const id of v.osm_ids || []) excludeIds.add(id);
     if (v.exclude_outline) excludeOutlines.push(v.outline.map(toXY));
   }
 } else {
@@ -191,8 +215,8 @@ const SCHOOL_BVAL = { school: 'name', kindergarten: 'kg', college: 'higher', uni
 const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
 
 const R_CENTRE = CENTRAL_R_M;
-const all = [];
-let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolLone = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
+let all = [];
+let reincluded = 0, excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolLone = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
 // seq: each building's facade seed (src/buildings.js: colour, azulejo or
 // plaster, windows). It counts the outlines a left-out wayside outline would
 // have taken too, so leaving one out (or a new tower part, added last) does
@@ -205,7 +229,8 @@ for (const t of churchDoc.towers) {
   if (!byKey.has(t.id)) byKey.set(t.id, { type: 'way', id: t.id.slice(1), tags: { 'building:part': 'tower', man_made: 'tower', 'tower:type': 'bell_tower', height: String(t.h) }, geometry: [...t.r, t.r[0]].map(([lat, lon]) => ({ lat, lon })) });
 }
 for (const [key, el] of byKey) {
-  if (excludeIds.has(key)) { excludedById++; continue; }
+  const lmShapes = landmarkIds.get(key); // undefined: no landmark; null: drop whole; array: per ring
+  if (lmShapes === null) { excludedById++; continue; }
   const wayside = waysideWays.has(key); // src/wayside.js draws it
   const tags = el.tags || {};
   const bval = tags.building || 'yes';
@@ -215,6 +240,7 @@ for (const [key, el] of byKey) {
   for (const ring of ringsOf(el)) {
     const c = centroid(ring);
     const cxy = toXY(c);
+    if (lmShapes && lmShapes.some((s) => pointInPoly(cxy, s))) { excludedById++; continue; }
     if (excludeOutlines.some(p => pointInPoly(cxy, p))) { excludedByOutline++; continue; }
     if (wayside) {
       if (simplifyRing(ring, TOL_M).length >= 3) seq++;
@@ -282,6 +308,11 @@ for (const [key, el] of byKey) {
     if (courts.length) {
       rec.b.in = courts;
       courtyards += courts.length;
+    }
+    if (lmShapes) {
+      // a ring of a landmark's OSM element that no landmark shape covers
+      reincluded++;
+      console.log(`reincluded ${key} ${c[0].toFixed(5)},${c[1].toFixed(5)} ${Math.round(area)} m2`);
     }
     all.push(rec);
   }
@@ -532,6 +563,17 @@ let fronts = 0, withTower = 0;
 // hist: the historic centre the facade zones count from (src/facades.js);
 // gaps: the facade seeds no building in the file takes, ascending (building
 // i's seed is i plus the gaps at or below it; src/buildings.js seedOf)
+// Facade seeds: a building the written file has keeps its seed (stableSeeds),
+// a new one goes after the largest; the list is then in seed order.
+let prevDoc = null;
+if (existsSync(OUT)) {
+  try { prevDoc = JSON.parse(readFileSync(OUT, 'utf8')); } catch { prevDoc = null; }
+}
+if (prevDoc) {
+  const before = all.length;
+  all = stableSeeds(prevDoc, all);
+  console.log(`facade seeds kept from ${dataRel('buildings.json')}: ${all.filter((x) => x.sd < (prevDoc.buildings.length + prevDoc.gaps.length)).length} of ${before}`);
+}
 const gapsOf = (list) => {
   const g = [];
   let s = 0;
@@ -554,7 +596,7 @@ writeFileSync(OUT, json);
 const kinds = {};
 for (const x of kept) kinds[x.b.k] = (kinds[x.b.k] || 0) + 1;
 console.log(`Wrote ${OUT}: ${kept.length} buildings, ${(json.length / 1024 / 1024).toFixed(2)} MB`);
-console.log(`excluded landmark ids ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
+console.log(`re-included rings of landmark ids ${reincluded}; excluded landmark rings ${excludedById}, excluded inside landmark outlines ${excludedByOutline}, bad geometry ${badGeom}, dropped small ${dropped}`);
 console.log(`school sites ${schoolSites.length}: ${schoolBuildings} buildings, ${schoolRoofs} covered yards left to src/schools.js; ${schoolLone} school buildings outside a site`);
 console.log(`civic in a street row of the centre, back to the centre facade: ${civicInRow}; facade seed gaps ${JSON.parse(json).gaps.length}; courtyards ${courtyards} on ${kept.filter((x) => x.b.in).length} buildings`);
 console.log(`churches: ${fronts} fronts, ${withTower} with a tower; ${civicByPoint} civic by a museum/theatre point; ${waysideSkipped} wayside outlines left to src/wayside.js`);

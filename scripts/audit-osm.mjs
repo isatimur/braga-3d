@@ -29,7 +29,8 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { cityArg } from './city-lib.mjs';
-import { CITY, toXY, toLL, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { CITY, TILE_GRID, toXY, toLL, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { classifyGap } from './ms-gates.mjs';
 import { loadOpenSpace, samplePoints, inPoly, groundVerdict, HARD_KINDS, KIND_ORDER, FOOT_MIN_M, OPEN_GROUND_SHARE } from './open-space.mjs';
 
 const args = process.argv.slice(2);
@@ -211,6 +212,15 @@ if (existsSync(landFile)) {
   }
 } else B.skipped = 'no land-check-raw.json.gz (node scripts/check-land.mjs --fetch)';
 const osmPolys = osmEls.map((e) => poly(e.ll, { id: e.id, tags: e.tags }));
+// the class of a gap (docs/specs/osm-buildings-v1.md S3): ms-gates.mjs classifyGap
+const readJson = (f) => (existsSync(dataPath(f)) ? JSON.parse(readFileSync(dataPath(f), 'utf8')) : {});
+const gapCtx = {
+  grid: TILE_GRID.bbox,
+  wayside: new Set((readJson('churches.json').wayside || []).filter((w) => w.way).map((w) => w.id)),
+  roofs: new Set((readJson('schools.json').roofs || []).map((r) => r.id)),
+};
+B.byClass = { outsideGrid: 0, wayside: 0, schoolRoof: 0, tooSmall: 0, real: 0 };
+const seenGap = new Set(); // the cache lists a tile-seam building twice: one gap, key = id + the whole ring
 for (const O of osmPolys) {
   B.osm++;
   const pts = samplePoints(O.xy, O.box);
@@ -218,6 +228,9 @@ for (const O of osmPolys) {
   let hit = 0;
   for (let i = 0; i < pts.length; i += 2) if (cand.some((D) => pts[i] >= D.box.x0 && pts[i] <= D.box.x1 && pts[i + 1] >= D.box.y0 && pts[i + 1] <= D.box.y1 && inPoly(pts[i], pts[i + 1], D.xy))) hit++;
   if ((hit * 2) / pts.length >= 0.5) continue;
+  const gapKey = `${O.id}|${JSON.stringify(O.ll)}`;
+  if (seenGap.has(gapKey)) continue;
+  seenGap.add(gapKey);
   B.gaps++;
   B.gapM2 += O.area;
   bump(B.byTag, O.tags.building);
@@ -226,7 +239,9 @@ for (const O of osmPolys) {
   const [la, lo] = toLL(O.c);
   const core = CITY.core_bbox;
   bump(B.byRegion, la >= core.s && la < core.n && lo >= core.w && lo < core.e ? 'core' : 'ring');
-  B.biggest.push({ id: O.id, c: [+la.toFixed(5), +lo.toFixed(5)], area: Math.round(O.area), building: O.tags.building, name: O.tags.name || null, levels: O.tags['building:levels'] || null, height: O.tags.height || null });
+  const cls = classifyGap({ id: O.id, c: [la, lo], area: O.area }, gapCtx);
+  B.byClass[cls]++;
+  B.biggest.push({ id: O.id, class: cls, c: [+la.toFixed(5), +lo.toFixed(5)], area: Math.round(O.area), building: O.tags.building, name: O.tags.name || null, levels: O.tags['building:levels'] || null, height: O.tags.height || null });
 }
 B.gapM2 = Math.round(B.gapM2);
 B.biggest = B.biggest.sort((p, q) => q.area - p.area).slice(0, 60);
@@ -314,6 +329,7 @@ console.log(`   still drawn, above the build caps: open ${A.stillDrawnAboveBuild
 const worstRegions = Object.entries(A.byRegion).map(([k, v]) => [k, v.open + v.footway, v]).sort((p, q) => q[1] - p[1]).slice(0, 8);
 console.log(`   regions with most: ${worstRegions.map(([k, n, v]) => `${k} ${n} (of ${v.nonOsm})`).join(', ')}`);
 console.log(`b. OSM buildings in the cache ${B.osm}; not drawn ${B.gaps} (${B.gapM2} m²): ${B.skipped || ''}`);
+console.log(`   by class: ${tab(B.byClass)}`);
 console.log(`   by area class: ${AREA_CLASSES.map((c) => `${c} ${B.byAreaClass[c] || 0}`).join(', ')}; by region ${tab(B.byRegion)}; top tags ${Object.entries(B.byTag).sort((p, q) => q[1] - p[1]).slice(0, 6).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 for (const g of B.biggest.slice(0, LIST)) console.log(`   ${g.id} ${g.c.join(',')} ${g.area} m² ${g.building}${g.name ? ' ' + g.name : ''}`);
 if (B.cells?.byZone) console.log(`   cells (${B.cells.cell} m): ${Object.entries(B.cells.byZone).map(([z, s]) => `${z} urban ${s.urban} empty ${s.empty} thin ${s.thin} short ${s.short}`).join('; ')}`);
