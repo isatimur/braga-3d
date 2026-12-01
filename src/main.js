@@ -15,6 +15,7 @@ import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
+import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
 import { buildWayside } from './wayside.js';
@@ -310,8 +311,11 @@ async function start() {
   // every ~60 ms, so the boot view keeps drawing.
   const fits = [];
   let tYield = performance.now();
+  debug.fitMs = {}; // per landmark: where the boot time goes (?perf=1, checks)
   for (const l of landmarks) {
+    const t0 = performance.now();
     fits.push(fitLandmark(l, { project, rawAt: terrain.rawAt, heightAt: terrain.heightAt, footprints }));
+    debug.fitMs[l.id] = +(performance.now() - t0).toFixed(1);
     if (performance.now() - tYield > 60) {
       await nextFrame();
       tYield = performance.now();
@@ -326,6 +330,7 @@ async function start() {
   await nextFrame();
   const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE });
   scene.add(roadLayer.group);
+  if (perf.caps.mobile) compactGeometry(roadLayer.group); // phones: smaller vertex formats
   // The glowing road lines and the gold outlines of the places belong to
   // the map view. From the street they hang in the air, so walk mode hides
   // them. The water line and the tunnel hint keep their own rule (roads.js:
@@ -448,6 +453,14 @@ async function start() {
   });
   scene.add(schools.group);
   debug.schools = schools;
+  // phones: the CPU copy of the geometry nothing reads again goes after upload
+  // (the walker reads the roads, the ground and the landmark models: those stay)
+  if (perf.caps.mobile) {
+    const t0 = performance.now();
+    for (const g of [city.group, walls.group, schools.group, marks.group]) compactGeometry(g);
+    for (const g of [city.group, walls.group, schools.group]) releaseOnUpload(g);
+    debug.phoneGeoMs = +(performance.now() - t0).toFixed(1);
+  }
   // the wayside crosses and shrines (data/churches.json), same material
   const wayside = buildWayside(loaded.churches, { project, heightAt, material: marks.material });
   scene.add(wayside.group);
@@ -910,6 +923,8 @@ async function start() {
     debug.contextLost = (debug.contextLost || 0) + 1;
   });
   canvas.addEventListener('webglcontextrestored', () => {
+    // buffers whose CPU copy was freed (cpu-release.js) cannot be uploaded again
+    if (releasedArrays() > 0) return void location.reload();
     lostNotice?.remove();
     lostNotice = null;
     atmosphere.rebuildEnv();
