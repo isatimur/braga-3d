@@ -257,7 +257,8 @@ in `scripts/` import them.
   `loadFestasDoc({ url, dev, host, params })`, `store` (`read`, `update`).
 - `caderneta.js` (lazy chunk, only with `?festas=1`) -
   `installCaderneta({ hud, city, mountTool, docLoad, now, onEvent })` returns
-  `{ open(section, id), model, dispose }`.
+  `{ open(section, id), model, buildModel, dispose }`; `buildModel()` is the
+  model with no render, null on a throw (the Mochila reads it).
 - `festas.js` (lazy chunk, loaded on the first walk with `?festas=1`) -
   `createFestas({ scene, walk, hud, project, now, docLoad, calendar, play,
   keyG, reducedMotion, onEvent, openCaderneta, debug })` resolves to `{
@@ -293,7 +294,7 @@ in `scripts/` import them.
 - `mochila-core.js` (pure; imports nothing) - the Mochila of
   `docs/specs/play-mobile-v3-phase-2.md`: `readMochilaSave(raw)` (cleans the
   save `braga-mochila-v1` one field at a time), `levelOf`, `mochilaModel`,
-  `badgesFor`, `normPt`, `souvenirWords` and the constants. No UI imports it yet.
+  `badgesFor`, `normPt`, `souvenirWords` and the constants. `mochila.js` reads it.
 - `mochila-rules.js` (pure; imports `festas-core.js` and the core) - the writer
   rules: `stroke`, `nightYmd`, `hash01`, `sorteTap`, `grant`, `visit`.
 - `mochila-store.js` - the one owner of `braga-mochila-v1`: `store.read`,
@@ -302,6 +303,16 @@ in `scripts/` import them.
 - `mochila-check.js` (node only, never requested by the browser) -
   `mochilaErrors` (rules M1-M14) and `mochilaNotices`, run by
   `scripts/check-play3.mjs`.
+- `mochila.js` (lazy chunk, only with `?play3=mochila`) - `installMochila`
+  (`docs/specs/play-mobile-v3-phase-3.md`): the HUD sheet `mochila` with seven
+  sections (books, souvenirs, finds, stamps, postcards, words, badges), the menu
+  item (key B) and the tools button `#mochila-toggle`. It reads the Caderneta
+  through `buildModel()` and `mochilaModel`, and writes no save. `main.js` loads
+  it after `data/mochila.json` passes `loadFestasDoc`; `__braga.play3.mochila`
+  is its handle, or null.
+- `mochila-icons.js` - `GLYPHS` (the fallback glyph of an icon image that fails),
+  `glyphFor`, `BAG_SVG`. The images are `assets/mochila/<id>.webp?v=<icon_v>`.
+- `mochila.css` - the sheet styles, loaded with the chunk.
 - `game-progress.js` - `createGameProgress(city)`.
 - `walk.js` - `EYE`, `NEAR`, `createWalk(opts)` (`addBlocker(shape)` takes a
   circle `{ x, z, r }` or a rectangle `{ x, z, w, d, ry }`, joins the collider

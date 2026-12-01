@@ -1194,6 +1194,8 @@ Files: `src/mochila-core.js`, `src/mochila-store.js`, `data/mochila.json` (items
 
 #### Phase 3 — Mochila sheet
 
+Built as `docs/specs/play-mobile-v3-phase-3.md` (Rev. 5.1, feature braga-073); where that file differs from this section, it wins (seven sections until Phase 6, image icons with a glyph fallback, the chunk ceiling X of its Bytes rule, the section id of `mochila_open` in `type`).
+
 Files: `src/mochila.js`, `src/mochila.css`, `src/caderneta.js` (`buildModel()`, Part `mochila`), `src/hud.js` (`menu.add({ kbd })`, `action.set({ icon })`), `scripts/hud-core.test.mjs` (the fixtures `KEYS_HUD` and `NON_HUD` live here, not in `src/hud-core.js`: `KEYS_HUD` gains `pet-stroke` C, `sorte-tap` H, `mochila` B; `NON_HUD` unchanged, D2), `src/hud-core.js` only if the keys table of hud-one needs a row, `src/main.js` (install with the getters of Part `mochila`, the tools button), `src/locales/ui.js` (the Phase 3 rows), `src/events.js` (`mochila_open`), `scripts/check-hud.mjs` (states `mochila`, `map-mochila`). `mochila`: seeded festas, missions, quest, game and mochila saves; the menu item and key B open the sheet; the eight sections in order; counts equal the saves; a slot tap shows the detail; "a Caderneta" opens the Caderneta; every other save is byte-equal after; slots are 64 px or more; the footer shows while `mark`. `map-mochila`: the tools button opens it; with a place card open first, `LEGACY_PANELS` is null (hud-one G4).
 
 #### Phase 4 — postcards and sights

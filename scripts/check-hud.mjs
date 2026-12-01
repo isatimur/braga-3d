@@ -337,9 +337,10 @@ const stopSocial = () => { if (social && social.exitCode == null) social.kill();
 process.on('exit', stopSocial);
 
 // ------------------------------------------------------------ run
-async function newCtx(browser, sizeId) {
+async function newCtx(browser, sizeId, extra = {}) {
   const v = SIZES[sizeId];
   const ctx = await browser.newContext({
+    ...extra,
     viewport: v.viewport, isMobile: !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: v.deviceScaleFactor,
     userAgent: v.isMobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' : undefined,
     reducedMotion: 'no-preference', timezoneId: 'Europe/Lisbon',
@@ -463,7 +464,7 @@ async function runReport() {
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn'];
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn', 'mochila', 'map-mochila', 'mochila-nodoc'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
 // Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1); Phase 4: calendar
 // (walk) and map-calendar (map, #place=se-braga), the date pinned to 2026-11-27
@@ -483,12 +484,15 @@ const STATE_FLAGS = {
   'festas-find-learn': 'learn=1',
   'caderneta-learn': 'learn=1',
   'mission-daily': '',
+  mochila: 'play3=mochila',
+  'map-mochila': 'play3=mochila',
+  'mochila-nodoc': 'play3=mochila',
 };
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
   const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas, STATE_FLAGS[state] || ''].filter(Boolean).join('&');
   if (state === 'map' || state === 'map-caderneta') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
-  if (state === 'map-place' || state === 'map-guide' || state === 'map-calendar') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
+  if (state === 'map-place' || state === 'map-guide' || state === 'map-calendar' || state === 'map-mochila') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
   return `${BASE}play?intro=0&lang=${lang}&${q}#walk&${HASH}`;
 };
@@ -1644,7 +1648,7 @@ async function gateGame(G) {
 const FESTAS_FOOT = { en: 'Text not yet reviewed by a native speaker', pt: 'Texto ainda não revisto por um falante nativo', ru: 'Текст ещё не проверен носителем языка' };
 const FESTAS_WRONG = { en: 'Not yet. Try another answer.', pt: 'Ainda não. Tenta outra resposta.', ru: 'Пока нет. Попробуйте другой ответ.' };
 const CADERNETA = { en: 'Stamp book', pt: 'Caderneta', ru: 'Кадернета' };
-const SAVE_KEYS = ['braga-street-missions-v1', 'braga-quests-braga', 'braga-game-braga', 'braga-festas-v1'];
+const SAVE_KEYS = ['braga-street-missions-v1', 'braga-quests-braga', 'braga-game-braga', 'braga-festas-v1', 'braga-mochila-v1'];
 const BRACARA_FINDS = Object.fromEntries(['cidade', 'miliario', 'fonte', 'museu', 'termas'].map((f) => [`bracara/${f}`, 20261010]));
 const FESTAS_SEED = {
   'braga-street-missions-v1': { pasteis: 450 },
@@ -1658,6 +1662,7 @@ const FESTAS_CLOCK = {
   'festas-daily': '2026-10-13T12:00:00+01:00',
   'festas-find-guide': '2026-10-14T12:00:00+01:00',
   'festas-find-learn': '2026-10-14T12:00:00+01:00', 'caderneta-learn': '2026-10-14T12:00:00+01:00',
+  mochila: '2026-10-14T12:00:00+01:00', 'map-mochila': '2026-10-14T12:00:00+01:00', 'mochila-nodoc': '2026-10-14T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
 const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
@@ -1667,6 +1672,12 @@ const FIND_AT = { 'bracara/cidade': [41.55014, -8.42921], 'sao-joao/farnel': [41
 const PICK_LABEL = { en: 'Pick up', pt: 'Apanhar', ru: 'Взять' };
 const STAMP_NOTE = { en: 'São João · 2026 stamp', pt: 'São João · Carimbo de 2026', ru: 'Сан-Жуан · Штамп 2026' };
 const SJ_FINDS = Object.fromEntries(['alho-porro', 'martelinho', 'rusga', 'concertina', 'farnel'].map((f) => [`sao-joao/${f}`, 20250623]));
+// play-mobile-v3 Phase 3: the Caderneta seed plus bracara/cidade, one 2025 stamp, a mochila save
+const MOCHILA_SEED = {
+  ...FESTAS_SEED,
+  'braga-festas-v1': { v: 1, finds: { ...SJ_FINDS, 'bracara/cidade': 20261010 }, stamps: { 'sao-joao': [2025] } },
+  'braga-mochila-v1': { v: 1, items: { martelinho: { first: 20260623, years: [2026] } }, places: { 'se-braga': 20261001, 'arco-porta-nova': 20261001 } },
+};
 const readSaves = (page) => page.evaluate((keys) => Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)])), SAVE_KEYS);
 // a tap or click on a node that may sit in a scrolling sheet
 async function tapIn(G, sel) {
@@ -1697,7 +1708,8 @@ async function cadFooter(G) {
 }
 
 async function runFestas(sizeId, lang, state, tag) {
-  const ctx = await newCtx(browser, sizeId);
+  // the Mochila states route icon and data requests: a service worker would answer them first
+  const ctx = await newCtx(browser, sizeId, /mochila/.test(state) ? { serviceWorkers: 'block' } : {});
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
@@ -1706,6 +1718,7 @@ async function runFestas(sizeId, lang, state, tag) {
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
     'festas-stamp': { 'braga-festas-v1': { v: 1, finds: SJ_FINDS } },
+    mochila: MOCHILA_SEED, 'map-mochila': MOCHILA_SEED, 'mochila-nodoc': MOCHILA_SEED,
   }[state];
   await ctx.addInitScript((seed) => {
     for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
@@ -1717,9 +1730,10 @@ async function runFestas(sizeId, lang, state, tag) {
   const urls = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('request', (r) => urls.push(r.url()));
-  const G = { page, tag, sizeId, touch, lang, errors };
+  const G = { page, tag, sizeId, touch, lang, errors, urls };
   try {
     await page.clock.setFixedTime(new Date(FESTAS_CLOCK[state]));
+    if (state === 'mochila-nodoc') await page.route('**/data/mochila.json', (r) => r.fulfill({ status: 404, body: '' }));
     // festas-stamp: the calendar answer waits until the check lets it go
     // (the spec's 2 s hold ends before the walk is up, so the hold is open-ended)
     let release = () => {};
@@ -1741,6 +1755,9 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-find-guide') await gateFestasFindGuide(G);
     if (state === 'festas-find-learn') await gateFestasFindLearn(G);
     if (state === 'caderneta-learn') await gateCadernetaLearn(G);
+    if (state === 'mochila') await gateMochila(G);
+    if (state === 'map-mochila') await gateMapMochila(G);
+    if (state === 'mochila-nodoc') await gateMochilaNoDoc(G, ctx);
     release();
     ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
   } catch (e) {
@@ -1825,6 +1842,316 @@ async function gateMapCaderneta(G) {
   ok(r.ev.length === 1 && r.ev[0].route === 'bracara' && r.ev[0].attempt === 2 && r.ev[0].type === 'plain', `${tag}: festa_set_done ${JSON.stringify(r.ev)}`);
   await page.evaluate(() => document.getElementById('walk-toggle').click());
   ok(await until(page, () => window.__braga.walk?.active && window.__braga.hud.state.mode === 'walk' && window.__braga.hud.openId === null, null, 90000), `${tag}: walk entry closes the Caderneta`);
+}
+
+// ---- play-mobile-v3 Phase 3: the Mochila sheet (docs/specs/play-mobile-v3-phase-3.md, Gates 3 to 5)
+const MO_DOC = JSON.parse(readFileSync(join(ROOT, 'data/mochila.json'), 'utf8'));
+const MO_TITLE = { en: 'Backpack', pt: 'Mochila', ru: 'Рюкзак' };
+const MO_SECS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'words', 'badges'];
+const MO_HEAD = {
+  en: ['Books', 'Souvenirs', 'Finds', 'Stamps', 'Postcards', 'Words', 'Badges'],
+  pt: ['Livros', 'Lembranças', 'Achados', 'Carimbos', 'Postais', 'Palavras', 'Emblemas'],
+  ru: ['Книги', 'Сувениры', 'Находки', 'Штампы', 'Открытки', 'Слова', 'Значки'],
+};
+const moCount = (lang, have, total) => ({ en: `${have} of ${total}`, pt: `${have} de ${total}`, ru: `${have} из ${total}` })[lang];
+const moLine = (l, lang) => (l[lang] || l.en || '');
+const moGloss = (l, lang) => (lang === 'ru' ? l.ru || l.en : l.en);
+const MO_LOCALE = { pt: 'pt-PT', en: 'en-GB', ru: 'ru-RU' };
+// the grid table of Body: sheet width, then [columns, slot width] for plain and for captioned slots
+const MO_GRID = {
+  'phone-p': { full: [390, 5, 64.8, 3, 113.3], peek: [366, 4, 77.0, 3, 105.3] },
+  'phone-l': { panel: [288, 3, 79.3, 2, 123.0] },
+  tablet: { panel: [328, 4, 67.5, 3, 92.7] },
+  desktop: { panel: [340, 4, 70.5, 3, 96.7] },
+};
+const moEv = (page) => page.evaluate(() => window.__festasEv.filter((d) => d.name === 'mochila_open').map((d) => ({ type: d.type, route: d.route, stop: d.stop })));
+const moOpen = (page, arg = '') => page.evaluate((a) => window.__braga.play3.mochila.open(a || undefined), arg);
+const moUp = (page) => until(page, () => window.__braga.hud.openId === 'mochila' && !!document.querySelector('.mo'), null, 8000);
+
+// the first row of a grid and its slot width, and the number of rows
+const moGridRead = (page, sec) => page.evaluate((sec) => {
+  const slots = [...document.querySelectorAll(`[data-sec="${sec}"] .mo-slot`)];
+  const tops = slots.map((s) => Math.round(s.getBoundingClientRect().top));
+  const first = tops[0];
+  const row = tops.filter((t) => Math.abs(t - first) <= 1).length;
+  const rows = new Set(tops.map((t) => Math.round(t / 4))).size;
+  return { n: slots.length, row, rows, w: slots[0].getBoundingClientRect().width, sheet: document.querySelector('.hud-sheet').getBoundingClientRect().width };
+}, sec);
+
+async function moLayout(G, height) {
+  const { page, tag, sizeId } = G;
+  const exp = MO_GRID[sizeId][height === 'full' || height === 'peek' ? height : 'panel'];
+  const p = await moGridRead(page, 'postcards');
+  const c = await moGridRead(page, 'badges');
+  const b = await moGridRead(page, 'books');
+  const near = (a, e) => Math.abs(a - e) <= 1;
+  ok(near(p.sheet, exp[0]), `${tag} ${height}: the sheet is ${p.sheet} px wide (want ${exp[0]})`);
+  ok(p.row === exp[1] && near(p.w, exp[2]), `${tag} ${height}: postcards first row ${p.row} slots of ${p.w.toFixed(1)} px (want ${exp[1]}, ${exp[2]})`);
+  ok(c.row === exp[3] && near(c.w, exp[4]), `${tag} ${height}: badges first row ${c.row} slots of ${c.w.toFixed(1)} px (want ${exp[3]}, ${exp[4]})`);
+  ok(b.row === Math.min(3, exp[3]) && b.n === 3, `${tag} ${height}: the books grid holds 3 and its first row ${b.row}`);
+  const rows = { 'phone-p full': 6, 'phone-p peek': 8, 'phone-l panel': 10, 'tablet panel': 8, 'desktop panel': 8 }[`${sizeId} ${height}`];
+  ok(p.n === 30 && p.rows === rows, `${tag} ${height}: 30 postcards in ${p.rows} rows (want ${rows})`);
+  const o = await page.evaluate(() => {
+    const slots = [...document.querySelectorAll('.mo-slot')].map((s) => s.getBoundingClientRect());
+    const body = document.querySelector('.hud-sheet-body');
+    return {
+      small: slots.filter((r) => r.width < 63.5 || r.height < 63.5).length,
+      cap: [...document.querySelectorAll('.mo-cap')].filter((c) => c.scrollWidth > c.clientWidth + 1).length,
+      hscroll: body.scrollWidth > body.clientWidth + 1,
+    };
+  });
+  ok(o.small === 0 && o.cap === 0 && !o.hscroll, `${tag} ${height}: slots at least 64 px, no caption overflow, no horizontal scroll (${JSON.stringify(o)})`);
+}
+
+async function gateMochila(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const ui = MO_DOC.ui, L = (l) => moLine(l, lang);
+  if (!ok(await until(page, () => window.__braga.walk?.active && !!window.__braga.learn && typeof window.__braga.play3?.mochila?.open === 'function', null, 90000), `${tag}: walk, learn and __braga.play3.mochila exist`)) return;
+  const before = await readSaves(page);
+  const n0 = await page.evaluate(() => window.__braga.scene.children.length);
+  // 1. open: key B on desktop, the menu item on touch
+  await tapSel(G, '#hud .hud-menu-btn');
+  const kbd = await page.evaluate(() => { const k = document.querySelector('#hud-menu [data-menu-id="mochila"] kbd.hud-menu-kbd'); return k ? { text: k.textContent, shown: k.getBoundingClientRect().width > 0 } : null; });
+  ok(kbd && (touch ? !kbd.shown : kbd.shown && kbd.text === 'B'), `${tag}: [1] the menu key hint is "B" and visible on desktop, hidden on touch (${JSON.stringify(kbd)})`);
+  if (touch) await tapSel(G, '#hud-menu [data-menu-id="mochila"]');
+  else {
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('KeyB');
+  }
+  if (!ok(await moUp(page), `${tag}: [1] the Mochila opens (${touch ? 'menu item' : 'key B'})`)) return;
+  const s1 = await page.evaluate(() => ({ height: window.__braga.hud.state.height, title: document.querySelector('.hud-sheet-title').textContent.trim() }));
+  ok((sizeId === 'phone-p' ? s1.height === 'full' : true) && s1.title === MO_TITLE[lang], `${tag}: [1] the sheet is full height with the title "${MO_TITLE[lang]}" (${JSON.stringify(s1)})`);
+  const ev1 = await moEv(page);
+  ok(ev1.length === 1 && ev1[0].type === null && ev1[0].route === null && ev1[0].stop === null, `${tag}: [1] one mochila_open, type, route and stop null (${JSON.stringify(ev1)})`);
+  // 2. sections and headings
+  const sec = await page.evaluate(() => [...document.querySelectorAll('.mo > section.mo-sec')].map((s) => {
+    const ti = s.querySelector('.mo-title'), co = s.querySelector('.mo-count'), h = s.querySelector('h3.mo-h');
+    return { id: s.dataset.sec, title: ti?.textContent, count: co?.textContent ?? null, sameTop: co ? ti.offsetTop === co.offsetTop : true, oneLine: h.getBoundingClientRect().height <= 1.5 * parseFloat(getComputedStyle(h).lineHeight) };
+  }));
+  ok(sec.map((s) => s.id).join() === MO_SECS.join(), `${tag}: [2] sections in order (${sec.map((s) => s.id).join()})`);
+  ok(sec.every((s, i) => s.title === MO_HEAD[lang][i]), `${tag}: [2] titles in ${lang} (${sec.map((s) => s.title).join(' | ')})`);
+  ok(sec.every((s) => s.sameTop && s.oneLine), `${tag}: [2] no heading wraps`);
+  // 3. counts equal the seeds
+  const cnt = Object.fromEntries(sec.map((s) => [s.id, s.count]));
+  const want = { souvenirs: moCount(lang, 3, 12), finds: moCount(lang, 6, 10), postcards: moCount(lang, 2, 30), badges: moCount(lang, 0, MO_DOC.badges.length) };
+  ok(JSON.stringify(Object.fromEntries(Object.keys(want).map((k) => [k, cnt[k]]))) === JSON.stringify(want) && cnt.books === null && cnt.stamps === null && cnt.words === null, `${tag}: [3] counts ${JSON.stringify(cnt)}`);
+  const held = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mo-sec')].map((s) => [s.dataset.sec, [...s.querySelectorAll('.mo-slot:not(.is-empty)')].map((b) => b.dataset.id)])));
+  ok(held.souvenirs.join() === 'pastel,azulejo,martelinho' || [...held.souvenirs].sort().join() === 'azulejo,martelinho,pastel', `${tag}: [3] held souvenirs are pastel, martelinho, azulejo (${held.souvenirs})`);
+  ok(held.finds.length === 6 && held.finds.includes('bracara/cidade'), `${tag}: [3] six held finds incl. bracara/cidade (${held.finds.length})`);
+  ok(held.postcards.sort().join() === 'arco-porta-nova,se-braga', `${tag}: [3] held postcards (${held.postcards})`);
+  const stamps = await page.evaluate(() => [...document.querySelectorAll('[data-sec="stamps"] .mo-slot')].map((b) => [b.dataset.id, !b.classList.contains('is-empty')]));
+  ok(JSON.stringify(stamps) === JSON.stringify([['sao-joao:quiz', false], ['sao-joao:2025', true], ['bracara:quiz', false], ['route:two-thousand-years', true], ['route:old-town-on-foot', false], ['shards', true]]), `${tag}: [3] six stamp slots (${JSON.stringify(stamps)})`);
+  // 4. layout, at full and, on phone-p, at peek
+  await moLayout(G, sizeId === 'phone-p' ? 'full' : 'panel');
+  if (sizeId === 'phone-p') {
+    await snap(page, false);
+    await page.waitForTimeout(450);
+    ok((await hudSt(page)).height === 'peek', `${tag}: the handle snaps to peek`);
+    await moLayout(G, 'peek');
+    await shot(page, `mochila.${sizeId}.${lang}.peek`);
+    await snap(page, true);
+    await page.waitForTimeout(450);
+    ok((await hudSt(page)).height === 'full', `${tag}: the handle snaps back to full`);
+  }
+  // 5. detail
+  const detail = (s) => page.evaluate((s) => {
+    const d = document.querySelector(`[data-sec="${s}"] .mo-detail`);
+    const q = (c) => d.querySelector(c)?.textContent ?? null;
+    const h = (c) => d.querySelector(c)?.getBoundingClientRect().height ?? 0;
+    return { word: q('.mo-word'), gloss: q('.mo-gloss'), sent: q('.mo-sent'), tr: q('.mo-tr'), years: q('.mo-years'), empty: q('.mo-empty'), hint: q('.mo-hint'), date: q('.mo-date'), say: d.querySelector('.mo-say') ? h('.mo-say') : null, src: d.querySelector('a.mo-src') ? { href: d.querySelector('a.mo-src').href, target: d.querySelector('a.mo-src').target, rel: d.querySelector('a.mo-src').rel, h: h('a.mo-src') } : null, imgs: d.querySelectorAll('figure.mo-photo img').length, cap: d.querySelector('figure.mo-photo figcaption')?.textContent ?? null, kids: d.children.length };
+  }, s);
+  const pressed = (id) => page.evaluate((id) => document.querySelector(`.mo-slot[data-id="${id}"]`).getAttribute('aria-pressed'), id);
+  const item = (id) => MO_DOC.items.find((x) => x.id === id);
+  await tapIn(G, '.mo-slot[data-id="pastel"]');
+  let d = await detail('souvenirs');
+  const pastel = item('pastel');
+  ok(await pressed('pastel') === 'true' && d.word === pastel.word.pt && d.gloss === L(pastel.gloss) && d.sent === pastel.sentence.pt && d.src === null, `${tag}: [5] pastel detail (${d.word} | ${d.gloss} | ${d.sent})`);
+  ok(lang === 'pt' ? d.tr === null : d.tr === moGloss(pastel.sentence, lang), `${tag}: [5] pastel translation line (${d.tr})`);
+  ok(d.say === null || d.say >= 43.5, `${tag}: [5] Ouvir, when present, is 44 px high (${d.say})`);
+  await shot(page, `mochila-detail-pastel.${sizeId}.${lang}`);
+  await tapIn(G, '.mo-slot[data-id="martelinho"]');
+  d = await detail('souvenirs');
+  const mart = item('martelinho'), srcUrl = MO_DOC.sources.find((x) => x.id === mart.source)?.url;
+  ok(d.years === ui.years[lang].replace('{list}', '2026') && d.src && d.src.href === srcUrl && d.src.target === '_blank' && /noopener/.test(d.src.rel) && d.src.h >= 43.5, `${tag}: [5] martelinho years and source link (${d.years} | ${JSON.stringify(d.src)})`);
+  await tapIn(G, '.mo-slot[data-id="guitarra"]');
+  d = await detail('souvenirs');
+  ok(d.empty === L(ui.empty) && d.hint === L(item('guitarra').hint) && d.word === null && await pressed('martelinho') === 'false', `${tag}: [5] empty slot detail (${d.empty} | ${d.hint}) and the previous detail is cleared`);
+  await shot(page, `mochila-detail-empty.${sizeId}.${lang}`);
+  const imgReqs = () => G.urls.filter((u) => /\/assets\/img\//.test(u)).length;
+  await tapIn(G, '.mo-slot[data-id="se-braga"]');
+  await page.waitForTimeout(600);
+  d = await detail('postcards');
+  const expDate = await page.evaluate(([loc]) => new Intl.DateTimeFormat(loc, { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 1)), [MO_LOCALE[lang]]);
+  ok(d.date === expDate && d.imgs === 1 && d.cap, `${tag}: [5] postcard se-braga date "${d.date}" and one photo with a caption (${d.imgs} | ${d.cap})`);
+  const r0 = imgReqs();
+  await tapIn(G, '.mo-slot[data-id="arco-porta-nova"]');
+  await page.waitForTimeout(600);
+  d = await detail('postcards');
+  ok(d.imgs === 1 && imgReqs() - r0 <= 1, `${tag}: [5] arco-porta-nova: one photo in the section, ${imgReqs() - r0} new image request(s)`);
+  await tapIn(G, '.mo-slot[data-id="pastel"]');
+  await tapIn(G, '.mo-slot[data-id="pastel"]');
+  d = await detail('souvenirs');
+  ok(d.kids === 0 && await pressed('pastel') === 'false', `${tag}: [5] a second press clears the detail and aria-pressed`);
+  // 6. books
+  await tapIn(G, '.mo-slot[data-id="caderneta"]');
+  ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && !document.querySelector('.mo'), null, 8000), `${tag}: [6] the Caderneta book opens the Caderneta and closes the Mochila`);
+  await moOpen(page, 'postcards');
+  ok(await moUp(page), `${tag}: [6] the Mochila reopens`);
+  const ev6 = await moEv(page);
+  ok(ev6.length === 2 && ev6[1].type === 'postcards', `${tag}: [6] mochila_open with type postcards (${JSON.stringify(ev6)})`);
+  const guia = await page.evaluate(() => document.querySelector('.mo-slot[data-id="guia"]').getAttribute('aria-disabled'));
+  await tapIn(G, '.mo-slot[data-id="guia"]');
+  ok(guia === null && await until(page, () => window.__braga.hud.openId === 'learn' && !document.querySelector('.mo'), null, 8000), `${tag}: [6] Guia is enabled and opens the phrase book (aria-disabled ${guia})`);
+  // 7. words
+  await moOpen(page, 'words');
+  await moUp(page);
+  const w = await page.evaluate(() => ({ btn: [...document.querySelectorAll('[data-sec="words"] button.mo-learn')].map((b) => b.textContent), ring: document.querySelectorAll('.mo-ring').length, nolearn: document.querySelectorAll('p.mo-nolearn').length, guiaN: document.querySelectorAll('.mo-slot[data-id="guia"] .mo-n').length }));
+  ok(w.btn.length === 1 && w.btn[0] === L(ui.open_book) && w.ring === 0 && w.nolearn === 0 && w.guiaN === 0, `${tag}: [7] Palavras holds the button "${L(ui.open_book)}" and no ring, no count (${JSON.stringify(w)})`);
+  const ev7 = await moEv(page);
+  ok(ev7.length === 3 && ev7[2].type === 'words', `${tag}: [7] mochila_open type words`);
+  await tapIn(G, '[data-sec="words"] button.mo-learn');
+  ok(await until(page, () => window.__braga.hud.openId === 'learn' && !document.querySelector('.mo'), null, 8000), `${tag}: [7] the Palavras button opens the phrase book`);
+  await moOpen(page);
+  ok(await moUp(page), `${tag}: [7] the Mochila reopens for the key steps`);
+  // 8. keys (desktop)
+  if (!touch) {
+    const key = async (k) => { await page.evaluate(() => document.activeElement?.blur?.()); await page.keyboard.press(k); await page.waitForTimeout(500); };
+    const oid = () => page.evaluate(() => window.__braga.hud.openId);
+    await key('KeyB');
+    ok(await oid() === null, `${tag}: [8] B closes the open sheet`);
+    await key('KeyB');
+    ok(await moUp(page), `${tag}: [8] B opens it again`);
+    await shot(page, `mochila-key-b.${sizeId}.${lang}`);
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => window.__braga.hud.openId === null, null, 3000), `${tag}: [8] Esc closes it`);
+    await tapSel(G, '#hud .hud-menu-btn');
+    await page.keyboard.press('KeyB');
+    ok(await moUp(page) && await page.evaluate(() => !window.__braga.hud.state.menuOpen), `${tag}: [8] B with the menu open closes the menu and opens the sheet`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { const i = document.createElement('input'); i.id = 'mo-test-input'; document.body.append(i); i.focus(); });
+    await page.keyboard.press('KeyB');
+    await page.waitForTimeout(600);
+    ok(await oid() === null, `${tag}: [8] B inside a text field does nothing`);
+    await page.evaluate(() => { document.getElementById('mo-test-input').remove(); const d = document.createElement('div'); d.textContent = 'x'; window.__braga.hud.open('mission', d, {}); });
+    await key('KeyB');
+    ok(await oid() === 'mission', `${tag}: [8] B with a mission dialogue open does nothing`);
+    await page.evaluate(() => window.__braga.hud.close('mission'));
+    await page.evaluate(() => { const d = document.createElement('div'); d.textContent = 'x'; window.__braga.play3.mochila.open(); window.__braga.hud.open('mission', d, {}); });
+    await page.waitForTimeout(1500);
+    ok(await oid() === 'mission' && await page.evaluate(() => !document.querySelector('.mo')), `${tag}: [8] the race: a sheet that opened during the wait wins`);
+    await page.evaluate(() => window.__braga.hud.close('mission'));
+  } else await page.evaluate(() => window.__braga.hud.close('mochila'));
+  // 9. saves
+  const after = await readSaves(page);
+  const fest = (s) => { const o = s ? JSON.parse(s) : {}; return JSON.stringify([o.finds ?? {}, o.stamps ?? {}, o.quiz ?? {}]); };
+  ok(SAVE_KEYS.slice(0, 3).every((k) => before[k] === after[k]) && fest(before['braga-festas-v1']) === fest(after['braga-festas-v1']), `${tag}: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged`);
+  ok(after['braga-mochila-v1'] === JSON.stringify(MOCHILA_SEED['braga-mochila-v1']) && await page.evaluate(() => localStorage.getItem('braga-mochila-v1-bad')) === null, `${tag}: [9] braga-mochila-v1 equals its seed and no -bad copy exists`);
+  await page.evaluate(() => window.__braga.caderneta.open());
+  await until(page, () => !!document.querySelector('.cad'), null, 8000);
+  const same = await page.evaluate(async () => JSON.stringify(await window.__braga.caderneta.buildModel()) === JSON.stringify(window.__braga.caderneta.model()));
+  ok(same, `${tag}: [9] buildModel() equals model() after a Caderneta open`);
+  const game = await page.evaluate(() => localStorage.getItem('braga-game-braga'));
+  await page.evaluate(() => localStorage.setItem('braga-game-braga', JSON.stringify({ found: { s1: 1, s2: 1, s3: 1 }, score: 0, best: 1200, bestCombo: 3 })));
+  const diff = await page.evaluate(async () => ({ built: (await window.__braga.caderneta.buildModel()).azulejo.found, kept: window.__braga.caderneta.model().azulejo.found }));
+  ok(diff.built === 3 && diff.kept === 2, `${tag}: [9] buildModel() sees the new shard (${diff.built}) and leaves model() alone (${diff.kept})`);
+  await page.evaluate(() => window.__braga.caderneta.open());
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(async () => JSON.stringify(await window.__braga.caderneta.buildModel()) === JSON.stringify(window.__braga.caderneta.model())), `${tag}: [9] a second open() makes them equal again`);
+  await page.evaluate((g) => localStorage.setItem('braga-game-braga', g), game);
+  // 10. footer
+  await moOpen(page);
+  await moUp(page);
+  const foot = await page.evaluate(() => { const f = [...document.querySelectorAll('.mo .fc-foot')]; return { n: f.length, last: f[0] === document.querySelector('.mo').lastElementChild, px: f[0] ? parseFloat(getComputedStyle(f[0]).fontSize) : 0 }; });
+  ok(foot.n === 1 && foot.last && foot.px >= 14, `${tag}: [10] one .fc-foot, last child, ${foot.px} px`);
+  // 11. images: every icon request aborted, then the glyphs
+  const ICON_RE = /\/assets\/mochila\/[^/]+\.webp(\?v=\d+)?$/;
+  await page.route(ICON_RE, (r) => r.abort());
+  await moOpen(page);
+  await moUp(page);
+  const gone = await until(page, () => !document.querySelector('.mo img.mo-ic'), null, 8000);
+  const slots = await page.evaluate(() => [...document.querySelectorAll('.mo-slot')].filter((b) => !b.querySelector('svg.mo-ic')).map((b) => b.dataset.id));
+  ok(gone && slots.length === 0, `${tag}: [11] with every icon request aborted each slot shows its glyph (img left: ${!gone}; slots without a glyph: ${slots.join(',')})`);
+  const uniq = [...new Set(G.urls.filter((u) => ICON_RE.test(u)))];
+  ok(uniq.length <= 32 && uniq.every((u) => u.endsWith(`?v=${MO_DOC.icon_v}`)), `${tag}: [11] ${uniq.length} unique icon URLs (at most 32), each with ?v=${MO_DOC.icon_v}`);
+  await page.unroute(ICON_RE);
+  await page.evaluate(() => window.__braga.hud.close('mochila'));
+  // 12. the scene graph is unchanged
+  await moOpen(page);
+  await moUp(page);
+  await until(page, () => [...document.images].filter((i) => i.closest('.mo')).every((i) => i.complete), null, 8000);
+  const nOpen = await page.evaluate(() => window.__braga.scene.children.length);
+  await page.evaluate(() => window.__braga.hud.close('mochila'));
+  const nShut = await page.evaluate(() => window.__braga.scene.children.length);
+  ok(n0 === nOpen && n0 === nShut, `${tag}: [12] scene.children ${n0} before, ${nOpen} open, ${nShut} closed`);
+  // 13. the shared sheet asserts and the screenshot
+  await moOpen(page);
+  await moUp(page);
+  await until(page, () => [...document.images].filter((i) => i.closest('.mo')).every((i) => i.complete), null, 8000);
+  await page.waitForTimeout(400);
+  await common(page, tag, sizeId, touch, ' (mochila sheet)');
+  await shot(page, `mochila.${sizeId}.${lang}`);
+  // 14. last: the Mapa book ends the walk
+  await tapIn(G, '.mo-slot[data-id="mapa"]');
+  ok(await until(page, () => !window.__braga.walk?.active && window.__braga.hud.state.mode === 'map', null, 15000), `${tag}: [14] the Mapa book ends the walk (map mode)`);
+}
+
+async function gateMapMochila(G) {
+  const { page, tag, sizeId, touch, lang } = G;
+  const ui = MO_DOC.ui, L = (l) => moLine(l, lang);
+  if (!ok(await until(page, () => !!document.getElementById('mochila-toggle') && typeof window.__braga.play3?.mochila?.open === 'function', null, 30000), `${tag}: __braga.play3.mochila and the tools button exist`)) return;
+  await page.evaluate(() => { location.hash = 'place=se-braga'; });
+  ok(await until(page, () => !!document.querySelector('.callout.is-open'), null, 8000), `${tag}: the Sé place card is open first`);
+  if (!(await page.locator('#mochila-toggle').isVisible())) await openToolsSheet(G);
+  await tapSel(G, '#mochila-toggle');
+  if (!ok(await until(page, () => window.__braga.hud.openId === 'mochila' && window.__braga.hud.state.mode === 'map' && !!document.querySelector('.mo'), null, 8000), `${tag}: the tools button opens the Mochila in map mode`)) return;
+  const legacy = await page.evaluate((sel) => document.querySelector(sel)?.id ?? null, LEGACY_PANELS);
+  ok(legacy === null, `${tag}: [G4] no legacy map panel while the Mochila is open (${legacy})`);
+  const b = await page.evaluate(() => ({ ids: [...document.querySelectorAll('[data-sec="books"] .mo-slot')].map((s) => s.dataset.id), guia: document.querySelector('.mo-slot[data-id="guia"]').getAttribute('aria-disabled') }));
+  ok(b.ids.join() === 'caderneta,guia' && b.guia === 'true', `${tag}: the books are Caderneta and Guia, Guia disabled (${b.ids})`);
+  await tapIn(G, '.mo-slot[data-id="guia"]');
+  const r = await page.evaluate(() => document.querySelector('[data-sec="books"] .mo-detail .mo-reason')?.textContent ?? null);
+  ok(r === L(ui.no_learn), `${tag}: Guia shows the no-learn line (${r})`);
+  const wd = await page.evaluate(() => ({ line: document.querySelector('[data-sec="words"] p.mo-nolearn')?.textContent ?? null, btn: document.querySelectorAll('[data-sec="words"] button').length }));
+  ok(wd.line === L(ui.no_learn) && wd.btn === 0, `${tag}: Palavras holds the no-learn line and no button (${wd.line})`);
+  await common(page, tag, sizeId, touch, ' (map-mochila sheet)');
+  await shot(page, `map-mochila.${sizeId}.${lang}`);
+  await page.evaluate(() => document.getElementById('walk-toggle').click());
+  ok(await until(page, () => window.__braga.walk?.active && window.__braga.hud.state.mode === 'walk' && window.__braga.hud.openId === null, null, 90000), `${tag}: walk entry closes the sheet`);
+}
+
+async function gateMochilaNoDoc(G, ctx) {
+  const { page, tag, sizeId, touch } = G;
+  // pass A: data/mochila.json answers 404
+  await page.waitForTimeout(2500);
+  ok(await page.evaluate(() => window.__braga.play3.mochila === null && !document.getElementById('mochila-toggle')), `${tag}: A: __braga.play3.mochila and the tools button are null`);
+  await tapSel(G, '#hud .hud-menu-btn');
+  const items = await page.evaluate(() => [...document.querySelectorAll('#hud-menu [data-menu-id]')].map((b) => b.dataset.menuId));
+  await page.keyboard.press('Escape');
+  ok(!items.includes('mochila') && items.includes('caderneta'), `${tag}: A: no Mochila menu item, the Caderneta item stays (${items})`);
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('KeyB');
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => window.__braga.hud.openId === null), `${tag}: A: B opens nothing`);
+  // pass B: the festas doc answers 404; a second page of the same context
+  const p2 = await ctx.newPage();
+  const errs = [];
+  p2.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+  await p2.clock.setFixedTime(new Date(FESTAS_CLOCK['mochila-nodoc']));
+  await p2.route('**/data/festas.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await p2.goto(gateUrl('mochila', G.lang), { waitUntil: 'load', timeout: 90000 });
+  await waitPage(p2, 'walk');
+  const G2 = { ...G, page: p2 };
+  if (!ok(await until(p2, () => !!window.__braga.play3?.mochila, null, 30000), `${tag}: B: the part installs`)) { await p2.close(); return; }
+  await moOpen(p2);
+  ok(await moUp(p2), `${tag}: B: the sheet opens`);
+  const s = await p2.evaluate(() => ({ secs: [...document.querySelectorAll('.mo > section.mo-sec')].map((x) => x.dataset.sec), finds: document.querySelectorAll('[data-sec="finds"] .mo-slot:not(.is-empty)').length, stamps: [...document.querySelectorAll('[data-sec="stamps"] .mo-slot')].map((x) => x.dataset.id) }));
+  ok(s.secs.join() === MO_SECS.join() && s.finds === 0, `${tag}: B: seven sections, no find held (${s.secs.length}, ${s.finds})`);
+  ok(s.stamps.join() === 'route:two-thousand-years,route:old-town-on-foot,shards', `${tag}: B: Carimbos shows only the route and shard slots (${s.stamps})`);
+  ok(errs.length === 0, `${tag}: B: no page error${errs.length ? ' — ' + errs[0] : ''}`);
+  void G2; void sizeId; void touch;
+  await p2.close();
 }
 
 // ---- festas phase 3: walk play
@@ -2367,10 +2694,37 @@ async function gatePlay3Off(sizeId, lang, tag) {
     ok(await P.page.evaluate(() => window.__braga.play3 === undefined), `${tag}: __braga.play3 is undefined`);
     ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('dressing') === undefined), `${tag}: the scene has no dressing object`);
     ok(await P.page.evaluate(() => [0, undefined].includes(window.__braga.walk.state.blockers)), `${tag}: walk.state.blockers is 0 or absent`);
+    await play3NoMochila(P, tag);
     ok(P.errors.length === 0, `${tag}: no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`);
   } finally {
     await P.ctx.close();
   }
+  // pass 2: play3=dress alone (the mochila part is not in the list): the dressing loads, the mochila does not
+  const t2 = `${tag} dress`;
+  const Q = await play3Open(sizeId, lang, t2, '&hud=2&festas=1&learn=1&play3=dress', 'play3-off');
+  try {
+    await Q.page.waitForTimeout(3000);
+    ok(Q.urls.some((u) => /\/dressing/.test(u)), `${t2}: at least one dressing request (the flag took effect)`);
+    ok(Q.urls.filter((u) => /\/mochila/.test(u)).length === 0, `${t2}: no request matching /mochila/ (data, chunk, image)`);
+    ok(await Q.page.evaluate(() => window.__braga.play3?.mochila === null), `${t2}: __braga.play3.mochila is null (part off)`);
+    await play3NoMochila(Q, t2);
+    ok(Q.errors.length === 0, `${t2}: no page error${Q.errors.length ? ' — ' + Q.errors[0] : ''}`);
+  } finally {
+    await Q.ctx.close();
+  }
+}
+
+// the Mochila asserts that hold in both play3-off passes: no tools button, no menu item, B opens nothing
+async function play3NoMochila(P, tag) {
+  ok(await P.page.evaluate(() => document.getElementById('mochila-toggle') === null), `${tag}: no #mochila-toggle`);
+  await P.page.click('#hud .hud-menu-btn');
+  await P.page.waitForTimeout(300);
+  ok(await P.page.evaluate(() => document.querySelector('[data-menu-id="mochila"]') === null), `${tag}: the menu holds no Mochila item`);
+  await P.page.keyboard.press('Escape');
+  await P.page.evaluate(() => document.activeElement?.blur());
+  await P.page.keyboard.press('KeyB');
+  await P.page.waitForTimeout(400);
+  ok(await P.page.evaluate(() => window.__braga.hud.openId === null), `${tag}: B opens nothing`);
 }
 
 async function gateDressNatal(sizeId, lang, tag) {
