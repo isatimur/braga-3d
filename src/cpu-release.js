@@ -33,17 +33,24 @@ function eachGeometry(root, fn) {
   });
 }
 
-const within = (a, lo, hi) => {
-  for (let i = 0; i < a.length; i++) if (!(a[i] >= lo && a[i] <= hi)) return false;
-  return true;
-};
-const whole = (a) => {
-  for (let i = 0; i < a.length; i++) if (a[i] !== Math.round(a[i]) || a[i] < -32768 || a[i] > 32767) return false;
-  return true;
-};
-const quant = (a, k) => {
+// one pass: the quantised copy, or null when a value falls outside lo..hi
+// (the attribute then keeps its Float32 form)
+const quant = (a, k, lo, hi) => {
   const out = new (k === 127 ? Int8Array : Uint8Array)(a.length);
-  for (let i = 0; i < a.length; i++) out[i] = Math.round(a[i] * k);
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i];
+    if (!(v >= lo && v <= hi)) return null;
+    out[i] = Math.round(v * k);
+  }
+  return out;
+};
+const wholeInt16 = (a) => {
+  const out = new Int16Array(a.length);
+  for (let i = 0; i < a.length; i++) {
+    const v = a[i];
+    if (v !== Math.round(v) || v < -32768 || v > 32767) return null;
+    out[i] = v;
+  }
   return out;
 };
 
@@ -53,16 +60,11 @@ export function compactGeometry(root) {
     g.__compact = true;
     const at = g.attributes;
     const f32 = (a) => a && !a.isInterleavedBufferAttribute && !a.normalized && a.array instanceof Float32Array;
-    if (f32(at.normal) && within(at.normal.array, -1, 1)) {
-      g.setAttribute('normal', new THREE.BufferAttribute(quant(at.normal.array, 127), at.normal.itemSize, true));
-    }
-    if (f32(at.color) && at.color.itemSize === 3 && within(at.color.array, 0, 1)) {
-      g.setAttribute('color', new THREE.BufferAttribute(quant(at.color.array, 255), 3, true));
-    }
-    for (const name of ['aMat', 'aLid']) {
-      if (f32(at[name]) && whole(at[name].array)) g.setAttribute(name, new THREE.BufferAttribute(Int16Array.from(at[name].array), 1));
-    }
-    if (f32(at.aEmit) && within(at.aEmit.array, 0, 1)) g.setAttribute('aEmit', new THREE.BufferAttribute(quant(at.aEmit.array, 255), 1, true));
+    const swap = (name, q, size, normalized) => q && g.setAttribute(name, new THREE.BufferAttribute(q, size, normalized));
+    if (f32(at.normal)) swap('normal', quant(at.normal.array, 127, -1, 1), at.normal.itemSize, true);
+    if (f32(at.color) && at.color.itemSize === 3) swap('color', quant(at.color.array, 255, 0, 1), 3, true);
+    for (const name of ['aMat', 'aLid']) if (f32(at[name])) swap(name, wholeInt16(at[name].array), 1, false);
+    if (f32(at.aEmit)) swap('aEmit', quant(at.aEmit.array, 255, 0, 1), 1, true);
   });
 }
 

@@ -196,7 +196,8 @@ function canopy(k, pts, h, ground) {
 }
 
 // A fence: posts every 2.5 m, a rail on top, one in the middle, one low.
-function fence(k, line, h, ground) {
+// lite (phones): two rails and a post every 5 m instead of three and 2.5 m
+function fence(k, line, h, ground, lite = false) {
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1];
     const b = line[i];
@@ -204,8 +205,8 @@ function fence(k, line, h, ground) {
     if (L < 0.2) continue;
     const ga = ground(a[0], a[1]);
     const gb = ground(b[0], b[1]);
-    for (const f of [0.12, 0.5, 0.97]) k.segment([a[0], ga + h * f, a[1]], [b[0], gb + h * f, b[1]], 0.05, 0.05, FENCE, { ext: 0.05 });
-    const m = Math.max(1, Math.round(L / 2.5));
+    for (const f of lite ? [0.12, 0.97] : [0.12, 0.5, 0.97]) k.segment([a[0], ga + h * f, a[1]], [b[0], gb + h * f, b[1]], 0.05, 0.05, FENCE, { ext: 0.05 });
+    const m = Math.max(1, Math.round(L / (lite ? 5 : 2.5)));
     for (let j = i === 1 ? 0 : 1; j <= m; j++) {
       const x = a[0] + ((b[0] - a[0]) * j) / m;
       const z = a[1] + ((b[1] - a[1]) * j) / m;
@@ -216,7 +217,8 @@ function fence(k, line, h, ground) {
 
 // doc: schools.json; nature: nature.json (optional); holes: world polygons
 // [{x, z}] the yard leaves out (buildings, landmark outlines).
-export function buildSchools(doc, { project, heightAt, material, nature = null, holes = [] }) {
+// lite (phones): yard and pitch cells twice as wide, lighter fences
+export function buildSchools(doc, { project, heightAt, material, nature = null, holes = [], lite = false }) {
   const group = new THREE.Group();
   group.name = 'schools';
   const stats = { sites: 0, yards: 0, pitches: 0, play: 0, roofs: 0, fences: 0, triangles: 0 };
@@ -254,12 +256,12 @@ export function buildSchools(doc, { project, heightAt, material, nature = null, 
     const near = holeBoxes.filter((h) => overlaps(h.b, s.box)).map((h) => h.h);
     // finer cells where a green area cuts the yard (its edge steps less)
     const green = near.some((h) => h.green);
-    drapePoly(k, s.pts, ground, YARD_LIFT, YARD, { cell: green ? 4 : 8, holes: near, mat: MAT.smooth, jit: 0.06 });
+    drapePoly(k, s.pts, ground, YARD_LIFT, YARD, { cell: (green ? 4 : 8) * (lite ? 2 : 1), holes: near, mat: MAT.smooth, jit: 0.06 });
     stats.yards++;
   });
   for (const p of pitchPts) {
     if (!drawn[p.s] || p.pts.length < 3) continue;
-    drapePoly(k, p.pts, ground, PITCH_LIFT, pitchColor(p), { cell: 8, mat: p.k === 'playground' ? MAT.smooth : MAT.flat, jit: 0.02 });
+    drapePoly(k, p.pts, ground, PITCH_LIFT, pitchColor(p), { cell: lite ? 16 : 8, mat: p.k === 'playground' ? MAT.smooth : MAT.flat, jit: 0.02 });
     if (p.k === 'pitch') {
       const R = minRect(p.pts);
       if (R && R.fill > 0.8) pitchKit(k, R, p, ground);
@@ -288,7 +290,7 @@ export function buildSchools(doc, { project, heightAt, material, nature = null, 
   }
   for (const f of doc.fences || []) {
     if (!drawn[f.s]) continue;
-    fence(k, f.l.map(([la, lo]) => M(la, lo)), f.h, ground);
+    fence(k, f.l.map(([la, lo]) => M(la, lo)), f.h, ground, lite);
     stats.fences++;
   }
   if (!k.parts.length) return none;

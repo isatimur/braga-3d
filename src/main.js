@@ -450,6 +450,7 @@ async function start() {
     material: marks.material,
     nature: loaded.nature,
     holes: [...city.footprints, ...outlines.filter(Boolean)],
+    lite: !!perf.caps.mobile,
   });
   scene.add(schools.group);
   debug.schools = schools;

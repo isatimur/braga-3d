@@ -50,17 +50,32 @@ function withDetail(lines, spans) {
 }
 
 // Index of the grid interval that holds v (arr ascending).
-function interval(arr, v) {
-  let lo = 0;
-  let hi = arr.length - 2;
+// A bucket table (4 buckets per node, kept on the array) gives the start
+// index; the nodes are strictly ascending, so a short scan finishes the job.
+// Same result as the binary search it replaces: heightAt is the hottest call
+// of the boot (roads, buildings, nature, ground AO).
+export function interval(arr, v) {
+  const hi = arr.length - 2;
   if (v <= arr[0]) return 0;
   if (v >= arr[hi]) return hi;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (arr[mid] <= v) lo = mid;
-    else hi = mid - 1;
+  let lut = arr.__lut;
+  if (!lut) {
+    const n = arr.length;
+    const k = 4 * n;
+    const x0 = arr[0];
+    const inv = k / (arr[n - 1] - x0);
+    const tab = new Int32Array(k + 1);
+    let i = 0;
+    for (let b = 0; b <= k; b++) {
+      const xb = x0 + b / inv;
+      while (i < hi && arr[i + 1] <= xb) i++;
+      tab[b] = i;
+    }
+    lut = arr.__lut = { x0, inv, tab };
   }
-  return lo;
+  let i = lut.tab[((v - lut.x0) * lut.inv) | 0];
+  while (i < hi && arr[i + 1] <= v) i++;
+  return i;
 }
 
 // data: parsed terrain.json or null (flat fallback).
