@@ -1,0 +1,9 @@
+ok  dressing.json: 0 warning(s); 1 set(s), 6 sites, 28 props, 0 cortejos, 1 sources
+note: item fartura: set sao-joao is not in dressing.json yet (planned)
+note: icons: 2 of 34 files missing in assets/mochila (first five: cat, dog)
+ok  mochila.json: 0 warning(s); 12 items, 10 finds, 10 badges, 34 icons, 3 sources
+note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)
+ok  pets.json: 0 warning(s); 20 residents, 11 breeds
+ok  play3: 3 file(s), 0 warning(s) (today 2026-12-01, strict)
+exit 0
+ok  20 residents pass P1-P9

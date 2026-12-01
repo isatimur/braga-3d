@@ -1,0 +1,838 @@
+{
+ "_about": "Phase 6 of play-mobile-v3 (docs/specs/play-mobile-v3-phase-6.md): 20 fictional resident pets. `at` and `yaw_deg` come from docs/evidence/play-mobile-v3/phase-6-placement.json (node scripts/place-pets.mjs); seed, home_m and zone equal SEEDS of that script. Phase 6 shows no text from this file.",
+ "v": 1,
+ "review": {
+  "status": "unreviewed"
+ },
+ "sources": [],
+ "fiction": true,
+ "palette": {
+  "preto": "#25211f",
+  "branco": "#efeae0",
+  "cinzento": "#8a8d93",
+  "laranja": "#d4862e",
+  "castanho": "#7b5130",
+  "fulvo": "#c8a15f"
+ },
+ "ui": {
+  "liked": {
+   "pt": "{o} {name} gostou. Carinho +1",
+   "en": "{name} liked that. Carinho +1",
+   "ru": "{name} понравилось. Ласка +1",
+   "reviewed": false
+  },
+  "purr": {
+   "pt": "{o} {name} ronrona.",
+   "en": "{name} purrs.",
+   "ru": "{name} мурлычет.",
+   "reviewed": false
+  },
+  "wag": {
+   "pt": "{o} {name} abana a cauda.",
+   "en": "{name} wags its tail.",
+   "ru": "{name} виляет хвостом.",
+   "reviewed": false
+  },
+  "shy": {
+   "pt": "{o} {name} assustou-se. Chega devagar.",
+   "en": "{name} got a fright. Come slowly.",
+   "ru": "{name} испугался. Подходи медленно.",
+   "reviewed": false
+  },
+  "closer": {
+   "pt": "Chega mais perto.",
+   "en": "Come closer.",
+   "ru": "Подойди ближе.",
+   "reviewed": false
+  },
+  "level": {
+   "pt": "Amizade: nível {n}",
+   "en": "Friendship: level {n}",
+   "ru": "Дружба: уровень {n}",
+   "reviewed": false
+  },
+  "days": {
+   "pt": "Dias juntos: {n}",
+   "en": "Days together: {n}",
+   "ru": "Дней вместе: {n}",
+   "reviewed": false
+  }
+ },
+ "breeds": [
+  {
+   "id": "gato",
+   "species": "cat",
+   "label": {
+    "pt": "o gato, a gata",
+    "en": "cat",
+    "ru": "кошка и кот",
+    "reviewed": false
+   },
+   "word": {
+    "m": "gato",
+    "f": "gata"
+   },
+   "shape": {
+    "h": 0.24,
+    "len": 1.15,
+    "leg": 0.55,
+    "ears": "prick",
+    "tail": "long-up",
+    "fur": "short",
+    "snout": 0.35
+   }
+  },
+  {
+   "id": "podengo",
+   "species": "dog",
+   "label": {
+    "pt": "o podengo",
+    "en": "Portuguese Podengo",
+    "ru": "португальский поденгу",
+    "reviewed": false
+   },
+   "word": {
+    "m": "podengo",
+    "f": "podengo"
+   },
+   "shape": {
+    "h": 0.45,
+    "len": 1.25,
+    "leg": 0.58,
+    "ears": "prick-large",
+    "tail": "sickle",
+    "fur": "short",
+    "snout": 1.1
+   }
+  },
+  {
+   "id": "castro-laboreiro",
+   "species": "dog",
+   "label": {
+    "pt": "o cão de Castro Laboreiro",
+    "en": "Castro Laboreiro dog",
+    "ru": "собака из Кастро-Лабореиру",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.58,
+    "len": 1.2,
+    "leg": 0.5,
+    "ears": "drop",
+    "tail": "down",
+    "fur": "short",
+    "snout": 1
+   }
+  },
+  {
+   "id": "serra-da-estrela",
+   "species": "dog",
+   "label": {
+    "pt": "o cão da Serra da Estrela",
+    "en": "Estrela Mountain Dog",
+    "ru": "собака серра-да-Эштрела",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.68,
+    "len": 1.25,
+    "leg": 0.46,
+    "ears": "drop-small",
+    "tail": "hook",
+    "fur": "long",
+    "snout": 0.9
+   }
+  },
+  {
+   "id": "cao-de-agua",
+   "species": "dog",
+   "label": {
+    "pt": "o cão de água",
+    "en": "Portuguese Water Dog",
+    "ru": "португальская водяная собака",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao-de-agua",
+    "f": "cao-de-agua"
+   },
+   "shape": {
+    "h": 0.52,
+    "len": 1.15,
+    "leg": 0.5,
+    "ears": "drop",
+    "tail": "curl",
+    "fur": "curly",
+    "snout": 1
+   }
+  },
+  {
+   "id": "rafeiro-alentejo",
+   "species": "dog",
+   "label": {
+    "pt": "o rafeiro do Alentejo",
+    "en": "Alentejo Mastiff",
+    "ru": "рафейру-ду-Алентежу",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.72,
+    "len": 1.2,
+    "leg": 0.5,
+    "ears": "drop",
+    "tail": "down",
+    "fur": "short",
+    "snout": 0.95
+   }
+  },
+  {
+   "id": "perdigueiro",
+   "species": "dog",
+   "label": {
+    "pt": "o perdigueiro",
+    "en": "Portuguese Pointer",
+    "ru": "португальская легавая",
+    "reviewed": false
+   },
+   "word": {
+    "m": "perdigueiro",
+    "f": "perdigueiro"
+   },
+   "shape": {
+    "h": 0.54,
+    "len": 1.2,
+    "leg": 0.52,
+    "ears": "drop-long",
+    "tail": "short",
+    "fur": "short",
+    "snout": 1.1
+   }
+  },
+  {
+   "id": "barbado",
+   "species": "dog",
+   "label": {
+    "pt": "o barbado da Terceira",
+    "en": "Barbado da Terceira",
+    "ru": "барбаду-да-Терсейра",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.52,
+    "len": 1.15,
+    "leg": 0.5,
+    "ears": "drop",
+    "tail": "curl",
+    "fur": "long",
+    "snout": 1
+   }
+  },
+  {
+   "id": "teckel",
+   "species": "dog",
+   "label": {
+    "pt": "o teckel",
+    "en": "dachshund",
+    "ru": "такса",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.22,
+    "len": 1.8,
+    "leg": 0.35,
+    "ears": "drop-long",
+    "tail": "down",
+    "fur": "short",
+    "snout": 1.1
+   }
+  },
+  {
+   "id": "labrador",
+   "species": "dog",
+   "label": {
+    "pt": "o labrador",
+    "en": "Labrador",
+    "ru": "лабрадор",
+    "reviewed": false
+   },
+   "word": {
+    "m": "cao",
+    "f": "cadela"
+   },
+   "shape": {
+    "h": 0.56,
+    "len": 1.2,
+    "leg": 0.5,
+    "ears": "drop",
+    "tail": "otter",
+    "fur": "short",
+    "snout": 1
+   }
+  },
+  {
+   "id": "rafeiro",
+   "species": "dog",
+   "label": {
+    "pt": "o rafeiro",
+    "en": "mixed-breed dog",
+    "ru": "дворняга",
+    "reviewed": false
+   },
+   "word": {
+    "m": "rafeiro",
+    "f": "rafeiro"
+   },
+   "shape": {
+    "h": 0.4,
+    "len": 1.2,
+    "leg": 0.52,
+    "ears": "half",
+    "tail": "up",
+    "fur": "short",
+    "snout": 0.9
+   }
+  }
+ ],
+ "residents": [
+  {
+   "id": "tareco",
+   "name": "Tareco",
+   "sex": "m",
+   "breed": "gato",
+   "coat": {
+    "base": "castanho",
+    "second": "preto",
+    "pattern": "stripes"
+   },
+   "collar": false,
+   "at": [
+    41.550246,
+    -8.429255
+   ],
+   "zone": "arco",
+   "home_m": 1.5,
+   "yaw_deg": 351,
+   "pose": "loaf",
+   "shy": false,
+   "seed": {
+    "anchor": "arco-porta-nova",
+    "dx": 8,
+    "dz": 3
+   }
+  },
+  {
+   "id": "mimi",
+   "name": "Mimi",
+   "sex": "f",
+   "breed": "gato",
+   "coat": {
+    "base": "branco",
+    "second": "laranja",
+    "pattern": "calico"
+   },
+   "collar": false,
+   "at": [
+    41.550074,
+    -8.428546
+   ],
+   "zone": "dds",
+   "home_m": 1,
+   "yaw_deg": 262,
+   "pose": "sit",
+   "shy": true,
+   "seed": {
+    "anchor": "arco-porta-nova",
+    "dx": 91,
+    "dz": 14
+   }
+  },
+  {
+   "id": "farrusco",
+   "name": "Farrusco",
+   "sex": "m",
+   "breed": "gato",
+   "coat": {
+    "base": "preto",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": false,
+   "at": [
+    41.550626,
+    -8.425966
+   ],
+   "zone": "souto",
+   "home_m": 3,
+   "yaw_deg": 172,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "rua-do-souto",
+    "dx": -45,
+    "dz": 0
+   }
+  },
+  {
+   "id": "nata",
+   "name": "Nata",
+   "sex": "f",
+   "breed": "gato",
+   "coat": {
+    "base": "branco",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": false,
+   "at": [
+    41.550689,
+    -8.424981
+   ],
+   "zone": "souto",
+   "home_m": 1,
+   "yaw_deg": 352,
+   "pose": "sit",
+   "shy": true,
+   "seed": {
+    "anchor": "rua-do-souto",
+    "dx": 35,
+    "dz": 0
+   }
+  },
+  {
+   "id": "riscas",
+   "name": "Riscas",
+   "sex": "m",
+   "breed": "gato",
+   "coat": {
+    "base": "cinzento",
+    "second": "preto",
+    "pattern": "stripes"
+   },
+   "collar": false,
+   "at": [
+    41.550201,
+    -8.427094
+   ],
+   "zone": "se",
+   "home_m": 2,
+   "yaw_deg": 352,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "se-braga",
+    "dx": 0,
+    "dz": -25
+   }
+  },
+  {
+   "id": "pantufa",
+   "name": "Pantufa",
+   "sex": "f",
+   "breed": "gato",
+   "coat": {
+    "base": "preto",
+    "second": "branco",
+    "pattern": "tuxedo"
+   },
+   "collar": false,
+   "at": [
+    41.551467,
+    -8.42605
+   ],
+   "zone": "santa-barbara",
+   "home_m": 2,
+   "yaw_deg": 133,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "santa-barbara",
+    "dx": -12,
+    "dz": -10
+   }
+  },
+  {
+   "id": "bolacha",
+   "name": "Bolacha",
+   "sex": "m",
+   "breed": "gato",
+   "coat": {
+    "base": "laranja",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": false,
+   "at": [
+    41.551295,
+    -8.423349
+   ],
+   "zone": "republica",
+   "home_m": 3,
+   "yaw_deg": 66,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "n1250319473",
+    "dx": 0,
+    "dz": 8
+   }
+  },
+  {
+   "id": "lua",
+   "name": "Lua",
+   "sex": "f",
+   "breed": "gato",
+   "coat": {
+    "base": "branco",
+    "second": "castanho",
+    "pattern": "points"
+   },
+   "collar": false,
+   "at": [
+    41.551693,
+    -8.420408
+   ],
+   "zone": "avenida",
+   "home_m": 1,
+   "yaw_deg": 3,
+   "pose": "sit",
+   "shy": true,
+   "seed": {
+    "anchor": "avenida-central",
+    "dx": 34,
+    "dz": -1
+   }
+  },
+  {
+   "id": "tigre",
+   "name": "Tigre",
+   "sex": "m",
+   "breed": "gato",
+   "coat": {
+    "base": "laranja",
+    "second": "castanho",
+    "pattern": "stripes"
+   },
+   "collar": false,
+   "at": [
+    41.551675,
+    -8.428534
+   ],
+   "zone": "vinha",
+   "home_m": 3,
+   "yaw_deg": 331,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "campo-da-vinha",
+    "dx": 15,
+    "dz": 10
+   }
+  },
+  {
+   "id": "mel",
+   "name": "Mel",
+   "sex": "f",
+   "breed": "gato",
+   "coat": {
+    "base": "laranja",
+    "second": "branco",
+    "pattern": "patches"
+   },
+   "collar": false,
+   "at": [
+    41.551186,
+    -8.423829
+   ],
+   "zone": "torre",
+   "home_m": 2,
+   "yaw_deg": 238,
+   "pose": "sit",
+   "shy": true,
+   "seed": {
+    "anchor": "torre-menagem",
+    "dx": 10,
+    "dz": 30
+   }
+  },
+  {
+   "id": "piloto",
+   "name": "Piloto",
+   "sex": "m",
+   "breed": "podengo",
+   "coat": {
+    "base": "fulvo",
+    "second": "branco",
+    "pattern": "patches"
+   },
+   "collar": true,
+   "at": [
+    41.550861,
+    -8.423733
+   ],
+   "zone": "souto",
+   "home_m": 3,
+   "yaw_deg": 349,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "n1242340936",
+    "dx": -10,
+    "dz": 6
+   }
+  },
+  {
+   "id": "bolinha",
+   "name": "Bolinha",
+   "sex": "f",
+   "breed": "rafeiro",
+   "coat": {
+    "base": "castanho",
+    "second": "branco",
+    "pattern": "socks"
+   },
+   "collar": true,
+   "at": [
+    41.550246,
+    -8.429411
+   ],
+   "zone": "arco",
+   "home_m": 2,
+   "yaw_deg": 172,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "arco-porta-nova",
+    "dx": -6,
+    "dz": -8
+   }
+  },
+  {
+   "id": "fiel",
+   "name": "Fiel",
+   "sex": "m",
+   "breed": "castro-laboreiro",
+   "coat": {
+    "base": "castanho",
+    "second": "preto",
+    "pattern": "stripes"
+   },
+   "collar": true,
+   "at": [
+    41.549974,
+    -8.427466
+   ],
+   "zone": "se",
+   "home_m": 2,
+   "yaw_deg": 256,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "se-braga",
+    "dx": -25,
+    "dz": 0
+   }
+  },
+  {
+   "id": "estrela",
+   "name": "Estrela",
+   "sex": "f",
+   "breed": "serra-da-estrela",
+   "coat": {
+    "base": "fulvo",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": true,
+   "at": [
+    41.551268,
+    -8.42575
+   ],
+   "zone": "santa-barbara",
+   "home_m": 3,
+   "yaw_deg": 24,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "santa-barbara",
+    "dx": 12,
+    "dz": 12
+   }
+  },
+  {
+   "id": "pipoca",
+   "name": "Pipoca",
+   "sex": "f",
+   "breed": "cao-de-agua",
+   "coat": {
+    "base": "preto",
+    "second": "branco",
+    "pattern": "patches"
+   },
+   "collar": true,
+   "at": [
+    41.55172,
+    -8.420588
+   ],
+   "zone": "avenida",
+   "home_m": 5,
+   "yaw_deg": 183,
+   "pose": "stand",
+   "shy": false,
+   "seed": {
+    "anchor": "avenida-central",
+    "dx": 18,
+    "dz": -12
+   }
+  },
+  {
+   "id": "bobi",
+   "name": "Bobi",
+   "sex": "m",
+   "breed": "rafeiro-alentejo",
+   "coat": {
+    "base": "branco",
+    "second": "castanho",
+    "pattern": "patches"
+   },
+   "collar": true,
+   "at": [
+    41.551186,
+    -8.423109
+   ],
+   "zone": "republica",
+   "home_m": 2,
+   "yaw_deg": 301,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "praca-republica",
+    "dx": -12,
+    "dz": 14
+   }
+  },
+  {
+   "id": "faisca",
+   "name": "Faísca",
+   "sex": "m",
+   "breed": "perdigueiro",
+   "coat": {
+    "base": "fulvo",
+    "second": "branco",
+    "pattern": "tuxedo"
+   },
+   "collar": true,
+   "at": [
+    41.551213,
+    -8.428006
+   ],
+   "zone": "municipio",
+   "home_m": 5,
+   "yaw_deg": 121,
+   "pose": "stand",
+   "shy": false,
+   "seed": {
+    "anchor": "praca-municipal",
+    "dx": -20,
+    "dz": -12
+   }
+  },
+  {
+   "id": "salsicha",
+   "name": "Salsicha",
+   "sex": "f",
+   "breed": "teckel",
+   "coat": {
+    "base": "castanho",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": true,
+   "at": [
+    41.549414,
+    -8.422641
+   ],
+   "zone": "theatro-circo",
+   "home_m": 3,
+   "yaw_deg": 154,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "theatro-circo",
+    "dx": -10,
+    "dz": 14
+   }
+  },
+  {
+   "id": "max",
+   "name": "Max",
+   "sex": "m",
+   "breed": "labrador",
+   "coat": {
+    "base": "preto",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": true,
+   "at": [
+    41.549432,
+    -8.424177
+   ],
+   "zone": "santa-cruz",
+   "home_m": 3,
+   "yaw_deg": 302,
+   "pose": "sit",
+   "shy": false,
+   "seed": {
+    "anchor": "santa-cruz",
+    "dx": -8,
+    "dz": -22
+   }
+  },
+  {
+   "id": "trovao",
+   "name": "Trovão",
+   "sex": "m",
+   "breed": "barbado",
+   "coat": {
+    "base": "cinzento",
+    "second": null,
+    "pattern": "plain"
+   },
+   "collar": true,
+   "at": [
+    41.549757,
+    -8.424597
+   ],
+   "zone": "coimbras",
+   "home_m": 2,
+   "yaw_deg": 12,
+   "pose": "lie",
+   "shy": false,
+   "seed": {
+    "anchor": "coimbras",
+    "dx": 12,
+    "dz": 18
+   }
+  }
+ ]
+}

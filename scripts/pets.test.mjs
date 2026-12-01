@@ -175,3 +175,137 @@ test('h: pivots and the shape transform', () => {
   assert.ok(roll(0, 1, 0, 0, 0.3)[0] > 0);
   assert.ok(yaw(0, -1, 0, 0, 0.3)[0] > 0);
 });
+
+// ---- c: petsErrors, placement, data pins
+const { petsErrors, PHASE5_TOTAL, wordIds } = await import('../src/pets-check.js');
+const { loadWorld, residentErrors, SEEDS, toM, RULES } = await import('./place-pets.mjs');
+const { createProjection } = await import('../src/geo.js');
+const { propAt } = await import('../src/dressing-core.js');
+const { PEOPLE } = await import('../src/street-missions-data.js');
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const EV = read('docs/evidence/play-mobile-v3/phase-6-placement.json');
+const CITY = read('cities/braga.json');
+const GLOSSARY_IDS = new Set(read('data/learn.json').glossary.map((g) => g.id));
+const ZONES = [...new Set(SEEDS.map((s) => s[5]))];
+const ANCHORS = new Set([
+  ...read('data/landmarks.json').map((l) => l.id),
+  ...read('data/dressing.json').points.map((p) => p.id),
+  ...read('data/pois.json').pois.map((p) => p.id),
+]);
+const ctxOf = (over = {}) => ({ anchors: ANCHORS, glossaryIds: GLOSSARY_IDS, glossaryTotal: GLOSSARY_IDS.size, placement: [], zones: ZONES, ...over });
+const WORLD = DOC ? loadWorld() : null;
+const rules = (errs) => errs.map((x) => x.split(':')[0]);
+
+test('c: the real data passes; each rule has a failing fixture', { skip: !DOC }, () => {
+  const ok = petsErrors(DOC, ctxOf({ placement: residentErrors(WORLD, DOC.residents) }));
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.notices.length, 1);
+  assert.match(ok.notices[0], /^pets words: 17 of 17 ids missing in data\/learn\.json \(Phase 5 is not merged\)$/);
+  const bad = (rule, mut, over) => {
+    const d = clone(DOC);
+    mut(d);
+    const r = petsErrors(d, ctxOf(over));
+    assert.ok(rules(r.errors).includes(rule), `${rule}: ${JSON.stringify(r.errors)}`);
+  };
+  bad('E1', (d) => { d.fiction = false; });
+  bad('E1', (d) => { delete d.ui.liked.ru; });
+  bad('E2', (d) => { d.residents[1].id = d.residents[0].id; });
+  bad('E2', (d) => { d.residents[0].breed = 'nope'; });
+  bad('E3', (d) => { d.residents[0].coat.base = 'verde'; });
+  bad('E3', (d) => { d.residents[0].coat.second = null; });
+  bad('E4', (d) => { d.breeds[0].shape.h = 3; });
+  bad('E5', (d) => { d.residents[10].collar = false; });
+  bad('E5', (d) => { d.residents[0].perch_m = 0.4; });
+  bad('E6', () => {}, { placement: ['x: P3 person 2.0 m < 12'] });
+  bad('E7', () => {}, { placement: ['x: P5 prop 1.0 m < 1.5'] });
+  bad('E8', () => {}, { placement: ['x: P8 area 1000 m > 900'] });
+  bad('E10', (d) => { d.residents[0].seed.anchor = 'nowhere'; });
+  bad('E9', () => {}, { glossaryTotal: PHASE5_TOTAL, glossaryIds: new Set(['gato']) });
+});
+
+test('c: E9 in four modes', { skip: !DOC }, () => {
+  const ids = wordIds(DOC);
+  assert.equal(ids.length, 17);
+  const a = petsErrors(DOC, ctxOf({ glossaryIds: null }));
+  assert.deepEqual(a.errors, []);
+  assert.deepEqual(a.notices, ['pets words: data/learn.json did not parse, E9 not run']);
+  const b = petsErrors(DOC, ctxOf({ glossaryIds: new Set(), glossaryTotal: 22 }));
+  assert.deepEqual(b.errors, []);
+  assert.equal(b.notices.length, 1);
+  const c = petsErrors(DOC, ctxOf({ glossaryIds: new Set(ids.slice(1)), glossaryTotal: PHASE5_TOTAL }));
+  assert.equal(c.errors.length, 1);
+  assert.match(c.errors[0], /^E9:/);
+  const d = petsErrors(DOC, ctxOf({ glossaryIds: new Set(ids.slice(1)), glossaryTotal: 22 }));
+  assert.equal(d.errors.length, 1);
+  assert.deepEqual(petsErrors(DOC, ctxOf({ glossaryIds: new Set(ids), glossaryTotal: 22 })).errors, []);
+});
+
+test('c: residentErrors fails four negative fixtures', { skip: !DOC }, () => {
+  const [mla, mlo] = CITY.ms_centre;
+  const msC = toM(mla, mlo);
+  const bld = read('data/buildings.json').buildings.find((b) => b.p.length === 4 && b.p.every((q) => Math.hypot(...toM(q[0], q[1]).map((v, i) => v - msC[i])) < 300));
+  const bc = [bld.p.reduce((s, q) => s + q[0], 0) / 4, bld.p.reduce((s, q) => s + q[1], 0) / 4];
+  const dress = read('data/dressing.json');
+  const site = dress.sets.flatMap((s) => s.sites).find((s) => s.id === 'natal/republica');
+  const tree = site.props.find((p) => p.solid_r === 7);
+  const rosa = PEOPLE.find((p) => p.name === 'Dona Rosa');
+  const jesus = read('data/landmarks.json').find((l) => l.id === 'bom-jesus');
+  const cases = [
+    ['P1', bc],
+    ['P5', propAt(site, tree, 41.5503)],
+    ['P3', [rosa.at[0] + 2 / 110574, rosa.at[1]]],
+    ['P8', [jesus.lat, jesus.lon]],
+  ];
+  for (const [rule, at] of cases) {
+    const errs = residentErrors(WORLD, [{ id: 'fx', at, home_m: 1 }]);
+    assert.ok(errs.some((e) => e.includes(` ${rule} `)), `${rule}: ${JSON.stringify(errs)}`);
+  }
+});
+
+test('c: the data pins the evidence, the seeds and the palette', { skip: !DOC }, () => {
+  assert.deepEqual(DOC.palette, COAT_HEX);
+  assert.deepEqual(DOC.residents.map((r) => r.id), SEEDS.map((s) => s[0]));
+  assert.equal(new Set(DOC.residents.map((r) => r.id)).size, 20);
+  DOC.residents.forEach((r, i) => {
+    const e = EV.residents.find((x) => x.id === r.id);
+    assert.deepEqual(r.at, e.at, r.id);
+    assert.equal(r.yaw_deg, e.yaw_deg, r.id);
+    const [id, anchor, dx, dz, home, zone] = SEEDS[i];
+    assert.deepEqual(r.seed, { anchor, dx, dz }, id);
+    assert.equal(r.home_m, home);
+    assert.equal(r.zone, zone);
+  });
+  assert.equal(PEOPLE.length, 8);
+  assert.equal(RULES.PERSON_M, PERSON_M);
+});
+
+test('c: metres equal the projection; pairs near the show radius; counts at the three poses', { skip: !DOC }, () => {
+  const proj = createProjection(CITY.origin, null, []).project;
+  const pets = DOC.residents.map((r, i) => {
+    const [x, z] = toM(r.at[0], r.at[1]);
+    const c = proj(r.at[0], r.at[1]);
+    assert.ok(Math.hypot(x - c.x / S, z - c.z / S) < 0.05, r.id);
+    return makePet(r, i, DOC.breeds.find((b) => b.id === r.breed), c.x / S, c.z / S);
+  });
+  const pairs = [];
+  let maxNear = 0;
+  for (const a of pets) {
+    let n = 0;
+    for (const b of pets) {
+      const d = Math.hypot(a.x - b.x, a.z - b.z);
+      if (d <= 60) n++;
+      if (a.index < b.index && d >= 59.9 && d <= 66.1) pairs.push(`${a.id}-${b.id}`);
+    }
+    maxNear = Math.max(maxNear, n);
+  }
+  assert.deepEqual(pairs.sort(), ['mel-bobi', 'piloto-bobi', 'tareco-mimi'].sort());
+  assert.ok(maxNear <= 4, `${maxNear}`);
+  const budget = read('perf/budgets.json').walk;
+  for (const pose of [budget.probe.start, budget.sites['avenida-central'], budget.sites['se-braga']]) {
+    assert.equal(shown(pets, { x: pose.x / S, z: pose.z / S }, 16, []).length, 2);
+  }
+  // the carry case with the real positions
+  const by = Object.fromEntries(pets.map((p) => [p.id, p]));
+  assert.deepEqual(shown(pets, by.mimi, 16, [by.tareco]).map((p) => p.id).filter((id) => ['tareco', 'mimi'].includes(id)), ['tareco', 'mimi']);
+  assert.deepEqual(shown(pets, by.mimi, 16, []).map((p) => p.id).filter((id) => ['tareco', 'mimi'].includes(id)), ['mimi']);
+});
