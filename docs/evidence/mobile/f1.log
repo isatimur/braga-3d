@@ -1,0 +1,22 @@
+
+== f1 cpu 4x, net fast4g, quality auto
+before first frame: 2.0 MB, 37 requests
+cold: first frame 16.9 s, walk 20.2 s, ready 23.6 s, street 23.7 s; 4.3 MB in 51 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.08,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.4, models 1.4, start 1.4, data 2.7, atmosphere 2.9, ground 4.7, firstFrame 5.2, fits 8.9, pads 9.6, roads 12.3, buildings 13.8, landmarks 16.3, ui 16.5, preFrame 16.7, interactive 16.9, nature 19.1, life 22.9, ready 23.4
+pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls
+start              61.8    16    19    42  0/0/0                       129 1284646 203(44) 304 24 214 S
+praca-republica    62.3    16    17    43  0/0/0                       78 741976 208.8(44) 252 24 232 S
+avenida-central    62.5    16    17    30  0/0/0                       85 898719 210.1(44) 171 24 241 S
+arco-porta-nova    62.4    16    17    30  0/0/0                       80 652078 212.2(44) 226 24 254 S
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Target page, context or browser has been closed
+    at waitFor (/Users/timur_isachenko/Dev/braga-3d-wt-mobile2/scripts/perf-phone.mjs:76:16)
+    at one (/Users/timur_isachenko/Dev/braga-3d-wt-mobile2/scripts/perf-phone.mjs:79:9)
+    at async file:///Users/timur_isachenko/Dev/braga-3d-wt-mobile2/scripts/perf-phone.mjs:184:15 {
+  log: []
+}
+
+Node.js v22.22.0

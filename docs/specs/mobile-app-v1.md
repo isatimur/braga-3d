@@ -102,3 +102,27 @@ What each fix bought (GPU MB at 4x, from the run logs):
 1. CPU: lazy landmark fits (3.3 s at 4x), JSON parse off the main thread, free CPU-side geometry arrays after upload (JS heap 450 to 650 MB is the iOS risk).
 2. GPU: roads (130 MB) and landmarks (77 MB) need phone variants; schools 36 MB.
 3. Owner: run `/play?perf=1` on the phone and send the JSON. Without it the real class, frame rate and memory stay unknown.
+
+## Stage 1 (branch feat/mobile-perf-2): memory
+
+Measured with `scripts/perf-phone.mjs`, 4x CPU, Fast 4G, auto class S. Logs and JSON: `docs/evidence/mobile/base1.log`, `f1.log`, `perf-phone-base1-cpu4.json`, `perf-phone-f1-cpu4.json`.
+
+| | base (Stage 0) | after Stage 1 |
+| --- | --- | --- |
+| GPU MB at the 4 poses | 282 to 289 | 203 to 212 (target 250: met) |
+| JS heap MB at the 4 poses | 510, 429, 358, 416 | 304, 252, 171, 226 |
+| draw calls at the 4 poses | 135, 78, 85, 80 | 129, 78, 85, 80 |
+| first visible frame | 5.2 s | 5.2 s |
+| interactive | 16.9 s | 16.9 s |
+
+What bought the memory:
+
+- Compact vertex formats on phones (Int8 normals, Uint8 colours, Int16 ids).
+- Free the CPU copy of buildings, walls and schools after upload (`releaseOnUpload`; 176 arrays freed, `debug.releasedArrays`).
+- Free the build arrays that closures kept alive (roads, walls, buildings, calcada): heap after GC 347 to 166 MB.
+- Lighter school fences and wider yard cells on phones.
+- A bucket table for the terrain grid lookup (same result, fewer steps).
+
+Gates (Stage 1 commits): `npm test` 525 pass; `npm run verify` OK; `check-walk --budget only` desktop 282 calls (limit 329), phone 133 (limit 191); `check-hud --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride` 234 assertions OK; `check-play3 --strict` OK; the context-loss reload test reloads with no page error; the desktop start screenshot matches main (`stage1-main-desktop-start.png`, `stage1-branch-desktop-start.png`).
+
+Boot did not move: it is CPU-bound in landmark fits, roads, buildings and landmarks (Part 2 below).
