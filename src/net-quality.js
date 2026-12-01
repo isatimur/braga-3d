@@ -21,6 +21,8 @@
 // ?net=offline|slow|medium|fast forces a class (tests, screenshots, support).
 
 export const BIG_BYTES = 50 * 1024;
+export const MIN_BODY_MS = 100;
+const MIN_RTT_SAMPLES = 3; // a measured RTT counts after this many small responses
 export const SLOW_MBPS = 1.5;
 export const SLOW_RTT_MS = 400;
 export const FAST_MBPS = 5;
@@ -65,7 +67,9 @@ export function sampleEntries(entries) {
     if (!e || !(e.transferSize > 0) || !(e.responseStart > 0) || !(e.responseEnd >= e.responseStart)) continue;
     if (e.transferSize >= BIG_BYTES) {
       const d = e.responseEnd - e.responseStart;
-      if (d > 1) {
+      // a body that arrived within 100 ms came in one burst (it queued behind other
+      // transfers, then landed whole): its speed says nothing about the line
+      if (d >= MIN_BODY_MS) {
         spans.push([e.responseStart, e.responseEnd]);
         bytes += e.transferSize;
       }
@@ -86,9 +90,10 @@ export function sampleEntries(entries) {
   if (cur) ms += cur[1] - cur[0];
   const downMbps = ms > 0 ? (bytes * 8) / (ms / 1000) / 1e6 : null;
   rtts.sort((a, b) => a - b);
-  // the median: one slow server think-time must not move the RTT
-  const rttMs = rtts.length ? rtts[Math.floor(rtts.length / 2)] : null;
-  return { downMbps, rttMs, bytes, n: spans.length + rtts.length };
+  // the lower quartile: the line's latency, not the queue behind other transfers
+  // or one slow server think-time
+  const rttMs = rtts.length ? rtts[Math.floor((rtts.length - 1) / 4)] : null;
+  return { downMbps, rttMs, rttN: rtts.length, bytes, n: spans.length + rtts.length };
 }
 
 const ewma = (old, v) => (v == null ? old : old == null ? v : old + ALPHA * (v - old));
@@ -108,6 +113,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     connRtt: null,
     mDown: null, // measured, smoothed
     mRtt: null,
+    mRttN: 0,
     mBytes: 0, // bytes behind the measured throughput
     samples: 0,
     cls: 'medium',
@@ -136,7 +142,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
   function evaluate() {
     const prev = st.cls;
     const hasConn = !!conn && (st.connDown != null || st.connRtt != null || !!st.effectiveType);
-    const hasTime = st.mDown != null || st.mRtt != null;
+    const hasTime = st.mDown != null || st.mRttN >= MIN_RTT_SAMPLES;
     st.known = hasConn || hasTime || forcedCls != null;
     st.source = forcedCls ? 'forced' : hasConn && hasTime ? 'both' : hasConn ? 'connection' : hasTime ? (st.source === 'probe' ? 'probe' : 'timing') : 'none';
     let cls;
@@ -148,7 +154,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
       // A measurement needs about 200 KB behind it before it may lower the class.
       const solid = st.mBytes >= 200 * 1024;
       if (st.mDown != null && (solid || !hasConn)) down = down == null ? st.mDown : Math.min(down, st.mDown);
-      if (st.mRtt != null) rtt = rtt == null ? st.mRtt : Math.max(rtt, st.mRtt);
+      if (st.mRtt != null && st.mRttN >= MIN_RTT_SAMPLES) rtt = rtt == null ? st.mRtt : Math.max(rtt, st.mRtt);
       cls = classify({ online: st.online, saveData: st.saveData, downMbps: down, rttMs: rtt, effectiveType: st.effectiveType }, prev);
     }
     if (cls !== prev) {
@@ -183,6 +189,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
         st.mBytes += s.bytes;
       }
       st.mRtt = ewma(st.mRtt, s.rttMs);
+      st.mRttN += s.rttN;
     }
     evaluate();
     return s;
@@ -198,7 +205,10 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     } else if (rttMs != null && rttMs > 0) {
       any = true;
     }
-    if (rttMs != null && rttMs > 0) st.mRtt = ewma(st.mRtt, rttMs);
+    if (rttMs != null && rttMs > 0) {
+      st.mRtt = ewma(st.mRtt, rttMs);
+      st.mRttN += MIN_RTT_SAMPLES; // a single caller-made sample (the probe) stands alone
+    }
     if (any) st.samples++;
     evaluate();
   }

@@ -35,12 +35,25 @@ test('sampleEntries: throughput, RTT, cache hits and cross-origin entries', () =
   // 1 MB over 1 s body time = 8 Mbps
   const s = sampleEntries([entry(1_000_000, 0, 1000), entry(2000, 0, 5, 80), entry(3000, 0, 5, 120), entry(4000, 0, 5, 300)]);
   assert.ok(Math.abs(s.downMbps - 8) < 0.01);
-  assert.equal(s.rttMs, 120, 'median of the small responses');
+  assert.equal(s.rttMs, 80, 'lower quartile of the small responses');
+  assert.equal(s.rttN, 3);
   // cache hit (0 bytes), 304 (small, no RTT meaning kept but harmless), cross-origin without TAO
   const none = sampleEntries([{ transferSize: 0, responseStart: 5, responseEnd: 9 }, { transferSize: 900_000, requestStart: 0, responseStart: 0, responseEnd: 0 }, null]);
   assert.equal(none.downMbps, null);
   assert.equal(none.rttMs, null);
   assert.equal(none.n, 0);
+});
+
+test('a body that landed in one burst says nothing about the line', () => {
+  const s = sampleEntries([entry(80_000, 0, 5), entry(60_000, 0, 20)]);
+  assert.equal(s.downMbps, null);
+});
+
+test('fewer than three small responses do not set an RTT class', () => {
+  const net = createNetQuality({ nav: { onLine: true }, perf: mkPerf([entry(2000, 0, 5, 900), entry(2000, 0, 5, 900)]), win: fakeWin(), search: '' });
+  net.update();
+  assert.equal(net.known, false);
+  assert.equal(net.cls, 'medium');
 });
 
 test('parallel downloads count once on the line', () => {
