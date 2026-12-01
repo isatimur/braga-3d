@@ -8,8 +8,8 @@ import { store, setVisitGuard } from './mochila-store.js';
 import { GLYPHS, glyphFor, BAG_SVG } from './mochila-icons.js';
 import './mochila.css';
 
-const SECTIONS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'words', 'badges'];
-const TITLES = { books: 'Книги', souvenirs: 'Сувениры', finds: 'Находки', stamps: 'Штампы', postcards: 'Открытки', words: 'Слова', badges: 'Значки' };
+const SECTIONS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'friends', 'words', 'badges'];
+const TITLES = { books: 'Книги', souvenirs: 'Сувениры', finds: 'Находки', stamps: 'Штампы', postcards: 'Открытки', friends: 'Друзья', words: 'Слова', badges: 'Значки' };
 const STAND_IN = { total: 0, have: 0, due: 0, byCat: {}, errands: {} };
 const SVG = 'http://www.w3.org/2000/svg';
 const L = (l) => (l ? (l[language] || l.en || '') : '');
@@ -25,7 +25,7 @@ const el = (tag, cls, text) => {
 };
 
 export function installMochila({
-  hud, mountTool, doc, mark, festasDoc, caderneta, landmarks, getLearn, goMap, assetUrl, isVisit, onEvent,
+  hud, mountTool, doc, mark, festasDoc, caderneta, landmarks, getLearn, goMap, assetUrl, isVisit, onEvent, petsDoc = null,
 }) {
   setVisitGuard(isVisit);
   let voice = null, model = null, busy = false, disposed = false;
@@ -233,7 +233,16 @@ export function installMochila({
       }
       sec.s.append(sec.d);
     }
-    // 6. Palavras
+    // 6. Amigos: Phase 6 shows the unmet tiles only; the met look is Phase 7
+    if (model.friends.length) {
+      const sec = section('friends', { have: model.friends.filter((f) => f.met).length, total: model.friends.length }), ul = sec.grid();
+      const speciesOf = (id) => petsDoc.breeds.find((b) => b.id === petsDoc.residents.find((x) => x.id === id).breed).species;
+      for (const f of model.friends) {
+        slot(sec, ul, { id: f.id, ic: speciesOf(f.id), held: f.met, name: t(TITLES.friends), cap: '?', fillDetail: (d) => d.append(el('p', 'mo-empty', empty)) });
+      }
+      sec.s.append(sec.d);
+    }
+    // 7. Palavras
     {
       const sec = section('words');
       if (canBook()) {
@@ -244,7 +253,7 @@ export function installMochila({
       } else sec.s.append(el('p', 'mo-nolearn', L(ui.no_learn)));
       sec.s.append(sec.d);
     }
-    // 7. Emblemas
+    // 8. Emblemas
     {
       const fams = new Set(model.badges.filter((b) => b.have).map((b) => b.family)), sec = section('badges', { have: fams.size, total: doc.badges.length }), ul = sec.grid('mo-badges');
       for (const b of model.badges) {
@@ -270,7 +279,7 @@ export function installMochila({
       const cm = caderneta ? await Promise.race([caderneta.buildModel(), new Promise((r) => setTimeout(r, 4000, null))]) : null;
       if (disposed || (hud.openId && hud.openId !== before && hud.openId !== 'mochila')) return;
       const learn = getLearn();
-      model = mochilaModel({ doc, save: store.read(), caderneta: cm, learn: learn ? (learn.summary?.() ?? STAND_IN) : null, petsDoc: null, festasDoc, landmarks });
+      model = mochilaModel({ doc, save: store.read(), caderneta: cm, learn: learn ? (learn.summary?.() ?? STAND_IN) : null, petsDoc, festasDoc, landmarks });
       const body = render();
       hud.open('mochila', body, { height: 'full', title: t('Рюкзак'), focus: true });
       const known = SECTIONS.includes(section);

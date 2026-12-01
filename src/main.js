@@ -159,7 +159,7 @@ async function start() {
   let pets = null, petsLoad = null, petsDocLoad = null;
   const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   // the program is built with the real scene so the first frame with a pet does not stall; counts pets-v1 programs only
-  const compilePets = () => { renderer.compile(scene, camera); return renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length; };
+  const compilePets = () => { const before = renderer.info.programs.length; renderer.compile(scene, camera); debug.petsCompile = { before, after: renderer.info.programs.length }; return renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length; };
   // shared helper of the later parts (D25): fails closed, true until the dressing exists;
   // dressing.quietNear arrives in Phase 7 and gives false while no quiet set is in the data
   // eslint-disable-next-line no-unused-vars
@@ -1656,10 +1656,12 @@ async function start() {
       festasDocLoad,
       cadernetaLoad,
       import('./mochila.js'),
-    ]).then(([r, fd, cad, m]) => {
+      // Amigos (play3=pets): a stalled fetch delays the sheet by 3 s at most, then the section is absent this session
+      play3.has('pets') ? Promise.race([loadPetsDoc(), new Promise((res) => setTimeout(() => res(null), 3000))]) : null,
+    ]).then(([r, fd, cad, m, pd]) => {
       if (!r?.doc) { console.info('[braga] mochila: no doc'); return null; }
       return m.installMochila({
-        hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks,
+        hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks, petsDoc: pd,
         getLearn: () => learn, goMap: () => { if (walk?.active) walk.stop(); },
         assetUrl, isVisit: () => !!visit, onEvent: festasEmit,
       });

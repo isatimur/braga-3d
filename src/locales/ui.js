@@ -28,7 +28,7 @@ export const messages = {
   // the Mochila sheet (mochila.js, docs/specs/play-mobile-v3-phase-3.md Strings). pt-PT, not yet reviewed.
   'Рюкзак': ['Mochila', 'Backpack'], 'Книги': ['Livros', 'Books'], 'Сувениры': ['Lembranças', 'Souvenirs'],
   'Штампы': ['Carimbos', 'Stamps'], 'Открытки': ['Postais', 'Postcards'], 'Значки': ['Emblemas', 'Badges'],
-  '{have} из {total}': ['{have} de {total}', '{have} of {total}'],
+  '{have} из {total}': ['{have} de {total}', '{have} of {total}'], 'Друзья': ['Amigos', 'Friends'],
   // the calendar of traditions and events (calendar.js, docs/specs/calendar.md 4.4;
   // 'Сейчас' and 'Закрыть' are shared). pt-PT, not yet reviewed by a native speaker.
   'В городе': ['Na cidade', 'In the city'],

@@ -557,9 +557,9 @@ test('mochilaErrors: one failing fixture per rule', () => {
 });
 
 // ---- Phase 3: strings, glyphs, source tests, the icon rule
-test('ui.js: the 7 Mochila rows have pt and en, with equal placeholders', async () => {
+test('ui.js: the 8 Mochila rows have pt and en, with equal placeholders', async () => {
   const { messages } = await import('../src/locales/ui.js');
-  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}'];
+  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}', 'Друзья'];
   const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of rows) {
     const [pt, en] = messages[k] || [];
