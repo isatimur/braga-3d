@@ -155,6 +155,11 @@ async function start() {
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
   let dressing = null, dressingLoad = null;
+  // play v3, part pets (src/pets.js): twenty fixed residents, one draw call; the doc serves the Mochila too
+  let pets = null, petsLoad = null, petsDocLoad = null;
+  const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  // the program is built with the real scene so the first frame with a pet does not stall; counts pets-v1 programs only
+  const compilePets = () => { renderer.compile(scene, camera); return renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length; };
   // shared helper of the later parts (D25): fails closed, true until the dressing exists;
   // dressing.quietNear arrives in Phase 7 and gives false while no quiet set is in the data
   // eslint-disable-next-line no-unused-vars
@@ -163,9 +168,10 @@ async function start() {
     debug.play3 = {
       get dressing() { return dressing; },
       get mochila() { return mochila; },
+      get pets() { return pets; },
       get draw() {
-        const d = dressing?.state.draw;
-        return { calls: d?.calls ?? 0, tris: d?.tris ?? 0 };
+        const d = dressing?.state.draw, p = pets?.state.draw;
+        return { calls: (d?.calls ?? 0) + (p?.calls ?? 0), tris: (d?.tris ?? 0) + (p?.tris ?? 0) };
       },
     };
   }
@@ -1606,6 +1612,8 @@ async function start() {
             if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
             // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
             if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
+            // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry
+            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([import('./pets.js'), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: compilePets }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2253,6 +2261,7 @@ async function start() {
     missions?.update(dt);
     festas?.update(dt);
     dressing?.update(dt);
+    pets?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);
