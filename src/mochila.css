@@ -14,7 +14,7 @@
 .mo-slot.is-empty .mo-ic { opacity: 0.35; }
 .mo-slot[aria-disabled='true'] { opacity: 0.55; }
 .mo-ic { flex: none; width: 40px; height: 40px; color: var(--text-2); }
-.mo-cap { padding: 0 2px; text-align: center; overflow-wrap: anywhere; }
+.mo-cap { padding: 0 2px; text-align: center; hyphens: auto; overflow-wrap: break-word; }
 .mo-n { position: absolute; top: 2px; right: 6px; font: 700 14px/1 var(--sans); color: var(--gold); }
 .mo-detail { margin: 8px 0 0; padding: 4px 12px 8px; border-left: 2px solid var(--gold-soft); }
 .mo-detail:empty { display: none; }
