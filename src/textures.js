@@ -14,6 +14,7 @@
 // createAzulejoTexture(): the blue-and-white pattern tile of the Palácio do
 // Raio façade (sRGB canvas), 8 x 8 tiles.
 import * as THREE from 'three';
+import { anisotropy } from './aniso.js';
 
 function lcg(seed) {
   let s = seed >>> 0 || 1;
@@ -57,7 +58,7 @@ function dataTexture(data, size) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 8;
+  tex.anisotropy = anisotropy(8);
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -261,6 +262,6 @@ export function createAzulejoTexture(size = 512) {
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = anisotropy(8);
   return tex;
 }

@@ -287,6 +287,16 @@ export function initPerf() {
     } catch {
       // a broken saved value is ignored
     }
+    // A phone (coarse pointer, small screen) starts in the Low class whatever
+    // its chip says: a phone at DPR 3 with Medium settings spends the GPU
+    // memory and the fill rate of a laptop. The detected class stays the
+    // governor's ceiling, so a phone that holds the frame rate for a long calm
+    // spell is promoted (governor.js, promoteCalmMs).
+    if (caps.mobile && CLASS_ORDER.indexOf(cls) > CLASS_ORDER.indexOf('S')) {
+      reasons.push(`phone starts in S (detected ${cls})`);
+      cls = 'S';
+      reason = 'phone-start';
+    }
   }
   if (!caps.webgl2) reasons.push(caps.webgl1 ? 'WebGL 1 only' : 'no WebGL');
 
@@ -449,7 +459,34 @@ export function initPerf() {
     close.type = 'button';
     close.textContent = 'Close';
     close.addEventListener('click', () => perf.toggleOverlay(false));
-    row.append(exp, close);
+    // phones cannot save a file easily: copy the JSON, then paste it into a message
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy JSON';
+    copy.addEventListener('click', async () => {
+      const json = JSON.stringify(perf.snapshot(), null, 2);
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(json);
+        ok = true;
+      } catch {
+        // no clipboard permission (http, or a strict webview): select a text area instead
+        const ta = document.createElement('textarea');
+        ta.value = json;
+        ta.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+        document.body.append(ta);
+        ta.select();
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        ta.remove();
+      }
+      copy.textContent = ok ? 'Copied' : 'Copy failed';
+      setTimeout(() => (copy.textContent = 'Copy JSON'), 2000);
+    });
+    row.append(copy, exp, close);
     box.append(text, row);
     document.body.append(box);
   }
@@ -469,6 +506,7 @@ export function initPerf() {
       `tris ${sc.tris != null ? (sc.tris / 1e6).toFixed(2) + ' M' : '-'}  calls ${fmt(sc.calls)}  budget ${(perf.cfg.budget.tris / 1e6).toFixed(1)} M / ${perf.cfg.budget.calls}`,
       `gpu ${gl.totalMB} MB (buf ${gl.buffersMB} tex ${gl.texturesMB})  budget ${perf.cfg.budget.gpuMB}`,
       `js heap ${fmt(heapMB())} MB   long tasks 10 s: ${lt.length} (${lt.reduce((a, x) => a + x[1], 0)} ms)`,
+      `first frame ${perf.firstFrameMs() ?? '-'} ms   interactive ${perf.interactiveMs() ?? '-'} ms   ${(perf.wire().before / 1e6).toFixed(1)} MB / ${perf.wire().beforeN} req before the first   total ${(perf.wire().total / 1e6).toFixed(1)} MB`,
       `display ${(1000 / perf.refreshMs).toFixed(0)} Hz${perf.limiter ? ' (capped 60)' : ''}${perf.lowPower ? ' power saver' : ''}   ${perf.caps.renderer.replace(/^ANGLE \(|\)$/g, '').slice(0, 56)}`,
     ].join('\n');
   }
@@ -491,6 +529,36 @@ export function initPerf() {
   });
   if (params.get('perf') === '1' || params.has('perf')) queueMicrotask(() => perf.toggleOverlay(true));
 
+  // ------------------------------------------------------------ first frame and wire bytes
+  // The first frame: when the first full frame was drawn (main.js `interactive`
+  // mark, ms since navigation). Wire bytes come from the resource timing
+  // entries of this origin (transferSize: 0 for a cache hit, so a repeat visit
+  // reads small); a cross-origin file without Timing-Allow-Origin counts as 0.
+  // firstFrameMs: the boot view drew (sky, terrain, one pin per landmark; the
+  // loader is gone). interactiveMs: the first full frame, controls live.
+  perf.firstFrameMs = () => perf.marks?.()?.firstFrame ?? null;
+  perf.interactiveMs = () => perf.marks?.()?.interactive ?? null;
+  perf.wire = () => {
+    const ff = perf.firstFrameMs();
+    const ia = perf.interactiveMs();
+    let before = 0;
+    let beforeN = 0;
+    let beforeInteractive = 0;
+    let total = 0;
+    let n = 0;
+    for (const e of performance.getEntriesByType('resource')) {
+      const b = e.transferSize || 0;
+      total += b;
+      n++;
+      if (ff != null && e.responseEnd <= ff) {
+        before += b;
+        beforeN++;
+      }
+      if (ia != null && e.responseEnd <= ia) beforeInteractive += b;
+    }
+    return { before, beforeN, beforeInteractive, total, n };
+  };
+
   // ------------------------------------------------------------ export
   perf.snapshot = () => ({
     exportedAt: new Date().toISOString(),
@@ -505,6 +573,10 @@ export function initPerf() {
     scene: perf.scene(),
     memory: { gl: glMemory(), jsHeapMB: heapMB() },
     timing: perf.marks?.() ?? null,
+    firstFrameMs: perf.firstFrameMs(),
+    interactiveMs: perf.interactiveMs(),
+    wire: perf.wire(),
+    viewport: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, coarse: matchMedia('(pointer: coarse)').matches },
     longTasks: perf.longTasks.slice(-100),
     series: perf.series,
     errors: perf.errors.slice(-50),

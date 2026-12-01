@@ -13,6 +13,7 @@
 // tested against it.
 import * as THREE from 'three';
 import { S, METRES_PER_UNIT } from './geo.js';
+import { anisotropy } from './aniso.js';
 import { FOG_UNIFORMS, WEATHER_UNIFORMS, CLOUD_GLSL, SEASON_GLSL } from './scene.js';
 import { createWater } from './water.js';
 import { setRingBounds } from './bounds.js';
@@ -510,7 +511,7 @@ function billboardAtlas() {
   tex.colorSpace = THREE.NoColorSpace;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy(4);
   return tex;
 }
 
@@ -764,7 +765,7 @@ export function buildNature(opts) {
   landcover.magFilter = THREE.LinearFilter;
   landcover.minFilter = THREE.LinearMipmapLinearFilter;
   landcover.generateMipmaps = true;
-  landcover.anisotropy = 4; // read across the whole ground at grazing angles
+  landcover.anisotropy = anisotropy(4); // read across the whole ground at grazing angles
   landcover.colorSpace = THREE.NoColorSpace;
   landcover.needsUpdate = true;
   // uv = (world - rect origin) / size: rows from zN downward

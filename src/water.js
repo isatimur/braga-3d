@@ -26,6 +26,7 @@
 // the same ripples, sun and time.
 import * as THREE from 'three';
 import { S } from './geo.js';
+import { anisotropy } from './aniso.js';
 
 const TAU = Math.PI * 2;
 
@@ -167,7 +168,7 @@ function detailTexture(size = 256) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 8; // grazing views over the lake
+  tex.anisotropy = anisotropy(8); // grazing views over the lake
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;

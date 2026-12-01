@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { S } from './geo.js';
+import { anisotropy } from './aniso.js';
 import { assetUrl } from './data.js';
 import { dataPath } from './city.js';
 import { groundAxes } from './scene.js';
@@ -196,7 +197,7 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     land.tex.magFilter = THREE.LinearFilter;
     land.tex.minFilter = THREE.LinearMipmapLinearFilter;
     land.tex.generateMipmaps = true;
-    land.tex.anisotropy = 4;
+    land.tex.anisotropy = anisotropy(4);
     land.tex.colorSpace = THREE.NoColorSpace;
     land.tex.needsUpdate = true;
     ground?.userData.setLandcoverWide?.(land.tex, land.rect);

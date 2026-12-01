@@ -9,6 +9,7 @@ import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
 import { setWaterLite, setWaterLiteLive, seekWater, resumeWater } from './water.js';
 import { initPerf, showNotice } from './perf.js';
+import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
@@ -76,6 +77,7 @@ const TIER = { tier: perf.lite ? 'low' : 'high', reason: perf.reason, weak: perf
 const LITE = perf.lite;
 const M = 1 / METRES_PER_UNIT; // world units per metre (as festas.js:22, walk.js:27, beam.js:7)
 DPR.cap = perf.cfg.dprCap;
+setAnisotropyCap(perf.cfg.aniso);
 if (LITE || perf.cfg.waterLite) {
   setWaterLite(true);
   setBuildingsLite(LITE);
@@ -177,7 +179,7 @@ async function start() {
   };
   // play v3, part pets (src/pets.js): twenty fixed residents, one draw call; the doc serves the Mochila too
   let pets = null, petsLoad = null, petsDocLoad = null;
-  const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null));
   // the program is built with the real scene so the first frame with a pet does not stall; counts pets-v1 programs only
   const compilePets = () => { const before = renderer.info.programs.length; renderer.compile(scene, camera); debug.petsCompile = { before, after: renderer.info.programs.length }; return renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length; };
   // shared helper of the later parts (D25): fails closed, true until the dressing exists;
@@ -247,7 +249,7 @@ async function start() {
   // the shared height fog replaces the stock chunks before any shader exists
   installAtmosphereFog();
   const canvas = document.getElementById('scene');
-  const renderer = createRenderer(canvas);
+  const renderer = createRenderer(canvas, { phone: perf.caps.mobile });
   const scene = new THREE.Scene();
   // near follows the orbit distance in the render loop (0.5 .. 6 units)
   const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 16000);
@@ -431,7 +433,7 @@ async function start() {
   debug.monuments = monuments.items;
   // the free-standing walls (data/walls.json): granite in the stone
   // material; the walker and the crowd keep out of them, as out of a house
-  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material });
+  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material, pieceM: LITE ? 16 : 8 });
   scene.add(walls.group);
   debug.walls = walls;
   // the school grounds (data/schools.json): yards, pitches, covered yards,
@@ -868,6 +870,7 @@ async function start() {
     }
   };
   debug.perfSystem = perf;
+  perf.marks = () => debug.timing; // the ?perf=1 overlay reads the first-frame mark from here
   // scripted cameras (intro, tour, cinema, story) and the game cause frame
   // spikes that are not load: the governor holds while they run
   perf.paused = () => !!(intro?.active || tour || cinema?.active || story?.active || game?.active || quest?.active);
@@ -1618,7 +1621,7 @@ async function start() {
               // the learn chunk loads with the missions chunk; the missions never wait for it
               const learnMod = LEARN ? import('./learn.js').catch((e) => { console.warn('[braga] learn off', e); return null; }) : null;
               missionsLoad = import('./street-missions.js').then(({ createStreetMissions }) => {
-                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud });
+                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud, lazyModels: LITE });
                 debug.missions = missions;
                 learnMod?.then((m) => m && m.createLearn({
                   walk, missions, debug, hud,

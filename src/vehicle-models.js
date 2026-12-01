@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { S } from './geo.js';
+import { anisotropy } from './aniso.js';
 
 const DIR = 'assets/vehicles/';
 export const VEHICLE_FILES = { hatchback: 'hatchback.glb', van: 'van.glb', bicycle: 'bicycle.glb', ebike: 'ebike.glb', cargo: 'cargo-ebike.glb' };
@@ -35,7 +36,7 @@ export function loadVehicle(name) {
     geometry.scale(S, S, S);
     geometry.computeBoundingSphere();
     const map = mesh.material.map || null;
-    if (map) map.anisotropy = 4;
+    if (map) map.anisotropy = anisotropy(4);
     return { geometry, map };
   });
   cache.set(name, p);

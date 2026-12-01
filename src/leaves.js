@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import { FOG_UNIFORMS, WEATHER_UNIFORMS, CLOUD_GLSL } from './scene.js';
 import { S } from './geo.js';
+import { anisotropy } from './aniso.js';
 
 const CELL = 128;
 const CELLS = 6; // oak, lime, plane, chestnut, osier, petal
@@ -165,7 +166,7 @@ function leafAtlas() {
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy(4);
   return tex;
 }
 

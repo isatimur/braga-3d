@@ -19,6 +19,7 @@ export const CLASS_ORDER = ['P', 'S', 'M', 'L', 'XL'];
 export const CLASSES = {
   XL: {
     label: 'Ultra',
+    aniso: 8, // aniso.js: texture anisotropy ceiling
     lite: false, // false: the desktop module budgets; true: the phone budgets (main.js `LITE`)
     dprCap: 2, // scene.js DPR.cap: device pixel ratio ceiling
     shadow: 4096, // sun shadow map size (scene.js setShadowSize)
@@ -45,6 +46,7 @@ export const CLASSES = {
   },
   L: {
     label: 'High',
+    aniso: 8,
     lite: false,
     dprCap: 1.75,
     shadow: 2048,
@@ -71,6 +73,7 @@ export const CLASSES = {
   },
   M: {
     label: 'Medium',
+    aniso: 4,
     lite: true,
     dprCap: 1.5,
     shadow: 1024,
@@ -97,9 +100,10 @@ export const CLASSES = {
   },
   S: {
     label: 'Low',
+    aniso: 2,
     lite: true,
     dprCap: 1.25,
-    shadow: 1024,
+    shadow: 0, // no sun shadow pass: a phone at S pays for fill rate and GPU memory, not for shadows
     shadowCasters: 'landmarks',
     postLevel: 4,
     fx: false,
@@ -123,6 +127,7 @@ export const CLASSES = {
   },
   P: {
     label: 'Potato',
+    aniso: 1,
     scene: 'lite', // the lite scene (src/lite/): flat colours, merged boxes, no lights, no post
     lite: true,
     dprCap: 1,

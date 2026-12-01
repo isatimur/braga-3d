@@ -17,6 +17,7 @@
 // hills fade into exactly the colour the sky has at the horizon.
 import * as THREE from 'three';
 import { GROUND_HALF } from './terrain.js';
+import { anisotropy } from './aniso.js';
 
 // ------------------------------------------------------------ shared fog uniforms
 // Plain objects (not Vector3) on purpose: UniformsUtils.clone copies three.js
@@ -158,7 +159,7 @@ function cloudTexture(size = 256) {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   // puddles and snow read it at grazing angles on the ground
-  tex.anisotropy = 4;
+  tex.anisotropy = anisotropy(4);
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -352,8 +353,10 @@ export function sceneBufferSize(renderer, v) {
   return renderer.getDrawingBufferSize(v).multiplyScalar(DPR.draw);
 }
 
-export function createRenderer(canvas, { antialias = true } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false });
+// phone: no MSAA (a multisampled buffer at DPR 1.25 still costs memory and
+// bandwidth) and the default power preference (iOS ignores the high one)
+export function createRenderer(canvas, { antialias = true, phone = false } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: antialias && !phone, powerPreference: phone ? 'default' : 'high-performance', stencil: false });
   renderer.setPixelRatio(deviceDpr());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -1046,7 +1049,7 @@ function detailNoise(size = 256) {
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 8;
+  tex.anisotropy = anisotropy(8);
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;

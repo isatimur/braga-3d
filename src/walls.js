@@ -47,7 +47,10 @@ function decode(rec, o6) {
   return pts;
 }
 
-export function buildWalls(doc, { project, heightAt, material, render = null }) {
+// pieceM: the length of one wall piece (it follows the ground piece by piece).
+// Phones take 16 m: half the vertices of a city's walls, about 45 MB of GPU
+// memory and as much JS heap, for a wall that is a little less exact on a slope.
+export function buildWalls(doc, { project, heightAt, material, render = null, pieceM = PIECE_M }) {
   const group = new THREE.Group();
   group.name = 'walls';
   const stats = { walls: 0, pieces: 0, triangles: 0, km: 0 };
@@ -102,7 +105,7 @@ export function buildWalls(doc, { project, heightAt, material, render = null }) 
         { x: b.x - nx * half, z: b.z - nz * half },
         { x: a.x - nx * half, z: a.z - nz * half },
       ]);
-      const n = Math.max(1, Math.ceil(L / S / PIECE_M));
+      const n = Math.max(1, Math.ceil(L / S / pieceM));
       const H = hM * S;
       // corner rows along the segment: left foot, right foot, top
       const row = [];

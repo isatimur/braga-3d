@@ -86,7 +86,8 @@ const HEIGHT_M = { 'avo-minhota': 1.55, estudante: 1.65, fadista: 1.65, futeboli
 // hud (HUD v2, ?hud=2; play-mobile-v1 3.5-3.7, 4.3): the context button takes
 // Talk, Ride and Off, the bar is the objective, the dialogue is the `mission`
 // sheet and the banner is the HUD's; no prompt and no key listener of our own.
-export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null }) {
+const MODEL_NEAR_M = 80; // lazyModels: load a person's model inside this distance
+export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false }) {
   const group = new THREE.Group();
   group.name = 'street-missions';
   scene.add(group);
@@ -128,9 +129,13 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     return { ...p, x, z, y, col, fig, face: Math.random() * Math.PI * 2 };
   });
   // the textured model replaces the simple figure once it has loaded
+  // lazyModels (phones): a model is about 1 MB on the wire and several MB of
+  // parsed geometry and textures, eight of them at the start. The simple figure
+  // stands in until the walker comes within MODEL_NEAR_M of the person.
   let disposed = false;
-  for (const p of people) {
-    loadCharacter(modelUrl(p.id), HEIGHT_M[p.id] ?? 1.7)
+  const loadModel = (p) => {
+    if (p.modelLoad) return;
+    p.modelLoad = loadCharacter(modelUrl(p.id), HEIGHT_M[p.id] ?? 1.7)
       .then((model) => {
         if (disposed) return model.dispose();
         model.root.name = `mission-${p.id}`;
@@ -142,7 +147,8 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         p.fig = model;
       })
       .catch(() => { /* keep the simple figure */ });
-  }
+  };
+  if (!lazyModels) for (const p of people) loadModel(p);
   const byId = Object.fromEntries(people.map((p) => [p.id, p]));
   // a scooter parked a couple of metres from its person, on free ground
   // free metres from (x, z) along heading h (forward is sin h, -cos h), up to 8
@@ -477,6 +483,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       // a person turns to the walker within 15 m (the figure looks along -z at yaw 0)
       const dx = w.x - p.x, dz = w.z - p.z;
       const dist = Math.hypot(dx, dz);
+      if (lazyModels && dist < MODEL_NEAR_M * M) loadModel(p);
       // the beam marks the person from afar and fades as the walker comes near (it would tint the person)
       p.col.material.uniforms.uAlpha.value = 0.55 * THREE.MathUtils.smoothstep(dist, 6 * M, 16 * M);
       if (dist < 15 * M) {
