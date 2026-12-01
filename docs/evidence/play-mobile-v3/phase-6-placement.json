@@ -1,0 +1,895 @@
+{
+ "about": "node scripts/place-pets.mjs; rules in RULES; metres on the scene plane, x east, z south; edge distances; `residents[].m` is the placement-time clearance, `recheck[].m` the full-set one",
+ "rules": {
+  "BODY_M": 0.5,
+  "ROAD_M": 1,
+  "PERSON_M": 12,
+  "FIND_M": 6,
+  "DRESS_GAP_M": 1.5,
+  "PET_GAP_M": 4,
+  "START_M": 3,
+  "AREA_M": 900,
+  "STREET_M": 10
+ },
+ "world": {
+  "solids": 15086,
+  "solidSrc": {
+   "buildings.json": 6091,
+   "buildings-ms.json": 1590,
+   "buildings-traced.json": 64,
+   "landmark-outline": 21,
+   "landmark-pool": 5,
+   "wall": 3495,
+   "structure": 22,
+   "monument": 2,
+   "water": 17,
+   "passage": 109,
+   "furniture-trees": 3387,
+   "furniture-lamps": 171,
+   "furniture-bollards": 6,
+   "furniture-benches": 86,
+   "furniture-rows": 20
+  },
+  "carSegs": 4368,
+  "lineSegs": 10419,
+  "props": 14,
+  "finds": 10,
+  "people": 8
+ },
+ "residents": [
+  {
+   "id": "tareco",
+   "zone": "arco",
+   "anchor": "arco-porta-nova",
+   "dx": 8,
+   "dz": 3,
+   "home_m": 1.5,
+   "r": 1.5,
+   "x": -771.024,
+   "z": 5.971,
+   "at": [
+    41.550246,
+    -8.429255
+   ],
+   "yaw_deg": 351,
+   "moved_m": 3.8,
+   "m": {
+    "solid": 0.708,
+    "road": 8,
+    "person": 15.783,
+    "find": 10.806,
+    "prop": 157.205,
+    "pet": null,
+    "start": 6.442,
+    "area": 195.727,
+    "street": 0.53
+   }
+  },
+  {
+   "id": "mimi",
+   "zone": "dds",
+   "anchor": "arco-porta-nova",
+   "dx": 91,
+   "dz": 14,
+   "home_m": 1,
+   "r": 1,
+   "x": -711.958,
+   "z": 24.99,
+   "at": [
+    41.550074,
+    -8.428546
+   ],
+   "yaw_deg": 262,
+   "moved_m": 25.2,
+   "m": {
+    "solid": 0.637,
+    "road": 8,
+    "person": 44.7,
+    "find": 54.796,
+    "prop": 130.492,
+    "pet": 59.552,
+    "start": 68.45,
+    "area": 133.311,
+    "street": 0.547
+   }
+  },
+  {
+   "id": "farrusco",
+   "zone": "souto",
+   "anchor": "rua-do-souto",
+   "dx": -45,
+   "dz": 0,
+   "home_m": 3,
+   "r": 3,
+   "x": -497.021,
+   "z": -36.047,
+   "at": [
+    41.550626,
+    -8.425966
+   ],
+   "yaw_deg": 172,
+   "moved_m": 3.4,
+   "m": {
+    "solid": 0.555,
+    "road": 8,
+    "person": 44.227,
+    "find": 254.055,
+    "prop": 144.483,
+    "pet": 219.436,
+    "start": 282.13,
+    "area": 128.548,
+    "street": 3.904
+   }
+  },
+  {
+   "id": "nata",
+   "zone": "souto",
+   "anchor": "rua-do-souto",
+   "dx": 35,
+   "dz": 0,
+   "home_m": 1,
+   "r": 1,
+   "x": -414.962,
+   "z": -43.013,
+   "at": [
+    41.550689,
+    -8.424981
+   ],
+   "yaw_deg": 352,
+   "moved_m": 4.2,
+   "m": {
+    "solid": 1.101,
+    "road": 8,
+    "person": 34.172,
+    "find": 175.704,
+    "prop": 179.574,
+    "pet": 78.354,
+    "start": 366.347,
+    "area": 195.819,
+    "street": 0.77
+   }
+  },
+  {
+   "id": "riscas",
+   "zone": "se",
+   "anchor": "se-braga",
+   "dx": 0,
+   "dz": -25,
+   "home_m": 2,
+   "r": 2,
+   "x": -590.994,
+   "z": 10.947,
+   "at": [
+    41.550201,
+    -8.427094
+   ],
+   "yaw_deg": 352,
+   "moved_m": 4.7,
+   "m": {
+    "solid": 0.778,
+    "road": 8,
+    "person": 20.6,
+    "find": 174.411,
+    "prop": 105.03,
+    "pet": 100.068,
+    "start": 185.994,
+    "area": 47.026,
+    "street": 2.307
+   }
+  },
+  {
+   "id": "pantufa",
+   "zone": "santa-barbara",
+   "anchor": "santa-barbara",
+   "dx": -12,
+   "dz": -10,
+   "home_m": 2,
+   "r": 2,
+   "x": -504.019,
+   "z": -129.04,
+   "at": [
+    41.551467,
+    -8.42605
+   ],
+   "yaw_deg": 133,
+   "moved_m": 0.6,
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 103.325,
+    "find": 254.158,
+    "prop": 134.527,
+    "pet": 88.256,
+    "start": 304.575,
+    "area": 202.599,
+    "street": 0.553
+   }
+  },
+  {
+   "id": "bolacha",
+   "zone": "republica",
+   "anchor": "n1250319473",
+   "dx": 0,
+   "dz": 8,
+   "home_m": 3,
+   "r": 3,
+   "x": -279.002,
+   "z": -110.021,
+   "at": [
+    41.551295,
+    -8.423349
+   ],
+   "yaw_deg": 66,
+   "moved_m": 7.9,
+   "m": {
+    "solid": 1.194,
+    "road": 8,
+    "person": 81.483,
+    "find": 27.52,
+    "prop": 29.761,
+    "pet": 147.576,
+    "start": 510.367,
+    "area": 349.18,
+    "street": 9.431
+   }
+  },
+  {
+   "id": "lua",
+   "zone": "avenida",
+   "anchor": "avenida-central",
+   "dx": 34,
+   "dz": -1,
+   "home_m": 1,
+   "r": 1,
+   "x": -33.99,
+   "z": -154.03,
+   "at": [
+    41.551693,
+    -8.420408
+   ],
+   "yaw_deg": 3,
+   "moved_m": 2.2,
+   "m": {
+    "solid": 0.774,
+    "road": 8,
+    "person": 323.17,
+    "find": 14.844,
+    "prop": 33.533,
+    "pet": 244.933,
+    "start": 761.077,
+    "area": 588.711,
+    "street": 1.352
+   }
+  },
+  {
+   "id": "tigre",
+   "zone": "vinha",
+   "anchor": "campo-da-vinha",
+   "dx": 15,
+   "dz": 10,
+   "home_m": 3,
+   "r": 3,
+   "x": -710.959,
+   "z": -152.039,
+   "at": [
+    41.551675,
+    -8.428534
+   ],
+   "yaw_deg": 331,
+   "moved_m": 3.5,
+   "m": {
+    "solid": 0.784,
+    "road": 2.435,
+    "person": 145.882,
+    "find": 166.875,
+    "prop": 3.459,
+    "pet": 164.542,
+    "start": 169.623,
+    "area": 246.549,
+    "street": 0.626
+   }
+  },
+  {
+   "id": "mel",
+   "zone": "torre",
+   "anchor": "torre-menagem",
+   "dx": 10,
+   "dz": 30,
+   "home_m": 2,
+   "r": 2,
+   "x": -318.99,
+   "z": -97.969,
+   "at": [
+    41.551186,
+    -8.423829
+   ],
+   "yaw_deg": 238,
+   "moved_m": 11.8,
+   "m": {
+    "solid": 0.829,
+    "road": 8,
+    "person": 47.652,
+    "find": 68.151,
+    "prop": 71.445,
+    "pet": 36.765,
+    "start": 469.693,
+    "area": 307.409,
+    "street": 1.656
+   }
+  },
+  {
+   "id": "piloto",
+   "zone": "souto",
+   "anchor": "n1242340936",
+   "dx": -10,
+   "dz": 6,
+   "home_m": 3,
+   "r": 3,
+   "x": -310.992,
+   "z": -62.032,
+   "at": [
+    41.550861,
+    -8.423733
+   ],
+   "yaw_deg": 349,
+   "moved_m": 9.1,
+   "m": {
+    "solid": 0.549,
+    "road": 8,
+    "person": 29.374,
+    "find": 71.751,
+    "prop": 75.571,
+    "pet": 31.816,
+    "start": 469.958,
+    "area": 299.379,
+    "street": 1.215
+   }
+  },
+  {
+   "id": "bolinha",
+   "zone": "arco",
+   "anchor": "arco-porta-nova",
+   "dx": -6,
+   "dz": -8,
+   "home_m": 2,
+   "r": 2,
+   "x": -784.021,
+   "z": 5.971,
+   "at": [
+    41.550246,
+    -8.429411
+   ],
+   "yaw_deg": 172,
+   "moved_m": 7.3,
+   "m": {
+    "solid": 0.654,
+    "road": 8,
+    "person": 15.861,
+    "find": 18.44,
+    "prop": 165.976,
+    "pet": 9.496,
+    "start": 3.125,
+    "area": 208.824,
+    "street": 1.413
+   }
+  },
+  {
+   "id": "fiel",
+   "zone": "se",
+   "anchor": "se-braga",
+   "dx": -25,
+   "dz": 0,
+   "home_m": 2,
+   "r": 2,
+   "x": -621.985,
+   "z": 36.047,
+   "at": [
+    41.549974,
+    -8.427466
+   ],
+   "yaw_deg": 256,
+   "moved_m": 1.5,
+   "m": {
+    "solid": 0.968,
+    "road": 8,
+    "person": 19.116,
+    "find": 144.446,
+    "prop": 120.389,
+    "pet": 35.881,
+    "start": 157.686,
+    "area": 45.328,
+    "street": 4.26
+   }
+  },
+  {
+   "id": "estrela",
+   "zone": "santa-barbara",
+   "anchor": "santa-barbara",
+   "dx": 12,
+   "dz": 12,
+   "home_m": 3,
+   "r": 3,
+   "x": -479.027,
+   "z": -107.036,
+   "at": [
+    41.551268,
+    -8.42575
+   ],
+   "yaw_deg": 24,
+   "moved_m": 0.6,
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 71.296,
+    "find": 226.954,
+    "prop": 153.778,
+    "pet": 28.299,
+    "start": 317.731,
+    "area": 195.855,
+    "street": 1.416
+   }
+  },
+  {
+   "id": "pipoca",
+   "zone": "avenida",
+   "anchor": "avenida-central",
+   "dx": 18,
+   "dz": -12,
+   "home_m": 5,
+   "r": 5,
+   "x": -48.986,
+   "z": -157.015,
+   "at": [
+    41.55172,
+    -8.420588
+   ],
+   "yaw_deg": 183,
+   "moved_m": 9.8,
+   "m": {
+    "solid": 3,
+    "road": 1.402,
+    "person": 305.913,
+    "find": 12.696,
+    "prop": 44.581,
+    "pet": 9.29,
+    "start": 743.073,
+    "area": 579.819,
+    "street": 0.799
+   }
+  },
+  {
+   "id": "bobi",
+   "zone": "republica",
+   "anchor": "praca-republica",
+   "dx": -12,
+   "dz": 14,
+   "home_m": 2,
+   "r": 2,
+   "x": -259.008,
+   "z": -97.969,
+   "at": [
+    41.551186,
+    -8.423109
+   ],
+   "yaw_deg": 301,
+   "moved_m": 0.5,
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 92.189,
+    "find": 9.573,
+    "prop": 13.469,
+    "pet": 18.346,
+    "start": 528.349,
+    "area": 360.558,
+    "street": 0.688
+   }
+  },
+  {
+   "id": "faisca",
+   "zone": "municipio",
+   "anchor": "praca-municipal",
+   "dx": -20,
+   "dz": -12,
+   "home_m": 5,
+   "r": 5,
+   "x": -666.972,
+   "z": -100.954,
+   "at": [
+    41.551213,
+    -8.428006
+   ],
+   "yaw_deg": 121,
+   "moved_m": 0.4,
+   "m": {
+    "solid": 1.091,
+    "road": 8,
+    "person": 88.099,
+    "find": 150.363,
+    "prop": 21.158,
+    "pet": 59.413,
+    "start": 150.28,
+    "area": 182.3,
+    "street": 5.492
+   }
+  },
+  {
+   "id": "salsicha",
+   "zone": "theatro-circo",
+   "anchor": "theatro-circo",
+   "dx": -10,
+   "dz": 14,
+   "home_m": 3,
+   "r": 3,
+   "x": -220.019,
+   "z": 97.969,
+   "at": [
+    41.549414,
+    -8.422641
+   ],
+   "yaw_deg": 154,
+   "moved_m": 18.1,
+   "m": {
+    "solid": 0.735,
+    "road": 8,
+    "person": 192.26,
+    "find": 15.837,
+    "prop": 197.557,
+    "pet": 178.055,
+    "start": 563.333,
+    "area": 368.643,
+    "street": 5.19
+   }
+  },
+  {
+   "id": "max",
+   "zone": "santa-cruz",
+   "anchor": "santa-cruz",
+   "dx": -8,
+   "dz": -22,
+   "home_m": 3,
+   "r": 3,
+   "x": -347.982,
+   "z": 95.978,
+   "at": [
+    41.549432,
+    -8.424177
+   ],
+   "yaw_deg": 302,
+   "moved_m": 15.1,
+   "m": {
+    "solid": 0.501,
+    "road": 1.272,
+    "person": 147.263,
+    "find": 143.387,
+    "prop": 221.755,
+    "pet": 121.978,
+    "start": 437.121,
+    "area": 241.675,
+    "street": 2.404
+   }
+  },
+  {
+   "id": "trovao",
+   "zone": "coimbras",
+   "anchor": "coimbras",
+   "dx": 12,
+   "dz": 18,
+   "home_m": 2,
+   "r": 2,
+   "x": -382.971,
+   "z": 60.042,
+   "at": [
+    41.549757,
+    -8.424597
+   ],
+   "yaw_deg": 12,
+   "moved_m": 0.1,
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 117.27,
+    "find": 182.513,
+    "prop": 212.639,
+    "pet": 45.157,
+    "start": 397.553,
+    "area": 202.248,
+    "street": 0.528
+   }
+  }
+ ],
+ "failed": [],
+ "recheck": [
+  {
+   "id": "tareco",
+   "m": {
+    "solid": 0.708,
+    "road": 8,
+    "person": 15.783,
+    "find": 10.806,
+    "prop": 157.205,
+    "pet": 9.496,
+    "start": 6.442,
+    "area": 195.727,
+    "street": 0.53
+   }
+  },
+  {
+   "id": "mimi",
+   "m": {
+    "solid": 0.637,
+    "road": 8,
+    "person": 44.7,
+    "find": 54.796,
+    "prop": 130.492,
+    "pet": 59.552,
+    "start": 68.45,
+    "area": 133.311,
+    "street": 0.547
+   }
+  },
+  {
+   "id": "farrusco",
+   "m": {
+    "solid": 0.555,
+    "road": 8,
+    "person": 44.227,
+    "find": 254.055,
+    "prop": 144.483,
+    "pet": 67.234,
+    "start": 282.13,
+    "area": 128.548,
+    "street": 3.904
+   }
+  },
+  {
+   "id": "nata",
+   "m": {
+    "solid": 1.101,
+    "road": 8,
+    "person": 34.172,
+    "find": 175.704,
+    "prop": 179.574,
+    "pet": 78.354,
+    "start": 366.347,
+    "area": 195.819,
+    "street": 0.77
+   }
+  },
+  {
+   "id": "riscas",
+   "m": {
+    "solid": 0.778,
+    "road": 8,
+    "person": 20.6,
+    "find": 174.411,
+    "prop": 105.03,
+    "pet": 35.881,
+    "start": 185.994,
+    "area": 47.026,
+    "street": 2.307
+   }
+  },
+  {
+   "id": "pantufa",
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 103.325,
+    "find": 254.158,
+    "prop": 134.527,
+    "pet": 28.299,
+    "start": 304.575,
+    "area": 202.599,
+    "street": 0.553
+   }
+  },
+  {
+   "id": "bolacha",
+   "m": {
+    "solid": 1.194,
+    "road": 8,
+    "person": 81.483,
+    "find": 27.52,
+    "prop": 29.761,
+    "pet": 18.346,
+    "start": 510.367,
+    "area": 349.18,
+    "street": 9.431
+   }
+  },
+  {
+   "id": "lua",
+   "m": {
+    "solid": 0.774,
+    "road": 8,
+    "person": 323.17,
+    "find": 14.844,
+    "prop": 33.533,
+    "pet": 9.29,
+    "start": 761.077,
+    "area": 588.711,
+    "street": 1.352
+   }
+  },
+  {
+   "id": "tigre",
+   "m": {
+    "solid": 0.784,
+    "road": 2.435,
+    "person": 145.882,
+    "find": 166.875,
+    "prop": 3.459,
+    "pet": 59.413,
+    "start": 169.623,
+    "area": 246.549,
+    "street": 0.626
+   }
+  },
+  {
+   "id": "mel",
+   "m": {
+    "solid": 0.829,
+    "road": 8,
+    "person": 47.652,
+    "find": 68.151,
+    "prop": 71.445,
+    "pet": 31.816,
+    "start": 469.693,
+    "area": 307.409,
+    "street": 1.656
+   }
+  },
+  {
+   "id": "piloto",
+   "m": {
+    "solid": 0.549,
+    "road": 8,
+    "person": 29.374,
+    "find": 71.751,
+    "prop": 75.571,
+    "pet": 31.816,
+    "start": 469.958,
+    "area": 299.379,
+    "street": 1.215
+   }
+  },
+  {
+   "id": "bolinha",
+   "m": {
+    "solid": 0.654,
+    "road": 8,
+    "person": 15.861,
+    "find": 18.44,
+    "prop": 165.976,
+    "pet": 9.496,
+    "start": 3.125,
+    "area": 208.824,
+    "street": 1.413
+   }
+  },
+  {
+   "id": "fiel",
+   "m": {
+    "solid": 0.968,
+    "road": 8,
+    "person": 19.116,
+    "find": 144.446,
+    "prop": 120.389,
+    "pet": 35.881,
+    "start": 157.686,
+    "area": 45.328,
+    "street": 4.26
+   }
+  },
+  {
+   "id": "estrela",
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 71.296,
+    "find": 226.954,
+    "prop": 153.778,
+    "pet": 28.299,
+    "start": 317.731,
+    "area": 195.855,
+    "street": 1.416
+   }
+  },
+  {
+   "id": "pipoca",
+   "m": {
+    "solid": 3,
+    "road": 1.402,
+    "person": 305.913,
+    "find": 12.696,
+    "prop": 44.581,
+    "pet": 9.29,
+    "start": 743.073,
+    "area": 579.819,
+    "street": 0.799
+   }
+  },
+  {
+   "id": "bobi",
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 92.189,
+    "find": 9.573,
+    "prop": 13.469,
+    "pet": 18.346,
+    "start": 528.349,
+    "area": 360.558,
+    "street": 0.688
+   }
+  },
+  {
+   "id": "faisca",
+   "m": {
+    "solid": 1.091,
+    "road": 8,
+    "person": 88.099,
+    "find": 150.363,
+    "prop": 21.158,
+    "pet": 59.413,
+    "start": 150.28,
+    "area": 182.3,
+    "street": 5.492
+   }
+  },
+  {
+   "id": "salsicha",
+   "m": {
+    "solid": 0.735,
+    "road": 8,
+    "person": 192.26,
+    "find": 15.837,
+    "prop": 197.557,
+    "pet": 121.978,
+    "start": 563.333,
+    "area": 368.643,
+    "street": 5.19
+   }
+  },
+  {
+   "id": "max",
+   "m": {
+    "solid": 0.501,
+    "road": 1.272,
+    "person": 147.263,
+    "find": 143.387,
+    "prop": 221.755,
+    "pet": 45.157,
+    "start": 437.121,
+    "area": 241.675,
+    "street": 2.404
+   }
+  },
+  {
+   "id": "trovao",
+   "m": {
+    "solid": 3,
+    "road": 8,
+    "person": 117.27,
+    "find": 182.513,
+    "prop": 212.639,
+    "pet": 45.157,
+    "start": 397.553,
+    "area": 202.248,
+    "street": 0.528
+   }
+  }
+ ],
+ "recheck_errors": [],
+ "lane_within_1m": [
+  "tareco",
+  "mimi",
+  "nata",
+  "pantufa",
+  "tigre",
+  "pipoca",
+  "bobi",
+  "trovao"
+ ]
+}
