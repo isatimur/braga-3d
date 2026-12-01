@@ -1129,6 +1129,10 @@ function build(ctx, group, doc, pois, stats) {
     calcadaMesh.receiveShadow = true;
     group.add(calcadaMesh);
   }
+  // the build arrays are copied into the geometry: let the closures drop them
+  // (CT.idx stays: the stats count it)
+  CT.pos = [];
+  CT.pat = [];
 
   // paths across the squares (the walk lanes), standing groups
   const spots = { x: [], y: [], z: [], yaw: [], sit: [], t: [], kind: [], ref: [] };

@@ -611,6 +611,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     stats.trianglesMid = (stats.trianglesMid || 0) + (nB + nC) / 3;
     stats.vertices += T.pos.length / 3;
   }
+  tiles.clear(); // the per-tile build arrays are copied into the geometry
   // Very far tiles draw their roofs only: a tile wholly beyond 6 km from the
   // camera (`cam`) and 3 km from the focus. Called by src/tiles.js.
   // Tiles beyond MID from the camera draw flat caps instead of the pitched
