@@ -1,0 +1,14 @@
+== v3 cpu 4x, net fast4g, quality auto
+cold: first frame 10.2 s, walk 11.4 s, ready 20.4 s, street 22.7 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.3, models 1.3, start 1.3, data 2.6, atmosphere 2.8, ground 4.6, firstFrame 4.7, fits 4.8, pads 5.2, nearFits 6.0, roads 8.4, buildings 8.7, landmarks 9.9, ui 10.0, preFrame 10.1, interactive 10.2, lateFits 16.1, lateBuildings 17.4, farDone 18.0, nature 20.0, life 20.3, ready 20.3
+== v3 cpu 4x, net fast4g, quality auto
+cold: first frame 12.6 s, walk 14.1 s, ready 27.7 s, street 30.5 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.5, models 1.5, start 1.5, data 2.8, atmosphere 3.1, ground 5.3, firstFrame 5.5, fits 5.5, pads 6.0, nearFits 7.0, roads 10.1, buildings 10.5, landmarks 12.1, ui 12.2, preFrame 12.4, interactive 12.6, lateFits 20.9, lateBuildings 23.7, farDone 25.2, nature 27.3, life 27.6, ready 27.6
+MEASURE-DONE
+== v3 cpu 6x, net fast4g, quality auto
+cold: first frame 25.1 s, walk 28.0 s, ready 43.3 s, street 48.0 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 2.0, models 2.0, start 2.0, data 3.4, atmosphere 3.9, ground 9.6, firstFrame 9.9, fits 9.9, pads 11.4, nearFits 13.5, roads 20.2, buildings 21.1, landmarks 23.5, ui 23.7, preFrame 24.1, interactive 24.3, lateFits 36.2, lateBuildings 38.6, farDone 39.6, nature 42.7, life 43.2, ready 43.2
+== v3 cpu 6x, net fast4g, quality auto
+cold: first frame 16.1 s, walk 18.9 s, ready 34.9 s, street 39.1 s; 4.8 MB in 54 requests (0 failed); by type MB {".html":0.02,".js":0.68,".css":0.02,".json":1.52,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.9, models 1.9, start 1.9, data 3.3, atmosphere 3.6, ground 6.4, firstFrame 6.5, fits 6.5, pads 7.2, nearFits 8.6, roads 12.6, buildings 13.1, landmarks 15.2, ui 15.4, preFrame 15.6, interactive 16.0, lateFits 27.8, lateBuildings 30.3, farDone 31.3, nature 34.3, life 34.8, ready 34.9
+MEASURE-DONE
