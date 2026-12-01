@@ -530,8 +530,7 @@ export function initPerf() {
   if (params.get('perf') === '1' || params.has('perf')) queueMicrotask(() => perf.toggleOverlay(true));
 
   // ------------------------------------------------------------ first frame and wire bytes
-  // The first frame: when the first full frame was drawn (main.js `interactive`
-  // mark, ms since navigation). Wire bytes come from the resource timing
+  // Marks are ms since navigation (main.js debug.timing). Wire bytes come from the resource timing
   // entries of this origin (transferSize: 0 for a cache hit, so a repeat visit
   // reads small); a cross-origin file without Timing-Allow-Origin counts as 0.
   // firstFrameMs: the boot view drew (sky, terrain, one pin per landmark; the

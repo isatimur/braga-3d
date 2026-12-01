@@ -91,7 +91,7 @@ async function networkFirst(request, fallbackUrl, timeoutMs = 0) {
   });
   try {
     if (!timeoutMs) return await net;
-    const hit = await cache.match(request);
+    const hit = (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true })) || (fallbackUrl ? await cache.match(fallbackUrl) : null);
     if (!hit) return await net;
     // a copy exists: take the network answer if it comes in time
     return await Promise.race([net, new Promise((_, no) => setTimeout(no, timeoutMs))]).catch(() => hit);
