@@ -49,7 +49,7 @@
             { "kind": "banca", "dx": 6, "dz": 20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "casa-pai-natal", "dx": 0, "dz": -30, "ry": 180, "solid_r": 2.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "carrossel", "dx": 4, "dz": 28, "ry": 0, "solid_r": 4.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
-            { "kind": "roda-gigante", "dx": 10, "dz": 45, "ry": 0, "solid_r": 6, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } }
+            { "kind": "roda-gigante", "dx": 12, "dz": 40, "ry": 0, "solid_r": 6, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } }
           ]
         },
         {
