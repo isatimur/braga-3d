@@ -1,6 +1,6 @@
 # OSM buildings v1: fewer false Microsoft outlines
 
-Rev. 3 (after EGM rounds 1 and 2). Date: 2026-12-01. Branch: feat/ms-gates (from main f0ae3a6).
+Rev. 3.1 — accepted after 3 EGM rounds. Date: 2026-12-01. Branch: feat/ms-gates (from main f0ae3a6).
 Input: `concepts_brief-osm-buildings.md` (seven-lens brainstorm, not in git). Sections 1 to 4 carry its conclusions.
 
 ## 1. Problem
@@ -84,14 +84,14 @@ A person reports one false outline. One commit must remove it, with a trace to t
 
 | Action | File | Change |
 | --- | --- | --- |
-| Create | `data/overrides/buildings-exclude.json` | `{ "v": 1, "entries": [] }`. It starts empty because the open-ground rule already removes the issue 3 octagon. |
-| Create | `scripts/ms-gates.mjs` | Pure helpers (below). Imports `./geo-lib.mjs`, `node:crypto` and (from S2) `inPoly` of `./open-space.mjs`. `open-space.mjs` imports `node:fs`, does no I/O at load and does not import `ms-gates.mjs`, so there is no cycle. The helpers do no I/O. |
+| Create | `data/overrides/buildings-exclude.json` | `{ "v": 1, "entries": [] }`. It starts empty because the open-ground rule already removes the issue 3 octagon. It is authored input (like `buildings-traced.json`), so the AGENTS.md rule against hand-editing generated geodata does not apply. |
+| Create | `scripts/ms-gates.mjs` | Pure helpers (below). Imports `./geo-lib.mjs`, `node:crypto` and (from S2) `inPoly` of `./open-space.mjs`. `open-space.mjs` imports `node:fs`, does no I/O at load and does not import `ms-gates.mjs`, so there is no cycle. The helpers do no I/O. (The `geo-lib.mjs` and `city-lib.mjs` imports read `cities/<id>.json` and `argv` at load; that is the only I/O at import.) |
 | Create | `scripts/ms-gates.test.mjs` | Tests 1 to 9. |
 | Create | `scripts/ms-exclude-add.mjs` | Print-only helper (below). Imports `decodeTile` and `outlineKey` of `ms-gates.mjs` and `inPoly` of `open-space.mjs`. |
-| Modify | `scripts/fetch-ms-buildings.mjs` | Import `outlineKey` and `decodeTile` from `ms-gates.mjs`. Delete the local `keyOf` and the local `decodeTile` (two copies would drift). Read the file, build `makeExclusions` and filter at four places (below). Add `c.excluded` and `c.ringOrder`. Assert that every kept place keeps its key (`placeViolations`). |
+| Modify | `scripts/fetch-ms-buildings.mjs` | Import `outlineKey` and `decodeTile` from `ms-gates.mjs`. Delete the local `keyOf` in `build()` (about line 594; the one in `makeIndex`, about line 249, stays) and the local `decodeTile` (two copies would drift). Read the file, build `makeExclusions` and filter at four places (below). Add `c.excluded` and `c.ringOrder`. Assert that every kept place keeps its key (`placeViolations`). |
 | Modify | `scripts/stable-order.test.mjs` | Tests 10 to 12. |
 | Modify | `README.md` | One paragraph (Russian, as the file) in "Здания Microsoft": how to add an entry, "Fixes #N". |
-| Modify | `scripts/EGM.md` | Name the two new modules that export symbols. |
+| Modify | `scripts/EGM.md` | Name `ms-gates.mjs` as a module that exports symbols. Update the invariants: `ms-exclude-add.mjs`, the stale-entry throw, `placeViolations`. |
 | Modify | `claude-progress.md`, `feature_list.json` | Evidence, as AGENTS.md requires. |
 
 ### Shapes
@@ -108,19 +108,19 @@ normRing(p) -> ll          // round each point to 5 decimals, drop a closing dup
 tracedKeys(doc) -> Set     // doc = data/buildings-traced.json; the outlineKey of normRing(b.p) for each building
 decodeTile(t) -> [{ p: ll, h }]   // as decodeTile in fetch-ms-buildings.mjs: t.o = [lat0, lon0] in 1e-5 deg, rec = [h*10, kind, ...deltas]
 checkExclusions(doc) -> entries   // throws Error('entry <i>: <what>') on a bad shape; returns doc.entries
-makeExclusions(entries) -> { isExcluded(ll) -> boolean, duplicate, stale() }
+makeExclusions(entries) -> { isExcluded(ll) -> entry | null, duplicate, stale() }
 placeViolations(prev, next, order) -> number[]   // places that must keep their key and do not (below)
 ```
 
 `checkExclusions` accepts `{ v: 1, entries: [{ report, reason, added, ring }] }` and nothing else. `report`: integer >= 1. `reason`: 1 to 80 characters, no "http", no "@" (the list ships to the public). `added`: `YYYY-MM-DD`. `ring`: at least 3 points, each `[lat, lon]` with at most 5 decimals (`Math.round(v * 1e5) / 1e5 === v`). An extra key is an error.
 
 `makeExclusions(entries)`:
-- `isExcluded(ll)` is true when `outlineKey(ll) === outlineKey(entry.ring)` for an entry. Every call with a match counts a hit for that entry. Equal keys all match, so every item with that key is excluded. The build calls it with `P.ll` at the filter points below. OSM and landmark outlines never reach those points, so no entry can remove them.
+- `isExcluded(ll)` returns the entry (truthy) when `outlineKey(ll) === outlineKey(entry.ring)`, else `null`. `--why` reads `entry.report`. Every call with a match counts a hit for that entry. Equal keys all match, so every item with that key is excluded. The build calls it with `P.ll` at the filter points below. OSM and landmark outlines never reach those points, so no entry can remove them.
 - `duplicate` (`[{ i, report }]`): the later of two entries with one key. Computed at construction.
 - `stale()` (`[{ i, report }]`): entries with no hit so far. The build calls it once, after the last filter point.
 - No item list goes in and none comes out. The exclusion is a filter on candidates, not a removal from the result (see "Insertion points").
 
-`placeViolations(prev, next, order)`: `prev` and `next` are the `[{ key }]` lists given to `stableOrder`, `order` its result. It returns the places `i < min(prev.length, order.length)` whose old key is still in `next` but whose new record has another key. A place beyond `order.length` was a tail place whose record closed a hole (rule 4); it is not a violation. The build throws when the list is not empty. (The old `moved <= gone` test is true by construction of `stableOrder` and proves nothing.)
+`placeViolations(prev, next, order)`: `prev` and `next` are the `[{ key }]` lists given to `stableOrder`, `order` its result. Keys can repeat: compare key multiplicity, so a duplicate key gives no false violation. It returns the places `i < min(prev.length, order.length)` whose old key is still in `next` but whose new record has another key. A place beyond `order.length` was a tail place whose record closed a hole (rule 4); it is not a violation. The build throws when the list is not empty. (The old `moved <= gone` test is true by construction of `stableOrder` and proves nothing.)
 
 ### Matching, and why it is exact
 
@@ -134,11 +134,11 @@ An excluded ring must act as if the source never had it. So the filter sits in f
 
 1. At the top of `build()`: read `dataPath('overrides', 'buildings-exclude.json')` (a missing file means no entries), then `checkExclusions` and `const ex = makeExclusions(entries)`. If `ex.duplicate` is not empty, print each and throw.
 2. Three filter points. At each, `if (ex.isExcluded(P.ll)) { c.excluded++; <why>; continue; }`:
-   - candidates (the main loop): after `cand.flatMap(clipStreet)` (street-cut pieces included), before `for (const P of cand) P.was = ...` and the sort. In code: `.filter(P => !isExcluded(P))` on `pieces`.
+   - candidates (the main loop): after `cand.flatMap(clipStreet)` (street-cut pieces included), before `for (const P of cand) P.was = ...` and the sort. In code: a loop over `pieces` that calls `ex.isExcluded(P.ll)` and keeps the rest (a `.filter` cannot count or print).
    - remainder pieces: in `for (const Q of clipStreet(Q0))`, after the size test and before `inCorridor(Q)`. The piece joins neither `msIdx` nor `kept`.
    - traced outlines: at load, after the ring is normalised and before `polyOf`, so it never reaches `tracedIdx` (where it would block an MS outline as `dupTraced`).
-3. After the traced outlines are in and before `// heights, split core / ring`: `const stale = ex.stale()`. If it is not empty, print each (entry index, report, first vertex) and throw. Nothing is written yet, so the data files stay as they were. With `--why`, each hit prints `excluded <lat>,<lon> <area> m2 report #N`.
-4. After `coreSo` and each tile `so`: `const bad = placeViolations(prev, next, so.order)`; throw if it is not empty. Print `c.ringOrder = { tiles, moved, gone, maxMovedTile }` next to `c.coreOrder`.
+3. After `for (const P of traced) kept.push(P)` and before `// heights, split core / ring`: `const stale = ex.stale()`. If it is not empty, print each (entry index, report, first vertex) and throw. Nothing is written yet, so the data files stay as they were. A `--no-remainder` run makes an entry on a remainder piece stale and fails the build; that is intended. With `--why`, each hit prints `excluded <lat>,<lon> <area> m2 report #N`.
+4. Write-after-check order. Compute `coreSo` and every tile `so` first. Run `placeViolations(prev, next, so.order)` on each and throw if any list is not empty. Only then write the core file (today near line 842) and the tiles (near line 858). Reorder the code so that no write comes before the last check; then "nothing written on failure" is true. Print `c.ringOrder = { tiles, moved }` next to `c.coreOrder`: `tiles` is the number of tile orders and `moved` the sum of their moved records.
 
 A stale entry is a hard failure on purpose. An entry is stale when its ring is no longer a candidate (or a remainder or traced outline): an MS refresh, a changed street cut or a changed neighbour gives the ring another key. The build fails until a person deletes or re-adds the entry. The filter runs before the duplicate tests, so an entry whose ring OSM now covers still has a hit and stays harmless. The MS build is a manual step, so a failure blocks nobody else.
 
@@ -188,7 +188,7 @@ ln -s /Users/timur_isachenko/Dev/braga-3d/data/.cache data/.cache   # once; giti
 ln -s /Users/timur_isachenko/Dev/braga-3d/node_modules node_modules   # once; gitignored
 npm test
 node scripts/fetch-ms-buildings.mjs --build
-git diff --exit-code -- data/buildings-ms.json data/tiles-ms ; git status --short data/   # no diff, no new file
+git diff --exit-code -- data/buildings-ms.json data/tiles-ms ; git status --short data/   # no diff; an untracked data/overrides/ shows as ?? until committed
 npm run verify
 node scripts/check-coverage.mjs
 node scripts/check-roads.mjs
@@ -224,20 +224,22 @@ Without labels the 2 % target means nothing, and S2 has no ground truth.
 | Create | `scripts/ms-label-lib.mjs` | Pure helpers (below). |
 | Create | `scripts/ms-label-lib.test.mjs` | Tests below. |
 | Create | `scripts/ms-label-sample.mjs` | CLI: load the population, write the sheet, score labels. |
-| Create | `docs/evidence/osm-buildings/` | `sample.json`, `sheet.html`, `labels.json`, `labels2.json`, `resolved.json`, `score.json` (force-add). |
+| Create | `docs/evidence/osm-buildings/` | `sample.json`, `sheet.html`, `labels.json`, `labels2.json`, `labels3.json`, `resolved.json`, `score.json` (force-add). |
+| Modify | `scripts/EGM.md` | Add `ms-label-lib.mjs` and the CLI. |
 | Modify | `claude-progress.md`, `feature_list.json` | Evidence. |
 
 ### Population and ids
 
+- Duplicate `outlineId`: two population records with one ring (a tile seam can repeat a ring) count once. Keep the first in file order. `pop` counts distinct ids, and a row id is unique in a sample.
 - Population: every MS outline in the shipped data that a person did not draw. Core: `data/buildings-ms.json` records with `k: "ms"` (15 839). Ring: every record of `data/tiles-ms/*.json` (66 480) whose `outlineKey` is not in `tracedKeys(data/buildings-traced.json)` (today none). The ring record has no `k`, so the traced file is the only way to tell.
 - Row id: `outlineId(ll)` (Section 7). It does not depend on the file index, so it survives a rebuild that moves records.
-- `sample[-tag].json` is valid for one data revision. A drawn sample holds `{ v: 1, seed, n, built, git, rows }`. `built` is the date and `git` the HEAD sha of the draw. A `--from` sample holds `{ v: 1, from, n, built, git, rows }`: `from` is the input file name, and there is no `seed`.
-- File names, exactly: `sample.json`, `sheet.html`, `labels.json`, `labels2.json`, `resolved.json`, `score.json`; with `--tag name`: `sample-name.json`, `sheet-name.html`, `labels-name.json`, `labels2-name.json`, `resolved-name.json`, `score-name.json`. No other pattern, so `--score` can never read the files of another tag.
+- `sample[-tag].json` is valid for one data revision. A drawn sample holds `{ v: 1, seed, n, built, git, pop: { core, ring }, rows }`. `built` is the date and `git` the HEAD sha of the draw. `pop` holds the stratum population sizes `N_s` at the draw; `--score` reads them from here and never recomputes them from current data. A `--from` sample holds `{ v: 1, from, n, built, git, rows }`: `from` is the input file name, and there is no `seed`.
+- File names, exactly: `sample.json`, `sheet.html`, `labels.json`, `labels2.json`, `labels3.json`, `resolved.json`, `score.json`; with `--tag name`: `sample-name.json`, `sheet-name.html`, `labels-name.json`, `labels2-name.json`, `labels3-name.json`, `resolved-name.json`, `score-name.json`. No other pattern, so `--score` can never read the files of another tag.
 
 ### Sample
 
-- Size 250: 125 from the core stratum, 125 from the ring stratum.
-- Draw (`drawSample(pop, n, seed)`): sort the stratum by `id` (string order); PRNG `mulberry32(seed)` (default seed 20261201); partial Fisher-Yates: for `k` from 0 to `n - 1`, `j = k + floor(rng() * (N - k))`, swap `k` and `j`; take the first `n`. Same seed and same data give the same sample. The draw order is the sheet order (blind, no sort by stratum).
+- Size 250, proportional allocation: `n_s = 250 * N_s / N` by largest remainder. Today (N 15 839 core, 66 480 ring, 82 319 total) that is 48 core and 202 ring. The sample is self-weighting, so the pooled estimate and its Wilson interval hold as for a simple random sample. The strata are still drawn and reported apart.
+- Draw (`drawSample(pop, n, seed)`): sort the stratum by `id` (string order); PRNG `mulberry32(seed)` (default seed 20261201); partial Fisher-Yates: for `k` from 0 to `n - 1`, `j = k + floor(rng() * (N - k))`, swap `k` and `j`; take the first `n`. Same seed and same data give the same sample. The two stratum draws are then merged and shuffled with the same PRNG stream, so the row number does not reveal the stratum. The shuffled order is the sheet order.
 - Row: `{ n, id, stratum, lat, lon, area_m2, ring, ortho }`. `lat, lon` is `centroid(ring)` and `area_m2` is `Math.abs(ringArea(ring))`, both of `geo-lib.mjs`. `ring` is `ll`. `ortho` is the URL below. `n` is the 1-based position.
 - Later runs use `--tag <name>`: files become `sample-<name>.json`, `labels-<name>.json`, and so on. The baseline files are never overwritten.
 - `--from <file>`: the file is `{ flagged: [{ id, stratum, lat, lon, area_m2, ring }] }` (S2 writes it). The rows are these records, in file order, all of them (a census: no draw, no seed). Use it with `--tag crown`. A `--from` run needs `--tag`; without one it exits 1, so it cannot overwrite the baseline files.
@@ -254,7 +256,7 @@ https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&
   &layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=<s>,<w>,<n>,<e>&width=480&height=480&format=image/png
 ```
 
-`dLat = 30 / M_LAT` and `dLon = 30 / M_LON` (both from `geo-lib.mjs`); `s = lat - dLat`, `n = lat + dLat`, `w = lon - dLon`, `e = lon + dLon`. This is a 60 m window over 480 pixels, so 0.125 m per requested pixel. The source imagery is 25 cm per pixel (`scripts/trace-buildings.mjs`, the `imagery` line), so the server upsamples it 2 times. A card shows no detail finer than 25 cm. In WMS 1.3.0 with EPSG:4326 the bbox order is lat, lon. The SVG point for a vertex is `x = (lon - w) / (e - w) * 480`, `y = (n - lat) / (n - s) * 480`. Both panels use one URL, so the browser asks DGT once per card (250 requests). The `<img>` has `loading="lazy"` and, on error, retries twice after 2 s and then shows "no image".
+`dLat = 30 / M_LAT` and `dLon = 30 / M_LON` (both from `geo-lib.mjs`); `s = lat - dLat`, `n = lat + dLat`, `w = lon - dLon`, `e = lon + dLon`. This is a 60 m window over 480 pixels, so 0.125 m per requested pixel. The source imagery is 25 cm per pixel (`scripts/trace-buildings.mjs`, the `imagery` line), so the server upsamples it 2 times. A card shows no detail finer than 25 cm. In WMS 1.3.0 with EPSG:4326 the bbox order is lat, lon. The SVG point for a vertex is `x = (lon - w) / (e - w) * 480`, `y = (n - lat) / (n - s) * 480`. Both panels use one URL, so the browser asks DGT once per card (250 requests). The `<img>` has no `loading="lazy"`. On error it retries twice after 2 s and then shows "no image". The labeller waits until every card has `img.complete && naturalWidth > 0` or shows "no image", and aborts when more than 10 % of the cards show "no image".
 
 DGT terms: the data is CC BY 4.0. A PR screenshot of a card carries the line "Ortofotos 2021, DGT, CC BY 4.0". The evidence folder holds no imagery.
 
@@ -263,27 +265,28 @@ DGT terms: the data is CC BY 4.0. A PR screenshot of a card carries the line "Or
 1. A labeller agent (Sonnet, `playwright-cli` skill) opens `sheet.html` (`file://`), screenshots 8 cards per image and Reads each screenshot. It writes `labels.json`: `[{ id, label, kind, note }]`, one row per sample row.
 2. `label`: `building` (a roof lies under at least half of the outline), `false` (no building: tree, shadow, paving, car park, pitch, water, field, vehicle) or `unclear`. `kind`: for `false`, one of `tree, shadow, paving, field, other`; for `unclear`, one of `cloud, shadow, newbuild, noimage, other`; for `building`, empty. A blob that covers a building and its yard is `building` with `note: "blob"`. A panel with no image is `unclear` with `kind: "noimage"`. The 2021 images cannot show a newer house: that is `unclear/newbuild`.
 3. A second reader (a fresh agent that sees only the sheet, not `labels.json`) labels all 250 cards into `labels2.json` in the same shape.
-4. The owner reads every row where the two files differ, and every `false`, and writes the decision into `resolved.json`: `[{ id, label, kind }]`. The final label of a row is `resolved` if present, else the label both passes share.
+4. A third pass guards against shared false negatives (both readers call a crown, shadow or paving `building`). A fresh agent re-reads every row that both files label `building` and whose `area_m2` is under 150, with the prompt "look for a reason this is not a building". It sees the card only. It writes `labels3.json` in the same shape, with the rows it re-read. No owner step.
+5. The owner reads every row where passes differ (including a `labels3` row that is not `building`) and every `false`. `--score` prints that list (id, n, area, labels). The owner writes the decision into `resolved.json`: `[{ id, label, kind }]`. The final label of a row is `resolved` if present, else the label the passes share.
 
 ### Score
 
-`node scripts/ms-label-sample.mjs --score [--tag name] [--present]` reads `sample[-tag].json`, `labels[-tag].json`, `labels2[-tag].json`, `resolved[-tag].json` (exact names, above). It rejects a label outside the three, a missing or duplicate `id`, an `id` not in the sample, a `false` without `kind`, and a sample row with no final label. It writes `score.json` and prints:
+`node scripts/ms-label-sample.mjs --score [--tag name] [--present]` reads `sample[-tag].json`, `labels[-tag].json`, `labels2[-tag].json`, `labels3[-tag].json` (optional), `resolved[-tag].json` (exact names, above). The scan of current tiles skips `index.json`. It rejects a label outside the three, a missing or duplicate `id`, an `id` not in the sample, a `false` without `kind`, and a sample row with no final label. It writes `score.json` and prints:
 
 - per stratum: `N` (population size), `n`, counts of `building`, `false`, `unclear`; `rate = false / (false + building)`; the Wilson 95 % interval of that rate; `worst = (false + unclear) / n`;
-- pooled: `rate = sum(N_s * rate_s) / sum(N_s)` and `worst` the same way; the interval is the Wilson interval of the pooled rate with n = sum of the `n_s` (an approximation, since the strata weights differ; say so in the output);
+- pooled: `rate = sum(N_s * rate_s) / sum(N_s)` and `worst` the same way, with `N_s` from the header `pop`. With proportional allocation the sample is self-weighting, so the Wilson interval of the pooled rate with n = sum of the `n_s` is valid;
 - counts of `kind`; the agreement of the two passes (rows with equal labels / n); the number of `unclear` (always printed, never hidden in the rate);
-- with `--present`: the same numbers over only the sample ids that still exist in the current data files, and a list of the ids that are gone. This is the check after S2 or after exclusions: no new labelling, and the same outlines on both sides.
+- with `--present`: the same numbers over only the sample ids that still exist in the current data files, and a list of the ids that are gone. Weight rule: keep the stored `N_s` and scale each by the share of its stratum's sample ids that are still present (`N_s * present_s / n_s`). This is the check after S2 or after exclusions: no new labelling, and the same outlines on both sides.
 
 A `--from` sample (a census, `sample.from` is set) has no population `N_s` and no random draw. A pooled rate and a Wilson interval would mean nothing. For it, `--score` prints and writes only: `n`, the counts of `building`, `false` and `unclear` in total and per stratum, the counts of `kind`, and the agreement of the two passes. It prints no `rate`, `worst` or interval. `--present` works the same way (counts over the ids that still exist).
 
 `--score --tag crown` also writes `docs/evidence/osm-buildings/crown-decision.json`, and no other run writes it. Fields: `labelled` (rows with a final label; the score step already rejects a row without one, so this is `n`), `building`, `false`, `unclear`, `realShedRate = (building + unclear) / labelled`, `perStratum: { core: { building, false, unclear }, ring: { building, false, unclear } }`, `decision` (`enforce` when `realShedRate <= 0.05`, else `report-only`), `date` (today, `YYYY-MM-DD`). Note that `realShedRate` is not the `rate` of the baseline (`false / (false + building)`): it counts an `unclear` outline as a real shed. The file is a proposal. The owner reads the list of flagged outlines before the crown gate is enforced (Decision 6).
 
-Pass rule of this spec: the pooled `rate` is at most 2 %. The per-stratum numbers and `worst` are reported, not gated. Reference Wilson intervals: 0 errors in 250: upper 1.5 %. 5 in 250 (2.0 %): [0.9 %, 4.6 %]. 0 in 125: upper 3.0 %. The sample cannot prove 2 %. It measures.
+Pass rule of this spec: the pooled `rate` is at most 2 %. The per-stratum numbers and `worst` are reported, not gated. Reference Wilson intervals (valid because the sample is proportional): 0 errors in 250: upper 1.5 %. 5 in 250 (2.0 %): [0.9 %, 4.6 %]. Per stratum: 0 in 48 (core) upper 7.4 %; 0 in 202 (ring) upper 1.9 %. The sample cannot prove 2 %. It measures.
 
 ### Tests (`ms-label-lib.test.mjs`)
 
 1. The same seed gives the same ids; another seed differs. The draw does not depend on the input order.
-2. The split is 125 / 125, with no duplicate id. A ring whose key is in `tracedKeys` is not in the population.
+2. The split is 48 / 202 (largest remainder), with no duplicate id; a duplicate ring counts once; the first 20 rows hold both strata. A ring whose key is in `tracedKeys` is not in the population.
 3. The URL: bbox order `s,w,n,e`, width and height 480, layer `Ortos2021-RGB`, `dLon` uses `M_LON`.
 4. Wilson for (0, 250) is [0, 1.5 %] and for (5, 250) is [0.9 %, 4.6 %], to 0.1 %.
 5. `--score` logic: rejects each bad input of the list above. `resolved` overrides a disagreement. `--present` drops a missing id and lists it.
@@ -323,7 +326,7 @@ Three sheet cards (one `building`, one `false`, one `unclear`) in the PR with th
 
 The 3 `real` ids are the answer to the open question of Rev. 1 (the claim that the audit does not count landmark outlines was wrong: `audit-osm.mjs` lines 135 to 144 count every landmark outline and part). The audit is right. The cause is in `fetch-buildings.mjs`:
 
-- `r19915703` Altice Forum (1 938 m²). The relation has three outer rings. `forum-braga` lists the relation in `osm_ids` with `exclude_outline: true`, so `fetch-buildings.mjs` drops the whole relation. The landmark outline and parts cover the two long rings (lat 41.5400 to 41.5419) and not the third ring, way 159213380 (4 vertices, centre 41.53962, -8.42463). Nothing draws it. A real gap.
+- `r19915703` Altice Forum (1 938 m²; the `reincluded` line prints the vertex centroid of the ring, 41.53962, -8.42465). The relation has three outer rings. `forum-braga` lists the relation in `osm_ids` with `exclude_outline: true`, so `fetch-buildings.mjs` drops the whole relation. The landmark outline and parts cover the two long rings (lat 41.5400 to 41.5419) and not the third ring, way 159213380 (4 vertices). Nothing draws it. A real gap.
 - `r11244034` Termas Romanas (77 m²). The same cause: the second outer ring, way 819854794, lies outside the landmark outline. A real gap.
 - `w823903849` Casa dos Capelães (270 m²). `bom-jesus` lists the way in `osm_ids`, so the id rule drops it. The landmark part 51 draws an older shape of it: 67 m², and the September tiles have the same 67 m² way. The 2026-11-29 cache has the way at 270 m² with a name. The part covers 1 % of the new ring. So the per-ring rule below draws this way as well (its centre lies in no landmark shape), and the audit closes this gap. The stale part 51 stays where it is (see "Noticed, not touched"). With the September tiles (67 m²) the per-ring rule would not re-include it.
 
@@ -339,9 +342,10 @@ Replay of the per-ring rule (a copy of `fetch-buildings.mjs`, throw-away, 2026-1
 | Modify | `scripts/ms-gates.mjs` | Add `TINY_M2 = 12`, `classifyGap` and `idShapes`. |
 | Modify | `scripts/ms-gates.test.mjs` | Tests S3-1 and S3-2 below. |
 | Modify | `scripts/stable-order.mjs`, `scripts/stable-order.test.mjs` | Add `stableSeeds` and its tests S3-3 to S3-6 (below). |
-| Modify | `scripts/fetch-buildings.mjs` | `--from-land`, stable facade seeds, per-ring id exclusion, `counts.reincluded` (below). |
-| Modify | `docs/evidence/osm-audit/audit.json` | Regenerate (`node scripts/audit-osm.mjs`); force-add. |
-| Modify | `data/buildings.json`, `data/buildings.bin.gz` | Regenerate: `node scripts/fetch-buildings.mjs --from-land`, then `node scripts/pack-buildings.mjs`. `npm run verify` fails without the pack step (`packed buildings`). Never edit by hand. |
+| Modify | `scripts/fetch-buildings.mjs` | Commit 1: `--from-land`, `let all`, stable facade seeds. Commit 2: per-ring id exclusion and the `reincluded` counter (below). |
+| Modify | `scripts/EGM.md` | Line 126 (whole-id `osm_ids` drop) becomes per-ring. Add `--from-land`, `stableSeeds`, `classifyGap`, `idShapes`. |
+| Modify | `docs/evidence/osm-audit/audit.json` | Regenerate in commit 1 (`node scripts/audit-osm.mjs`; no data file changes); force-add. |
+| Modify | `data/buildings.json`, `data/buildings.bin.gz` | Commit 2 only: `node scripts/fetch-buildings.mjs --from-land`, then `node scripts/pack-buildings.mjs`. `npm run verify` fails without the pack step (`packed buildings`). Never edit by hand. |
 | Check | `data/buildings-ms.json`, `data/tiles-ms/`, `data/tiles/` | Expected byte-identical (below). Rebuild MS (`--only ms-buildings`) and read `git status --short data/`. `fetch-tiles.mjs` reads neither `buildings.json` nor `footprints.json`, so `data/tiles/` cannot change; do not rebuild it. |
 | Modify | `claude-progress.md`, `feature_list.json` | Evidence. |
 
@@ -351,10 +355,10 @@ Audit fields after the change. `gaps`: distinct gaps (the old key counted rows; 
 
 ### The `fetch-buildings.mjs` change
 
-Three changes, in this order. Two commits in the PR (below): the first has the first two changes and must not change any data file.
+Three changes, in this order. Two commits in the PR (below). Commit 1 holds `--from-land`, `stableSeeds`, `classifyGap`, `idShapes`, the `audit-osm.mjs` edits, tests S3-1 to S3-6 and the regenerated `audit.json`. It must not change any data file. Commit 2 holds the per-ring rule that uses `idShapes`, and the regenerated data files. (S3 ships: the owner said go. There is no extra gate.)
 
 1. `--from-land`. `fetch-buildings.mjs` fills `byKey` from `cachePath('land-check-raw.json.gz')` instead of the nine `buildings-r*c*.json` files: every element with `tags.building` that has a node inside `BBOX` (a way's `geometry`, or the `geometry` of a relation member; the box is closed on all sides). It reads the cache and writes nothing to it. The elements keep the order of the file. Replay: this gives the 17 567 buildings of the shipped file, record for record (set equal). The flag is needed because the stored September tiles lose 833 shipped records (Section 5). Without the flag the script behaves as today.
-2. Stable facade seeds (`stableSeeds` in `stable-order.mjs`, the same rule as `fetch-tiles.mjs` has by default: a building the written file has keeps its index). Before `gapsOf`, read the written `data/buildings.json` (if it exists) and call `stableSeeds(prevDoc, all)`:
+2. Stable facade seeds (`stableSeeds` in `stable-order.mjs`, the same rule as `fetch-tiles.mjs` has by default: a building the written file has keeps its index). Change `const all` to `let all` (it is `const` today). Before `gapsOf`, read the written `data/buildings.json` (if it exists) and call `all = stableSeeds(prevDoc, all)`. Contract: `stableSeeds(prevDoc, recs, pOf = r => r.b.p) -> recs`, a new array sorted by seed, in which every record has `rec.sd` set (it overwrites the `seq++` seed that the loop gave). A record has the shape `{ b: { p }, sd, ... }`; `pOf` returns its ring. Without a `prevDoc` the records keep their `sd` and the order of the list. Rules:
    - `prevDoc` = `{ gaps, buildings: [{ p }] }`. The seed of written record `i` is `i` plus the gaps at or below it (the rule of `seedOf` in `src/buildings.js`).
    - For each record of `all` (in list order): when its `p` (JSON text) is in the written file, it takes that seed. Two records with one `p` take the seeds in file order. Else it is new.
    - New records take the seeds after the largest written seed, in list order.
@@ -363,7 +367,9 @@ Three changes, in this order. Two commits in the PR (below): the first has the f
 3. Per-ring id exclusion. Today the element loop drops an element whole when its id is in any landmark `osm_ids`. Change it to per ring:
    - `idShapes(footprints, toXY) -> Map<id, xy[][] | null>` (pure, in `ms-gates.mjs`). For each landmark: its `outline` (3+ points) and every part with `pts` of 3+ points and `closed !== false` (the same set `audit-osm.mjs` draws), each in metres. Each id of its `osm_ids` gets these shapes. A landmark with no such shape (for example only open parts) maps its ids to `null`: they are dropped whole, as today. An id in several landmarks gets the shapes of all of them, concatenated; a `null` from any of them makes it `null`.
    - In the ring loop (after `const cxy = toXY(c)`): an id with `null` is dropped whole. An id with shapes is dropped when `pointInPoly(cxy, shape)` holds for one of them (the function at line 65 of `fetch-buildings.mjs`). Any other ring goes on to the normal rules (`excludeOutlines`, wayside, school, and the rest) and, if it passes them all, is a re-included ring.
-   - `counts.reincluded` and one printed line per re-included ring: `reincluded <id> <lat>,<lon> <area> m2`.
+   - `fetch-buildings.mjs` has no `counts` object. Add a counter `reincluded` next to `excludedById`, print it in the summary line (`excluded landmark ids N, ... re-included rings N`) and print one line per re-included ring: `reincluded <id> <lat>,<lon> <area> m2`. The lat, lon is `c = centroid(ring)` of `geo-lib.mjs` (the value the loop already computes).
+- The rule also runs for the other cities hosted in `data/<id>/` (`fetch-buildings.mjs` is shared). It acts only where a landmark `osm_ids` id has a ring outside every landmark shape; S3 numbers are Braga only. `ms-gates.mjs`, the label scripts and `data/overrides/` reach the guimaraes and porto forks only through `sync-engine.sh` when someone runs it; nothing here syncs them.
+- Tile queries took only `relation[type=multipolygon]`; `--from-land` keeps an element with `tags.building` and, for a relation, `type=multipolygon` (the replay showed no difference). The audit cache is `{ elements }`, read with `readReply` of `geo-lib.mjs`.
    - No iteration trick for the seeds. A re-included ring is a new record, so `stableSeeds` gives it a seed after the last written one.
 
 Keep `excludeOutlines` as it is (rule two of Section 5).
@@ -371,7 +377,7 @@ Keep `excludeOutlines` as it is (rule two of Section 5).
 ### Tests
 S3-1. `classifyGap`: one gap per class; order: a 9 m² id in `wayside` is `wayside`; a 9 m² id outside the grid is `outsideGrid`; a 9 m² id in none is `tooSmall`; 12 m² is `real`.
 S3-2. `idShapes`: a landmark with an outline and one closed and one open part gives two shapes (outline and closed part). A landmark with only open parts gives `null` for its ids. An id in two landmarks gets both shape lists; an id that is `null` in one landmark is `null`.
-S3-3. `stableSeeds`, same set in another order: the result has the order and the seeds of the written file.
+S3-3. (Test records have the shape `{ b: { p }, sd }`; `prevDoc` is `{ gaps, buildings: [{ p }] }`.) `stableSeeds`, same set in another order: the result has the order and the seeds of the written file.
 S3-4. A record that vanished leaves a gap; every other record keeps its seed.
 S3-5. New records go after the largest written seed, in list order. Two records with one `p` take two written seeds in file order.
 S3-6. Real data (skip if absent): `prevDoc` = `data/buildings.json`; `all` = its records shuffled with a seeded PRNG. The result is the file again, record for record.
@@ -381,20 +387,21 @@ S3-7. Audit numbers (not a unit test; a command with a fixed expectation). Befor
 
 Setup: the two symlinks of Section 6.
 
-Commit 1 (`--from-land` and `stableSeeds`; the per-ring change not yet in the file). It is the clean baseline:
+Commit 1 (`--from-land`, `stableSeeds`, `classifyGap`, `idShapes`, the audit edits, tests S3-1 to S3-6; the per-ring rule not yet in `fetch-buildings.mjs`). It is the clean baseline:
 ```
+npm test
+node scripts/audit-osm.mjs --city braga                   # byClass must equal S3-7 "before"; commit audit.json
 node scripts/fetch-buildings.mjs --from-land
 node scripts/pack-buildings.mjs
 node scripts/fetch-ms-buildings.mjs --build
 git status --short data/            # empty
-git diff --exit-code -- data/       # no output
+git diff --exit-code -- data/       # no output (data/overrides/ is untracked and shows as ?? until S1 is committed)
 ```
 If this baseline is not empty, stop: the seed rule or the cache differs from the replay. The PR shows the output.
 
 Commit 2 (the per-ring change):
 ```
-node scripts/audit-osm.mjs --city braga                       # compare byClass with S3-7 (before: run it at commit 1)
-node scripts/fetch-buildings.mjs --from-land | tee /tmp/fb.log   # counts.reincluded and the 'reincluded' lines
+node scripts/fetch-buildings.mjs --from-land | tee /tmp/fb.log   # the 'reincluded' counter and lines
 node scripts/pack-buildings.mjs
 node scripts/fetch-ms-buildings.mjs --build
 git status --short data/
@@ -406,7 +413,7 @@ node scripts/check-walk.mjs --budget only
 ```
 
 Pass criteria:
-- `counts.reincluded` is 3 and the three lines are exactly `r19915703` (the Forum ring, 1 938 m², 41.53962,-8.42465), `r11244034` (the Termas ring, 77 m²) and `w823903849` (Casa dos Capelães, 270 m²). Any other id, or one missing, goes to the owner before anything else. Replay evidence of this set is in "What the audit finds".
+- The `reincluded` counter is 3 and the three lines are exactly `r19915703` (the Forum ring, 1 938 m², 41.53962,-8.42465), `r11244034` (the Termas ring, 77 m²) and `w823903849` (Casa dos Capelães, 270 m²). Any other id, or one missing, goes to the owner before anything else. Replay evidence of this set is in "What the audit finds".
 - The PR holds an id diff of `data/buildings.json`: the records in the new file and not in the old one (none the other way), each with id (from the `reincluded` lines), centre, area and source landmark (`forum-braga`, `termas-romanas`, `bom-jesus`). The new records are the last three of the file. Every other record keeps its position and seed, and `gaps` is the same list: the commit 1 baseline proves it.
 - `data/buildings.bin.gz` matches (`npm run verify`, `packed buildings`).
 - MS and tile files. Replay on the three new rings: `data/buildings-ms.json` and all of `data/tiles-ms/` are byte-identical to the baseline and the whole `counts` object is equal (no `dupOsm`, `nearOf` or height change). The allowed bound, if a future cache differs: an MS outline that overlaps one of the new rings by 15 % or more leaves as `dupOsm`; an MS outline over 80 m² within 150 m of a new ring may change height through `nearOf`; nothing else may move. Any such change is listed in the PR (id, centre, area, reason) and explained. An unexplained MS change goes to the owner.
@@ -475,7 +482,7 @@ A local closure `crown(P, tag)` stands next to `onGround`. It returns true when 
 3. `node scripts/ms-label-sample.mjs --score --tag crown` prints the counts of a census (no pooled rate, no interval; Section 8) and writes `score-crown.json` and `docs/evidence/osm-buildings/crown-decision.json`. Section 8 defines the fields and the formula. `realShedRate = (building + unclear) / labelled`. An `unclear` outline counts as a real shed (a doubtful outline is not removed). `decision` is `enforce` when `realShedRate <= 0.05`, else `report-only`. With 28 labels one real shed gives 3.6 % and two give 7.1 %.
 4. `report-only`: S2 ends with the shadow PR. The report stays; exclusion entries do the rest.
 5. `enforce`: a second PR sets the default to `on`. The owner reads the list of drops first (`crown-shadow.json`).
-6. After enforcing, run `--score --present`. No new labelling. The pooled rate on the baseline ids that still exist must not be above the baseline pooled rate. This compares the same outlines, so it has power that two fresh samples would lack.
+6. After enforcing, run `--score --present` as a sanity check only. The 28 flagged outlines hit the 250-row sample about 0.09 times, so the rate hardly moves. The effect comes from the crown census: the removed `false` and `building` rows, and the pooled-rate delta computed with the population `N` of the sample header.
 
 ### Files
 
@@ -486,6 +493,7 @@ A local closure `crown(P, tag)` stands next to `onGround`. It returns true when 
 | Modify | `scripts/fetch-ms-buildings.mjs` | `--crown`, `--crown-report`, the closure and its two call sites, `c.crownShadow`, `c.crown`. Update the header comment (list the rule). |
 | Create | `docs/evidence/osm-buildings/crown-shadow.json`, `sample-crown.json`, `sheet-crown.html`, `labels-crown.json`, `labels2-crown.json`, `resolved-crown.json`, `score-crown.json`, `crown-decision.json` | Evidence (force-add). `crown-decision.json` is written by `ms-label-sample.mjs --score --tag crown`. |
 | Modify | `README.md` | One sentence in "Здания Microsoft": the rule and `--crown`. |
+| Modify | `scripts/EGM.md` | Add `--crown` and `--crown-report`. |
 | Modify | `claude-progress.md`, `feature_list.json` | Evidence. |
 
 ### Tests (`ms-gates.test.mjs`)
@@ -525,7 +533,7 @@ node scripts/ms-label-sample.mjs --score --present
 
 ### Done
 - Shadow PR: `crown-shadow.json`, labels and `crown-decision.json` committed. The `unclear` count is in the PR.
-- Enforce PR (only on `enforce`): the pooled rate on the present baseline ids is not above the baseline; `placeViolations` is empty; budgets pass; no OSM, landmark or traced file changed.
+- Enforce PR (only on `enforce`): the census effect is stated (removed `false` and `building` rows, pooled-rate delta); `placeViolations` is empty; budgets pass; no OSM, landmark or traced file changed.
 
 ## 11. Common verification and evidence
 
@@ -547,7 +555,7 @@ Every stage, before "done":
 | A clean checkout has no 125 MB MS cache | The data cannot be rebuilt there | Setup symlink (Section 6). The shipped data files are the source of truth for labels and entries. |
 | The crown gate removes real sheds | A real small building disappears | One fixed rule, shadow first, all flagged outlines labelled, report-only above 5 % (Decision 6). Only 28 outlines are flagged today. |
 | DGT images are from 2021 | New houses read `unclear` and the rate is biased | `unclear` is counted and printed; `worst` counts it as false. |
-| One agent labels badly | The measured rate is off | A second reader labels all 250 cards; the owner reads every disagreement and every `false`. |
+| One agent labels badly | The measured rate is off | A second reader labels all 250 cards; a third pass re-reads every agreed `building` under 150 m²; the owner reads every disagreement and every `false`. |
 | The baseline rate is above 2 % | The target is missed | S4 reports it and stops. The owner picks the next stage. |
 | Two OSM caches differ in age (Sep 28 and Nov 29), and the shipped `buildings.json` matches neither file order | A rebuild from the stored tiles loses 833 buildings and moves every facade seed | S3 builds from the Nov 29 audit cache (`--from-land`) with `stableSeeds`, and proves a byte-identical baseline first (commit 1). |
 | A new OSM cache changes which rings the per-ring rule re-includes | The PR list differs from the three expected rings | `counts.reincluded` and the id diff in the PR; any other ring goes to the owner. |
@@ -557,7 +565,7 @@ Every stage, before "done":
 
 Taken by the implementer: function and file names inside the tables above, the report layout, `ms-exclude-add.mjs` as a print-only helper, the HTML of the sheet.
 
-Brought to the owner: what to do if the baseline pooled rate is above 2 %; whether to flip the crown default to `on` (only if the decision file says `enforce`); whether S3 ships its data change with the two prerequisites (`--from-land`, `stableSeeds`) or is cut to the audit classes alone, with the three rings left undrawn; what to do with the Casa dos Capelães ring and the stale landmark part 51 (draw both as the spec does, or refresh `footprints.json` first).
+Brought to the owner: what to do if the baseline pooled rate is above 2 %; whether to flip the crown default to `on` (only if the decision file says `enforce`). Settled by the owner: S3 ships its data change with `--from-land` and `stableSeeds`; the Casa dos Capelães ring is drawn beside the stale landmark part 51.
 
 ## 14. Noticed, not touched
 
