@@ -326,3 +326,9 @@
   html:not([data-hud]) body.is-social-sheet .bc-prompt,
   html:not([data-hud]) body.is-social-sheet .guide-fab { display: none !important; }
 }
+
+/* HUD: the name tag is a label, not a target (hud-one-v1, F9); the phrase row fades the edge that scrolls on (F17) */
+html[data-hud] .social-tag { pointer-events: none; }
+html[data-hud] .social-phrases.is-scroll-end { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+html[data-hud] .social-phrases.is-scroll-start { mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent); }
+html[data-hud] .social-phrases.is-scroll-start.is-scroll-end { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }

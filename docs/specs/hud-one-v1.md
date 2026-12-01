@@ -2116,6 +2116,15 @@ Why: the last overlaps and the hidden objectives.
         at This week; the chip is ≥ 44 px on touch;
     *   when the mission ends, the mark is gone when `S` is 0 and reads
         "+1" when `S` is 1.
+*   Phase 7 addition (found in Phase 6, `docs/evidence/hud-one-v1/q9.md`):
+    `hud.open` never reset the shared `.hud-sheet-body` scrollTop, so the
+    Caderneta, the calendar, the guide and the festa card could open
+    scrolled by the sheet before. `hud.js` (engine, generic): `open` sets
+    `sheetBody.scrollTop = 0` when `openId !== id`, that is, when a
+    different sheet opens or none was open. A same-id re-open or redraw
+    keeps its place. Gate: in the `walk` state, three tall elements open
+    through `hud.open`; the body scrolls to 120, a same-id redraw keeps
+    it, a different id reads 0.
 *   Report rows to zero: `walk-all` (all-flags regression). F9 is proven
     by `chat` with bots, F11 by `mission-daily`; `walk-all` runs with no
     bots and no mission, so it proves neither.

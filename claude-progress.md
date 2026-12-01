@@ -1098,7 +1098,15 @@ A loop over five open items for the walking-height look. One item per iteration;
 - check-hud: gate state `learn` runs `learnCardF12` after the card opens and after a scrolled book (the Q9 repro); the card closes with the sheet ×.
 - Deviation: the body Close button is dropped in the book and review screens too (all of `learn.js`'s sheet bodies), not only on the card, so each learn sheet has one close control.
 - Proof (preview :5601): npm test 439/439; verify OK; regression gate (four parallel size runs) 6 658 ok, only load fails, each re-run alone OK; phase-6.json `--zero guide-all,walk-menu-all,calendar-all` clean; check-learn all passed; check-walk 282 / 167, all flags + 3 bots 285 / 170; bundle main js 419 680, hud js 6 890, learn js 4 520. Screenshots read: /tmp/q9-spike/{BEFORE,AFTER}-fix-phone-p-en.png.
-- Next: Phase 7 (not started).
+- Next: Phase 7 (done below).
+
+### 2026-12-01 — One HUD, phase 7: social tags, Chat icon, objective "+n", chip-row hint (branch feat/hud-integration, braga-066)
+
+- F9: `createAvatars` makes a `div` tag (no listener) when `onTag` is null; `social.js` passes no `onTag` under `hud`; `html[data-hud] .social-tag { pointer-events: none }`. F10: two-bubble Chat icon. F17: `.is-scroll-start` and `.is-scroll-end` edge fades on `.social-phrases` (`hud.onLayout` listener, disposed with social); the room button and invite line lead the People body. F11: `objectiveMore` (hud-core), `.hud-objective-more` mark and announce, `objective.onMore`, Enter and Space on `tc`, `state.kinds`; `festas.js` opens the Caderneta at This week. Key `Ещё целей: {n}`.
+- Phase 7 addition (spec, Phase 7 list): `hud.open` resets the shared `.hud-sheet-body` scrollTop when `openId !== id`, after the sheet shows (a hidden box ignores scrollTop; the first try failed the gate for that reason).
+- check-hud: `chat` runs with 3 bots in gate mode; `mission-daily` joins `FESTAS_STATES`; `walk` asserts the scrollTop reset; `tcText` leaves out the "+n" mark.
+- Proof: see the phase 7 line in `feature_list.json` (npm test 475/475, verify OK, chat 373 ok, mission-daily 111 ok, regression subset 859 ok, phase-7.json zero clean, check-walk budgets pass).
+- Next: Phase 8 (not started).
 
 ### 2026-11-30 — Play v3 phase 2: Mochila core, store and data, no UI (branch feat/mochila, braga-072)
 

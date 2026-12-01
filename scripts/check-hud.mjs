@@ -321,12 +321,12 @@ async function enter(page, state, hud, lang = 'en') {
 
 // ------------------------------------------------------------ social server
 let social = null;
-async function startSocial() {
+async function startSocial(bots = 0) {
   try {
     await fetch(`http://localhost:${SOCIAL_PORT}/health`, { signal: AbortSignal.timeout(1000) });
     return `port ${SOCIAL_PORT} is busy`;
   } catch { /* free */ }
-  social = spawn(process.execPath, [join(ROOT, 'scripts/social-dev-server.mjs'), '--port', String(SOCIAL_PORT)], { stdio: ['ignore', 'pipe', 'pipe'] });
+  social = spawn(process.execPath, [join(ROOT, 'scripts/social-dev-server.mjs'), '--port', String(SOCIAL_PORT), ...(bots ? ['--bots', String(bots)] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
   return await new Promise((res) => {
     const t = setTimeout(() => res('social server did not start in 10 s'), 10000);
     social.stdout.on('data', (d) => { if (/ready/.test(String(d))) { clearTimeout(t); res(null); } });
@@ -463,7 +463,7 @@ async function runReport() {
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn'];
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn', 'mission-daily'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
 // Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1); Phase 4: calendar
 // (walk) and map-calendar (map, #place=se-braga), the date pinned to 2026-11-27
@@ -504,7 +504,7 @@ async function runGate() {
     states.splice(states.indexOf('learn'), 1);
   }
   if (states.includes('chat')) {
-    const err = await startSocial();
+    const err = await startSocial(3); // Phase 7: three bots, so name tags show
     if (err) { ok(false, `chat: ${err}`); states.splice(states.indexOf('chat'), 1); }
   }
   for (const sizeId of SIZE_IDS) {
@@ -747,6 +747,25 @@ async function gateWalk(page, tag, sizeId, touch, lang) {
     return st;
   });
   ok(s.banner === null && /·/.test(s.toast || ''), `${tag}: [7] opening a sheet ends the banner; the toast holds "${s.toast}"`);
+  // Phase 7 addition: a different sheet opens at the top of the shared body;
+  // a same-id redraw keeps its place
+  const sc = await page.evaluate(() => {
+    const h = window.__braga.hud;
+    const body = document.querySelector('#hud-sheets .hud-sheet-body');
+    const tall = () => { const el = document.createElement('div'); el.style.height = '1600px'; el.innerHTML = '<button type="button">ok</button>'; document.body.appendChild(el); return el; };
+    const a = tall(), b = tall(), c = tall();
+    h.open('scroll-a', a, { title: 'check', height: 'full', focus: false });
+    body.scrollTop = 120;
+    const set = body.scrollTop;
+    h.open('scroll-a', b, { title: 'check', height: 'full', focus: false });
+    const same = body.scrollTop;
+    h.open('scroll-b', c, { title: 'check', height: 'full', focus: false });
+    const other = body.scrollTop;
+    h.close('scroll-b');
+    for (const el of [a, b, c]) el.remove();
+    return { set, same, other };
+  });
+  ok(sc.set > 0 && sc.same === sc.set && sc.other === 0, `${tag}: a different sheet resets the body scrollTop; a same-id redraw keeps it (${JSON.stringify(sc)})`);
   if (touch && lang === 'en') await runRamp(page, tag);
   if (lang === 'en') {
     // Escape with no sheet and no menu still ends the walk (3.9)
@@ -1277,6 +1296,27 @@ async function gateChat(G) {
   const { page, tag, sizeId, touch, lang } = G;
   if (!ok(await until(page, () => window.__braga.social?.state.conn === 'open', null, 20000), `${tag}: the social connection opens`)) return;
   await page.waitForTimeout(500);
+  // Phase 7 (F9): stand at the probe start, where the bots walk; wait for a tag
+  const start = play3Walk().probe.start;
+  await page.evaluate((s) => { const w = window.__braga.walk; w.teleport(s.x, s.z); w.turn(s.yaw); }, start);
+  const seen = await until(page, () => window.__braga.social?.state.shown > 0, null, 10000);
+  ok(seen, `${tag}: [F9] a bot name tag shows within 10 s (shown ${await page.evaluate(() => window.__braga.social?.state.shown)})`);
+  if (seen) {
+    await page.waitForTimeout(300);
+    const tg = await page.evaluate(() => {
+      const tags = [...document.querySelectorAll('.social-tag')];
+      return { n: tags.length, bad: tags.filter((el) => el.tagName !== 'DIV' || el.hasAttribute('tabindex') || !el.querySelector('.social-bubble')).length };
+    });
+    ok(tg.n > 0 && tg.bad === 0, `${tag}: [F9] every .social-tag is a DIV with no tabindex and keeps its bubble (${tg.n} tags, ${tg.bad} wrong)`);
+    const m = await page.evaluate(measure, { touch, outside: true });
+    const tagTargets = m.targets.filter((x) => x.el.startsWith('.social-tag'));
+    ok(tagTargets.length === 0, `${tag}: [F9] no .social-tag in the targets${tagTargets.length ? ' — ' + tagTargets.map((x) => x.el).join('; ') : ''}`);
+    // a shot with a tag on screen, when one comes into view within 8 s
+    await until(page, () => [...document.querySelectorAll('.social-tag')].some((el) => !el.hidden && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().top > 0 && el.getBoundingClientRect().left > 0 && el.getBoundingClientRect().right < innerWidth), null, 12000);
+    await shot(page, `chat-tags.${sizeId}.${lang}`);
+  }
+  const icon = await page.evaluate(() => [...document.querySelectorAll('#hud .social-chat svg path')].map((p) => p.getAttribute('d')).join('|'));
+  ok(icon !== '' && !icon.includes('M4 5h16v10H10l-4 4v-4H4z'), `${tag}: [F10] the Chat icon is not the Talk icon (${icon.slice(0, 40)})`);
   ok(await page.evaluate(() => { const c = document.querySelector('#hud [data-slot=rc] .social-col'); return !!c && !c.hidden && c.getBoundingClientRect().width > 0; }), `${tag}: the social column sits in rc`);
   await page.evaluate((lang) => {
     const h = window.__braga.hud;
@@ -1294,6 +1334,24 @@ async function gateChat(G) {
   ok(st.inSheet && st.shown && st.focus && (sizeId !== 'phone-p' || st.h === 'full'), `${tag}: the chat panel is the sheet "${st.title}" (${st.h}), focused`);
   await sheetPass(G, 'chat');
   ok(!(await page.evaluate(() => document.body.classList.contains('is-social-sheet'))), `${tag}: [12] is-social-sheet is never set`);
+  // Phase 7 (F17): the phrase row marks the edge that scrolls on; Invite tops People
+  if (sizeId === 'phone-p' || sizeId === 'phone-l') {
+    const e0 = await page.evaluate(() => {
+      const ph = document.querySelector('.social-chat-panel .social-phrases');
+      const can = ph.scrollWidth > ph.clientWidth + 1;
+      return { can, start: ph.classList.contains('is-scroll-start'), end: ph.classList.contains('is-scroll-end') };
+    });
+    if (e0.can) {
+      ok(e0.end && !e0.start, `${tag}: [F17] the phrase row at rest has is-scroll-end only (${JSON.stringify(e0)})`);
+      await page.evaluate(() => { const ph = document.querySelector('.social-chat-panel .social-phrases'); ph.scrollLeft = ph.scrollWidth; });
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      const e1 = await page.evaluate(() => { const ph = document.querySelector('.social-chat-panel .social-phrases'); return { start: ph.classList.contains('is-scroll-start'), end: ph.classList.contains('is-scroll-end') }; });
+      ok(e1.start && !e1.end, `${tag}: [F17] scrolled to the end it has is-scroll-start only (${JSON.stringify(e1)})`);
+      await page.evaluate(() => { document.querySelector('.social-chat-panel .social-phrases').scrollLeft = 0; });
+      await shot(page, `chat-hint.${sizeId}.${lang}`);
+    } else console.log(`note ${tag}: [F17] the phrase row does not scroll at this size; edge check skipped`);
+  }
+  ok(await page.evaluate(() => document.querySelector('.social-people-panel .social-panel-body')?.firstElementChild?.classList.contains('social-room')), `${tag}: [F17] the first child of the People body is the room button`);
   if (lang !== 'en') return;
   // [11] Escape closes the chat sheet; the walk goes on
   await page.keyboard.press('Escape');
@@ -1658,6 +1716,7 @@ const FESTAS_CLOCK = {
   'festas-daily': '2026-10-13T12:00:00+01:00',
   'festas-find-guide': '2026-10-14T12:00:00+01:00',
   'festas-find-learn': '2026-10-14T12:00:00+01:00', 'caderneta-learn': '2026-10-14T12:00:00+01:00',
+  'mission-daily': '2026-10-13T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
 const FINDS_HEAD = { en: 'Finds', pt: 'Achados', ru: 'Находки' };
@@ -1701,7 +1760,7 @@ async function runFestas(sizeId, lang, state, tag) {
   const touch = !!SIZES[sizeId].hasTouch;
   const four = Object.fromEntries(Object.entries(BRACARA_FINDS).filter(([k]) => k !== 'bracara/cidade'));
   const seed = {
-    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {}, 'festas-find-learn': {},
+    'festas-off': {}, 'festas-find': {}, 'festas-quiet': {}, 'festas-daily': {}, 'festas-find-guide': {}, 'festas-find-learn': {}, 'mission-daily': {},
     caderneta: FESTAS_SEED, 'caderneta-learn': FESTAS_SEED,
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
@@ -1729,7 +1788,7 @@ async function runFestas(sizeId, lang, state, tag) {
     }
     G.release = () => release();
     await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
-    await waitPage(page, isWalkState(state) ? 'walk' : 'map');
+    await waitPage(page, state === 'mission-daily' ? 'talk' : isWalkState(state) ? 'walk' : 'map');
     if (state === 'festas-off') await gateFestasOff(G, urls);
     if (state === 'caderneta') await gateCaderneta(G);
     if (state === 'map-caderneta') await gateMapCaderneta(G);
@@ -1738,6 +1797,7 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-stamp') await gateFestasStamp(G);
     if (state === 'festas-quiet') await gateFestasQuiet(G);
     if (state === 'festas-daily') await gateFestasDaily(G);
+    if (state === 'mission-daily') await gateMissionDaily(G);
     if (state === 'festas-find-guide') await gateFestasFindGuide(G);
     if (state === 'festas-find-learn') await gateFestasFindLearn(G);
     if (state === 'caderneta-learn') await gateCadernetaLearn(G);
@@ -2031,7 +2091,63 @@ async function gateFestasQuiet(G) {
 }
 
 // ---- festas phase 4: the Tarefa do dia, Esta semana, the wall clock
-const tcText = (page) => page.evaluate(() => document.querySelector("#hud .hud-slot[data-slot='tc']")?.textContent.trim() ?? '');
+// the chip text without the shell's "+n" mark (Phase 7)
+const tcText = (page) => page.evaluate(() => {
+  const tc = document.querySelector("#hud .hud-slot[data-slot='tc']");
+  if (!tc) return '';
+  const c = tc.cloneNode(true);
+  c.querySelectorAll('.hud-objective-more').forEach((n) => n.remove());
+  return c.textContent.trim();
+});
+// Phase 7 (F11): the "+n" mark on the mission chip while the daily task is live
+const moreOf = (page) => page.evaluate(() => {
+  const tc = document.querySelector("#hud .hud-slot[data-slot='tc']");
+  const n = [...document.querySelectorAll('#hud .hud-objective-more')];
+  return { n: n.length, text: n[0]?.textContent ?? null, inTc: n.every((x) => x.parentElement === tc), inMission: n.some((x) => !!x.closest('.sm-bar, .sm-obj, [class^=sm-]')), role: tc.getAttribute('role'), h: Math.round(tc.getBoundingClientRect().height), hidden: tc.hidden };
+});
+async function gateMissionDaily(G) {
+  const { page, tag, sizeId, touch } = G;
+  if (!ok(await until(page, () => window.__braga.festas?.state.today?.ymd === 20261013 && window.__braga.hud.state.objective?.id === 'festa-daily', null, 30000), `${tag}: the daily objective is live first`)) return;
+  const k0 = await page.evaluate(() => window.__braga.hud.state.kinds);
+  const m0 = await moreOf(page);
+  ok(m0.n === (k0.includes('set') ? 1 : 0), `${tag}: the daily chip shows a mark only when a set is live (kinds ${k0.join(',')}; marks ${m0.n})`);
+  await page.evaluate(() => { const m = window.__braga.missions; m.talk('pasteleira'); m.accept(); });
+  if (!ok(await until(page, () => window.__braga.hud.state.objective?.kind === 'mission', null, 5000), `${tag}: the mission takes tc`)) return;
+  await page.waitForTimeout(2600); // the start banner ends
+  const S = (await page.evaluate(() => window.__braga.hud.state.kinds)).includes('set') ? 1 : 0;
+  let mk = await moreOf(page);
+  ok(mk.n === 1 && mk.inTc && !mk.inMission && mk.text === `+${1 + S}`, `${tag}: [F11] one mark in tc, outside the mission node, reads "+${1 + S}" (${JSON.stringify(mk)})`);
+  if (S === 0) {
+    await page.evaluate(() => window.__braga.hud.objective.set({ id: 'check-set', kind: 'set', text: 'x' }));
+    mk = await moreOf(page);
+    ok(mk.text === '+2', `${tag}: [F11] a set item makes the mark "+2" (${mk.text})`);
+    await page.evaluate(() => window.__braga.hud.objective.clear('check-set'));
+    mk = await moreOf(page);
+    ok(mk.text === '+1', `${tag}: [F11] clearing it brings back "+1" (${mk.text})`);
+  }
+  ok(mk.role === 'button' && (!touch || mk.h >= 44), `${tag}: [F11] the chip is a button${touch ? ` of ${mk.h} px (≥ 44)` : ''} (${mk.role})`);
+  await shot(page, `mission-more.${sizeId}.${G.lang}`);
+  // a tap opens the Caderneta at This week
+  await tapSel(G, "#hud .hud-slot[data-slot='tc']");
+  ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && !!document.querySelector('.cad-sec[data-sec="week"]'), null, 8000), `${tag}: [F11] a tap on the chip opens the Caderneta at This week`);
+  await page.keyboard.press('Escape');
+  await until(page, () => window.__braga.hud.openId === null, null, 3000);
+  if (!touch) {
+    // Enter on the focused chip does the same
+    await page.evaluate(() => document.querySelector("#hud .hud-slot[data-slot='tc']").focus());
+    await page.keyboard.press('Enter');
+    ok(await until(page, () => window.__braga.hud.openId === 'caderneta' && !!document.querySelector('.cad-sec[data-sec="week"]'), null, 8000), `${tag}: [F11] Enter on the focused chip opens the Caderneta at This week`);
+    await page.keyboard.press('Escape');
+    await until(page, () => window.__braga.hud.openId === null, null, 3000);
+  }
+  // the mission ends: the mark is gone with no set, "+1" with one
+  await page.evaluate(() => window.__braga.missions.setLeft(0.1));
+  ok(await until(page, () => window.__braga.missions.state.run === null && window.__braga.hud.state.objective?.kind !== 'mission', null, 8000), `${tag}: the mission ends`);
+  const S2 = (await page.evaluate(() => window.__braga.hud.state.kinds)).includes('set') ? 1 : 0;
+  mk = await moreOf(page);
+  ok(S2 === 0 ? mk.n === 0 : mk.text === '+1', `${tag}: [F11] after the mission the mark is ${S2 === 0 ? 'gone' : '"+1"'} (${JSON.stringify(mk)})`);
+}
+
 async function gateFestasDaily(G) {
   const { page, tag, sizeId, touch, lang } = G;
   const line = FESTAS_DOC.daily.find((d) => d.id === 'word-feira').line[lang];

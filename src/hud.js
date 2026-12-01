@@ -8,7 +8,7 @@
 // textContent. Save: localStorage braga-hud-v1 (src/EGM.md).
 import './hud.css';
 import { t } from './i18n.js';
-import { layoutFor, createToastQueue, pickAction, pickObjective, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from './hud-core.js';
+import { layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
@@ -294,15 +294,25 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   let objShown = null; // { item, anchor }
   const objText = document.createElement('span');
   objText.className = 'hud-objective-text';
+  const moreEl = document.createElement('span');
+  moreEl.className = 'hud-objective-more';
+  moreEl.setAttribute('aria-hidden', 'true');
+  let onMore = null;
   function renderObjective() {
-    const it = pickObjective([...objectives.values()], mode);
-    if (objShown?.item === it && it && objShown.text === it.text) return;
+    const list = [...objectives.values()];
+    const it = pickObjective(list, mode);
+    const n = it ? objectiveMore(list, mode) : 0;
+    if (objShown?.item === it && it && objShown.text === it.text && objShown.more === n) return;
+    const prev = objShown;
+    const same = !!it && prev?.item === it && prev.text === it.text;
     // put the last node back
     if (objShown?.item?.el && objShown.anchor?.parentNode) objShown.anchor.parentNode.replaceChild(objShown.item.el, objShown.anchor);
     else if (objShown?.item?.el && objShown.item.el.parentNode === slots.tc) objShown.item.el.remove();
     objText.remove();
+    moreEl.remove();
     const tc = slots.tc;
     tc.onclick = null;
+    tc.onkeydown = null;
     tc.removeAttribute('role');
     tc.removeAttribute('tabindex');
     objShown = null;
@@ -320,13 +330,25 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
       objText.textContent = it.text;
       tc.appendChild(objText);
     }
-    if (it.onTap) {
+    if (n > 0) {
+      moreEl.textContent = `+${n}`;
+      tc.appendChild(moreEl);
+    }
+    const tap = it.onTap ? () => it.onTap() : n > 0 && onMore ? () => onMore() : null;
+    if (tap) {
       tc.setAttribute('role', 'button');
       tc.tabIndex = 0;
-      tc.onclick = () => it.onTap();
+      tc.onclick = tap;
+      tc.onkeydown = (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        tap();
+      };
     }
-    objShown = { item: it, anchor, text: it.text };
-    announce(it.el ? it.el.textContent.trim() : it.text);
+    objShown = { item: it, anchor, text: it.text, more: n };
+    const more = t('Ещё целей: {n}').replace('{n}', String(n));
+    if (!same) announce((it.el ? it.el.textContent.trim() : it.text) + (n > 0 ? `. ${more}` : ''));
+    else if (n > 0) announce(more);
   }
   const objective = {
     set({ id, kind, text = '', el = null, order = 0, onTap = null }) {
@@ -339,6 +361,9 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     clear(id) {
       if (!objectives.delete(id)) return;
       renderObjective();
+    },
+    onMore(cb) {
+      onMore = typeof cb === 'function' ? cb : null;
     },
   };
   slots.tc.hidden = true;
@@ -407,6 +432,8 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
       sheetTitle.textContent = title;
       return;
     }
+    // a different sheet starts at the top of the shared body (a same-id redraw keeps its place)
+    const resetScroll = openId !== id;
     // a live banner ends at once; its text goes to the toast
     const was = endBanner();
     if (openId) close(openId);
@@ -429,6 +456,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     sheetTitle.textContent = title;
     sheetBody.appendChild(el);
     sheet.hidden = false;
+    if (resetScroll) sheetBody.scrollTop = 0; // after the sheet shows: a hidden box ignores scrollTop
     sheet.classList.toggle('is-still', reducedMotion);
     hud.dataset.sheetId = id;
     closeMenu(false);
@@ -689,6 +717,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
         layout, mode, openId, height, menuOpen,
         action: a ? a.id : null,
         objective: o ? { id: o.id, kind: o.kind } : null,
+        kinds: [...new Set([...objectives.values()].map((x) => x.kind))],
         toast: cur ? cur.text : null,
         status: st ? (typeof st.value === 'string' ? st.value : st.key) : null,
         banner: banner.hidden ? null : bannerText,
