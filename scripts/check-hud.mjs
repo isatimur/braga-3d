@@ -344,7 +344,7 @@ async function newCtx(browser, sizeId, extra = {}) {
     ...extra,
     viewport: v.viewport, isMobile: !!v.isMobile, hasTouch: !!v.hasTouch, deviceScaleFactor: v.deviceScaleFactor,
     userAgent: v.isMobile ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' : undefined,
-    reducedMotion: 'no-preference', timezoneId: 'Europe/Lisbon',
+    reducedMotion: extra.reducedMotion ?? 'no-preference', timezoneId: 'Europe/Lisbon',
   });
   const ins = INSETS[sizeId];
   await ctx.addInitScript((i) => {
@@ -465,14 +465,14 @@ async function runReport() {
 // phase 3 festas-find, festas-quiz, festas-stamp, festas-quiet; phase 4
 // festas-daily.
 // hud-one-v1 Phase 1: festas-find-guide (the festas-find set-up plus guide=1)
-const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn', 'mochila', 'map-mochila', 'mochila-nodoc', 'mission-daily'];
+const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find', 'festas-quiz', 'festas-stamp', 'festas-quiet', 'festas-daily', 'festas-find-guide', 'festas-find-learn', 'caderneta-learn', 'mochila', 'map-mochila', 'mochila-nodoc', 'mochila-pets', 'mission-daily'];
 // hud-one-v1 Phase 2: guide (walk) and map-guide (map, #place=se-braga), with guide=1;
 // Phase 3: walk-menu-learn (learn=1&festas=1&unreviewed=1); Phase 4: calendar
 // (walk) and map-calendar (map, #place=se-braga), the date pinned to 2026-11-27
 // play-mobile-v3 Phase 1: play3-off (no flag: nothing of play3 loads) and
 // dress-natal (?play3=dress on Natal nights). Their own runner, runPlay3,
 // builds its URL without hud=2 and without the fixed HASH (gateUrl is not used).
-const PLAY3_STATES = ['play3-off', 'dress-natal'];
+const PLAY3_STATES = ['play3-off', 'dress-natal', 'pets-scene'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn', 'calendar', 'map-calendar', ...PLAY3_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
@@ -488,6 +488,7 @@ const STATE_FLAGS = {
   mochila: 'play3=mochila',
   'map-mochila': 'play3=mochila',
   'mochila-nodoc': 'play3=mochila',
+  'mochila-pets': 'play3=mochila,pets',
 };
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
@@ -1756,7 +1757,7 @@ const FESTAS_CLOCK = {
   'festas-daily': '2026-10-13T12:00:00+01:00',
   'festas-find-guide': '2026-10-14T12:00:00+01:00',
   'festas-find-learn': '2026-10-14T12:00:00+01:00', 'caderneta-learn': '2026-10-14T12:00:00+01:00',
-  mochila: '2026-10-14T12:00:00+01:00', 'map-mochila': '2026-10-14T12:00:00+01:00', 'mochila-nodoc': '2026-10-14T12:00:00+01:00',
+  mochila: '2026-10-14T12:00:00+01:00', 'map-mochila': '2026-10-14T12:00:00+01:00', 'mochila-nodoc': '2026-10-14T12:00:00+01:00', 'mochila-pets': '2026-10-14T12:00:00+01:00',
   'mission-daily': '2026-10-13T12:00:00+01:00',
 };
 const DAILY_TASK = { en: 'Daily task', pt: 'Tarefa do dia', ru: 'Задание дня' };
@@ -1813,7 +1814,7 @@ async function runFestas(sizeId, lang, state, tag) {
     'map-caderneta': { ...FESTAS_SEED, 'braga-festas-v1': { v: 1, finds: BRACARA_FINDS } },
     'festas-quiz': { 'braga-festas-v1': { v: 1, finds: four } },
     'festas-stamp': { 'braga-festas-v1': { v: 1, finds: SJ_FINDS } },
-    mochila: MOCHILA_SEED, 'map-mochila': MOCHILA_SEED, 'mochila-nodoc': MOCHILA_SEED,
+    mochila: MOCHILA_SEED, 'map-mochila': MOCHILA_SEED, 'mochila-nodoc': MOCHILA_SEED, 'mochila-pets': MOCHILA_SEED,
   }[state];
   await ctx.addInitScript((seed) => {
     for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, JSON.stringify(v));
@@ -1852,6 +1853,7 @@ async function runFestas(sizeId, lang, state, tag) {
     if (state === 'festas-find-learn') await gateFestasFindLearn(G);
     if (state === 'caderneta-learn') await gateCadernetaLearn(G);
     if (state === 'mochila') await gateMochila(G);
+    if (state === 'mochila-pets') await gateMochila(G, true);
     if (state === 'map-mochila') await gateMapMochila(G);
     if (state === 'mochila-nodoc') await gateMochilaNoDoc(G, ctx);
     release();
@@ -1949,6 +1951,10 @@ const MO_HEAD = {
   pt: ['Livros', 'Lembranças', 'Achados', 'Carimbos', 'Postais', 'Palavras', 'Emblemas'],
   ru: ['Книги', 'Сувениры', 'Находки', 'Штампы', 'Открытки', 'Слова', 'Значки'],
 };
+// Phase 6: with play3=mochila,pets the Amigos section stands after the postcards
+const MO_SECS_PETS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'friends', 'words', 'badges'];
+const MO_HEAD_PETS = Object.fromEntries(Object.entries(MO_HEAD).map(([l, h]) => [l, [...h.slice(0, 5), { en: 'Friends', pt: 'Amigos', ru: 'Друзья' }[l], ...h.slice(5)]]));
+const PETS_DOC = JSON.parse(readFileSync(join(ROOT, 'data/pets.json'), 'utf8'));
 const moCount = (lang, have, total) => ({ en: `${have} of ${total}`, pt: `${have} de ${total}`, ru: `${have} из ${total}` })[lang];
 const moLine = (l, lang) => (l[lang] || l.en || '');
 const moGloss = (l, lang) => (lang === 'ru' ? l.ru || l.en : l.en);
@@ -1974,10 +1980,15 @@ const moGridRead = (page, sec) => page.evaluate((sec) => {
   return { n: slots.length, row, rows, w: slots[0].getBoundingClientRect().width, sheet: document.querySelector('.hud-sheet').getBoundingClientRect().width };
 }, sec);
 
-async function moLayout(G, height) {
+async function moLayout(G, height, pets = false) {
   const { page, tag, sizeId } = G;
   const exp = MO_GRID[sizeId][height === 'full' || height === 'peek' ? height : 'panel'];
   const p = await moGridRead(page, 'postcards');
+  if (pets) {
+    // the friends grid is a plain .mo-grid like the postcards: the same first row and slot width
+    const f = await moGridRead(page, 'friends');
+    ok(f.n === 20 && f.row === exp[1] && Math.abs(f.w - exp[2]) <= 1 && f.rows === Math.ceil(20 / exp[1]), `${tag} ${height}: 20 friends, first row ${f.row} slots of ${f.w.toFixed(1)} px in ${f.rows} rows (want ${exp[1]}, ${exp[2]}, ${Math.ceil(20 / exp[1])})`);
+  }
   const c = await moGridRead(page, 'badges');
   const b = await moGridRead(page, 'books');
   const near = (a, e) => Math.abs(a - e) <= 1;
@@ -1999,12 +2010,15 @@ async function moLayout(G, height) {
   ok(o.small === 0 && o.cap === 0 && !o.hscroll, `${tag} ${height}: slots at least 64 px, no caption overflow, no horizontal scroll (${JSON.stringify(o)})`);
 }
 
-async function gateMochila(G) {
+async function gateMochila(G, pets = false) {
   const { page, tag, sizeId, touch, lang } = G;
   const ui = MO_DOC.ui, L = (l) => moLine(l, lang);
   if (!ok(await until(page, () => window.__braga.walk?.active && !!window.__braga.learn && typeof window.__braga.play3?.mochila?.open === 'function', null, 90000), `${tag}: walk, learn and __braga.play3.mochila exist`)) return;
+  // pets implies dress: both groups join the scene after the walk starts, so the names are read once both exist (edit 9)
+  if (pets) ok(await until(page, () => !!window.__braga.play3.pets && !!window.__braga.play3.dressing, null, 30000), `${tag}: __braga.play3.pets and .dressing exist`);
   const before = await readSaves(page);
-  const n0 = await page.evaluate(() => window.__braga.scene.children.length);
+  const sceneNames = () => page.evaluate(() => window.__braga.scene.children.map((o) => o.name || o.type).sort());
+  const names0 = await sceneNames();
   // 1. open: key B on desktop, the menu item on touch
   await tapSel(G, '#hud .hud-menu-btn');
   const kbd = await page.evaluate(() => { const k = document.querySelector('#hud-menu [data-menu-id="mochila"] kbd.hud-menu-kbd'); return k ? { text: k.textContent, shown: k.getBoundingClientRect().width > 0 } : null; });
@@ -2025,13 +2039,25 @@ async function gateMochila(G) {
     const ti = s.querySelector('.mo-title'), co = s.querySelector('.mo-count'), h = s.querySelector('h3.mo-h');
     return { id: s.dataset.sec, title: ti?.textContent, count: co?.textContent ?? null, sameTop: co ? ti.offsetTop === co.offsetTop : true, oneLine: h.getBoundingClientRect().height <= 1.5 * parseFloat(getComputedStyle(h).lineHeight) };
   }));
-  ok(sec.map((s) => s.id).join() === MO_SECS.join(), `${tag}: [2] sections in order (${sec.map((s) => s.id).join()})`);
-  ok(sec.every((s, i) => s.title === MO_HEAD[lang][i]), `${tag}: [2] titles in ${lang} (${sec.map((s) => s.title).join(' | ')})`);
+  const secWant = pets ? MO_SECS_PETS : MO_SECS, headWant = pets ? MO_HEAD_PETS : MO_HEAD;
+  ok(sec.map((s) => s.id).join() === secWant.join(), `${tag}: [2] sections in order (${sec.map((s) => s.id).join()})`);
+  ok(sec.every((s, i) => s.title === headWant[lang][i]), `${tag}: [2] titles in ${lang} (${sec.map((s) => s.title).join(' | ')})`);
   ok(sec.every((s) => s.sameTop && s.oneLine), `${tag}: [2] no heading wraps`);
   // 3. counts equal the seeds
   const cnt = Object.fromEntries(sec.map((s) => [s.id, s.count]));
-  const want = { souvenirs: moCount(lang, 3, 12), finds: moCount(lang, 6, 10), postcards: moCount(lang, 2, 30), badges: moCount(lang, 0, MO_DOC.badges.length) };
+  const want = { souvenirs: moCount(lang, 3, 12), finds: moCount(lang, 6, 10), postcards: moCount(lang, 2, 30), ...(pets ? { friends: moCount(lang, 0, 20) } : {}), badges: moCount(lang, 0, MO_DOC.badges.length) };
   ok(JSON.stringify(Object.fromEntries(Object.keys(want).map((k) => [k, cnt[k]]))) === JSON.stringify(want) && cnt.books === null && cnt.stamps === null && cnt.words === null, `${tag}: [3] counts ${JSON.stringify(cnt)}`);
+  if (!pets) ok(cnt.friends === undefined, `${tag}: [3] no friends section without play3=pets`);
+  else {
+    // 20 unmet tiles, the caption "?", the ids of data/pets.json in roster order, the aria-label, and the detail line
+    const fr = await page.evaluate(() => [...document.querySelectorAll('[data-sec="friends"] .mo-slot')].map((b) => ({ id: b.dataset.id, empty: b.classList.contains('is-empty'), cap: b.querySelector('.mo-cap')?.textContent, label: b.getAttribute('aria-label') })));
+    const label = `${MO_HEAD_PETS[lang][5]} · ${moLine(MO_DOC.ui.empty, lang)}`;
+    ok(fr.length === 20 && fr.map((f) => f.id).join() === PETS_DOC.residents.map((r) => r.id).join() && fr.every((f) => f.empty && f.cap === '?' && f.label === label), `${tag}: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "${label}" (${fr.length}, ${fr[0]?.label})`);
+    await tapIn(G, '[data-sec="friends"] .mo-slot');
+    const fd = await page.evaluate(() => document.querySelector('[data-sec="friends"] .mo-detail .mo-empty')?.textContent ?? null);
+    ok(fd === moLine(MO_DOC.ui.empty, lang), `${tag}: [3] the friend detail shows ui.empty (${fd})`);
+    await tapIn(G, '[data-sec="friends"] .mo-slot');
+  }
   const held = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mo-sec')].map((s) => [s.dataset.sec, [...s.querySelectorAll('.mo-slot:not(.is-empty)')].map((b) => b.dataset.id)])));
   ok(held.souvenirs.join() === 'pastel,azulejo,martelinho' || [...held.souvenirs].sort().join() === 'azulejo,martelinho,pastel', `${tag}: [3] held souvenirs are pastel, martelinho, azulejo (${held.souvenirs})`);
   ok(held.finds.length === 6 && held.finds.includes('bracara/cidade'), `${tag}: [3] six held finds incl. bracara/cidade (${held.finds.length})`);
@@ -2039,12 +2065,12 @@ async function gateMochila(G) {
   const stamps = await page.evaluate(() => [...document.querySelectorAll('[data-sec="stamps"] .mo-slot')].map((b) => [b.dataset.id, !b.classList.contains('is-empty')]));
   ok(JSON.stringify(stamps) === JSON.stringify([['sao-joao:quiz', false], ['sao-joao:2025', true], ['bracara:quiz', false], ['route:two-thousand-years', true], ['route:old-town-on-foot', false], ['shards', true]]), `${tag}: [3] six stamp slots (${JSON.stringify(stamps)})`);
   // 4. layout, at full and, on phone-p, at peek
-  await moLayout(G, sizeId === 'phone-p' ? 'full' : 'panel');
+  await moLayout(G, sizeId === 'phone-p' ? 'full' : 'panel', pets);
   if (sizeId === 'phone-p') {
     await snap(page, false);
     await page.waitForTimeout(450);
     ok((await hudSt(page)).height === 'peek', `${tag}: the handle snaps to peek`);
-    await moLayout(G, 'peek');
+    await moLayout(G, 'peek', pets);
     await shot(page, `mochila.${sizeId}.${lang}.peek`);
     await snap(page, true);
     await page.waitForTimeout(450);
@@ -2170,17 +2196,21 @@ async function gateMochila(G) {
   const slots = await page.evaluate(() => [...document.querySelectorAll('.mo-slot')].filter((b) => !b.querySelector('svg.mo-ic')).map((b) => b.dataset.id));
   ok(gone && slots.length === 0, `${tag}: [11] with every icon request aborted each slot shows its glyph (img left: ${!gone}; slots without a glyph: ${slots.join(',')})`);
   const uniq = [...new Set(G.urls.filter((u) => ICON_RE.test(u)))];
-  ok(uniq.length <= 32 && uniq.every((u) => u.endsWith(`?v=${MO_DOC.icon_v}`)), `${tag}: [11] ${uniq.length} unique icon URLs (at most 32), each with ?v=${MO_DOC.icon_v}`);
+  const iconCap = 32 + (pets ? 2 : 0); // with Amigos shown cat.webp and dog.webp are requested too (they may 404 until the art lands)
+  ok(uniq.length <= iconCap && uniq.every((u) => u.endsWith(`?v=${MO_DOC.icon_v}`)), `${tag}: [11] ${uniq.length} unique icon URLs (at most ${iconCap}), each with ?v=${MO_DOC.icon_v}`);
   await page.unroute(ICON_RE);
   await page.evaluate(() => window.__braga.hud.close('mochila'));
   // 12. the scene graph is unchanged
   await moOpen(page);
   await moUp(page);
   await until(page, () => [...document.images].filter((i) => i.closest('.mo')).every((i) => i.complete), null, 8000);
-  const nOpen = await page.evaluate(() => window.__braga.scene.children.length);
+  // by name: a group that joins late (pets, dressing) no longer fails the check, a stray scene object still does
+  const namesOpen = await sceneNames();
   await page.evaluate(() => window.__braga.hud.close('mochila'));
-  const nShut = await page.evaluate(() => window.__braga.scene.children.length);
-  ok(n0 === nOpen && n0 === nShut, `${tag}: [12] scene.children ${n0} before, ${nOpen} open, ${nShut} closed`);
+  const namesShut = await sceneNames();
+  const extras = namesShut.filter((x) => !names0.includes(x));
+  const okExtras = extras.every((x) => pets && (x === 'pets' || x === 'dressing'));
+  ok(namesOpen.join() === namesShut.join() && names0.every((x) => namesShut.includes(x)) && okExtras, `${tag}: [12] scene names: ${names0.length} before, ${namesOpen.length} open, ${namesShut.length} closed, extras [${extras}]`);
   // 13. the shared sheet asserts and the screenshot
   await moOpen(page);
   await moUp(page);
@@ -2746,13 +2776,15 @@ const PLAY3_CLOCK = {
   'play3-off': ['2026-12-10T18:30:00+00:00', 'night'], // 20261210, 23.5: a Natal night, a leak would show
   'dress-natal-1': ['2026-12-10T18:30:00+00:00', 'night'], // Natal on, lights on (steps 1, 2 and 6)
   'dress-natal-3': ['2026-12-10T18:30:00+00:00', 'day'], // 20261210, 13: lights off by day
+  'pets-scene-1': ['2026-05-13T12:00:00+01:00', 'day'], // the pets steps 1, 2, 3, 5, 6 and 7
+  'pets-scene-2': ['2026-12-10T18:30:00+00:00', 'night'], // step 4: Natal on
   'dress-natal-4': ['2026-12-12T18:30:00+00:00', 'night'], // 20261212, 23.5: the one day natal/municipal has its prop
   'dress-natal-5': ['2026-05-13T12:00:00+01:00', 'night'], // 20260513, 23.5: no set on; the placement rule runs with no blocker
 };
-async function play3Open(sizeId, lang, tag, extra, stepId) {
+async function play3Open(sizeId, lang, tag, extra, stepId, ctxExtra = {}) {
   const [clock, time] = PLAY3_CLOCK[stepId];
   const phone = sizeId.startsWith('phone');
-  const ctx = await newCtx(browser, sizeId);
+  const ctx = await newCtx(browser, sizeId, ctxExtra);
   const page = await ctx.newPage();
   const errors = [], urls = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -2762,9 +2794,10 @@ async function play3Open(sizeId, lang, tag, extra, stepId) {
   await page.waitForFunction(() => window.__braga?.walk?.active, null, { timeout: 120000 });
   await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 180000 });
   await page.waitForFunction(() => window.__braga.walk.state.lanes > 0, null, { timeout: 90000 });
+  const lanesAt = Date.now(); // the street is in: the "within 3 s" of the pets steps starts here
   const lite = await page.evaluate(() => window.__braga.perfSystem.lite);
   ok(lite === phone, `${tag}: perfSystem.lite is ${lite} (want ${phone}) at ${clock.slice(0, 16)} ${time}`);
-  return { ctx, page, errors, urls, phone };
+  return { ctx, page, errors, urls, phone, lanesAt };
 }
 const play3Stand = (page, p) => page.evaluate((p) => { const w = window.__braga.walk; const moved = w.teleport(p.x, p.z); w.turn(p.yaw, p.pitch || 0); return moved; }, p);
 const play3Shown = (page, id, ms = 8000) => until(page, (id) => window.__braga.play3?.dressing?.state.sites.includes(id), id, ms);
@@ -2829,9 +2862,133 @@ async function runPlay3(sizeId, lang, state, tag) {
   if (!['phone-p', 'desktop'].includes(sizeId) || lang !== 'en') return;
   try {
     if (state === 'play3-off') await gatePlay3Off(sizeId, lang, tag);
+    else if (state === 'pets-scene') await gatePetsScene(sizeId, lang, tag);
     else await gateDressNatal(sizeId, lang, tag);
   } catch (e) {
     ok(false, `${tag}: ${String(e).slice(0, 200)}`);
+  }
+}
+
+// ---- play-mobile-v3 Phase 6: the pets in the scene (docs/specs/play-mobile-v3-phase-6.md, Gate 4)
+const PETS_Q = '&play3=1&hud=2&festas=1&learn=1&unreviewed=1';
+const petsState = (page) => page.evaluate(() => { const s = window.__braga.play3.pets.state; return { shown: s.shown, cap: s.cap, draw: s.draw, time: s.time, idle: s.idle, programs: s.programs, compileMs: s.compileMs, cpuMs: s.cpuMs }; });
+// one stop of the tour: teleport to the resident, wait for the pet and two ticks, then the asserts of step 3.
+// The y assert compares with the same standAt that pets.js calls: it is a plumbing check (the value reaches the
+// instance), not an independent measure of the ground. The pose sheet (Gate 7) is the independent look at the feet.
+async function petsStop(P, tag, i, id, home) {
+  const { page } = P;
+  const moved = await page.evaluate((i) => { const p = window.__braga.play3.pets.state.pets[i]; return window.__braga.walk.teleport(p.x, p.z); }, i);
+  const shownIn = await until(page, (i) => window.__braga.walk.state.lanes > 0 && window.__braga.play3.pets.state.pets[i].slot >= 0, i, 3000);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(({ i, home }) => {
+    const B = window.__braga, st = B.play3.pets.state, rows = st.pets, p = rows[i], S = 0.25;
+    const g = B.walk.standAt(p.x, p.z);
+    const w = B.walk.position;
+    const d = rows.map((q) => Math.hypot(q.x - w.x, q.z - w.z) * 4);
+    const near = d.filter((x) => x <= 59.9).length, far = d.filter((x) => x <= 66.1).length;
+    return {
+      roofed: g.roofed, dy: Math.abs(p.y - g.y), slot: p.slot, draw: st.draw, shown: st.shown, cap: st.cap, near, far,
+      inside: rows.every((q, k) => (d[k] <= 59.9 ? q.slot >= 0 : true) && (d[k] > 66.1 ? q.slot === -1 : true)), S,
+    };
+  }, { i, home });
+  const bad = [];
+  if (!moved) bad.push('teleport refused');
+  if (!shownIn) bad.push('no slot within 3 s');
+  if (r.roofed) bad.push('roofed');
+  if (!(r.dy < 0.01)) bad.push(`y differs by ${r.dy}`);
+  if (!(r.draw.calls === (r.shown > 0 ? 1 : 0) && r.draw.tris === 144 * r.shown)) bad.push(`draw ${JSON.stringify(r.draw)} for ${r.shown} shown`);
+  if (!r.inside) bad.push('a resident inside 59.9 m is hidden or one beyond 66.1 m is shown');
+  if (!(r.shown >= r.near && r.shown <= r.far && r.shown <= r.cap)) bad.push(`shown ${r.shown} outside [${r.near}, ${r.far}] or over the cap ${r.cap}`);
+  ok(bad.length === 0, `${tag} step 3: ${id}: teleport, not roofed, y matches, draw 1 call / ${144 * r.shown} tris, bracket ${r.near}..${r.far} holds with shown ${r.shown}${bad.length ? ' - ' + bad.join('; ') : ''}`);
+}
+
+async function gatePetsScene(sizeId, lang, tag) {
+  const walkB = play3Walk();
+  const kind = sizeId.startsWith('phone') ? 'phone' : 'desktop';
+  const step = (n, what) => `${tag} step ${n}: ${what}`;
+  const { freezeGovernor } = await import('./frame-budget.mjs');
+  // steps 1, 2, 3, 6 and 7 on clock 1
+  let P = await play3Open(sizeId, lang, tag, PETS_Q, 'pets-scene-1');
+  try {
+    const gov = await freezeGovernor(P.page);
+    const shownMs = (await until(P.page, () => window.__braga.play3?.pets?.state.shown >= 2, null, 3000)) ? Date.now() - P.lanesAt : null;
+    ok(shownMs !== null, step(1, `shown >= 2 ${shownMs} ms after lanes > 0 (at most 3000)`));
+    await P.page.waitForTimeout(600);
+    const s1 = await petsState(P.page);
+    ok(s1.draw.calls === 1 && s1.draw.tris === 144 * s1.shown, step(1, `state.draw is { calls: 1, tris: 144 x ${s1.shown} } (${JSON.stringify(s1.draw)})`));
+    const mesh = await P.page.evaluate(() => { const m = window.__braga.scene.getObjectByName('pets-mesh'); return m ? { cast: m.castShadow, receive: m.receiveShadow, name: m.name, group: m.parent?.name } : null; });
+    ok(!!mesh && mesh.cast === false && mesh.receive === true && mesh.group === 'pets', step(1, `pets-mesh in the group pets: castShadow false, receiveShadow true (${JSON.stringify(mesh)})`));
+    const prog = () => P.page.evaluate(() => ({ pets: window.__braga.renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length, total: window.__braga.renderer.info.programs.length, level: window.__braga.governor?.level }));
+    const p1 = await prog();
+    // R1: the phone compiles at load (state.programs 1); desktop does not (a compile there builds the srgb variant, the fx target needs srgb-linear)
+    ok(p1.pets === 1 && s1.programs === (kind === 'phone' ? 1 : 0), step(1, `exactly one pets-v1 program at the first visible frame (${p1.pets}), state.programs ${s1.programs}, governor level ${p1.level} (${JSON.stringify(gov)})`));
+    await P.page.evaluate(() => new Promise((res) => { let n = 0; const f = () => (++n >= 300 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
+    const p2 = await prog();
+    ok(p2.pets === 1, step(1, `still exactly one pets-v1 program after 300 frames (${p2.pets}), governor level ${p2.level}; total programs ${p1.total} then ${p2.total}`));
+    const pc = await P.page.evaluate(() => window.__braga.petsCompile ?? null);
+    console.log(`info ${tag}: compileMs ${s1.compileMs.toFixed(1)}, programs before the compile call ${pc?.before}, after ${pc?.after}, total now ${p2.total}; cpuMs ${(await petsState(P.page)).cpuMs.toFixed(3)} (300 frames)`);
+    const cpu = (await petsState(P.page)).cpuMs;
+    ok(cpu <= 0.5, step(1, `cpuMs ${cpu.toFixed(3)} is at most 0.5 ms (the tripwire)`));
+    // step 2
+    ok(s1.cap === (kind === 'phone' ? 8 : 16), step(2, `state.cap is ${s1.cap} (want ${kind === 'phone' ? 8 : 16})`));
+    // step 3: the tour of all 20
+    const doc = JSON.parse(readFileSync(join(ROOT, 'data/pets.json'), 'utf8'));
+    for (let i = 0; i < doc.residents.length; i++) await petsStop(P, tag, i, doc.residents[i].id, doc.residents[i].home_m);
+    // step 7: the draw cap at the three budget poses
+    const poses = [['start', walkB.probe.start], ['avenida-central', walkB.sites['avenida-central']], ['se-braga', walkB.sites['se-braga']]];
+    for (const [name, pose] of poses) {
+      const moved = await play3Stand(P.page, { x: pose.x, z: pose.z, yaw: pose.yaw });
+      await until(P.page, () => window.__braga.walk.state.lanes > 0 && window.__braga.play3.pets.state.shown > 0, null, 3000);
+      await P.page.waitForTimeout(600);
+      const s = await petsState(P.page);
+      ok(moved && s.shown >= 2 && s.shown <= s.cap && s.draw.calls === 1 && s.draw.tris === 144 * s.shown, step(7, `${name}: shown ${s.shown} (>= 2, <= ${s.cap}), draw ${JSON.stringify(s.draw)} (one call, 144 x shown)`));
+    }
+    ok(P.errors.length === 0, `${tag}: no page error${P.errors.length ? ' - ' + P.errors[0] : ''}`);
+  } finally {
+    await P.ctx.close();
+  }
+  // step 5: reduced motion, and the default context
+  P = await play3Open(sizeId, lang, `${tag} motion`, PETS_Q, 'pets-scene-1');
+  try {
+    await until(P.page, () => window.__braga.play3?.pets?.state.shown >= 1, null, 5000);
+    const a = await petsState(P.page);
+    await P.page.waitForTimeout(1000);
+    const b = await petsState(P.page);
+    ok(a.time !== b.time && a.idle === 1 && b.idle === 1, step(5, `default context: time ${a.time.toFixed(2)} then ${b.time.toFixed(2)} differ, idle ${b.idle}`));
+  } finally {
+    await P.ctx.close();
+  }
+  P = await play3Open(sizeId, lang, `${tag} reduced`, PETS_Q, 'pets-scene-1', { reducedMotion: 'reduce' });
+  try {
+    await until(P.page, () => window.__braga.play3?.pets?.state.shown >= 1, null, 5000);
+    const a = await petsState(P.page);
+    await P.page.waitForTimeout(1000);
+    const b = await petsState(P.page);
+    ok(a.time === 0 && b.time === 0 && a.idle === 0, step(5, `reduced motion: time ${a.time} then ${b.time}, idle ${a.idle}`));
+  } finally {
+    await P.ctx.close();
+  }
+  // step 4: clock 2 (Natal on): the residents of republica and avenida, and every resident against dressing.placement()
+  P = await play3Open(sizeId, lang, `${tag} natal`, PETS_Q, 'pets-scene-2');
+  try {
+    const doc = JSON.parse(readFileSync(join(ROOT, 'data/pets.json'), 'utf8'));
+    await until(P.page, () => !!window.__braga.play3.pets && !!window.__braga.play3.dressing, null, 30000);
+    for (let i = 0; i < doc.residents.length; i++) if (['republica', 'avenida'].includes(doc.residents[i].zone)) await petsStop(P, `${tag} natal`, i, doc.residents[i].id, doc.residents[i].home_m);
+    const gaps = await P.page.evaluate(() => {
+      const B = window.__braga;
+      return { props: B.play3.dressing.placement(), pets: B.play3.pets.state.pets.map((p) => ({ id: p.id, x: p.x, z: p.z })) };
+    });
+    const homes = Object.fromEntries(doc.residents.map((r) => [r.id, r.home_m]));
+    let least = Infinity, who = '';
+    for (const pet of gaps.pets) for (const pr of gaps.props) {
+      const ext = pr.r != null ? pr.r : Math.hypot(pr.w, pr.d) / 2;
+      const g = Math.hypot(pet.x - pr.x, pet.z - pr.z) * 4 - ext * 4 - homes[pet.id];
+      if (g < least) { least = g; who = `${pet.id} / ${pr.site} ${pr.kind}`; }
+    }
+    ok(gaps.props.length > 0 && least >= 1.5, step(4, `all 20 residents keep at least 1.5 m from the extent of every solid prop of ${gaps.props.length} (least ${least.toFixed(2)} m: ${who})`));
+    ok(P.errors.length === 0, `${tag} natal: no page error${P.errors.length ? ' - ' + P.errors[0] : ''}`);
+  } finally {
+    await P.ctx.close();
   }
 }
 
@@ -2841,10 +2998,12 @@ async function gatePlay3Off(sizeId, lang, tag) {
   const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', 'play3-off');
   try {
     await P.page.waitForTimeout(3000);
-    const bad = P.urls.filter((u) => /\/(dressing|mochila)/.test(u));
-    ok(bad.length === 0, `${tag}: no request for dressing.json, mochila.json or a dressing or mochila chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
+    const bad = P.urls.filter((u) => /\/(dressing|mochila|pets)/.test(u));
+    ok(bad.length === 0, `${tag}: no request for dressing.json, mochila.json, pets.json or a dressing, mochila or pets chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
     ok(await P.page.evaluate(() => window.__braga.play3 === undefined), `${tag}: __braga.play3 is undefined`);
     ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('dressing') === undefined), `${tag}: the scene has no dressing object`);
+    ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('pets') === undefined && window.__braga.scene.getObjectByName('pets-mesh') === undefined), `${tag}: the scene has no pets group and no pets-mesh`);
+    ok(await P.page.evaluate(() => document.querySelector('[data-sec="friends"]') === null), `${tag}: no friends section in the DOM`);
     ok(await P.page.evaluate(() => [0, undefined].includes(window.__braga.walk.state.blockers)), `${tag}: walk.state.blockers is 0 or absent`);
     await play3NoMochila(P, tag);
     ok(P.errors.length === 0, `${tag}: no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`);
@@ -2858,6 +3017,8 @@ async function gatePlay3Off(sizeId, lang, tag) {
     await Q.page.waitForTimeout(3000);
     ok(Q.urls.some((u) => /\/dressing/.test(u)), `${t2}: at least one dressing request (the flag took effect)`);
     ok(Q.urls.filter((u) => /\/mochila/.test(u)).length === 0, `${t2}: no request matching /mochila/ (data, chunk, image)`);
+    ok(Q.urls.filter((u) => /\/pets/.test(u)).length === 0, `${t2}: no request matching /pets/ (data, chunk)`);
+    ok(await Q.page.evaluate(() => window.__braga.play3?.pets == null && window.__braga.scene.getObjectByName('pets') === undefined && window.__braga.scene.getObjectByName('pets-mesh') === undefined), `${t2}: __braga.play3.pets is null and the scene has no pets or pets-mesh`);
     ok(await Q.page.evaluate(() => window.__braga.play3?.mochila === null), `${t2}: __braga.play3.mochila is null (part off)`);
     await play3NoMochila(Q, t2);
     ok(Q.errors.length === 0, `${t2}: no page error${Q.errors.length ? ' — ' + Q.errors[0] : ''}`);

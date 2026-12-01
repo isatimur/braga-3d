@@ -1251,6 +1251,12 @@ One line each. The phase spec wins where it differs from the text above. A point
 - A-P14: `mochila-core.js` keeps the model and the save cleaning; the writer rules (`stroke`, `nightYmd`, `hash01`, `sorteTap`, `grant`, `visit`) are in `mochila-rules.js`. The text "`mochila-core` rides in the chunk" means the core and the store.
 - A-P15: `data/mochila.json` has `icon_v`, the cache version of the images; the owner raises it in the same commit that adds or replaces any icon image.
 - A-P16 (round 5, Nit P2-5-9): the byte measures of Chunk budgets read the built files in `dist/static`, the Vite output directory (`vite.config.js`), not `dist/assets/`.
+- P6-P1 (Phase 6, `docs/specs/play-mobile-v3-phase-6.md`, built on `feat/pets`): Phase 6 stops at static pets. `createPets` takes `{ scene, project, walk, doc, lite, reducedMotion, compile }` and returns `{ update, state, dispose }`. The amble, `glide`, `step`, notice, `force`, `candidates`, `headAt` and the quiet rule move to Phase 7.
+- P6-P2: the parent gate `shown >= 1` is `>= 2` (the walk start has two pets). `state` is `{ shown, cap, draw, cpuMs, compileMs, programs, time, idle, pets }`. Pet triangles are `144 x shown`, not 150 per pet.
+- P6-P3: `data/pets.json` residents add `zone`, `yaw_deg`, `seed`; the file adds `palette` and `fiction`; `shape` has `fur`; `ears` and `tail` are enums. There is no `perch_m`.
+- P6-P4: `faisca` and `pipoca` change coats. P6-P5: Amigos ships with all tiles unmet; it needs `play3=mochila,pets`; the Mochila takes a `petsDoc` option. P6-P6: the instance scale is `k = 4 h (1 - leg)` and the matrix carries `S`.
+- P6-P7: `E9` is a notice until Phase 5 merges (`PHASE5_TOTAL` in `src/pets-check.js`), then an error. P6-P8: `FIND_M` and `PET_GAP_M` live in `scripts/place-pets.mjs`; five residents changed place for the lane radius (P6-D9), and five more moved again in the build, out of cells that are roofed or blocked in the browser (`EXTRA_SOLIDS` in `scripts/place-pets.mjs`).
+- P6-P9: `petsErrors` lives in node-only `src/pets-check.js` and returns `{ errors, notices }`. P6-P10: `quietNear` still has no caller. P6-P11: the `pets` chunk ceiling is 5 000 B here (7 000 B in the Phases table); `home_m` is 1 to 5. P6-P12: Phase 7 may add `perch_m` and relax rule E5. P6-P13: `state.pets` is `{ id, x, y, z, pose, slot }` in scene units; the group is `pets`, the mesh `pets-mesh`.
 
 ### Rollout
 

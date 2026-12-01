@@ -1,0 +1,1 @@
+LanguageTool not available on this machine (no local server on :8081); check:pt was not run for data/pets.json. The row { name: 'data/pets.json', required: false } is in scripts/check-pt.mjs.

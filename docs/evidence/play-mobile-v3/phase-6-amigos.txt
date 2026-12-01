@@ -1,0 +1,1373 @@
+ok   mochila-pets phone-p en: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-p en: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-p en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-p en: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-p en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila-pets phone-p en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-p en: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-p en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Friends | Words | Badges)
+ok   mochila-pets phone-p en: [2] no heading wraps
+ok   mochila-pets phone-p en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","friends":"0 of 20","words":null,"badges":"0 of 10"}
+ok   mochila-pets phone-p en: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Friends · You do not have this yet." (20, Friends · You do not have this yet.)
+ok   mochila-pets phone-p en: [3] the friend detail shows ui.empty (You do not have this yet.)
+ok   mochila-pets phone-p en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-p en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-p en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-p en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-p en full: 20 friends, first row 5 slots of 64.8 px in 4 rows (want 5, 64.8, 4)
+ok   mochila-pets phone-p en full: the sheet is 390 px wide (want 390)
+ok   mochila-pets phone-p en full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila-pets phone-p en full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila-pets phone-p en full: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p en full: 30 postcards in 6 rows (want 6)
+ok   mochila-pets phone-p en full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p en: the handle snaps to peek
+ok   mochila-pets phone-p en peek: 20 friends, first row 4 slots of 77.0 px in 5 rows (want 4, 77, 5)
+ok   mochila-pets phone-p en peek: the sheet is 366 px wide (want 366)
+ok   mochila-pets phone-p en peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila-pets phone-p en peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila-pets phone-p en peek: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p en peek: 30 postcards in 8 rows (want 8)
+ok   mochila-pets phone-p en peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p en: the handle snaps back to full
+ok   mochila-pets phone-p en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila-pets phone-p en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila-pets phone-p en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-p en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-p en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila-pets phone-p en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-p en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-p en: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-p en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-p en: [6] the Mochila reopens
+ok   mochila-pets phone-p en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-p en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-p en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-p en: [7] mochila_open type words
+ok   mochila-pets phone-p en: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-p en: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-p en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-p en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-p en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-p en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-p en: [9] a second open() makes them equal again
+ok   mochila-pets phone-p en: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-p en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-p en: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-p en: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-p en (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-p en (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-p en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-p en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-p en (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-p en: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-p en: no page error
+ok   mochila phone-p en: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-p en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-p en: [1] the Mochila opens (menu item)
+ok   mochila phone-p en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila phone-p en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-p en: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-p en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Words | Badges)
+ok   mochila phone-p en: [2] no heading wraps
+ok   mochila phone-p en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","words":null,"badges":"0 of 10"}
+ok   mochila phone-p en: [3] no friends section without play3=pets
+ok   mochila phone-p en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-p en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-p en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-p en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-p en full: the sheet is 390 px wide (want 390)
+ok   mochila phone-p en full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila phone-p en full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila phone-p en full: the books grid holds 3 and its first row 3
+ok   mochila phone-p en full: 30 postcards in 6 rows (want 6)
+ok   mochila phone-p en full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p en: the handle snaps to peek
+ok   mochila phone-p en peek: the sheet is 366 px wide (want 366)
+ok   mochila phone-p en peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila phone-p en peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila phone-p en peek: the books grid holds 3 and its first row 3
+ok   mochila phone-p en peek: 30 postcards in 8 rows (want 8)
+ok   mochila phone-p en peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p en: the handle snaps back to full
+ok   mochila phone-p en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila phone-p en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila phone-p en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-p en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-p en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila phone-p en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-p en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-p en: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-p en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-p en: [6] the Mochila reopens
+ok   mochila phone-p en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-p en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-p en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-p en: [7] mochila_open type words
+ok   mochila phone-p en: [7] the Palavras button opens the phrase book
+ok   mochila phone-p en: [7] the Mochila reopens for the key steps
+ok   mochila phone-p en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-p en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-p en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-p en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-p en: [9] a second open() makes them equal again
+ok   mochila phone-p en: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-p en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-p en: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-p en: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-p en (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-p en (mochila sheet): [2] no overlapping targets
+ok   mochila phone-p en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-p en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-p en (mochila sheet): [8] no key letter on touch
+ok   mochila phone-p en: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-p en: no page error
+ok   mochila-pets phone-p pt: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-p pt: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-p pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-p pt: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-p pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila-pets phone-p pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-p pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-p pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Amigos | Palavras | Emblemas)
+ok   mochila-pets phone-p pt: [2] no heading wraps
+ok   mochila-pets phone-p pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","friends":"0 de 20","words":null,"badges":"0 de 10"}
+ok   mochila-pets phone-p pt: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Amigos · Ainda não tens isto." (20, Amigos · Ainda não tens isto.)
+ok   mochila-pets phone-p pt: [3] the friend detail shows ui.empty (Ainda não tens isto.)
+ok   mochila-pets phone-p pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-p pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-p pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-p pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-p pt full: 20 friends, first row 5 slots of 64.8 px in 4 rows (want 5, 64.8, 4)
+ok   mochila-pets phone-p pt full: the sheet is 390 px wide (want 390)
+ok   mochila-pets phone-p pt full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila-pets phone-p pt full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila-pets phone-p pt full: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p pt full: 30 postcards in 6 rows (want 6)
+ok   mochila-pets phone-p pt full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p pt: the handle snaps to peek
+ok   mochila-pets phone-p pt peek: 20 friends, first row 4 slots of 77.0 px in 5 rows (want 4, 77, 5)
+ok   mochila-pets phone-p pt peek: the sheet is 366 px wide (want 366)
+ok   mochila-pets phone-p pt peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila-pets phone-p pt peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila-pets phone-p pt peek: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p pt peek: 30 postcards in 8 rows (want 8)
+ok   mochila-pets phone-p pt peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p pt: the handle snaps back to full
+ok   mochila-pets phone-p pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila-pets phone-p pt: [5] pastel translation line (null)
+ok   mochila-pets phone-p pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-p pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-p pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila-pets phone-p pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-p pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-p pt: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-p pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-p pt: [6] the Mochila reopens
+ok   mochila-pets phone-p pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-p pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-p pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-p pt: [7] mochila_open type words
+ok   mochila-pets phone-p pt: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-p pt: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-p pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-p pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-p pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-p pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-p pt: [9] a second open() makes them equal again
+ok   mochila-pets phone-p pt: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-p pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-p pt: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-p pt: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-p pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-p pt (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-p pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-p pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-p pt (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-p pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-p pt: no page error
+ok   mochila phone-p pt: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-p pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-p pt: [1] the Mochila opens (menu item)
+ok   mochila phone-p pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila phone-p pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-p pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-p pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Palavras | Emblemas)
+ok   mochila phone-p pt: [2] no heading wraps
+ok   mochila phone-p pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","words":null,"badges":"0 de 10"}
+ok   mochila phone-p pt: [3] no friends section without play3=pets
+ok   mochila phone-p pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-p pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-p pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-p pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-p pt full: the sheet is 390 px wide (want 390)
+ok   mochila phone-p pt full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila phone-p pt full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila phone-p pt full: the books grid holds 3 and its first row 3
+ok   mochila phone-p pt full: 30 postcards in 6 rows (want 6)
+ok   mochila phone-p pt full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p pt: the handle snaps to peek
+ok   mochila phone-p pt peek: the sheet is 366 px wide (want 366)
+ok   mochila phone-p pt peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila phone-p pt peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila phone-p pt peek: the books grid holds 3 and its first row 3
+ok   mochila phone-p pt peek: 30 postcards in 8 rows (want 8)
+ok   mochila phone-p pt peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p pt: the handle snaps back to full
+ok   mochila phone-p pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila phone-p pt: [5] pastel translation line (null)
+ok   mochila phone-p pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-p pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-p pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila phone-p pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-p pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-p pt: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-p pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-p pt: [6] the Mochila reopens
+ok   mochila phone-p pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-p pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-p pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-p pt: [7] mochila_open type words
+ok   mochila phone-p pt: [7] the Palavras button opens the phrase book
+ok   mochila phone-p pt: [7] the Mochila reopens for the key steps
+ok   mochila phone-p pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-p pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-p pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-p pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-p pt: [9] a second open() makes them equal again
+ok   mochila phone-p pt: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-p pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-p pt: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-p pt: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-p pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-p pt (mochila sheet): [2] no overlapping targets
+ok   mochila phone-p pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-p pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-p pt (mochila sheet): [8] no key letter on touch
+ok   mochila phone-p pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-p pt: no page error
+ok   mochila-pets phone-p ru: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-p ru: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-p ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-p ru: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-p ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila-pets phone-p ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-p ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-p ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Друзья | Слова | Значки)
+ok   mochila-pets phone-p ru: [2] no heading wraps
+ok   mochila-pets phone-p ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","friends":"0 из 20","words":null,"badges":"0 из 10"}
+ok   mochila-pets phone-p ru: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Друзья · Этого у тебя пока нет." (20, Друзья · Этого у тебя пока нет.)
+ok   mochila-pets phone-p ru: [3] the friend detail shows ui.empty (Этого у тебя пока нет.)
+ok   mochila-pets phone-p ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-p ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-p ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-p ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-p ru full: 20 friends, first row 5 slots of 64.8 px in 4 rows (want 5, 64.8, 4)
+ok   mochila-pets phone-p ru full: the sheet is 390 px wide (want 390)
+ok   mochila-pets phone-p ru full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila-pets phone-p ru full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila-pets phone-p ru full: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p ru full: 30 postcards in 6 rows (want 6)
+ok   mochila-pets phone-p ru full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p ru: the handle snaps to peek
+ok   mochila-pets phone-p ru peek: 20 friends, first row 4 slots of 77.0 px in 5 rows (want 4, 77, 5)
+ok   mochila-pets phone-p ru peek: the sheet is 366 px wide (want 366)
+ok   mochila-pets phone-p ru peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila-pets phone-p ru peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila-pets phone-p ru peek: the books grid holds 3 and its first row 3
+ok   mochila-pets phone-p ru peek: 30 postcards in 8 rows (want 8)
+ok   mochila-pets phone-p ru peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-p ru: the handle snaps back to full
+ok   mochila-pets phone-p ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila-pets phone-p ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila-pets phone-p ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-p ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-p ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila-pets phone-p ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-p ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-p ru: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-p ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-p ru: [6] the Mochila reopens
+ok   mochila-pets phone-p ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-p ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-p ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-p ru: [7] mochila_open type words
+ok   mochila-pets phone-p ru: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-p ru: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-p ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-p ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-p ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-p ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-p ru: [9] a second open() makes them equal again
+ok   mochila-pets phone-p ru: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-p ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-p ru: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-p ru: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-p ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-p ru (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-p ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-p ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-p ru (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-p ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-p ru: no page error
+ok   mochila phone-p ru: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-p ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-p ru: [1] the Mochila opens (menu item)
+ok   mochila phone-p ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila phone-p ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-p ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-p ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Слова | Значки)
+ok   mochila phone-p ru: [2] no heading wraps
+ok   mochila phone-p ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","words":null,"badges":"0 из 10"}
+ok   mochila phone-p ru: [3] no friends section without play3=pets
+ok   mochila phone-p ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-p ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-p ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-p ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-p ru full: the sheet is 390 px wide (want 390)
+ok   mochila phone-p ru full: postcards first row 5 slots of 64.8 px (want 5, 64.8)
+ok   mochila phone-p ru full: badges first row 3 slots of 113.3 px (want 3, 113.3)
+ok   mochila phone-p ru full: the books grid holds 3 and its first row 3
+ok   mochila phone-p ru full: 30 postcards in 6 rows (want 6)
+ok   mochila phone-p ru full: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p ru: the handle snaps to peek
+ok   mochila phone-p ru peek: the sheet is 366 px wide (want 366)
+ok   mochila phone-p ru peek: postcards first row 4 slots of 77.0 px (want 4, 77)
+ok   mochila phone-p ru peek: badges first row 3 slots of 105.3 px (want 3, 105.3)
+ok   mochila phone-p ru peek: the books grid holds 3 and its first row 3
+ok   mochila phone-p ru peek: 30 postcards in 8 rows (want 8)
+ok   mochila phone-p ru peek: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-p ru: the handle snaps back to full
+ok   mochila phone-p ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila phone-p ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila phone-p ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-p ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-p ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila phone-p ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-p ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-p ru: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-p ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-p ru: [6] the Mochila reopens
+ok   mochila phone-p ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-p ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-p ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-p ru: [7] mochila_open type words
+ok   mochila phone-p ru: [7] the Palavras button opens the phrase book
+ok   mochila phone-p ru: [7] the Mochila reopens for the key steps
+ok   mochila phone-p ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-p ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-p ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-p ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-p ru: [9] a second open() makes them equal again
+ok   mochila phone-p ru: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-p ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-p ru: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-p ru: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-p ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-p ru (mochila sheet): [2] no overlapping targets
+ok   mochila phone-p ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-p ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-p ru (mochila sheet): [8] no key letter on touch
+ok   mochila phone-p ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-p ru: no page error
+ok   mochila-pets phone-l en: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-l en: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-l en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-l en: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-l en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila-pets phone-l en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-l en: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-l en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Friends | Words | Badges)
+ok   mochila-pets phone-l en: [2] no heading wraps
+ok   mochila-pets phone-l en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","friends":"0 of 20","words":null,"badges":"0 of 10"}
+ok   mochila-pets phone-l en: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Friends · You do not have this yet." (20, Friends · You do not have this yet.)
+ok   mochila-pets phone-l en: [3] the friend detail shows ui.empty (You do not have this yet.)
+ok   mochila-pets phone-l en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-l en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-l en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-l en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-l en panel: 20 friends, first row 3 slots of 79.3 px in 7 rows (want 3, 79.3, 7)
+ok   mochila-pets phone-l en panel: the sheet is 288 px wide (want 288)
+ok   mochila-pets phone-l en panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila-pets phone-l en panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila-pets phone-l en panel: the books grid holds 3 and its first row 2
+ok   mochila-pets phone-l en panel: 30 postcards in 10 rows (want 10)
+ok   mochila-pets phone-l en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-l en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila-pets phone-l en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila-pets phone-l en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-l en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-l en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila-pets phone-l en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-l en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-l en: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-l en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-l en: [6] the Mochila reopens
+ok   mochila-pets phone-l en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-l en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-l en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-l en: [7] mochila_open type words
+ok   mochila-pets phone-l en: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-l en: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-l en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-l en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-l en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-l en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-l en: [9] a second open() makes them equal again
+ok   mochila-pets phone-l en: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-l en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-l en: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-l en: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-l en (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-l en (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-l en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-l en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-l en (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-l en: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-l en: no page error
+ok   mochila phone-l en: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-l en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-l en: [1] the Mochila opens (menu item)
+ok   mochila phone-l en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila phone-l en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-l en: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-l en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Words | Badges)
+ok   mochila phone-l en: [2] no heading wraps
+ok   mochila phone-l en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","words":null,"badges":"0 of 10"}
+ok   mochila phone-l en: [3] no friends section without play3=pets
+ok   mochila phone-l en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-l en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-l en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-l en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-l en panel: the sheet is 288 px wide (want 288)
+ok   mochila phone-l en panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila phone-l en panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila phone-l en panel: the books grid holds 3 and its first row 2
+ok   mochila phone-l en panel: 30 postcards in 10 rows (want 10)
+ok   mochila phone-l en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-l en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila phone-l en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila phone-l en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-l en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-l en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila phone-l en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-l en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-l en: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-l en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-l en: [6] the Mochila reopens
+ok   mochila phone-l en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-l en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-l en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-l en: [7] mochila_open type words
+ok   mochila phone-l en: [7] the Palavras button opens the phrase book
+ok   mochila phone-l en: [7] the Mochila reopens for the key steps
+ok   mochila phone-l en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-l en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-l en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-l en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-l en: [9] a second open() makes them equal again
+ok   mochila phone-l en: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-l en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-l en: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-l en: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-l en (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-l en (mochila sheet): [2] no overlapping targets
+ok   mochila phone-l en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-l en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-l en (mochila sheet): [8] no key letter on touch
+ok   mochila phone-l en: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-l en: no page error
+ok   mochila-pets phone-l pt: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-l pt: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-l pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-l pt: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-l pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila-pets phone-l pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-l pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-l pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Amigos | Palavras | Emblemas)
+ok   mochila-pets phone-l pt: [2] no heading wraps
+ok   mochila-pets phone-l pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","friends":"0 de 20","words":null,"badges":"0 de 10"}
+ok   mochila-pets phone-l pt: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Amigos · Ainda não tens isto." (20, Amigos · Ainda não tens isto.)
+ok   mochila-pets phone-l pt: [3] the friend detail shows ui.empty (Ainda não tens isto.)
+ok   mochila-pets phone-l pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-l pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-l pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-l pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-l pt panel: 20 friends, first row 3 slots of 79.3 px in 7 rows (want 3, 79.3, 7)
+ok   mochila-pets phone-l pt panel: the sheet is 288 px wide (want 288)
+ok   mochila-pets phone-l pt panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila-pets phone-l pt panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila-pets phone-l pt panel: the books grid holds 3 and its first row 2
+ok   mochila-pets phone-l pt panel: 30 postcards in 10 rows (want 10)
+ok   mochila-pets phone-l pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-l pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila-pets phone-l pt: [5] pastel translation line (null)
+ok   mochila-pets phone-l pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-l pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-l pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila-pets phone-l pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-l pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-l pt: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-l pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-l pt: [6] the Mochila reopens
+ok   mochila-pets phone-l pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-l pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-l pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-l pt: [7] mochila_open type words
+ok   mochila-pets phone-l pt: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-l pt: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-l pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-l pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-l pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-l pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-l pt: [9] a second open() makes them equal again
+ok   mochila-pets phone-l pt: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-l pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-l pt: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-l pt: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-l pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-l pt (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-l pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-l pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-l pt (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-l pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-l pt: no page error
+ok   mochila phone-l pt: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-l pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-l pt: [1] the Mochila opens (menu item)
+ok   mochila phone-l pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila phone-l pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-l pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-l pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Palavras | Emblemas)
+ok   mochila phone-l pt: [2] no heading wraps
+ok   mochila phone-l pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","words":null,"badges":"0 de 10"}
+ok   mochila phone-l pt: [3] no friends section without play3=pets
+ok   mochila phone-l pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-l pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-l pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-l pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-l pt panel: the sheet is 288 px wide (want 288)
+ok   mochila phone-l pt panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila phone-l pt panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila phone-l pt panel: the books grid holds 3 and its first row 2
+ok   mochila phone-l pt panel: 30 postcards in 10 rows (want 10)
+ok   mochila phone-l pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-l pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila phone-l pt: [5] pastel translation line (null)
+ok   mochila phone-l pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-l pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-l pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila phone-l pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-l pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-l pt: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-l pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-l pt: [6] the Mochila reopens
+ok   mochila phone-l pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-l pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-l pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-l pt: [7] mochila_open type words
+ok   mochila phone-l pt: [7] the Palavras button opens the phrase book
+ok   mochila phone-l pt: [7] the Mochila reopens for the key steps
+ok   mochila phone-l pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-l pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-l pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-l pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-l pt: [9] a second open() makes them equal again
+ok   mochila phone-l pt: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-l pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-l pt: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-l pt: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-l pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-l pt (mochila sheet): [2] no overlapping targets
+ok   mochila phone-l pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-l pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-l pt (mochila sheet): [8] no key letter on touch
+ok   mochila phone-l pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-l pt: no page error
+ok   mochila-pets phone-l ru: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets phone-l ru: __braga.play3.pets and .dressing exist
+ok   mochila-pets phone-l ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets phone-l ru: [1] the Mochila opens (menu item)
+ok   mochila-pets phone-l ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila-pets phone-l ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets phone-l ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets phone-l ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Друзья | Слова | Значки)
+ok   mochila-pets phone-l ru: [2] no heading wraps
+ok   mochila-pets phone-l ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","friends":"0 из 20","words":null,"badges":"0 из 10"}
+ok   mochila-pets phone-l ru: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Друзья · Этого у тебя пока нет." (20, Друзья · Этого у тебя пока нет.)
+ok   mochila-pets phone-l ru: [3] the friend detail shows ui.empty (Этого у тебя пока нет.)
+ok   mochila-pets phone-l ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets phone-l ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets phone-l ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets phone-l ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets phone-l ru panel: 20 friends, first row 3 slots of 79.3 px in 7 rows (want 3, 79.3, 7)
+ok   mochila-pets phone-l ru panel: the sheet is 288 px wide (want 288)
+ok   mochila-pets phone-l ru panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila-pets phone-l ru panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila-pets phone-l ru panel: the books grid holds 3 and its first row 2
+ok   mochila-pets phone-l ru panel: 30 postcards in 10 rows (want 10)
+ok   mochila-pets phone-l ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets phone-l ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila-pets phone-l ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila-pets phone-l ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets phone-l ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets phone-l ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila-pets phone-l ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets phone-l ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets phone-l ru: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets phone-l ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets phone-l ru: [6] the Mochila reopens
+ok   mochila-pets phone-l ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets phone-l ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets phone-l ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets phone-l ru: [7] mochila_open type words
+ok   mochila-pets phone-l ru: [7] the Palavras button opens the phrase book
+ok   mochila-pets phone-l ru: [7] the Mochila reopens for the key steps
+ok   mochila-pets phone-l ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets phone-l ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets phone-l ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets phone-l ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets phone-l ru: [9] a second open() makes them equal again
+ok   mochila-pets phone-l ru: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets phone-l ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets phone-l ru: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets phone-l ru: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets phone-l ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets phone-l ru (mochila sheet): [2] no overlapping targets
+ok   mochila-pets phone-l ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets phone-l ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets phone-l ru (mochila sheet): [8] no key letter on touch
+ok   mochila-pets phone-l ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets phone-l ru: no page error
+ok   mochila phone-l ru: walk, learn and __braga.play3.mochila exist
+ok   mochila phone-l ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila phone-l ru: [1] the Mochila opens (menu item)
+ok   mochila phone-l ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila phone-l ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila phone-l ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila phone-l ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Слова | Значки)
+ok   mochila phone-l ru: [2] no heading wraps
+ok   mochila phone-l ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","words":null,"badges":"0 из 10"}
+ok   mochila phone-l ru: [3] no friends section without play3=pets
+ok   mochila phone-l ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila phone-l ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila phone-l ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila phone-l ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila phone-l ru panel: the sheet is 288 px wide (want 288)
+ok   mochila phone-l ru panel: postcards first row 3 slots of 79.3 px (want 3, 79.3)
+ok   mochila phone-l ru panel: badges first row 2 slots of 123.0 px (want 2, 123)
+ok   mochila phone-l ru panel: the books grid holds 3 and its first row 2
+ok   mochila phone-l ru panel: 30 postcards in 10 rows (want 10)
+ok   mochila phone-l ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila phone-l ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila phone-l ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila phone-l ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila phone-l ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila phone-l ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila phone-l ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila phone-l ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila phone-l ru: [5] a second press clears the detail and aria-pressed
+ok   mochila phone-l ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila phone-l ru: [6] the Mochila reopens
+ok   mochila phone-l ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila phone-l ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila phone-l ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila phone-l ru: [7] mochila_open type words
+ok   mochila phone-l ru: [7] the Palavras button opens the phrase book
+ok   mochila phone-l ru: [7] the Mochila reopens for the key steps
+ok   mochila phone-l ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila phone-l ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila phone-l ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila phone-l ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila phone-l ru: [9] a second open() makes them equal again
+ok   mochila phone-l ru: [10] one .fc-foot, last child, 14 px
+ok   mochila phone-l ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila phone-l ru: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila phone-l ru: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila phone-l ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila phone-l ru (mochila sheet): [2] no overlapping targets
+ok   mochila phone-l ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila phone-l ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila phone-l ru (mochila sheet): [8] no key letter on touch
+ok   mochila phone-l ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila phone-l ru: no page error
+ok   mochila-pets tablet en: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets tablet en: __braga.play3.pets and .dressing exist
+ok   mochila-pets tablet en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets tablet en: [1] the Mochila opens (menu item)
+ok   mochila-pets tablet en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila-pets tablet en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets tablet en: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets tablet en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Friends | Words | Badges)
+ok   mochila-pets tablet en: [2] no heading wraps
+ok   mochila-pets tablet en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","friends":"0 of 20","words":null,"badges":"0 of 10"}
+ok   mochila-pets tablet en: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Friends · You do not have this yet." (20, Friends · You do not have this yet.)
+ok   mochila-pets tablet en: [3] the friend detail shows ui.empty (You do not have this yet.)
+ok   mochila-pets tablet en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets tablet en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets tablet en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets tablet en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets tablet en panel: 20 friends, first row 4 slots of 67.5 px in 5 rows (want 4, 67.5, 5)
+ok   mochila-pets tablet en panel: the sheet is 328 px wide (want 328)
+ok   mochila-pets tablet en panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila-pets tablet en panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila-pets tablet en panel: the books grid holds 3 and its first row 3
+ok   mochila-pets tablet en panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets tablet en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets tablet en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila-pets tablet en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila-pets tablet en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets tablet en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets tablet en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila-pets tablet en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets tablet en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets tablet en: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets tablet en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets tablet en: [6] the Mochila reopens
+ok   mochila-pets tablet en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets tablet en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets tablet en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets tablet en: [7] mochila_open type words
+ok   mochila-pets tablet en: [7] the Palavras button opens the phrase book
+ok   mochila-pets tablet en: [7] the Mochila reopens for the key steps
+ok   mochila-pets tablet en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets tablet en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets tablet en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets tablet en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets tablet en: [9] a second open() makes them equal again
+ok   mochila-pets tablet en: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets tablet en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets tablet en: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets tablet en: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets tablet en (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets tablet en (mochila sheet): [2] no overlapping targets
+ok   mochila-pets tablet en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets tablet en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets tablet en (mochila sheet): [8] no key letter on touch
+ok   mochila-pets tablet en: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets tablet en: no page error
+ok   mochila tablet en: walk, learn and __braga.play3.mochila exist
+ok   mochila tablet en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila tablet en: [1] the Mochila opens (menu item)
+ok   mochila tablet en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila tablet en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila tablet en: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila tablet en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Words | Badges)
+ok   mochila tablet en: [2] no heading wraps
+ok   mochila tablet en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","words":null,"badges":"0 of 10"}
+ok   mochila tablet en: [3] no friends section without play3=pets
+ok   mochila tablet en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila tablet en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila tablet en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila tablet en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila tablet en panel: the sheet is 328 px wide (want 328)
+ok   mochila tablet en panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila tablet en panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila tablet en panel: the books grid holds 3 and its first row 3
+ok   mochila tablet en panel: 30 postcards in 8 rows (want 8)
+ok   mochila tablet en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila tablet en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila tablet en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila tablet en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila tablet en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila tablet en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila tablet en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila tablet en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila tablet en: [5] a second press clears the detail and aria-pressed
+ok   mochila tablet en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila tablet en: [6] the Mochila reopens
+ok   mochila tablet en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila tablet en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila tablet en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila tablet en: [7] mochila_open type words
+ok   mochila tablet en: [7] the Palavras button opens the phrase book
+ok   mochila tablet en: [7] the Mochila reopens for the key steps
+ok   mochila tablet en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila tablet en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila tablet en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila tablet en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila tablet en: [9] a second open() makes them equal again
+ok   mochila tablet en: [10] one .fc-foot, last child, 14 px
+ok   mochila tablet en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila tablet en: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila tablet en: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila tablet en (mochila sheet): [1] targets 44x44 or more
+ok   mochila tablet en (mochila sheet): [2] no overlapping targets
+ok   mochila tablet en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila tablet en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila tablet en (mochila sheet): [8] no key letter on touch
+ok   mochila tablet en: [14] the Mapa book ends the walk (map mode)
+ok   mochila tablet en: no page error
+ok   mochila-pets tablet pt: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets tablet pt: __braga.play3.pets and .dressing exist
+ok   mochila-pets tablet pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets tablet pt: [1] the Mochila opens (menu item)
+ok   mochila-pets tablet pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila-pets tablet pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets tablet pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets tablet pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Amigos | Palavras | Emblemas)
+ok   mochila-pets tablet pt: [2] no heading wraps
+ok   mochila-pets tablet pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","friends":"0 de 20","words":null,"badges":"0 de 10"}
+ok   mochila-pets tablet pt: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Amigos · Ainda não tens isto." (20, Amigos · Ainda não tens isto.)
+ok   mochila-pets tablet pt: [3] the friend detail shows ui.empty (Ainda não tens isto.)
+ok   mochila-pets tablet pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets tablet pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets tablet pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets tablet pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets tablet pt panel: 20 friends, first row 4 slots of 67.5 px in 5 rows (want 4, 67.5, 5)
+ok   mochila-pets tablet pt panel: the sheet is 328 px wide (want 328)
+ok   mochila-pets tablet pt panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila-pets tablet pt panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila-pets tablet pt panel: the books grid holds 3 and its first row 3
+ok   mochila-pets tablet pt panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets tablet pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets tablet pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila-pets tablet pt: [5] pastel translation line (null)
+ok   mochila-pets tablet pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets tablet pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets tablet pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila-pets tablet pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets tablet pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets tablet pt: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets tablet pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets tablet pt: [6] the Mochila reopens
+ok   mochila-pets tablet pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets tablet pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets tablet pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets tablet pt: [7] mochila_open type words
+ok   mochila-pets tablet pt: [7] the Palavras button opens the phrase book
+ok   mochila-pets tablet pt: [7] the Mochila reopens for the key steps
+ok   mochila-pets tablet pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets tablet pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets tablet pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets tablet pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets tablet pt: [9] a second open() makes them equal again
+ok   mochila-pets tablet pt: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets tablet pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets tablet pt: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets tablet pt: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets tablet pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets tablet pt (mochila sheet): [2] no overlapping targets
+ok   mochila-pets tablet pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets tablet pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets tablet pt (mochila sheet): [8] no key letter on touch
+ok   mochila-pets tablet pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets tablet pt: no page error
+ok   mochila tablet pt: walk, learn and __braga.play3.mochila exist
+ok   mochila tablet pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila tablet pt: [1] the Mochila opens (menu item)
+ok   mochila tablet pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila tablet pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila tablet pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila tablet pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Palavras | Emblemas)
+ok   mochila tablet pt: [2] no heading wraps
+ok   mochila tablet pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","words":null,"badges":"0 de 10"}
+ok   mochila tablet pt: [3] no friends section without play3=pets
+ok   mochila tablet pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila tablet pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila tablet pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila tablet pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila tablet pt panel: the sheet is 328 px wide (want 328)
+ok   mochila tablet pt panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila tablet pt panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila tablet pt panel: the books grid holds 3 and its first row 3
+ok   mochila tablet pt panel: 30 postcards in 8 rows (want 8)
+ok   mochila tablet pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila tablet pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila tablet pt: [5] pastel translation line (null)
+ok   mochila tablet pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila tablet pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila tablet pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila tablet pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila tablet pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila tablet pt: [5] a second press clears the detail and aria-pressed
+ok   mochila tablet pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila tablet pt: [6] the Mochila reopens
+ok   mochila tablet pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila tablet pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila tablet pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila tablet pt: [7] mochila_open type words
+ok   mochila tablet pt: [7] the Palavras button opens the phrase book
+ok   mochila tablet pt: [7] the Mochila reopens for the key steps
+ok   mochila tablet pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila tablet pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila tablet pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila tablet pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila tablet pt: [9] a second open() makes them equal again
+ok   mochila tablet pt: [10] one .fc-foot, last child, 14 px
+ok   mochila tablet pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila tablet pt: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila tablet pt: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila tablet pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila tablet pt (mochila sheet): [2] no overlapping targets
+ok   mochila tablet pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila tablet pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila tablet pt (mochila sheet): [8] no key letter on touch
+ok   mochila tablet pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila tablet pt: no page error
+ok   mochila-pets tablet ru: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets tablet ru: __braga.play3.pets and .dressing exist
+ok   mochila-pets tablet ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila-pets tablet ru: [1] the Mochila opens (menu item)
+ok   mochila-pets tablet ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila-pets tablet ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets tablet ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets tablet ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Друзья | Слова | Значки)
+ok   mochila-pets tablet ru: [2] no heading wraps
+ok   mochila-pets tablet ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","friends":"0 из 20","words":null,"badges":"0 из 10"}
+ok   mochila-pets tablet ru: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Друзья · Этого у тебя пока нет." (20, Друзья · Этого у тебя пока нет.)
+ok   mochila-pets tablet ru: [3] the friend detail shows ui.empty (Этого у тебя пока нет.)
+ok   mochila-pets tablet ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets tablet ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets tablet ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets tablet ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets tablet ru panel: 20 friends, first row 4 slots of 67.5 px in 5 rows (want 4, 67.5, 5)
+ok   mochila-pets tablet ru panel: the sheet is 328 px wide (want 328)
+ok   mochila-pets tablet ru panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila-pets tablet ru panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila-pets tablet ru panel: the books grid holds 3 and its first row 3
+ok   mochila-pets tablet ru panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets tablet ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets tablet ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila-pets tablet ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila-pets tablet ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets tablet ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets tablet ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila-pets tablet ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets tablet ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets tablet ru: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets tablet ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets tablet ru: [6] the Mochila reopens
+ok   mochila-pets tablet ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets tablet ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets tablet ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets tablet ru: [7] mochila_open type words
+ok   mochila-pets tablet ru: [7] the Palavras button opens the phrase book
+ok   mochila-pets tablet ru: [7] the Mochila reopens for the key steps
+ok   mochila-pets tablet ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets tablet ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets tablet ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets tablet ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets tablet ru: [9] a second open() makes them equal again
+ok   mochila-pets tablet ru: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets tablet ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets tablet ru: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets tablet ru: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets tablet ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets tablet ru (mochila sheet): [2] no overlapping targets
+ok   mochila-pets tablet ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets tablet ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets tablet ru (mochila sheet): [8] no key letter on touch
+ok   mochila-pets tablet ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets tablet ru: no page error
+ok   mochila tablet ru: walk, learn and __braga.play3.mochila exist
+ok   mochila tablet ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":false})
+ok   mochila tablet ru: [1] the Mochila opens (menu item)
+ok   mochila tablet ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila tablet ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila tablet ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila tablet ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Слова | Значки)
+ok   mochila tablet ru: [2] no heading wraps
+ok   mochila tablet ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","words":null,"badges":"0 из 10"}
+ok   mochila tablet ru: [3] no friends section without play3=pets
+ok   mochila tablet ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila tablet ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila tablet ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila tablet ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila tablet ru panel: the sheet is 328 px wide (want 328)
+ok   mochila tablet ru panel: postcards first row 4 slots of 67.5 px (want 4, 67.5)
+ok   mochila tablet ru panel: badges first row 3 slots of 92.7 px (want 3, 92.7)
+ok   mochila tablet ru panel: the books grid holds 3 and its first row 3
+ok   mochila tablet ru panel: 30 postcards in 8 rows (want 8)
+ok   mochila tablet ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila tablet ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila tablet ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila tablet ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila tablet ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila tablet ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila tablet ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila tablet ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila tablet ru: [5] a second press clears the detail and aria-pressed
+ok   mochila tablet ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila tablet ru: [6] the Mochila reopens
+ok   mochila tablet ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila tablet ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila tablet ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila tablet ru: [7] mochila_open type words
+ok   mochila tablet ru: [7] the Palavras button opens the phrase book
+ok   mochila tablet ru: [7] the Mochila reopens for the key steps
+ok   mochila tablet ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila tablet ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila tablet ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila tablet ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila tablet ru: [9] a second open() makes them equal again
+ok   mochila tablet ru: [10] one .fc-foot, last child, 14 px
+ok   mochila tablet ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila tablet ru: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila tablet ru: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila tablet ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila tablet ru (mochila sheet): [2] no overlapping targets
+ok   mochila tablet ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila tablet ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila tablet ru (mochila sheet): [8] no key letter on touch
+ok   mochila tablet ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila tablet ru: no page error
+ok   mochila-pets desktop en: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets desktop en: __braga.play3.pets and .dressing exist
+ok   mochila-pets desktop en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila-pets desktop en: [1] the Mochila opens (key B)
+ok   mochila-pets desktop en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila-pets desktop en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets desktop en: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets desktop en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Friends | Words | Badges)
+ok   mochila-pets desktop en: [2] no heading wraps
+ok   mochila-pets desktop en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","friends":"0 of 20","words":null,"badges":"0 of 10"}
+ok   mochila-pets desktop en: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Friends · You do not have this yet." (20, Friends · You do not have this yet.)
+ok   mochila-pets desktop en: [3] the friend detail shows ui.empty (You do not have this yet.)
+ok   mochila-pets desktop en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets desktop en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets desktop en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets desktop en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets desktop en panel: 20 friends, first row 4 slots of 70.5 px in 5 rows (want 4, 70.5, 5)
+ok   mochila-pets desktop en panel: the sheet is 340 px wide (want 340)
+ok   mochila-pets desktop en panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila-pets desktop en panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila-pets desktop en panel: the books grid holds 3 and its first row 3
+ok   mochila-pets desktop en panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets desktop en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets desktop en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila-pets desktop en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila-pets desktop en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets desktop en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets desktop en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila-pets desktop en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets desktop en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets desktop en: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets desktop en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets desktop en: [6] the Mochila reopens
+ok   mochila-pets desktop en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets desktop en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets desktop en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets desktop en: [7] mochila_open type words
+ok   mochila-pets desktop en: [7] the Palavras button opens the phrase book
+ok   mochila-pets desktop en: [7] the Mochila reopens for the key steps
+ok   mochila-pets desktop en: [8] B closes the open sheet
+ok   mochila-pets desktop en: [8] B opens it again
+ok   mochila-pets desktop en: [8] Esc closes it
+ok   mochila-pets desktop en: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila-pets desktop en: [8] B inside a text field does nothing
+ok   mochila-pets desktop en: [8] B with a mission dialogue open does nothing
+ok   mochila-pets desktop en: [8] the race: a sheet that opened during the wait wins
+ok   mochila-pets desktop en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets desktop en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets desktop en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets desktop en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets desktop en: [9] a second open() makes them equal again
+ok   mochila-pets desktop en: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets desktop en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets desktop en: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets desktop en: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets desktop en (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets desktop en (mochila sheet): [2] no overlapping targets
+ok   mochila-pets desktop en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets desktop en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets desktop en: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets desktop en: no page error
+ok   mochila desktop en: walk, learn and __braga.play3.mochila exist
+ok   mochila desktop en: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila desktop en: [1] the Mochila opens (key B)
+ok   mochila desktop en: [1] the sheet is full height with the title "Backpack" ({"height":"full","title":"Backpack"})
+ok   mochila desktop en: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila desktop en: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila desktop en: [2] titles in en (Books | Souvenirs | Finds | Stamps | Postcards | Words | Badges)
+ok   mochila desktop en: [2] no heading wraps
+ok   mochila desktop en: [3] counts {"books":null,"souvenirs":"3 of 12","finds":"6 of 10","stamps":null,"postcards":"2 of 30","words":null,"badges":"0 of 10"}
+ok   mochila desktop en: [3] no friends section without play3=pets
+ok   mochila desktop en: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila desktop en: [3] six held finds incl. bracara/cidade (6)
+ok   mochila desktop en: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila desktop en: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila desktop en panel: the sheet is 340 px wide (want 340)
+ok   mochila desktop en panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila desktop en panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila desktop en panel: the books grid holds 3 and its first row 3
+ok   mochila desktop en panel: 30 postcards in 8 rows (want 8)
+ok   mochila desktop en panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila desktop en: [5] pastel detail (o pastel | A small cake from a pastry shop. | Queria um pastel, por favor.)
+ok   mochila desktop en: [5] pastel translation line (I would like a pastry, please.)
+ok   mochila desktop en: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila desktop en: [5] martelinho years and source link (Years: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila desktop en: [5] empty slot detail (You do not have this yet. | Finish Mr. Armando's mission.) and the previous detail is cleared
+ok   mochila desktop en: [5] postcard se-braga date "1 October 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila desktop en: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila desktop en: [5] a second press clears the detail and aria-pressed
+ok   mochila desktop en: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila desktop en: [6] the Mochila reopens
+ok   mochila desktop en: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila desktop en: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila desktop en: [7] Palavras holds the button "Phrase book" and no ring, no count ({"btn":["Phrase book"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila desktop en: [7] mochila_open type words
+ok   mochila desktop en: [7] the Palavras button opens the phrase book
+ok   mochila desktop en: [7] the Mochila reopens for the key steps
+ok   mochila desktop en: [8] B closes the open sheet
+ok   mochila desktop en: [8] B opens it again
+ok   mochila desktop en: [8] Esc closes it
+ok   mochila desktop en: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila desktop en: [8] B inside a text field does nothing
+ok   mochila desktop en: [8] B with a mission dialogue open does nothing
+ok   mochila desktop en: [8] the race: a sheet that opened during the wait wins
+ok   mochila desktop en: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila desktop en: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila desktop en: [9] buildModel() equals model() after a Caderneta open
+ok   mochila desktop en: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila desktop en: [9] a second open() makes them equal again
+ok   mochila desktop en: [10] one .fc-foot, last child, 14 px
+ok   mochila desktop en: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila desktop en: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila desktop en: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila desktop en (mochila sheet): [1] targets 44x44 or more
+ok   mochila desktop en (mochila sheet): [2] no overlapping targets
+ok   mochila desktop en (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila desktop en (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila desktop en: [14] the Mapa book ends the walk (map mode)
+ok   mochila desktop en: no page error
+ok   mochila-pets desktop pt: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets desktop pt: __braga.play3.pets and .dressing exist
+ok   mochila-pets desktop pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila-pets desktop pt: [1] the Mochila opens (key B)
+ok   mochila-pets desktop pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila-pets desktop pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets desktop pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets desktop pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Amigos | Palavras | Emblemas)
+ok   mochila-pets desktop pt: [2] no heading wraps
+ok   mochila-pets desktop pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","friends":"0 de 20","words":null,"badges":"0 de 10"}
+ok   mochila-pets desktop pt: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Amigos · Ainda não tens isto." (20, Amigos · Ainda não tens isto.)
+ok   mochila-pets desktop pt: [3] the friend detail shows ui.empty (Ainda não tens isto.)
+ok   mochila-pets desktop pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets desktop pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets desktop pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets desktop pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets desktop pt panel: 20 friends, first row 4 slots of 70.5 px in 5 rows (want 4, 70.5, 5)
+ok   mochila-pets desktop pt panel: the sheet is 340 px wide (want 340)
+ok   mochila-pets desktop pt panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila-pets desktop pt panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila-pets desktop pt panel: the books grid holds 3 and its first row 3
+ok   mochila-pets desktop pt panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets desktop pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets desktop pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila-pets desktop pt: [5] pastel translation line (null)
+ok   mochila-pets desktop pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets desktop pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets desktop pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila-pets desktop pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets desktop pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets desktop pt: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets desktop pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets desktop pt: [6] the Mochila reopens
+ok   mochila-pets desktop pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets desktop pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets desktop pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets desktop pt: [7] mochila_open type words
+ok   mochila-pets desktop pt: [7] the Palavras button opens the phrase book
+ok   mochila-pets desktop pt: [7] the Mochila reopens for the key steps
+ok   mochila-pets desktop pt: [8] B closes the open sheet
+ok   mochila-pets desktop pt: [8] B opens it again
+ok   mochila-pets desktop pt: [8] Esc closes it
+ok   mochila-pets desktop pt: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila-pets desktop pt: [8] B inside a text field does nothing
+ok   mochila-pets desktop pt: [8] B with a mission dialogue open does nothing
+ok   mochila-pets desktop pt: [8] the race: a sheet that opened during the wait wins
+ok   mochila-pets desktop pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets desktop pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets desktop pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets desktop pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets desktop pt: [9] a second open() makes them equal again
+ok   mochila-pets desktop pt: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets desktop pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets desktop pt: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets desktop pt: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets desktop pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets desktop pt (mochila sheet): [2] no overlapping targets
+ok   mochila-pets desktop pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets desktop pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets desktop pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets desktop pt: no page error
+ok   mochila desktop pt: walk, learn and __braga.play3.mochila exist
+ok   mochila desktop pt: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila desktop pt: [1] the Mochila opens (key B)
+ok   mochila desktop pt: [1] the sheet is full height with the title "Mochila" ({"height":"full","title":"Mochila"})
+ok   mochila desktop pt: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila desktop pt: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila desktop pt: [2] titles in pt (Livros | Lembranças | Achados | Carimbos | Postais | Palavras | Emblemas)
+ok   mochila desktop pt: [2] no heading wraps
+ok   mochila desktop pt: [3] counts {"books":null,"souvenirs":"3 de 12","finds":"6 de 10","stamps":null,"postcards":"2 de 30","words":null,"badges":"0 de 10"}
+ok   mochila desktop pt: [3] no friends section without play3=pets
+ok   mochila desktop pt: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila desktop pt: [3] six held finds incl. bracara/cidade (6)
+ok   mochila desktop pt: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila desktop pt: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila desktop pt panel: the sheet is 340 px wide (want 340)
+ok   mochila desktop pt panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila desktop pt panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila desktop pt panel: the books grid holds 3 and its first row 3
+ok   mochila desktop pt panel: 30 postcards in 8 rows (want 8)
+ok   mochila desktop pt panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila desktop pt: [5] pastel detail (o pastel | Um bolo pequeno de pastelaria. | Queria um pastel, por favor.)
+ok   mochila desktop pt: [5] pastel translation line (null)
+ok   mochila desktop pt: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila desktop pt: [5] martelinho years and source link (Anos: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila desktop pt: [5] empty slot detail (Ainda não tens isto. | Termina a missão do Sr. Armando.) and the previous detail is cleared
+ok   mochila desktop pt: [5] postcard se-braga date "1 de outubro de 2026" and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila desktop pt: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila desktop pt: [5] a second press clears the detail and aria-pressed
+ok   mochila desktop pt: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila desktop pt: [6] the Mochila reopens
+ok   mochila desktop pt: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila desktop pt: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila desktop pt: [7] Palavras holds the button "Guia de conversação" and no ring, no count ({"btn":["Guia de conversação"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila desktop pt: [7] mochila_open type words
+ok   mochila desktop pt: [7] the Palavras button opens the phrase book
+ok   mochila desktop pt: [7] the Mochila reopens for the key steps
+ok   mochila desktop pt: [8] B closes the open sheet
+ok   mochila desktop pt: [8] B opens it again
+ok   mochila desktop pt: [8] Esc closes it
+ok   mochila desktop pt: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila desktop pt: [8] B inside a text field does nothing
+ok   mochila desktop pt: [8] B with a mission dialogue open does nothing
+ok   mochila desktop pt: [8] the race: a sheet that opened during the wait wins
+ok   mochila desktop pt: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila desktop pt: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila desktop pt: [9] buildModel() equals model() after a Caderneta open
+ok   mochila desktop pt: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila desktop pt: [9] a second open() makes them equal again
+ok   mochila desktop pt: [10] one .fc-foot, last child, 14 px
+ok   mochila desktop pt: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila desktop pt: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila desktop pt: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila desktop pt (mochila sheet): [1] targets 44x44 or more
+ok   mochila desktop pt (mochila sheet): [2] no overlapping targets
+ok   mochila desktop pt (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila desktop pt (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila desktop pt: [14] the Mapa book ends the walk (map mode)
+ok   mochila desktop pt: no page error
+ok   mochila-pets desktop ru: walk, learn and __braga.play3.mochila exist
+ok   mochila-pets desktop ru: __braga.play3.pets and .dressing exist
+ok   mochila-pets desktop ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila-pets desktop ru: [1] the Mochila opens (key B)
+ok   mochila-pets desktop ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila-pets desktop ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila-pets desktop ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,friends,words,badges)
+ok   mochila-pets desktop ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Друзья | Слова | Значки)
+ok   mochila-pets desktop ru: [2] no heading wraps
+ok   mochila-pets desktop ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","friends":"0 из 20","words":null,"badges":"0 из 10"}
+ok   mochila-pets desktop ru: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "Друзья · Этого у тебя пока нет." (20, Друзья · Этого у тебя пока нет.)
+ok   mochila-pets desktop ru: [3] the friend detail shows ui.empty (Этого у тебя пока нет.)
+ok   mochila-pets desktop ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila-pets desktop ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila-pets desktop ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila-pets desktop ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila-pets desktop ru panel: 20 friends, first row 4 slots of 70.5 px in 5 rows (want 4, 70.5, 5)
+ok   mochila-pets desktop ru panel: the sheet is 340 px wide (want 340)
+ok   mochila-pets desktop ru panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila-pets desktop ru panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila-pets desktop ru panel: the books grid holds 3 and its first row 3
+ok   mochila-pets desktop ru panel: 30 postcards in 8 rows (want 8)
+ok   mochila-pets desktop ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila-pets desktop ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila-pets desktop ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila-pets desktop ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila-pets desktop ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila-pets desktop ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila-pets desktop ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila-pets desktop ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila-pets desktop ru: [5] a second press clears the detail and aria-pressed
+ok   mochila-pets desktop ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila-pets desktop ru: [6] the Mochila reopens
+ok   mochila-pets desktop ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila-pets desktop ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila-pets desktop ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila-pets desktop ru: [7] mochila_open type words
+ok   mochila-pets desktop ru: [7] the Palavras button opens the phrase book
+ok   mochila-pets desktop ru: [7] the Mochila reopens for the key steps
+ok   mochila-pets desktop ru: [8] B closes the open sheet
+ok   mochila-pets desktop ru: [8] B opens it again
+ok   mochila-pets desktop ru: [8] Esc closes it
+ok   mochila-pets desktop ru: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila-pets desktop ru: [8] B inside a text field does nothing
+ok   mochila-pets desktop ru: [8] B with a mission dialogue open does nothing
+ok   mochila-pets desktop ru: [8] the race: a sheet that opened during the wait wins
+ok   mochila-pets desktop ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila-pets desktop ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila-pets desktop ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila-pets desktop ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila-pets desktop ru: [9] a second open() makes them equal again
+ok   mochila-pets desktop ru: [10] one .fc-foot, last child, 14 px
+ok   mochila-pets desktop ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila-pets desktop ru: [11] 33 unique icon URLs (at most 34), each with ?v=1
+ok   mochila-pets desktop ru: [12] scene names: 28 before, 28 open, 28 closed, extras []
+ok   mochila-pets desktop ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila-pets desktop ru (mochila sheet): [2] no overlapping targets
+ok   mochila-pets desktop ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila-pets desktop ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila-pets desktop ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila-pets desktop ru: no page error
+ok   mochila desktop ru: walk, learn and __braga.play3.mochila exist
+ok   mochila desktop ru: [1] the menu key hint is "B" and visible on desktop, hidden on touch ({"text":"B","shown":true})
+ok   mochila desktop ru: [1] the Mochila opens (key B)
+ok   mochila desktop ru: [1] the sheet is full height with the title "Рюкзак" ({"height":"full","title":"Рюкзак"})
+ok   mochila desktop ru: [1] one mochila_open, type, route and stop null ([{"type":null,"route":null,"stop":null}])
+ok   mochila desktop ru: [2] sections in order (books,souvenirs,finds,stamps,postcards,words,badges)
+ok   mochila desktop ru: [2] titles in ru (Книги | Сувениры | Находки | Штампы | Открытки | Слова | Значки)
+ok   mochila desktop ru: [2] no heading wraps
+ok   mochila desktop ru: [3] counts {"books":null,"souvenirs":"3 из 12","finds":"6 из 10","stamps":null,"postcards":"2 из 30","words":null,"badges":"0 из 10"}
+ok   mochila desktop ru: [3] no friends section without play3=pets
+ok   mochila desktop ru: [3] held souvenirs are pastel, martelinho, azulejo (pastel,azulejo,martelinho)
+ok   mochila desktop ru: [3] six held finds incl. bracara/cidade (6)
+ok   mochila desktop ru: [3] held postcards (arco-porta-nova,se-braga)
+ok   mochila desktop ru: [3] six stamp slots ([["sao-joao:quiz",false],["sao-joao:2025",true],["bracara:quiz",false],["route:two-thousand-years",true],["route:old-town-on-foot",false],["shards",true]])
+ok   mochila desktop ru panel: the sheet is 340 px wide (want 340)
+ok   mochila desktop ru panel: postcards first row 4 slots of 70.5 px (want 4, 70.5)
+ok   mochila desktop ru panel: badges first row 3 slots of 96.7 px (want 3, 96.7)
+ok   mochila desktop ru panel: the books grid holds 3 and its first row 3
+ok   mochila desktop ru panel: 30 postcards in 8 rows (want 8)
+ok   mochila desktop ru panel: slots at least 64 px, no caption overflow, no horizontal scroll ({"small":0,"cap":0,"hscroll":false})
+ok   mochila desktop ru: [5] pastel detail (o pastel | Маленькое пирожное из пастелярии. | Queria um pastel, por favor.)
+ok   mochila desktop ru: [5] pastel translation line (Мне, пожалуйста, пирожное.)
+ok   mochila desktop ru: [5] Ouvir, when present, is 44 px high (44)
+ok   mochila desktop ru: [5] martelinho years and source link (Годы: 2026 | {"href":"https://saojoaobraga.pt/2026/06/24/milhares-viveram-a-maior-noite-do-ano-sao-joao-de-braga-fez-se-entre-tradicao-musica-e-alhos-porros/","target":"_blank","rel":"noopener","h":44})
+ok   mochila desktop ru: [5] empty slot detail (Этого у тебя пока нет. | Пройди миссию сеньора Армандо.) and the previous detail is cleared
+ok   mochila desktop ru: [5] postcard se-braga date "1 октября 2026 г." and one photo with a caption (1 | Krzysztof Golik · CC BY-SA 4.0)
+ok   mochila desktop ru: [5] arco-porta-nova: one photo in the section, 1 new image request(s)
+ok   mochila desktop ru: [5] a second press clears the detail and aria-pressed
+ok   mochila desktop ru: [6] the Caderneta book opens the Caderneta and closes the Mochila
+ok   mochila desktop ru: [6] the Mochila reopens
+ok   mochila desktop ru: [6] mochila_open with type postcards ([{"type":null,"route":null,"stop":null},{"type":"postcards","route":null,"stop":null}])
+ok   mochila desktop ru: [6] Guia is enabled and opens the phrase book (aria-disabled null)
+ok   mochila desktop ru: [7] Palavras holds the button "Разговорник" and no ring, no count ({"btn":["Разговорник"],"ring":0,"nolearn":0,"guiaN":0})
+ok   mochila desktop ru: [7] mochila_open type words
+ok   mochila desktop ru: [7] the Palavras button opens the phrase book
+ok   mochila desktop ru: [7] the Mochila reopens for the key steps
+ok   mochila desktop ru: [8] B closes the open sheet
+ok   mochila desktop ru: [8] B opens it again
+ok   mochila desktop ru: [8] Esc closes it
+ok   mochila desktop ru: [8] B with the menu open closes the menu and opens the sheet
+ok   mochila desktop ru: [8] B inside a text field does nothing
+ok   mochila desktop ru: [8] B with a mission dialogue open does nothing
+ok   mochila desktop ru: [8] the race: a sheet that opened during the wait wins
+ok   mochila desktop ru: [9] the missions, quest and game saves and festas finds, stamps and quiz are unchanged
+ok   mochila desktop ru: [9] braga-mochila-v1 equals its seed and no -bad copy exists
+ok   mochila desktop ru: [9] buildModel() equals model() after a Caderneta open
+ok   mochila desktop ru: [9] buildModel() sees the new shard (3) and leaves model() alone (2)
+ok   mochila desktop ru: [9] a second open() makes them equal again
+ok   mochila desktop ru: [10] one .fc-foot, last child, 14 px
+ok   mochila desktop ru: [11] with every icon request aborted each slot shows its glyph (img left: false; slots without a glyph: )
+ok   mochila desktop ru: [11] 31 unique icon URLs (at most 32), each with ?v=1
+ok   mochila desktop ru: [12] scene names: 26 before, 26 open, 26 closed, extras []
+ok   mochila desktop ru (mochila sheet): [1] targets 44x44 or more
+ok   mochila desktop ru (mochila sheet): [2] no overlapping targets
+ok   mochila desktop ru (mochila sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mochila desktop ru (mochila sheet): [4] targets inside the viewport minus insets
+ok   mochila desktop ru: [14] the Mapa book ends the walk (map mode)
+ok   mochila desktop ru: no page error
+check-hud: OK (1371 assertions)
+exit 0

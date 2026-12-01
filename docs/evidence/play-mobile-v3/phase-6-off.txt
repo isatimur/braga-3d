@@ -1,0 +1,312 @@
+ok   play3-off phone-p en: perfSystem.lite is true (want true) at 2026-12-10T18:30 night
+ok   play3-off phone-p en: no request for dressing.json, mochila.json, pets.json or a dressing, mochila or pets chunk
+ok   play3-off phone-p en: __braga.play3 is undefined
+ok   play3-off phone-p en: the scene has no dressing object
+ok   play3-off phone-p en: the scene has no pets group and no pets-mesh
+ok   play3-off phone-p en: no friends section in the DOM
+ok   play3-off phone-p en: walk.state.blockers is 0 or absent
+ok   play3-off phone-p en: no #mochila-toggle
+ok   play3-off phone-p en: the menu holds no Mochila item
+ok   play3-off phone-p en: B opens nothing
+ok   play3-off phone-p en: no page error
+ok   play3-off phone-p en dress: perfSystem.lite is true (want true) at 2026-12-10T18:30 night
+ok   play3-off phone-p en dress: at least one dressing request (the flag took effect)
+ok   play3-off phone-p en dress: no request matching /mochila/ (data, chunk, image)
+ok   play3-off phone-p en dress: no request matching /pets/ (data, chunk)
+ok   play3-off phone-p en dress: __braga.play3.pets is null and the scene has no pets or pets-mesh
+ok   play3-off phone-p en dress: __braga.play3.mochila is null (part off)
+ok   play3-off phone-p en dress: no #mochila-toggle
+ok   play3-off phone-p en dress: the menu holds no Mochila item
+ok   play3-off phone-p en dress: B opens nothing
+ok   play3-off phone-p en dress: no page error
+ok   dress-natal phone-p en: perfSystem.lite is true (want true) at 2026-12-10T18:30 night
+ok   dress-natal phone-p en step 1: the praca-republica pose is a free cell
+ok   dress-natal phone-p en step 1: natal/republica is shown within 5 s
+ok   dress-natal phone-p en step 1: state.sets is ['natal'] (natal)
+ok   dress-natal phone-p en step 1: draw.calls 2 (2: one site, body and lights)
+ok   dress-natal phone-p en step 1: siteTris natal/republica 5988 (limit 12000)
+ok   dress-natal phone-p en step 1: gate 1: draw 2 calls / 5988 tris within the dress sites row (2 / 12000)
+ok   dress-natal phone-p en step 1: __braga.play3.draw is the dressing draw
+ok   dress-natal phone-p en step 1: the scene holds dress-natal/republica and its -lights (dress-natal/republica, dress-natal/republica-lights)
+ok   dress-natal phone-p en step 1: no dressing mesh casts or receives a shadow
+ok   dress-natal phone-p en step 1: the lights mesh is visible at night
+ok   dress-natal phone-p en step 1: every prop base is within 0.3 m of a fresh walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 1: state.props holds the arvore-natal (1)
+ok   dress-natal phone-p en step 1: natal/republica has a body mesh
+ok   dress-natal phone-p en step 1: natal/republica bounding sphere centre 0.4 m from siteAt (<= 100), radius 15.8 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 1: natal/republica the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal phone-p en step 1: natal/republica/arvore-natal/0 gap 0.43 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal phone-p en: buildMs 18 (evidence, not gated); site tris {"natal/republica":5988}
+ok   dress-natal phone-p en step 2: walk.teleport into the tree returns false
+ok   dress-natal phone-p en step 2: walk.freeNear finds a start 10 m from the tree on compass 262
+ok   dress-natal phone-p en step 2: 3 s of walking into the tree ends 7.40 m from its centre (7 to 8 m)
+ok   dress-natal phone-p en step 1: no page error
+ok   dress-natal phone-p en: perfSystem.lite is true (want true) at 2026-12-10T18:30 day
+ok   dress-natal phone-p en step 3: natal/republica is shown by day
+ok   dress-natal phone-p en step 3: the lights mesh is hidden by day
+ok   dress-natal phone-p en step 3: draw.calls 1 by day (1)
+ok   dress-natal phone-p en step 3: no page error
+ok   dress-natal phone-p en: perfSystem.lite is true (want true) at 2026-12-12T18:30 night
+ok   dress-natal phone-p en step 4: natal/republica: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/republica is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/republica has a visible lights mesh at night
+ok   dress-natal phone-p en step 4: natal/republica siteTris 5988 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/republica every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/republica has a body mesh
+ok   dress-natal phone-p en step 4: natal/republica bounding sphere centre 0.4 m from siteAt (<= 100), radius 15.8 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 4: natal/republica the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal phone-p en step 4: natal/republica/arvore-natal/0 gap 0.43 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal phone-p en: natal/republica buildMs 17, 2 calls, siteTris 5988, 1 props shown
+ok   dress-natal phone-p en step 4: natal/avenida: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/avenida is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/avenida has a visible lights mesh at night
+ok   dress-natal phone-p en step 4: natal/avenida siteTris 3260 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/avenida every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/avenida has a body mesh
+ok   dress-natal phone-p en step 4: natal/avenida bounding sphere centre 8.6 m from siteAt (<= 100), radius 41.8 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 4: natal/avenida the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/0 gap 0.55 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/1 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/2 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/3 gap 0.08 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/4 gap 0.08 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/5 gap 0.4 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/6 gap 0.47 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/banca/7 gap 0.54 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/casa-pai-natal/0 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/carrossel/0 gap 0.48 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal phone-p en step 4: natal/avenida/roda-gigante/0 gap 0.4 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal phone-p en: natal/avenida buildMs 7, 2 calls, siteTris 3260, 11 props shown
+ok   dress-natal phone-p en step 4: natal/vinha: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/vinha is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/vinha has a visible lights mesh at night
+ok   dress-natal phone-p en step 4: natal/vinha siteTris 224 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/vinha every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/vinha has a body mesh
+ok   dress-natal phone-p en step 4: natal/vinha bounding sphere centre 0.0 m from siteAt (<= 100), radius 11.8 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 4: natal/vinha the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal phone-p en step 4: natal/vinha/pista-gelo/0 gap 0.48 m, hgap 0.08 m (both <= 0.6, the skirt)
+note dress-natal phone-p en: natal/vinha buildMs 2, 2 calls, siteTris 224, 1 props shown
+ok   dress-natal phone-p en step 4: natal/municipal: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/municipal is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/municipal has no lights mesh
+ok   dress-natal phone-p en step 4: natal/municipal siteTris 384 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/municipal every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/municipal has a body mesh
+ok   dress-natal phone-p en step 4: natal/municipal bounding sphere centre 8.0 m from siteAt (<= 100), radius 4.1 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 4: natal/municipal the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal phone-p en step 4: natal/municipal/bolo-rei-gigante/0 gap 0.1 m, hgap 0.1 m (both <= 0.6, the skirt)
+note dress-natal phone-p en: natal/municipal buildMs 2, 1 calls, siteTris 384, 1 props shown
+ok   dress-natal phone-p en step 4: natal/souto: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/souto is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/souto has a visible lights mesh at night
+ok   dress-natal phone-p en step 4: natal/souto siteTris 1300 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/souto every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/souto has a body mesh
+ok   dress-natal phone-p en step 4: natal/souto bounding sphere centre 0.0 m from siteAt (<= 100), radius 90.1 m (< 150), frustumCulled true
+note dress-natal phone-p en: natal/souto buildMs 5, 2 calls, siteTris 1300, 13 props shown
+ok   dress-natal phone-p en step 4: the 13 garland centres of natal/souto are walk.free
+ok   dress-natal phone-p en step 4: natal/porta-nova: a free cell within 40 m of the site origin
+ok   dress-natal phone-p en step 4: natal/porta-nova is shown after a teleport
+ok   dress-natal phone-p en step 4: natal/porta-nova has a visible lights mesh at night
+ok   dress-natal phone-p en step 4: natal/porta-nova siteTris 2360 (limit 12000)
+ok   dress-natal phone-p en step 4: natal/porta-nova every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal phone-p en step 4: natal/porta-nova has a body mesh
+ok   dress-natal phone-p en step 4: natal/porta-nova bounding sphere centre 0.0 m from siteAt (<= 100), radius 5.4 m (< 150), frustumCulled true
+ok   dress-natal phone-p en step 4: natal/porta-nova the Kit sits within 0.1 m of the state's heights (0.00 m)
+note dress-natal phone-p en: natal/porta-nova buildMs 5, 2 calls, siteTris 2360, 1 props shown
+info dress-natal phone-p en gap/hgap (m) {"natal/republica/arvore-natal/0":{"gap":0.43,"hgap":0},"natal/avenida/banca/0":{"gap":0.55,"hgap":0},"natal/avenida/banca/1":{"gap":0,"hgap":0},"natal/avenida/banca/2":{"gap":0,"hgap":0},"natal/avenida/banca/3":{"gap":0.08,"hgap":0},"natal/avenida/banca/4":{"gap":0.08,"hgap":0},"natal/avenida/banca/5":{"gap":0.4,"hgap":0},"natal/avenida/banca/6":{"gap":0.47,"hgap":0},"natal/avenida/banca/7":{"gap":0.54,"hgap":0},"natal/avenida/casa-pai-natal/0":{"gap":0,"hgap":0},"natal/avenida/carrossel/0":{"gap":0.48,"hgap":0},"natal/avenida/roda-gigante/0":{"gap":0.4,"hgap":0},"natal/vinha/pista-gelo/0":{"gap":0.48,"hgap":0.08},"natal/municipal/bolo-rei-gigante/0":{"gap":0.1,"hgap":0.1}}
+ok   dress-natal phone-p en step 4: no page error
+ok   dress-natal phone-p en: perfSystem.lite is true (want true) at 2026-05-13T12:00 night
+ok   dress-natal phone-p en step 5: walk.state.blockers is 0 (0)
+ok   dress-natal phone-p en step 5: no set on 2026-05-13: draw 0 calls / 0 tris
+ok   dress-natal phone-p en step 5: placement natal/republica arvore-natal: 0 of 9 points blocked; 6 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 1 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida casa-pai-natal: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida carrossel: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/avenida roda-gigante: 0 of 9 points blocked; 5 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/vinha pista-gelo: 0 of 9 points blocked; 17 lane points inside
+ok   dress-natal phone-p en step 5: placement natal/municipal bolo-rei-gigante: 0 of 9 points blocked; 1 lane points inside
+info dress-natal phone-p en placement [{"site":"natal/republica","kind":"arvore-natal","x":-59.816,"z":-27.174,"blockedPoints":0,"lanePoints":6},{"site":"natal/avenida","kind":"banca","x":2.684,"z":-33.694,"blockedPoints":0,"lanePoints":1},{"site":"natal/avenida","kind":"banca","x":4.743,"z":-37.013,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":5.16,"z":-34.042,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":7.218,"z":-37.361,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":7.636,"z":-34.39,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":9.694,"z":-37.709,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":10.111,"z":-34.738,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":12.587,"z":-35.086,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"casa-pai-natal","x":0,"z":-34.832,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"carrossel","x":14.854,"z":-36.92,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"roda-gigante","x":18.568,"z":-37.441,"blockedPoints":0,"lanePoints":5},{"site":"natal/vinha","kind":"pista-gelo","x":-181.218,"z":-40.912,"blockedPoints":0,"lanePoints":17},{"site":"natal/municipal","kind":"bolo-rei-gigante","x":-159.744,"z":-22.336,"blockedPoints":0,"lanePoints":1}]
+ok   dress-natal phone-p en step 5: hero prop arvore-natal is in the data
+ok   dress-natal phone-p en step 5: hero prop pista-gelo is in the data
+ok   dress-natal phone-p en step 5: the step-out test covers 5 solid props of 3 m or more (arvore-natal, carrossel, roda-gigante, pista-gelo, bolo-rei-gigante)
+ok   dress-natal phone-p en step 5: step-out natal/republica arvore-natal: the walker ends 7.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal phone-p en step 5: step-out natal/avenida carrossel: the walker ends 5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal phone-p en step 5: step-out natal/avenida roda-gigante: the walker ends 6.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal phone-p en step 5: step-out natal/vinha pista-gelo: the walker ends 6.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal phone-p en step 5: step-out natal/municipal bolo-rei-gigante: the walker ends 1.7 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal phone-p en step 5: rebuild test: free before, blocked after addBlocker, blockers 1
+ok   dress-natal phone-p en step 5: rebuild test: after walk.rebuildStreet() the centre still blocks, a point 5 m outside is free, blockers 1
+ok   dress-natal phone-p en step 5: rebuild test: off() frees the centre again
+ok   dress-natal phone-p en: perfSystem.lite is true (want true) at 2026-12-10T18:30 night
+ok   dress-natal phone-p en step 6: natal/republica is shown for the tree screenshot
+ok   dress-natal phone-p en step 6: natal/avenida is shown for the market screenshot
+ok   dress-natal phone-p en step 6: natal/republica is shown for the tree-square screenshot
+ok   dress-natal phone-p en step 6: natal/souto is shown for the souto screenshot
+ok   dress-natal phone-p en step 6: natal/porta-nova is shown for the porta-nova screenshot
+ok   dress-natal phone-p en step 6: no page error
+ok   play3-off desktop en: perfSystem.lite is false (want false) at 2026-12-10T18:30 night
+ok   play3-off desktop en: no request for dressing.json, mochila.json, pets.json or a dressing, mochila or pets chunk
+ok   play3-off desktop en: __braga.play3 is undefined
+ok   play3-off desktop en: the scene has no dressing object
+ok   play3-off desktop en: the scene has no pets group and no pets-mesh
+ok   play3-off desktop en: no friends section in the DOM
+ok   play3-off desktop en: walk.state.blockers is 0 or absent
+ok   play3-off desktop en: no #mochila-toggle
+ok   play3-off desktop en: the menu holds no Mochila item
+ok   play3-off desktop en: B opens nothing
+ok   play3-off desktop en: no page error
+ok   play3-off desktop en dress: perfSystem.lite is false (want false) at 2026-12-10T18:30 night
+ok   play3-off desktop en dress: at least one dressing request (the flag took effect)
+ok   play3-off desktop en dress: no request matching /mochila/ (data, chunk, image)
+ok   play3-off desktop en dress: no request matching /pets/ (data, chunk)
+ok   play3-off desktop en dress: __braga.play3.pets is null and the scene has no pets or pets-mesh
+ok   play3-off desktop en dress: __braga.play3.mochila is null (part off)
+ok   play3-off desktop en dress: no #mochila-toggle
+ok   play3-off desktop en dress: the menu holds no Mochila item
+ok   play3-off desktop en dress: B opens nothing
+ok   play3-off desktop en dress: no page error
+ok   dress-natal desktop en: perfSystem.lite is false (want false) at 2026-12-10T18:30 night
+ok   dress-natal desktop en step 1: the praca-republica pose is a free cell
+ok   dress-natal desktop en step 1: natal/republica is shown within 5 s
+ok   dress-natal desktop en step 1: state.sets is ['natal'] (natal)
+ok   dress-natal desktop en step 1: draw.calls 4 (at most 4)
+ok   dress-natal desktop en step 1: siteTris natal/republica 11804 (limit 30000)
+ok   dress-natal desktop en step 1: gate 1: draw 4 calls / 14248 tris within the dress sites row (4 / 60000)
+ok   dress-natal desktop en step 1: __braga.play3.draw is the dressing draw
+ok   dress-natal desktop en step 1: the scene holds dress-natal/republica and its -lights (dress-natal/republica, dress-natal/republica-lights, dress-natal/souto, dress-natal/souto-lights)
+ok   dress-natal desktop en step 1: no dressing mesh casts or receives a shadow
+ok   dress-natal desktop en step 1: the lights mesh is visible at night
+ok   dress-natal desktop en step 1: every prop base is within 0.3 m of a fresh walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 1: state.props holds the arvore-natal (1)
+ok   dress-natal desktop en step 1: natal/republica has a body mesh
+ok   dress-natal desktop en step 1: natal/republica bounding sphere centre 0.2 m from siteAt (<= 100), radius 15.8 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 1: natal/republica the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal desktop en step 1: natal/republica/arvore-natal/0 gap 0.43 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal desktop en: buildMs 5 (evidence, not gated); site tris {"natal/republica":11804,"natal/souto":2444}
+ok   dress-natal desktop en step 2: walk.teleport into the tree returns false
+ok   dress-natal desktop en step 2: walk.freeNear finds a start 10 m from the tree on compass 262
+ok   dress-natal desktop en step 2: 3 s of walking into the tree ends 7.40 m from its centre (7 to 8 m)
+ok   dress-natal desktop en step 1: no page error
+ok   dress-natal desktop en: perfSystem.lite is false (want false) at 2026-12-10T18:30 day
+ok   dress-natal desktop en step 3: natal/republica is shown by day
+ok   dress-natal desktop en step 3: the lights mesh is hidden by day
+ok   dress-natal desktop en step 3: draw.calls 2 by day
+ok   dress-natal desktop en step 3: no page error
+ok   dress-natal desktop en: perfSystem.lite is false (want false) at 2026-12-12T18:30 night
+ok   dress-natal desktop en step 4: natal/republica: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/republica is shown after a teleport
+ok   dress-natal desktop en step 4: natal/republica has a visible lights mesh at night
+ok   dress-natal desktop en step 4: natal/republica siteTris 11804 (limit 30000)
+ok   dress-natal desktop en step 4: natal/republica every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/republica has a body mesh
+ok   dress-natal desktop en step 4: natal/republica bounding sphere centre 0.2 m from siteAt (<= 100), radius 15.8 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 4: natal/republica the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal desktop en step 4: natal/republica/arvore-natal/0 gap 0.43 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal desktop en: natal/republica buildMs 5, 4 calls, siteTris 11804, 14 props shown
+ok   dress-natal desktop en step 4: natal/avenida: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/avenida is shown after a teleport
+ok   dress-natal desktop en step 4: natal/avenida has a visible lights mesh at night
+ok   dress-natal desktop en step 4: natal/avenida siteTris 5460 (limit 30000)
+ok   dress-natal desktop en step 4: natal/avenida every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/avenida has a body mesh
+ok   dress-natal desktop en step 4: natal/avenida bounding sphere centre 8.6 m from siteAt (<= 100), radius 41.8 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 4: natal/avenida the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal desktop en step 4: natal/avenida/banca/0 gap 0.55 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/1 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/2 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/3 gap 0.08 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/4 gap 0.08 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/5 gap 0.4 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/6 gap 0.47 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/banca/7 gap 0.54 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/casa-pai-natal/0 gap 0 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/carrossel/0 gap 0.48 m, hgap 0 m (both <= 0.6, the skirt)
+ok   dress-natal desktop en step 4: natal/avenida/roda-gigante/0 gap 0.4 m, hgap 0 m (both <= 0.6, the skirt)
+note dress-natal desktop en: natal/avenida buildMs 11, 4 calls, siteTris 5460, 12 props shown
+ok   dress-natal desktop en step 4: natal/vinha: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/vinha is shown after a teleport
+ok   dress-natal desktop en step 4: natal/vinha has a visible lights mesh at night
+ok   dress-natal desktop en step 4: natal/vinha siteTris 352 (limit 30000)
+ok   dress-natal desktop en step 4: natal/vinha every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/vinha has a body mesh
+ok   dress-natal desktop en step 4: natal/vinha bounding sphere centre 0.0 m from siteAt (<= 100), radius 11.8 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 4: natal/vinha the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal desktop en step 4: natal/vinha/pista-gelo/0 gap 0.48 m, hgap 0.08 m (both <= 0.6, the skirt)
+note dress-natal desktop en: natal/vinha buildMs 2, 3 calls, siteTris 352, 2 props shown
+ok   dress-natal desktop en step 4: natal/municipal: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/municipal is shown after a teleport
+ok   dress-natal desktop en step 4: natal/municipal has no lights mesh
+ok   dress-natal desktop en step 4: natal/municipal siteTris 792 (limit 30000)
+ok   dress-natal desktop en step 4: natal/municipal every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/municipal has a body mesh
+ok   dress-natal desktop en step 4: natal/municipal bounding sphere centre 8.0 m from siteAt (<= 100), radius 4.1 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 4: natal/municipal the Kit sits within 0.1 m of the state's heights (0.00 m)
+ok   dress-natal desktop en step 4: natal/municipal/bolo-rei-gigante/0 gap 0.1 m, hgap 0.1 m (both <= 0.6, the skirt)
+note dress-natal desktop en: natal/municipal buildMs 2, 3 calls, siteTris 792, 2 props shown
+ok   dress-natal desktop en step 4: natal/souto: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/souto is shown after a teleport
+ok   dress-natal desktop en step 4: natal/souto has a visible lights mesh at night
+ok   dress-natal desktop en step 4: natal/souto siteTris 2444 (limit 30000)
+ok   dress-natal desktop en step 4: natal/souto every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/souto has a body mesh
+ok   dress-natal desktop en step 4: natal/souto bounding sphere centre 0.0 m from siteAt (<= 100), radius 90.1 m (< 150), frustumCulled true
+note dress-natal desktop en: natal/souto buildMs 4, 3 calls, siteTris 2444, 14 props shown
+ok   dress-natal desktop en step 4: the 13 garland centres of natal/souto are walk.free
+ok   dress-natal desktop en step 4: natal/porta-nova: a free cell within 40 m of the site origin
+ok   dress-natal desktop en step 4: natal/porta-nova is shown after a teleport
+ok   dress-natal desktop en step 4: natal/porta-nova has a visible lights mesh at night
+ok   dress-natal desktop en step 4: natal/porta-nova siteTris 4504 (limit 30000)
+ok   dress-natal desktop en step 4: natal/porta-nova every prop base is within 0.3 m of walk.standAt (worst 0.00 m)
+ok   dress-natal desktop en step 4: natal/porta-nova has a body mesh
+ok   dress-natal desktop en step 4: natal/porta-nova bounding sphere centre 0.0 m from siteAt (<= 100), radius 5.4 m (< 150), frustumCulled true
+ok   dress-natal desktop en step 4: natal/porta-nova the Kit sits within 0.1 m of the state's heights (0.00 m)
+note dress-natal desktop en: natal/porta-nova buildMs 8, 3 calls, siteTris 4504, 2 props shown
+info dress-natal desktop en gap/hgap (m) {"natal/republica/arvore-natal/0":{"gap":0.43,"hgap":0},"natal/avenida/banca/0":{"gap":0.55,"hgap":0},"natal/avenida/banca/1":{"gap":0,"hgap":0},"natal/avenida/banca/2":{"gap":0,"hgap":0},"natal/avenida/banca/3":{"gap":0.08,"hgap":0},"natal/avenida/banca/4":{"gap":0.08,"hgap":0},"natal/avenida/banca/5":{"gap":0.4,"hgap":0},"natal/avenida/banca/6":{"gap":0.47,"hgap":0},"natal/avenida/banca/7":{"gap":0.54,"hgap":0},"natal/avenida/casa-pai-natal/0":{"gap":0,"hgap":0},"natal/avenida/carrossel/0":{"gap":0.48,"hgap":0},"natal/avenida/roda-gigante/0":{"gap":0.4,"hgap":0},"natal/vinha/pista-gelo/0":{"gap":0.48,"hgap":0.08},"natal/municipal/bolo-rei-gigante/0":{"gap":0.1,"hgap":0.1}}
+ok   dress-natal desktop en step 4: no page error
+ok   dress-natal desktop en: perfSystem.lite is false (want false) at 2026-05-13T12:00 night
+ok   dress-natal desktop en step 5: walk.state.blockers is 0 (0)
+ok   dress-natal desktop en step 5: no set on 2026-05-13: draw 0 calls / 0 tris
+ok   dress-natal desktop en step 5: placement natal/republica arvore-natal: 0 of 9 points blocked; 6 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 1 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida banca: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida casa-pai-natal: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida carrossel: 0 of 9 points blocked; 0 lane points inside
+ok   dress-natal desktop en step 5: placement natal/avenida roda-gigante: 0 of 9 points blocked; 5 lane points inside
+ok   dress-natal desktop en step 5: placement natal/vinha pista-gelo: 0 of 9 points blocked; 17 lane points inside
+ok   dress-natal desktop en step 5: placement natal/municipal bolo-rei-gigante: 0 of 9 points blocked; 0 lane points inside
+info dress-natal desktop en placement [{"site":"natal/republica","kind":"arvore-natal","x":-59.816,"z":-27.174,"blockedPoints":0,"lanePoints":6},{"site":"natal/avenida","kind":"banca","x":2.684,"z":-33.694,"blockedPoints":0,"lanePoints":1},{"site":"natal/avenida","kind":"banca","x":4.743,"z":-37.013,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":5.16,"z":-34.042,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":7.218,"z":-37.361,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":7.636,"z":-34.39,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":9.694,"z":-37.709,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":10.111,"z":-34.738,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"banca","x":12.587,"z":-35.086,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"casa-pai-natal","x":0,"z":-34.832,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"carrossel","x":14.854,"z":-36.92,"blockedPoints":0,"lanePoints":0},{"site":"natal/avenida","kind":"roda-gigante","x":18.568,"z":-37.441,"blockedPoints":0,"lanePoints":5},{"site":"natal/vinha","kind":"pista-gelo","x":-181.218,"z":-40.912,"blockedPoints":0,"lanePoints":17},{"site":"natal/municipal","kind":"bolo-rei-gigante","x":-159.744,"z":-22.336,"blockedPoints":0,"lanePoints":0}]
+ok   dress-natal desktop en step 5: hero prop arvore-natal is in the data
+ok   dress-natal desktop en step 5: hero prop pista-gelo is in the data
+ok   dress-natal desktop en step 5: the step-out test covers 5 solid props of 3 m or more (arvore-natal, carrossel, roda-gigante, pista-gelo, bolo-rei-gigante)
+ok   dress-natal desktop en step 5: step-out natal/republica arvore-natal: the walker ends 7.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal desktop en step 5: step-out natal/avenida carrossel: the walker ends 5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal desktop en step 5: step-out natal/avenida roda-gigante: the walker ends 6.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal desktop en step 5: step-out natal/vinha pista-gelo: the walker ends 6.5 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal desktop en step 5: step-out natal/municipal bolo-rei-gigante: the walker ends 1.7 m from the centre, outside the grown shape, on a free point, blockers 1 then 0
+ok   dress-natal desktop en step 5: rebuild test: free before, blocked after addBlocker, blockers 1
+ok   dress-natal desktop en step 5: rebuild test: after walk.rebuildStreet() the centre still blocks, a point 5 m outside is free, blockers 1
+ok   dress-natal desktop en step 5: rebuild test: off() frees the centre again
+ok   dress-natal desktop en: perfSystem.lite is false (want false) at 2026-12-10T18:30 night
+ok   dress-natal desktop en step 6: natal/republica is shown for the tree screenshot
+ok   dress-natal desktop en step 6: natal/avenida is shown for the market screenshot
+ok   dress-natal desktop en step 6: natal/republica is shown for the tree-square screenshot
+ok   dress-natal desktop en step 6: natal/souto is shown for the souto screenshot
+ok   dress-natal desktop en step 6: natal/porta-nova is shown for the porta-nova screenshot
+ok   dress-natal desktop en step 6: no page error
+check-hud: OK (292 assertions)
+exit 0
