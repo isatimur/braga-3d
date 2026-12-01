@@ -1,0 +1,174 @@
+#!/usr/bin/env node
+// Phone-realistic measurement (docs/specs/mobile-app-v1.md).
+//
+//   node scripts/perf-phone.mjs [--base http://localhost:5721/] [--out dir]
+//        [--cpu 4,6] [--net fast4g|none] [--quality auto|medium|low|...]
+//        [--walk-ms 10000] [--label text] [--no-cold]
+//
+// For each CPU slowdown: a fresh context (iPhone viewport, DPR 3, touch),
+// CDP network throttle (Fast 4G: 9 Mbps down, 165 ms), cold load of /play,
+// then four poses (start, praca-republica, avenida-central, arco-porta-nova).
+// At each pose it walks forward and samples frames with rAF.
+// Writes <out>/perf-phone-<label>-cpu<N>.json and prints one table.
+// The GPU is the host GPU (Metal), so frame times are a floor for a phone:
+// calls, triangles, GPU bytes, heap, bytes on the wire and long tasks are the
+// numbers that carry over. Needs a served build and playwright-core
+// (env PLAYWRIGHT_CORE).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const arg = (k, d) => {
+  const i = process.argv.indexOf('--' + k);
+  return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d;
+};
+const BASE = arg('base', 'http://localhost:5721/');
+const OUT = resolve(arg('out', 'perf-out'));
+const CPUS = arg('cpu', '4,6').split(',').map(Number);
+const NET = arg('net', 'fast4g');
+const QUALITY = arg('quality', 'medium');
+const WALK_MS = Number(arg('walk-ms', '10000'));
+const LABEL = arg('label', 'run');
+const POSES = [
+  { id: 'start', start: true },
+  { id: 'praca-republica', x: -53.401, z: -9.565, yaw: -0.3663 },
+  { id: 'avenida-central', x: -6.186, z: -33.974, yaw: 1.4317 },
+  { id: 'arco-porta-nova', landmark: 'arco-porta-nova' },
+];
+const HASH = '#walk&time=day&weather=clear&live=0';
+const DATE = new Date('2026-05-13T12:00:00+01:00');
+
+const { chromium, devices } = await import(pathToFileURL(process.env.PLAYWRIGHT_CORE).href);
+mkdirSync(OUT, { recursive: true });
+const A = '(window.__braga)';
+const q = (a, p) => {
+  const v = [...a].sort((x, y) => x - y);
+  return v.length ? +v[Math.min(v.length - 1, Math.floor(v.length * p))].toFixed(1) : null;
+};
+
+async function one(browser, cpu) {
+  const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 3 });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(DATE);
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Performance.enable');
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
+  // network: scripts/throttle-server.mjs caps every request, workers too
+  const stats = async () => (await fetch(new URL('__stats', BASE))).json();
+  await fetch(new URL('__reset', BASE));
+  const failed = 0;
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
+  await page.addInitScript(() => {
+    window.__lt = [];
+    try {
+      new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ entryTypes: ['longtask'] });
+    } catch {}
+  });
+  const t0 = Date.now();
+  const url = `${BASE}play?intro=0&lang=en&quality=${QUALITY}${HASH}`;
+  await page.goto(url, { waitUntil: 'commit' });
+  const time = {};
+  const waitFor = async (name, fn, ms = 300000) => {
+    await page.waitForFunction(fn, null, { timeout: ms, polling: 100 });
+    time[name] = Date.now() - t0;
+  };
+  await waitFor('firstFrame', `${A}?.frames > 0`);
+  await waitFor('walkActive', `${A}?.walk?.active === true`);
+  await waitFor('ready', `${A}?.ready === true`);
+  await waitFor('lanes', `(${A}.walk.state?.lanes ?? 1) > 0`);
+  const st = await stats();
+  const cold = { time, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
+  const poses = [];
+  for (const p of POSES) {
+    if (!p.start) {
+      const ok = await page.evaluate(({ p }) => {
+        const B = window.__braga;
+        let { x, z, yaw } = p;
+        if (p.landmark) {
+          const lm = B.landmarks.find((l) => l.id === p.landmark);
+          if (!lm) return 'no landmark';
+          const pt = { x: lm.x, z: lm.z };
+          // a free point within 30 m, facing the landmark
+          for (let d = 6; d < 40; d += 2) for (let a = 0; a < 12; a++) {
+            const px = pt.x + Math.cos(a * 0.5236) * d * B.projection.S, pz = pt.z + Math.sin(a * 0.5236) * d * B.projection.S;
+            if (B.walk.teleport(px, pz) !== false) { B.walk.turn(Math.atan2(pt.x - px, -(pt.z - pz)), 0); return true; }
+          }
+          return 'blocked';
+        }
+        const r = B.walk.teleport(x, z);
+        B.walk.turn(yaw, 0);
+        return r !== false;
+      }, { p });
+      if (ok !== true) { poses.push({ id: p.id, fault: String(ok) }); continue; }
+    }
+    // let tiles and models stream in
+    await page.evaluate(async () => {
+      const B = window.__braga;
+      const t = performance.now();
+      while (performance.now() - t < 20000) {
+        await new Promise((r) => setTimeout(r, 500));
+        if ((B.tiles?.stats?.pending ?? 0) === 0 && performance.now() - t > 3000) break;
+      }
+    });
+    await page.keyboard.down('KeyW');
+    const res = await page.evaluate(async (ms) => {
+      const d = [];
+      let last = performance.now();
+      const lt0 = window.__lt.length;
+      await new Promise((done) => {
+        const end = last + ms;
+        const tick = (now) => {
+          d.push(now - last);
+          last = now;
+          now < end ? requestAnimationFrame(tick) : done();
+        };
+        requestAnimationFrame(tick);
+      });
+      const B = window.__braga;
+      const snap = B.perfSystem.snapshot();
+      return { d, longTasks: window.__lt.slice(lt0), scene: snap.scene, memory: snap.memory, cls: snap.class.current, knobs: { res: snap.knobs.res, dpr: snap.knobs.dpr, shadow: snap.knobs.shadow, post: snap.knobs.post, pressure: snap.knobs.pressure }, info: { textures: B.renderer.info.memory.textures, geometries: B.renderer.info.memory.geometries, programs: B.renderer.info.programs?.length }, size: [innerWidth, innerHeight, devicePixelRatio] };
+    }, WALK_MS);
+    await page.keyboard.up('KeyW');
+    const d = res.d.slice(2);
+    poses.push({
+      id: p.id,
+      frames: d.length,
+      p50: q(d, 0.5),
+      p95: q(d, 0.95),
+      max: q(d, 1),
+      fps: +(1000 / (d.reduce((a, b) => a + b, 0) / d.length)).toFixed(1),
+      longTasks: res.longTasks.length,
+      longMs: res.longTasks.reduce((a, b) => a + b[1], 0),
+      worstLong: Math.max(0, ...res.longTasks.map((l) => l[1])),
+      calls: res.scene?.calls, tris: res.scene?.tris,
+      gpuMB: res.memory.gl.totalMB, texMB: res.memory.gl.texturesMB, bufMB: res.memory.gl.buffersMB, peakMB: res.memory.gl.peakMB,
+      heapMB: Math.round(((await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'JSHeapUsedSize')?.value || 0) / 1e6),
+      textures: res.info.textures, geometries: res.info.geometries, programs: res.info.programs,
+      cls: res.cls, knobs: res.knobs, size: res.size,
+    });
+  }
+  const outFile = join(OUT, `perf-phone-${LABEL}-cpu${cpu}.json`);
+  const result = { label: LABEL, cpu, net: NET, quality: QUALITY, cold, poses, errors };
+  writeFileSync(outFile, JSON.stringify(result, null, 2));
+  await ctx.close();
+  return result;
+}
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+try {
+  for (const cpu of CPUS) {
+    const r = await one(browser, cpu);
+    const c = r.cold;
+    console.log(`\n== ${LABEL} cpu ${cpu}x, net ${NET}, quality ${QUALITY}`);
+    console.log(`cold: first frame ${(c.time.firstFrame / 1000).toFixed(1)} s, walk ${(c.time.walkActive / 1000).toFixed(1)} s, ready ${(c.time.ready / 1000).toFixed(1)} s, street ${(c.time.lanes / 1000).toFixed(1)} s; ${(c.bytes / 1e6).toFixed(1)} MB in ${c.reqs} requests (${c.failed} failed); by type MB ${JSON.stringify(c.byTypeMB)}`);
+    console.log('pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls');
+    for (const p of r.poses) {
+      if (p.fault) { console.log(p.id, 'FAULT', p.fault); continue; }
+      console.log(`${p.id.padEnd(17)} ${String(p.fps).padStart(5)} ${String(p.p50).padStart(5)} ${String(p.p95).padStart(5)} ${String(p.max).padStart(5)}  ${p.longTasks}/${p.longMs}/${p.worstLong}`.padEnd(70) + ` ${p.calls} ${p.tris} ${p.gpuMB}(${p.texMB}) ${p.heapMB} ${p.textures} ${p.geometries} ${p.cls}`);
+    }
+    if (r.errors.length) console.log('page errors:', r.errors.join(' | '));
+  }
+} finally {
+  await browser.close();
+}
