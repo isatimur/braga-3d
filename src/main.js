@@ -325,6 +325,7 @@ async function start() {
     // a model fitted late must see the ground the early ones saw: no pads
     fitCtx.heightAt = terrain.heightAtNoPads;
     for (const l of landmarks) fits.push(liteFit(l, fitCtx, preFits[l.id]));
+    await nextFrame(); // the boot view draws its first frame (the legacy loop yields too)
   } else {
     let tYield = performance.now();
     for (const l of landmarks) {
@@ -547,7 +548,9 @@ async function start() {
   // ring, the schools. Nature and life wait for it (deferLayers): they read
   // the footprints. The walker gets the new solids as they come (walk.addSolids).
   const finishCity = async () => {
-    const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 30)));
+    // one task per piece: the browser draws a frame between two pieces (an
+    // idle callback waited too long: ready came 1.5 s later on a desktop)
+    const idle = () => new Promise((r) => setTimeout(r, 0));
     try {
       for (const i of lateFits) {
         await idle();
@@ -561,7 +564,8 @@ async function start() {
       const plans = fits.filter(planned).map(planOf);
       debug.buildingPlans = plans;
       let r0 = nearU;
-      for (const m of [600, 1000, 1600, Infinity]) {
+      // two rings: every ring splits the 1 km tiles it crosses into one more mesh (draw call)
+      for (const m of [900, Infinity]) {
         await idle();
         const before = city.solids.length;
         buildBuildings(buildings, project, heightAt, { outlines: outlines.filter(Boolean), plans }, loaded.passages, { region: { x: startAt.x, z: startAt.z, r0, r1: m * proj.S }, into: city });
