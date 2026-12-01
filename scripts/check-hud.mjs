@@ -2848,7 +2848,10 @@ function play3Init(page, stepId, opts) {
         v.set(cx / n, cy / n, cz / n).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
         rec.ys.push(+v.y.toFixed(2));
       }
-      if (!rec.centroid && n) {
+      // the first frame with the centroid on screen wins; a camera that is still settling after a teleport
+      // (step 9) may show the first frame off screen, so a later frame replaces an off-screen record
+      const onScreen = (c) => c && Math.abs(c.ndc.x) < 1 && Math.abs(c.ndc.y) < 1 && c.ndc.z < 1;
+      if (n && !onScreen(rec.centroid)) {
         v.set(cx / n, cy / n, cz / n);
         const distM = v.distanceTo(cam.position) * mpu;
         v.applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
