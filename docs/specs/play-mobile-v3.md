@@ -1251,6 +1251,7 @@ One line each. The phase spec wins where it differs from the text above. A point
 - A-P14: `mochila-core.js` keeps the model and the save cleaning; the writer rules (`stroke`, `nightYmd`, `hash01`, `sorteTap`, `grant`, `visit`) are in `mochila-rules.js`. The text "`mochila-core` rides in the chunk" means the core and the store.
 - A-P15: `data/mochila.json` has `icon_v`, the cache version of the images; the owner raises it in the same commit that adds or replaces any icon image.
 - A-P16 (round 5, Nit P2-5-9): the byte measures of Chunk budgets read the built files in `dist/static`, the Vite output directory (`vite.config.js`), not `dist/assets/`.
+- C-P1 to C-P14 (Phase 4, built as `braga-074`): the pointers of `play-mobile-v3-phase-4.md`, "Pointers for the parent", are binding where they differ from the text above: the burst is `createGameVfx` (no `play3-fx.js`, no `getFx`), `createPlay3Walk` takes the named arguments listed there, the sights rules are S0 to S8, the Postais section holds 30 + N postcards, and a sight may carry `r_m`.
 
 ### Rollout
 
