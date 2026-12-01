@@ -420,7 +420,7 @@ export function initPerf() {
     if (perf.overlayOn) overlayTick(now);
   };
 
-  const heapMB = () => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / MB) : null);
+  const heapMB = () => (performance.memory?.usedJSHeapSize ? Math.round(performance.memory.usedJSHeapSize / MB) : null);
   perf.heapMB = heapMB;
   perf.stats = () => {
     const n = Math.min(perf.ringN, perf.ring.length);
