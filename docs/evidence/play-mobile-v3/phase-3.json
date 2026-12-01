@@ -1,0 +1,39 @@
+{
+  "phase": 3,
+  "feature": "braga-073",
+  "date": "2026-12-01",
+  "bytes_gzip_9": {
+    "stub_chunk_measured_first": 3782,
+    "core_and_store_tree_shaken": 2239,
+    "mochila_icons": 476,
+    "stub_sheet_part": 1067,
+    "extrapolation_factor": 3,
+    "ceiling_X": "(2239 + 3200 + 476) * 1.3 = 7690 (cap 8463)",
+    "mochila_chunk_built": 6213,
+    "cut_list_steps_used": [],
+    "mochila_css": 908,
+    "mochila_css_cap": 2000,
+    "main_entry_js": { "baseline_75faf74": 419935, "now": 420198, "delta": 263, "cap_delta": 1000 },
+    "hud_js": { "baseline": 6890, "now": 7022, "delta": 132 },
+    "hud_css": { "baseline": 4772, "now": 4819, "delta": 47, "cap_delta": 300 },
+    "main_css_delta": 0,
+    "note": "hud.js, hud.css are lazy chunks in this build; entry + hud js delta is 395 B"
+  },
+  "tests": { "npm_test": "481/481 (29 in mochila.test.mjs, 23 in hud-core.test.mjs)", "verify": "OK" },
+  "check_play3": "node scripts/check-play3.mjs [--strict] exit 0; note: icons: 2 of 34 files missing in assets/mochila (first five: cat, dog); the 32 images already exist and pass the icon rule",
+  "check_hud": {
+    "mochila_map-mochila_mochila-nodoc": "4 sizes x 3 languages, 927 assertions, 0 FAIL",
+    "play3-off": "phone-p and desktop, en, both passes (no flag; play3=dress): 34 assertions, 0 FAIL",
+    "regression": "walk-menu-learn, caderneta, learn, map-place at phone-p and desktop, en: 239 assertions, 0 FAIL"
+  },
+  "check_walk_budget_only": {
+    "p-day ref (phase-3-walk-p-day-ref.txt)": "desktop 282 / 3.03 M, phone 167 / 1.49 M",
+    "p-day play3=mochila (phase-3-walk-p-day-play3.txt)": "desktop 284 / 3.03 M, phone 169 / 1.49 M",
+    "p-natal ref (phase-3-walk-p-natal-ref.txt)": "desktop 260 / 2.53 M, phone 166 / 1.40 M",
+    "p-natal play3=1 --expect-play3 (phase-3-walk-p-natal-play3.txt)": "desktop 4 calls 3628 tris draw; phone 168 / 1.40 M, 2 calls 224 tris draw"
+  },
+  "screenshots_read": [
+    "shots/mochila.phone-p.pt.png", "shots/mochila.phone-p.pt.peek.png", "shots/mochila.phone-l.en.png",
+    "shots/mochila.desktop.ru.png", "shots/map-mochila.phone-p.en.png"
+  ]
+}

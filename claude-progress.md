@@ -1107,3 +1107,9 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Proof: npm test 467/467; verify OK; check-play3 and --strict OK; check:pt OK against local LanguageTool 6.6 (two exceptions added: `play`, `roulote`); check-hud play3-off 12 ok, default gate phone-p en 744 ok, 0 FAIL; the full 4 sizes x 3 languages run did not finish (the preview server died in phone-p pt; the build is byte-identical to main, so a rerun on a stable server is the open step). Evidence in `docs/evidence/play-mobile-v3/phase-2.json`.
 - Round 5 Nits fixed in code or data: P2-5-3 (`sorte.years` keys go through `yearOk`), P2-5-6 (`bolo-rei` hint says "no Natal"), P2-5-9 and P2-5-10 (the parent pointers are cited `A-P<n>`, plus one for `dist/static`). Spec text Nits P2-5-4, -5-5, -5-7 left: the Phase 2 spec file is not in the allowlist.
 - Next: Phase 3 (the sheet). Not started.
+
+### 2026-12-01 — Play v3 phase 3: the Mochila sheet (branch feat/mochila, braga-073)
+
+- New `src/mochila.js` (lazy chunk, `?play3=mochila`), `mochila-icons.js`, `mochila.css`. Seven sections with empty slots and one detail at a time; key B and the "⋯" menu item in walk mode, `#mochila-toggle` in map mode. `hud.js` `menu.add({ kbd })` and `hud-core.js` `menuKeyTarget`; `caderneta.js` `buildModel()`; `learn.js` `openBook` returns a boolean; `check-play3` icon rule and `--icons`. The sheet writes no save.
+- Bytes (gzip -9): mochila chunk 6 213 B (X 7 690, cap 8 463), css 908 B, main entry +263 B. Proof: npm test 481/481, verify OK, check-hud new states 927 ok, play3-off 34 ok, regression 239 ok, check-walk budgets within limits. Evidence `docs/evidence/play-mobile-v3/phase-3.json`.
+- Next: Phase 4 (not started).

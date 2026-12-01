@@ -1483,6 +1483,25 @@
         "2026-11-30: npm test 467/467 (24 new in scripts/mochila.test.mjs, main was 443); npm run verify OK; check-play3 and --strict OK with note: item fartura: set sao-joao is not in dressing.json yet (planned), 12 items, 10 finds, 10 badges, 34 icons, 3 sources; core + store 2 598 B gzip (ceiling 3 349), rules 815 B (ceiling 1 101); main entry gzip 419 818 B on main and on the branch (+0 B); git diff of main.js and hud.js empty; check:pt OK (258 texts, LanguageTool 6.6 local); check-hud play3-off 12 ok; check-hud default gate phone-p en 744 ok, 0 FAIL (the 4 sizes x 3 languages matrix was not finished: the preview server died during phone-p pt; the app build is byte-identical to main); docs/evidence/play-mobile-v3/phase-2.json"
       ],
       "notes": "Branch feat/mochila. Five src/ files: mochila-core.js, mochila-rules.js, mochila-store.js, mochila-check.js and EGM.md. Nothing imports them yet; Phase 3 builds the sheet."
+    },
+    {
+      "id": "braga-073",
+      "priority": 73,
+      "area": "walk",
+      "title": "Play v3 phase 3: the Mochila sheet, key B, menu entry, Caderneta buildModel",
+      "user_visible_behavior": "With ?play3=mochila: a backpack sheet (7 sections, empty slots, details), opened by key B, the menu entry or the map tools button",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-play3.mjs --strict",
+        "node scripts/check-hud.mjs --states mochila,map-mochila,mochila-nodoc",
+        "node scripts/check-hud.mjs --states play3-off --sizes phone-p,desktop --langs en"
+      ],
+      "evidence": [
+        "2026-12-01: npm test 481/481; npm run verify OK; check-hud mochila, map-mochila, mochila-nodoc 4 sizes x 3 langs 927 ok, 0 FAIL; play3-off both passes 34 ok; regression subset 239 ok; mochila chunk 6 213 B gzip (ceiling X 7 690, cap 8 463), css 908 B, main entry +263 B, hud js +132 B, hud css +47 B; check-walk budget at p-day and p-natal within limits; docs/evidence/play-mobile-v3/phase-3.json"
+      ],
+      "notes": "Branch feat/mochila. New: mochila.js, mochila-icons.js, mochila.css. Edited: hud.js (menu kbd), hud-core.js (menuKeyTarget), caderneta.js (buildModel), learn.js (openBook returns a boolean), main.js, events.js, ui.js, check-play3.mjs (icon rule). Status stays in-progress until the owner accepts ship-text."
     }
   ]
 }
