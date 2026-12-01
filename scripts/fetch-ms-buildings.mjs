@@ -14,7 +14,9 @@
 //          data/tiles/*.json) or a landmark outline/part (data/footprints.json)
 //          by >= 15 % of either polygon's area, drop MS duplicates (quadkey
 //          seams), drop big centre polygons that cover a block or an open
-//          space (see centreBlob), set heights, and write
+//          space (see centreBlob), drop small polygons that stand on OSM open
+//          ground or that a footway crosses (scripts/open-space.mjs), set
+//          heights, and write
 //            data/buildings-ms.json          the core bbox, buildings.json format, k "ms"
 //            data/tiles-ms/<x>_<y>.json      the ring, the data/tiles grid and format
 //            data/tiles-ms/index.json
@@ -39,6 +41,7 @@ import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing
 import { remainderRings } from './remainder.mjs';
 import { loadRoadMask, clipOutOfStreets } from './road-overlap.mjs';
 import { stableOrder } from './stable-order.mjs';
+import { loadOpenSpace, groundVerdict, OPEN_GROUND_SHARE, OPEN_GROUND_MAX_M2, FOOT_CROSS_MAX_M2, FOOT_MIN_M } from './open-space.mjs';
 
 const RAW = cachePath('ms-raw');
 const BBOX_FILE = join(RAW, 'bbox.json');
@@ -559,6 +562,30 @@ function build() {
   c.centreBlob = 0;
   c.centreKept = 0; // big centre polygons the open-space test keeps
 
+  // ---- open ground, anywhere in the bbox (scripts/open-space.mjs). A small
+  // ML outline that stands mostly on OSM open ground (park, garden, grass,
+  // water, pedestrian area or square) or that a footway runs through is
+  // usually a tree crown or a shadow, not a house (Braga, issue 3: a 9 m
+  // octagon on a grass footway). A real kiosk or pavilion that OSM maps is
+  // an OSM building, so it never gets here. Larger outlines stay: a hall in
+  // a park is often real and OSM lacks it (scripts/audit-osm.mjs lists them).
+  // The limits come from the audit of the 82 600 drawn outlines: see
+  // docs/evidence/osm-audit/.
+  // (open: >= 50 % of an outline of <= 200 m²; foot: a footway runs >= 3 m
+  // through an outline of <= 150 m², 1.5 m from its edge)
+  const ground = loadOpenSpace();
+  c.openGround = 0;
+  c.footCrossed = 0;
+  const onGround = (P, tag) => {
+    if (P.area > Math.max(OPEN_GROUND_MAX_M2, FOOT_CROSS_MAX_M2)) return false;
+    const kind = groundVerdict(ground.test(P.xy, P.box, samples(P)), P.area);
+    if (!kind) return false;
+    if (kind === 'open') c.openGround++;
+    else c.footCrossed++;
+    if (args.includes('--why')) console.log(`${kind === 'open' ? 'open ground' : 'footway'} ${tag} ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2`);
+    return true;
+  };
+
   // ---- stable order: the facade seed of an MS building is its index in its
   // file (src/buildings-ms.js J.seed + i), so a building already written
   // keeps its index and a new one goes last; a re-run does not re-roll the
@@ -591,6 +618,7 @@ function build() {
   const tracedIdx = makeIndex(50);
   c.traced = 0;
   c.tracedDup = 0;
+  c.tracedOnGround = 0;
   if (existsSync(TRACED)) {
     for (const b of JSON.parse(readFileSync(TRACED, 'utf8')).buildings || []) {
       let ll = (b.p || []).map(([la, lo]) => [r5(la), r5(lo)]);
@@ -607,6 +635,12 @@ function build() {
         c.tracedDup++;
         if (args.includes('--why')) console.log(`traced outline under OSM or a landmark now, dropped: ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2`);
         continue;
+      }
+      // reported, never dropped: a traced outline has a person behind it
+      const g = ground.test(P.xy, P.box, samples(P));
+      if (g.open >= OPEN_GROUND_SHARE || g.footM >= FOOT_MIN_M) {
+        c.tracedOnGround++;
+        console.log(`traced outline on OSM open ground or a footway (kept): ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2, open ${(g.open * 100).toFixed(0)} %, footway ${g.footM.toFixed(1)} m`);
       }
       tracedIdx.add(P);
       traced.push(P);
@@ -670,6 +704,7 @@ function build() {
       if (args.includes('--why')) console.log(`centre blob ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2${P.area > CENTRE_BLOCK_M2 ? ' (block)' : ' (open space)'}`);
       continue;
     }
+    if (onGround(P, 'ms')) continue;
     if (overlaps(P, markIdx.query(P.box))) {
       c.dupLandmark++;
       dups.push(P);
@@ -743,7 +778,7 @@ function build() {
         for (const Q of clipStreet(Q0)) {
           if (Q !== Q0 && Q.area < REMAINDER_MIN_M2) continue;
           // the same tests an outline of its own would meet
-          if (inCorridor(Q) || centreBlob(Q) || overlaps(Q, blockers)) continue;
+          if (inCorridor(Q) || centreBlob(Q) || onGround(Q, 'remainder') || overlaps(Q, blockers)) continue;
           msIdx.add(Q);
           kept.push(Q);
           c.remainder++;
