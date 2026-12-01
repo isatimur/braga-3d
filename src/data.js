@@ -5,6 +5,7 @@ import { setDims } from './fit.js';
 import { unpackBuildings } from './buildings-pack.js';
 import { erasOf } from './eras.js';
 import { versioned } from './version.js';
+import { netFetch } from './net-adapt.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -17,7 +18,7 @@ export function assetUrl(path) {
 // The Vite dev server answers a missing file with index.html and status 200,
 // so a 200 alone proves nothing. Require JSON content and a clean parse.
 async function fetchJSON(path) {
-  const res = await fetch(assetUrl(path));
+  const res = await netFetch(assetUrl(path)); // first-byte timeout, retries with backoff (net-adapt.js)
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = res.headers.get('content-type') || '';
   if (!type.includes('json')) throw new Error(`content-type "${type}" is not JSON`);
@@ -199,7 +200,7 @@ async function fetchTable(file, key, status) {
 async function fetchBuildings() {
   if (typeof DecompressionStream !== 'undefined' && new URLSearchParams(location.search).get('packed') !== '0') {
     try {
-      const res = await fetch(assetUrl(dataPath('buildings.bin.gz')));
+      const res = await netFetch(assetUrl(dataPath('buildings.bin.gz')));
       const type = res.headers.get('content-type') || '';
       if (res.ok && !/html|json/.test(type)) {
         const raw = await res.arrayBuffer();

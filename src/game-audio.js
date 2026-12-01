@@ -4,6 +4,8 @@
 // there is nothing to download and nothing to clean up. Muted until the
 // player touches the map or a key.
 
+import { netProfile } from './net-adapt.js';
+
 export function createGameAudio() {
   let ctx = null;
   let master = null;
@@ -57,7 +59,7 @@ export function createGameAudio() {
     // whole mode. Starts on the first gesture that unlocks audio.
     startAmbient() {
       const c = ensure();
-      if (!c || ambient) return;
+      if (!c || ambient || !netProfile().ambient) return; // a slow line: no ambient pad (net-adapt.js)
       ambient = c.createGain();
       ambient.gain.value = 0.0001;
       const filt = c.createBiquadFilter();

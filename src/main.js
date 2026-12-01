@@ -9,6 +9,7 @@ import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
 import { setWaterLite, setWaterLiteLive, seekWater, resumeWater } from './water.js';
 import { initPerf, showNotice } from './perf.js';
+import { netProfile } from './net-adapt.js';
 import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
@@ -72,6 +73,8 @@ const MOBILE = window.matchMedia('(pointer: coarse)').matches && Math.min(screen
 // budgets that read `LITE` keep their meaning. The old ?quality=low|high
 // URLs and the saved braga-tier choice still work (low is class S, high L).
 const perf = initPerf();
+// network class (net-quality.js): the festas and pets extras start later on a weak line
+const netLater = () => new Promise((r) => setTimeout(r, netProfile().extrasMs));
 const TIER = { tier: perf.lite ? 'low' : 'high', reason: perf.reason, weak: perf.cls === 'S' || perf.cls === 'P', cls: perf.cls, score: perf.detected.score };
 // light mode: every module gets its phone budget through `mobile`
 const LITE = perf.lite;
@@ -1634,7 +1637,7 @@ async function start() {
               }).catch(() => { missionsLoad = null; });
             }
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
-            if (FESTAS && !festasLoad) festasLoad = import('./festas.js').then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
+            if (FESTAS && !festasLoad) festasLoad = netLater().then(() => import('./festas.js')).then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
             // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
             if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
             // play v3, part mochila, Phase 4: the postcard tick; the burst chunk is not awaited (P4-D1)
@@ -1644,7 +1647,7 @@ async function start() {
             // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry.
             // Desktop renders through the fx target (srgb-linear): a compile builds the other variant and a second
             // program appears (spec R1), so only the phone compiles at load; on desktop the first frame builds it.
-            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([import('./pets.js'), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: LITE ? compilePets : null }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
+            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([netLater().then(() => import('./pets.js')), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: LITE ? compilePets : null }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2551,6 +2554,15 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    // network (net-quality.js): the note goes out as a toast, which the HUD shows
+    // in walk mode; when nothing is known yet, one small request measures the RTT
+    debug.net = perf.net;
+    perf.net.on((cls, prev) => {
+      if (cls === 'offline') ui.toast(t('Нет сети — показан сохранённый город'), 6000);
+      else if (prev === 'offline') ui.toast(t('Сеть снова есть'), 3000);
+    });
+    if (!perf.net.online) ui.toast(t('Нет сети — показан сохранённый город'), 6000);
+    perf.net.probeIfUnknown(`${import.meta.env.BASE_URL}manifest.webmanifest`);
     // from here the governor judges frames (after a 2.5 s warm-up for the
     // shader compiles and the first tile batches)
     perf.marks = () => debug.timing;

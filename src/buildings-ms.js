@@ -23,6 +23,8 @@ import { BUILDING_UNIFORMS, createBuildingMaterial, extrudeBuilding } from './bu
 import { createWave } from './load-status.js';
 import { walkCasts } from './walk-lod.js';
 import { planMask } from './model-cover.js';
+import { netFetch, netProfile } from './net-adapt.js';
+import { getNet } from './net-quality.js';
 
 const CORE_TILE_M = 2000;
 const GROUP = 3; // far ring tiles per merged block side
@@ -550,7 +552,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     wave.send();
     let tile;
     try {
-      const res = await fetch(T.url);
+      const res = await netFetch(T.url); // first-byte timeout, retries with backoff
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (!(res.headers.get('content-type') || '').includes('json')) throw new Error('not JSON');
       tile = await res.json();
@@ -563,6 +565,12 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
       }
       wave.finish('error');
       stats.errors++;
+      // offline: the line failed, not the tile; it keeps its tries and asks again after 10 s
+      if (!getNet().online) {
+        T.state = 'idle';
+        T.retryAt = clock + 10;
+        return;
+      }
       T.tries++;
       T.state = T.tries >= 3 ? 'failed' : 'idle';
       T.retryAt = clock + 5 * T.tries;
@@ -705,7 +713,8 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     const altU = Math.max(0, cam.y - heightAt(cam.x, cam.z));
     // walk mode (walk-lod.js): a shorter radius and nearer far / roof tiers;
     // the focus sits by the walker, so its 3 km keep does not apply
-    const R = walkP ? Math.min(radiusFor(altU / S, mobile), walkP.radiusU) : radiusFor(altU / S, mobile);
+    // network class (net-adapt.js): a shorter ring on a slow line; "fast" is 1
+    const R = (walkP ? Math.min(radiusFor(altU / S, mobile), walkP.radiusU) : radiusFor(altU / S, mobile)) * netProfile().tileScale;
     const nearU = walkP && !lite ? Math.min(NEAR_M * S, walkP.nearU) : NEAR_M * S;
     const vfarU = walkP ? walkP.vfarU : VFAR_U;
     const keepU = walkP ? 0 : FOCUS_KEEP_U;
@@ -770,7 +779,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     jobs.sort((a, b) => b.prio - a.prio);
     cands.sort((a, b) => b.prio - a.prio);
     for (const T of cands) {
-      if (fetching >= MAX_FETCH) break;
+      if (fetching >= Math.min(MAX_FETCH, netProfile().msFetch)) break;
       load(T);
       changed = true;
     }

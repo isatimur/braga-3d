@@ -20,6 +20,7 @@ import { createFigure } from './walk-figure.js';
 import { loadCharacter } from './character-model.js';
 import { PEOPLE, MISSIONS, SCOOTERS, MISSIONS_SAVE } from './street-missions-data.js';
 import { beam } from './beam.js';
+import { netProfile } from './net-adapt.js';
 
 // clothes of each figure, after the portrait
 const LOOK = {
@@ -134,7 +135,8 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
   // stands in until the walker comes within MODEL_NEAR_M of the person.
   let disposed = false;
   const loadModel = (p) => {
-    if (p.modelLoad) return;
+    // slow network: the stand-in figure stays; the update loop asks again when the walker is near
+    if (p.modelLoad || !netProfile().models) return;
     p.modelLoad = loadCharacter(modelUrl(p.id), HEIGHT_M[p.id] ?? 1.7)
       .then((model) => {
         if (disposed) return model.dispose();
@@ -484,11 +486,11 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       // a person turns to the walker within 15 m (the figure looks along -z at yaw 0)
       const dx = w.x - p.x, dz = w.z - p.z;
       const dist = Math.hypot(dx, dz);
-      if (lazyModels && !p.modelDone) {
+      if ((lazyModels || !netProfile().models) && !p.modelDone) {
         // the stand-in figure is several draw calls: show it only where the model is about to load
         const near = dist < MODEL_NEAR_M * M;
         if (near) loadModel(p);
-        p.fig.root.visible = near;
+        if (lazyModels) p.fig.root.visible = near;
       }
       // the beam marks the person from afar and fades as the walker comes near (it would tint the person)
       p.col.material.uniforms.uAlpha.value = 0.55 * THREE.MathUtils.smoothstep(dist, 6 * M, 16 * M);

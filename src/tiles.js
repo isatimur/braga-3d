@@ -34,6 +34,8 @@ import { SURFACE, STRUCTURE_COLORS } from './roads.js';
 import { TREE_TABLES } from './nature.js';
 import { createWave } from './load-status.js';
 import { walkCasts } from './walk-lod.js';
+import { getNet } from './net-quality.js';
+import { profileOf } from './net-adapt.js';
 
 const LAND_PX = 64; // land-cover pixels per tile side (~15 m)
 const GROUP = 3; // far LOD: tiles per merged block side
@@ -82,6 +84,10 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
   // adaptive governor (main.js): < 1 shrinks the streamed radius and the
   // per-frame integration budget together.
   let budgetScale = 1;
+  // network class (net-quality.js, net-adapt.js): radius scale, concurrent requests,
+  // near-only (no prefetch ahead). The "fast" row is the old behaviour.
+  let netP = profileOf(getNet().cls);
+  const sendNet = (W) => W.w.postMessage({ type: 'net', headersMs: netP.headersMs, retries: netP.retries });
   // walk mode (walk-lod.js, main.js walkProfile): { radiusU, nearU, vfarU }
   // or null. The radius replaces the 3 km street-level floor, the far boxes
   // start at nearU, the roof-only houses at vfarU (the focus sits by the
@@ -237,6 +243,7 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
         W.dead = true;
       };
       w.postMessage(init);
+      sendNet(W);
       workers.push(W);
     }
   }
@@ -289,6 +296,10 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     }
     W.busy--;
     inflight--;
+    if (m.net) {
+      getNet().addEntries([m.net]); // the worker's own Resource Timing entry
+      getNet().reportFetch(true);
+    }
     ready.push(m);
   }
 
@@ -378,8 +389,16 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
         return;
       }
       stats.errors++;
+      if (!/^HTTP/.test(m.error)) getNet().reportFetch(false); // the line, not the server
+      // offline: the failure is the line, not the tile; wait without using up its tries
+      // (the online event calls retry())
+      if (!getNet().online) {
+        T.retryAt = clock + 10;
+        if (T.state === 'loading') T.state = 'idle';
+        return;
+      }
       T.tries++;
-      T.retryAt = clock + 5 * T.tries;
+      T.retryAt = clock + 5 * T.tries * (netP === profileOf('slow') ? 2 : 1);
       if (T.state === 'loading') T.state = T.tries >= 3 ? 'failed' : 'idle';
       if (T.tries === 1 || T.state === 'failed') console.warn(`[braga] tiles: ${m.key} failed (${m.error})${T.state === 'failed' ? ', given up' : ''}`);
       return;
@@ -603,7 +622,7 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     if (altM > (mobile ? 6000 : 4500)) return Infinity;
     const r = 3000 * Math.pow(Math.max(altM, 300) / 300, 0.517);
     const u = (mobile ? r / 2 : r) * S;
-    return (walkP ? Math.min(u, walkP.radiusU) : u) * budgetScale;
+    return (walkP ? Math.min(u, walkP.radiusU) : u) * budgetScale * netP.tileScale;
   }
 
   function schedule() {
@@ -645,12 +664,14 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
       }
       if (T.loading || T.state === 'failed' || d >= R) continue;
       if (clock < T.retryAt) continue; // after an error (a failed LOD switch too)
+      // slow network: nothing ahead of the walker, only what is in view or close
+      if (netP.nearOnly && !inView && d > R * 0.4) continue;
       if (T.state === 'idle' || (T.state === 'shown' && T.lod !== lodWant)) cands.push({ T, lod: lodWant, p: T.prio * (lodWant === 'near' ? 3 : 1) * (T.state === 'shown' ? 0.8 : 1) });
     }
     cands.sort((a, b) => b.p - a.p);
     let sent = 0;
     for (const c of cands) {
-      if (inflight >= MAX_INFLIGHT) break;
+      if (inflight >= Math.min(MAX_INFLIGHT, netP.tiles)) break;
       // memory cap: a new tile only if it fits, after dropping lower-priority ones
       if (c.T.state !== 'shown' && gpuBytes > MEM_CAP * 0.92 && !evictFor(c.p)) break;
       if (request(c.T, c.lod)) sent++;
@@ -889,5 +910,12 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     fadeS: FADE_S,
   };
   debug.tiles = api;
+  // a new network class: new radius, new limits; back online: the failed tiles try again
+  getNet().on((cls, prev) => {
+    netP = profileOf(cls);
+    for (const W of workers) if (!W.dead) sendNet(W);
+    if (prev === 'offline') api.retry();
+    else sinceSchedule = SCHEDULE_S;
+  });
   return api;
 }

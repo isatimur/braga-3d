@@ -32,6 +32,8 @@ const LABEL = arg('label', 'run');
 const PERF_QS = arg('qs', ''); // extra query string, e.g. "&perf=1"
 const NO_POSES = process.argv.includes('--quick'); // cold load and the start pose only
 const WARM = process.argv.includes('--warm'); // also reload once and measure the repeat visit
+const STREAM = process.argv.includes('--stream'); // walk while tiles stream (no settle wait); records tiles in flight
+const OFFLINE = process.argv.includes('--offline'); // after the cold load: go offline, reload, record first frame, class and the note
 const POSES = [
   { id: 'start', start: true },
   { id: 'praca-republica', x: -53.401, z: -9.565, yaw: -0.3663 },
@@ -52,7 +54,9 @@ const q = (a, p) => {
 async function one(browser, cpu) {
   const ctx = await browser.newContext({ ...devices['iPhone 15 Pro'], deviceScaleFactor: 3 });
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(DATE);
+  // NO_CLOCK=1: Playwright's fixed clock empties performance.getEntriesByType('resource'),
+  // which the network estimator (src/net-quality.js) reads; the #time= hash already fixes the sun
+  if (!process.env.NO_CLOCK) await page.clock.setFixedTime(DATE);
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpu });
@@ -85,7 +89,8 @@ async function one(browser, cpu) {
   await waitFor('lanes', `(${A}.walk.state?.lanes ?? 1) > 0`);
   const st = await stats();
   const marks = await page.evaluate(() => ({ ...window.__braga.timing }));
-  const cold = { time, marks, beforeFirstFrame, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
+  const netAtReady = await page.evaluate(() => (window.__braga.net?.update(), window.__braga.net?.snapshot() ?? null));
+  const cold = { time, marks, net: netAtReady, beforeFirstFrame, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
   const poses = [];
   for (const p of POSES.slice(0, NO_POSES ? 1 : POSES.length)) {
     if (!p.start) {
@@ -109,8 +114,8 @@ async function one(browser, cpu) {
       }, { p });
       if (ok !== true) { poses.push({ id: p.id, fault: String(ok) }); continue; }
     }
-    // let tiles and models stream in
-    await page.evaluate(async () => {
+    // let tiles and models stream in (--stream: walk while they do)
+    if (!STREAM) await page.evaluate(async () => {
       const B = window.__braga;
       const t = performance.now();
       while (performance.now() - t < 20000) {
@@ -118,6 +123,7 @@ async function one(browser, cpu) {
         if ((B.tiles?.stats?.pending ?? 0) === 0 && performance.now() - t > 3000) break;
       }
     });
+    const pending0 = await page.evaluate(() => ({ ring: window.__braga.tiles?.stats?.pending ?? null, ms: window.__braga.msStats?.pending ?? null, cls: window.__braga.net?.cls ?? null }));
     await page.keyboard.down('KeyW');
     const res = await page.evaluate(async (ms) => {
       const d = [];
@@ -140,6 +146,7 @@ async function one(browser, cpu) {
     const d = res.d.slice(2);
     poses.push({
       id: p.id,
+      pending0,
       frames: d.length,
       p50: q(d, 0.5),
       p95: q(d, 0.95),
@@ -171,8 +178,33 @@ async function one(browser, cpu) {
     const s = await stats();
     warm = { time: wt, bytes: s.bytes, reqs: s.requests };
   }
+  // offline visit: the service worker and HTTP cache serve what the cold load fetched
+  let offline = null;
+  if (OFFLINE) {
+    // the first visit is not served by the worker yet: one online reload lets it fill its caches
+    await page.evaluate(() => navigator.serviceWorker?.ready);
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForFunction(`${A}?.ready === true`, null, { timeout: 300000, polling: 100 });
+    await ctx.setOffline(true);
+    // a real phone offline reports navigator.onLine false at load; the emulation does not
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }));
+    const o0 = Date.now();
+    try {
+      await page.reload({ waitUntil: 'commit' });
+      await page.waitForFunction(`${A}?.frames > 0`, null, { timeout: 120000, polling: 100 });
+      const firstFrame = Date.now() - o0;
+      await page.waitForFunction(`${A}?.ready === true`, null, { timeout: 180000, polling: 100 });
+      offline = await page.evaluate(() => ({ cls: window.__braga.net.cls, online: window.__braga.net.online, toast: document.querySelector('#toast')?.textContent || document.querySelector('.hud-toast')?.textContent || '' }));
+      offline.firstFrame = firstFrame;
+      offline.ready = Date.now() - o0;
+      if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    } catch (e) {
+      offline = { fault: String(e).slice(0, 160) };
+    }
+    await ctx.setOffline(false);
+  }
   const outFile = join(OUT, `perf-phone-${LABEL}-cpu${cpu}.json`);
-  const result = { label: LABEL, cpu, net: NET, quality: QUALITY, cold, warm, poses, errors };
+  const result = { label: LABEL, cpu, net: NET, quality: QUALITY, cold, warm, offline, poses, errors };
   writeFileSync(outFile, JSON.stringify(result, null, 2));
   await ctx.close();
   return result;
@@ -193,6 +225,8 @@ try {
       console.log(`${p.id.padEnd(17)} ${String(p.fps).padStart(5)} ${String(p.p50).padStart(5)} ${String(p.p95).padStart(5)} ${String(p.max).padStart(5)}  ${p.longTasks}/${p.longMs}/${p.worstLong}`.padEnd(70) + ` ${p.calls} ${p.tris} ${p.gpuMB}(${p.texMB}) ${p.heapMB} ${p.textures} ${p.geometries} ${p.cls}`);
     }
     if (r.warm) console.log(`warm: first frame ${(r.warm.time.firstFrame / 1000).toFixed(1)} s, ready ${(r.warm.time.ready / 1000).toFixed(1)} s, ${(r.warm.time.bytesBeforeFirstFrame / 1e6).toFixed(2)} MB / ${r.warm.time.reqsBeforeFirstFrame} requests before first frame, ${(r.warm.bytes / 1e6).toFixed(2)} MB total`);
+    console.log(`network class at ready: ${c.net?.cls} [${c.net?.source}] measured ${c.net?.measured?.downMbps} Mbps ${c.net?.measured?.rttMs} ms`);
+    if (r.offline) console.log('offline visit:', JSON.stringify(r.offline));
     if (r.errors.length) console.log('page errors:', r.errors.join(' | '));
   }
 } finally {

@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { fitToHeight, inPlace } from './character-model.js';
 import { S } from './geo.js';
+import { netProfile } from './net-adapt.js';
 
 const DIR = 'assets/characters/3d/';
 // file, height in metres, the crowd kinds it may stand for (people.js:
@@ -104,7 +105,8 @@ export function createCrowdModels(group) {
     },
     // start loading the first time a close view needs the models
     want() {
-      if (state === 'idle') load();
+      // slow network: the instanced figures stay; asked again each frame, so it starts when the line improves
+      if (state === 'idle' && netProfile().models) load();
     },
     begin() {
       frame++;

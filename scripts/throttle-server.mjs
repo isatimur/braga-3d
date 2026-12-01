@@ -16,10 +16,15 @@ const arg = (k, d) => {
   const i = process.argv.indexOf('--' + k);
   return i > 0 ? process.argv[i + 1] : d;
 };
+// --profile sets the cap and latency of a named line; --mbps and --rtt still win.
+//   3g 1 Mbps, 300 ms | fast4g 9 Mbps, 165 ms | wifi 30 Mbps, 20 ms | none no cap, no delay
+// (offline is not a server profile: the probe uses context.setOffline)
+export const PROFILES = { '3g': { mbps: 1, rtt: 300 }, fast4g: { mbps: 9, rtt: 165 }, wifi: { mbps: 30, rtt: 20 }, none: { mbps: 0, rtt: 0 } };
+const PROFILE = PROFILES[arg('profile', 'fast4g')] || PROFILES.fast4g;
 const DIR = resolve(arg('dir', 'dist'));
 const PORT = Number(arg('port', '5722'));
-const RATE = (Number(arg('mbps', '9')) * 1e6) / 8; // bytes per second
-const RTT = Number(arg('rtt', '165'));
+const RATE = (Number(arg('mbps', String(PROFILE.mbps))) * 1e6) / 8; // bytes per second
+const RTT = Number(arg('rtt', String(PROFILE.rtt)));
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.gz': 'application/octet-stream', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.ico': 'image/x-icon', '.txt': 'text/plain', '.xml': 'application/xml' };
 const GZIP = new Set(['.js', '.css', '.html', '.json', '.webmanifest', '.svg', '.glb', '.txt', '.xml']);
 let stats = { bytes: 0, requests: 0, byExt: {}, files: {} };
