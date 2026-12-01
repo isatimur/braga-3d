@@ -301,7 +301,7 @@ in `scripts/` import them.
   `store.update(fn)`, `setVisitGuard(isVisit)` (a visit writes nothing, the
   `-bad` copy included) and the test-only `resetStore`.
 - `mochila-check.js` (node only, never requested by the browser) -
-  `mochilaErrors` (rules M1-M14) and `mochilaNotices`, run by
+  `mochilaErrors` (rules M1-M13 and S1-S8) and `mochilaNotices`, run by
   `scripts/check-play3.mjs`.
 - `mochila.js` (lazy chunk, only with `?play3=mochila`) - `installMochila`
   (`docs/specs/play-mobile-v3-phase-3.md`): the HUD sheet `mochila` with seven

@@ -24,10 +24,13 @@
 //                                      type = 'visit' | 'mission' | 'word' | 'find')
 //            'mochila_open'            the Mochila sheet opens (?play3=mochila; type = the
 //                                      section id it scrolled to, or null)
+//            'place_visit'             a postcard granted in the walk (?play3=mochila; stop = the
+//                                      place id, a landmark or a sight; route, attempt and type null)
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
 //   stop     landmark id of the stop, e.g. 'se-braga'; on festa_find the find id
 //            (a festas find, not a landmark)
+//            on place_visit the place id (a landmark id or a sight id)
 //   attempt  tries it took to solve the stop (1 = right first time), on
 //            quest_step_completed only
 //   type     the stop's task type, on quest_step_completed:

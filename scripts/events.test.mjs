@@ -37,6 +37,26 @@ test('mochila_open carries the section id in type, with route and stop null', as
   delete globalThis.window;
 });
 
+test('place_visit carries the place id in stop, with route, attempt and type null', async () => {
+  globalThis.window = new EventTarget();
+  const { emit, EVENT } = await import('../src/events.js');
+  const got = [];
+  window.addEventListener(EVENT, (e) => got.push(e.detail));
+  // the mapping of main.js festasEmit, copied; the next test pins that main.js still has it
+  const festasEmit = (name, d) => emit(name, { city: 'braga', route: d.set ?? d.daily ?? null, stop: d.find ?? null, attempt: d.attempt ?? null, type: d.type ?? null, lang: 'pt' });
+  festasEmit('place_visit', { find: 'casa-crivos' });
+  assert.deepEqual(got[0], { name: 'place_visit', city: 'braga', route: null, stop: 'casa-crivos', attempt: null, type: null, lang: 'pt' });
+  assert.ok(Object.isFrozen(got[0]));
+  assert.ok(SOURCE.includes("'place_visit'"), 'schema comment: place_visit');
+  assert.match(SOURCE, /on place_visit the place id/, 'schema comment: the stop entry');
+  delete globalThis.window;
+});
+
+test('main.js festasEmit maps find to stop, so place_visit { find } lands in stop', () => {
+  const main = readFileSync(new URL('src/main.js', root), 'utf8');
+  assert.match(main, /const festasEmit = \(name, d\) => emit\(name, \{[^}]*route: d\.set \?\? d\.daily \?\? null, stop: d\.find \?\? null, attempt: d\.attempt \?\? null, type: d\.type \?\? null/);
+});
+
 test('the module sends nothing, keeps nothing, reads no identity or location', () => {
   const code = SOURCE.replace(/\/\/.*$/gm, ''); // the header comment may name the listener
   for (const word of ['fetch', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'localStorage', 'sessionStorage', 'indexedDB', 'cookie', 'navigator', 'geolocation', 'location', 'import(']) {
