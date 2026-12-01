@@ -633,7 +633,7 @@ test('mochila.js: Postais lists sights and links the source', () => {
 // ---- Phase 3: strings, glyphs, source tests, the icon rule
 test('ui.js: the 8 Mochila rows have pt and en, with equal placeholders', async () => {
   const { messages } = await import('../src/locales/ui.js');
-  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}', 'Новая открытка: {name}'];
+  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}', 'Друзья', 'Новая открытка: {name}'];
   const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of rows) {
     const [pt, en] = messages[k] || [];

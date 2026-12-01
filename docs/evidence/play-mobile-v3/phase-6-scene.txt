@@ -1,0 +1,90 @@
+ok   pets-scene phone-p en: perfSystem.lite is true (want true) at 2026-05-13T12:00 day
+ok   pets-scene phone-p en step 1: shown >= 2 237 ms after lanes > 0 (at most 3000)
+ok   pets-scene phone-p en step 1: state.draw is { calls: 1, tris: 144 x 2 } ({"calls":1,"tris":288})
+ok   pets-scene phone-p en step 1: pets-mesh in the group pets: castShadow false, receiveShadow true ({"cast":false,"receive":true,"name":"pets-mesh","group":"pets"})
+ok   pets-scene phone-p en step 1: exactly one pets-v1 program at the first visible frame (1), state.programs 1, governor level 0 ({"cls":"S","level":0,"lastT":5721,"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"})
+ok   pets-scene phone-p en step 1: still exactly one pets-v1 program after 300 frames (1), governor level 0; total programs 44 then 45
+info pets-scene phone-p en: compileMs 4.0, programs before the compile call 21, after 24, total now 45; cpuMs 0.000 (300 frames)
+ok   pets-scene phone-p en step 1: cpuMs 0.000 is at most 0.5 ms (the tripwire)
+ok   pets-scene phone-p en step 2: state.cap is 8 (want 8)
+ok   pets-scene phone-p en step 3: tareco: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..3 holds with shown 2
+ok   pets-scene phone-p en step 3: mimi: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 1..2 holds with shown 2
+ok   pets-scene phone-p en step 3: farrusco: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene phone-p en step 3: nata: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene phone-p en step 3: riscas: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: pantufa: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: bolacha: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 3..4 holds with shown 3
+ok   pets-scene phone-p en step 3: lua: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: tigre: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene phone-p en step 3: mel: teleport, not roofed, y matches, draw 1 call / 576 tris, bracket 3..4 holds with shown 4
+ok   pets-scene phone-p en step 3: piloto: teleport, not roofed, y matches, draw 1 call / 576 tris, bracket 2..4 holds with shown 4
+ok   pets-scene phone-p en step 3: bolinha: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: fiel: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: estrela: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: pipoca: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: bobi: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 2..4 holds with shown 3
+ok   pets-scene phone-p en step 3: faisca: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene phone-p en step 3: salsicha: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene phone-p en step 3: max: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 3: trovao: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en step 7: start: shown 2 (>= 2, <= 8), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene phone-p en step 7: avenida-central: shown 2 (>= 2, <= 8), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene phone-p en step 7: se-braga: shown 2 (>= 2, <= 8), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene phone-p en: no page error
+ok   pets-scene phone-p en motion: perfSystem.lite is true (want true) at 2026-05-13T12:00 day
+ok   pets-scene phone-p en step 5: default context: time 0.33 then 1.33 differ, idle 1
+ok   pets-scene phone-p en reduced: perfSystem.lite is true (want true) at 2026-05-13T12:00 day
+ok   pets-scene phone-p en step 5: reduced motion: time 0 then 0, idle 0
+ok   pets-scene phone-p en natal: perfSystem.lite is true (want true) at 2026-12-10T18:30 night
+ok   pets-scene phone-p en natal step 3: bolacha: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 3..4 holds with shown 3
+ok   pets-scene phone-p en natal step 3: lua: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en natal step 3: pipoca: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene phone-p en natal step 3: bobi: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 2..4 holds with shown 3
+ok   pets-scene phone-p en step 4: all 20 residents keep at least 1.5 m from the extent of every solid prop of 14 (least 3.46 m: tigre / natal/vinha pista-gelo)
+ok   pets-scene phone-p en natal: no page error
+ok   pets-scene desktop en: perfSystem.lite is false (want false) at 2026-05-13T12:00 day
+ok   pets-scene desktop en step 1: shown >= 2 172 ms after lanes > 0 (at most 3000)
+ok   pets-scene desktop en step 1: state.draw is { calls: 1, tris: 144 x 2 } ({"calls":1,"tris":288})
+ok   pets-scene desktop en step 1: pets-mesh in the group pets: castShadow false, receiveShadow true ({"cast":false,"receive":true,"name":"pets-mesh","group":"pets"})
+ok   pets-scene desktop en step 1: exactly one pets-v1 program at the first visible frame (1), state.programs 0, governor level 0 ({"cls":"XL","level":0,"lastT":6934,"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)"})
+ok   pets-scene desktop en step 1: still exactly one pets-v1 program after 300 frames (1), governor level 0; total programs 78 then 79
+info pets-scene desktop en: compileMs 0.0, programs before the compile call undefined, after undefined, total now 79; cpuMs 0.000 (300 frames)
+ok   pets-scene desktop en step 1: cpuMs 0.000 is at most 0.5 ms (the tripwire)
+ok   pets-scene desktop en step 2: state.cap is 16 (want 16)
+ok   pets-scene desktop en step 3: tareco: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..3 holds with shown 2
+ok   pets-scene desktop en step 3: mimi: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 1..2 holds with shown 2
+ok   pets-scene desktop en step 3: farrusco: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene desktop en step 3: nata: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene desktop en step 3: riscas: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: pantufa: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: bolacha: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 3..4 holds with shown 3
+ok   pets-scene desktop en step 3: lua: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: tigre: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene desktop en step 3: mel: teleport, not roofed, y matches, draw 1 call / 576 tris, bracket 3..4 holds with shown 4
+ok   pets-scene desktop en step 3: piloto: teleport, not roofed, y matches, draw 1 call / 576 tris, bracket 2..4 holds with shown 4
+ok   pets-scene desktop en step 3: bolinha: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: fiel: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: estrela: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: pipoca: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: bobi: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 2..4 holds with shown 3
+ok   pets-scene desktop en step 3: faisca: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene desktop en step 3: salsicha: teleport, not roofed, y matches, draw 1 call / 144 tris, bracket 1..1 holds with shown 1
+ok   pets-scene desktop en step 3: max: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 3: trovao: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en step 7: start: shown 2 (>= 2, <= 16), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene desktop en step 7: avenida-central: shown 2 (>= 2, <= 16), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene desktop en step 7: se-braga: shown 2 (>= 2, <= 16), draw {"calls":1,"tris":288} (one call, 144 x shown)
+ok   pets-scene desktop en: no page error
+ok   pets-scene desktop en motion: perfSystem.lite is false (want false) at 2026-05-13T12:00 day
+ok   pets-scene desktop en step 5: default context: time 0.34 then 1.30 differ, idle 1
+ok   pets-scene desktop en reduced: perfSystem.lite is false (want false) at 2026-05-13T12:00 day
+ok   pets-scene desktop en step 5: reduced motion: time 0 then 0, idle 0
+ok   pets-scene desktop en natal: perfSystem.lite is false (want false) at 2026-12-10T18:30 night
+ok   pets-scene desktop en natal step 3: bolacha: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 3..4 holds with shown 3
+ok   pets-scene desktop en natal step 3: lua: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en natal step 3: pipoca: teleport, not roofed, y matches, draw 1 call / 288 tris, bracket 2..2 holds with shown 2
+ok   pets-scene desktop en natal step 3: bobi: teleport, not roofed, y matches, draw 1 call / 432 tris, bracket 2..4 holds with shown 3
+ok   pets-scene desktop en step 4: all 20 residents keep at least 1.5 m from the extent of every solid prop of 14 (least 3.46 m: tigre / natal/vinha pista-gelo)
+ok   pets-scene desktop en natal: no page error
+check-hud: OK (86 assertions)
+exit 0

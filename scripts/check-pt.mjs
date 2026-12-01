@@ -106,7 +106,7 @@ for (const c of CANARIES) {
 console.log(`server ${LT_URL}, ${version}`);
 
 // ---- data
-const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }, { name: 'data/mochila.json', required: false }];
+const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }, { name: 'data/mochila.json', required: false }, { name: 'data/pets.json', required: false }];
 let sent = 0;
 for (const f of files) {
   const url = new URL(f.name, root);

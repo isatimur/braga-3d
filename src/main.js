@@ -175,6 +175,11 @@ async function start() {
     if (vfxLoad || reducedMotion) return;
     vfxLoad = import('./game-vfx.js').then((m) => { vfxMod = m; ensureVfx(); }).catch(() => null);
   };
+  // play v3, part pets (src/pets.js): twenty fixed residents, one draw call; the doc serves the Mochila too
+  let pets = null, petsLoad = null, petsDocLoad = null;
+  const loadPetsDoc = () => (petsDocLoad ||= fetch(assetUrl('data/pets.json'), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  // the program is built with the real scene so the first frame with a pet does not stall; counts pets-v1 programs only
+  const compilePets = () => { const before = renderer.info.programs.length; renderer.compile(scene, camera); debug.petsCompile = { before, after: renderer.info.programs.length }; return renderer.info.programs.filter((p) => p.cacheKey.includes('pets-v1')).length; };
   // shared helper of the later parts (D25): fails closed, true until the dressing exists;
   // dressing.quietNear arrives in Phase 7 and gives false while no quiet set is in the data
   // eslint-disable-next-line no-unused-vars
@@ -185,9 +190,10 @@ async function start() {
       get mochila() { return mochila; },
       get walk() { return play3Walk; },
       get burst() { return play3Vfx?.points ?? null; },
+      get pets() { return pets; },
       get draw() {
-        const d = dressing?.state.draw;
-        return { calls: (d?.calls ?? 0) + (play3Vfx?.points.visible ? 1 : 0), tris: d?.tris ?? 0 };
+        const d = dressing?.state.draw, p = pets?.state.draw;
+        return { calls: (d?.calls ?? 0) + (p?.calls ?? 0) + (play3Vfx?.points.visible ? 1 : 0), tris: (d?.tris ?? 0) + (p?.tris ?? 0) };
       },
     };
   }
@@ -1632,6 +1638,10 @@ async function start() {
             walkEntries++;
             if (MOCHILA) loadVfx();
             if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
+            // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry.
+            // Desktop renders through the fx target (srgb-linear): a compile builds the other variant and a second
+            // program appears (spec R1), so only the phone compiles at load; on desktop the first frame builds it.
+            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([import('./pets.js'), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: LITE ? compilePets : null }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -1675,10 +1685,12 @@ async function start() {
       festasDocLoad,
       cadernetaLoad,
       import('./mochila.js'),
-    ]).then(([r, fd, cad, m]) => {
+      // Amigos (play3=pets): a stalled fetch delays the sheet by 3 s at most, then the section is absent this session
+      play3.has('pets') ? Promise.race([loadPetsDoc(), new Promise((res) => setTimeout(() => res(null), 3000))]) : null,
+    ]).then(([r, fd, cad, m, pd]) => {
       if (!r?.doc) { console.info('[braga] mochila: no doc'); return null; }
       return m.installMochila({
-        hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks,
+        hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks, petsDoc: pd,
         getLearn: () => learn, goMap: () => { if (walk?.active) walk.stop(); },
         assetUrl, isVisit: () => !!visit, onEvent: festasEmit,
       });
@@ -2282,6 +2294,7 @@ async function start() {
     dressing?.update(dt);
     if (play3Walk) try { play3Walk.update(); } catch (e) { console.warn('[braga] play3 walk failed', e); try { play3Walk.dispose(); } catch { /* gone */ } play3Walk = null; }
     play3Vfx?.update(dt);
+    pets?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     coder?.update(dt);

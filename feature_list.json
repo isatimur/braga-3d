@@ -1,6 +1,6 @@
 {
   "project": "braga-3d",
-  "last_updated": "2026-11-22",
+  "last_updated": "2026-12-01",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -1504,6 +1504,27 @@
         "2026-12-01: npm test 481/481; npm run verify OK; check-hud mochila, map-mochila, mochila-nodoc 4 sizes x 3 langs 927 ok, 0 FAIL; play3-off both passes 34 ok; regression subset 239 ok; mochila chunk 6 213 B gzip (ceiling X 7 690, cap 8 463), css 908 B, main entry +263 B, hud js +132 B, hud css +47 B; check-walk budget at p-day and p-natal within limits; docs/evidence/play-mobile-v3/phase-3.json"
       ],
       "notes": "Branch feat/mochila. New: mochila.js, mochila-icons.js, mochila.css. Edited: hud.js (menu kbd), hud-core.js (menuKeyTarget), caderneta.js (buildModel), learn.js (openBook returns a boolean), main.js, events.js, ui.js, check-play3.mjs (icon rule). Status stays in-progress until the owner accepts ship-text."
+    },
+    {
+      "id": "braga-075",
+      "priority": 75,
+      "area": "walk",
+      "title": "Play v3 Phase 6: static pets and the Amigos tiles (docs/specs/play-mobile-v3-phase-6.md)",
+      "user_visible_behavior": "With ?play3=pets (or play3=1) on /play, a brown tabby cat, Tareco, lies as a loaf 7.9 m ahead at the Arco da Porta Nova and a brown dog with white socks, Bolinha, lies 5.1 m behind the walker; 20 resident cats and dogs show in their poses within 60 m, breathing, with a tail sway and an ear twitch. With ?play3=mochila,pets&unreviewed=1 the Mochila has an Amigos section of 20 unmet tiles with the caption ? and the count 0 of 20.",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-play3.mjs --strict",
+        "node scripts/place-pets.mjs --check",
+        "node scripts/check-hud.mjs --base <url> --states pets-scene,play3-off,dress-natal --sizes phone-p,desktop --langs en",
+        "node scripts/check-hud.mjs --base <url> --states mochila-pets,mochila",
+        "node scripts/check-walk.mjs --base <url> --budget only --query 'play3=1&hud=2&festas=1&learn=1&unreviewed=1' --expect-play3 [--site <id>] --date <d> --time <t>"
+      ],
+      "evidence": [
+        "2026-12-01 (preview :5671): npm test 494/494 (pets.test.mjs 12); verify OK; check-play3 --strict OK (E9 notice, 17 of 17 ids missing); place-pets --check OK; check-hud pets-scene phone-p and desktop 86 ok (tour of 20, programs, draw cap, reduced motion, Natal props); play3-off and dress-natal 292 ok; mochila-pets and mochila 4 sizes x 3 langs 1371 ok, 0 FAIL; pose sheet 20 of 20 pass; check-walk absolute limits: phone max 171 of 191, desktop max 285 of 329, pets draw 1 call; bytes: pets chunk 4 734 B (cap 5 000), mochila +128 B, main +337 B; docs/evidence/play-mobile-v3/phase-6-*"
+      ],
+      "notes": "Branch feat/pets. Five residents moved again in the build (roofed or blocked cells found in the browser, EXTRA_SOLIDS). Desktop does not compile the pets program at load (R1: second srgb-linear variant). Art for cat.webp and dog.webp is an owner step. Status stays in-progress until ship-look."
     }
   ]
 }

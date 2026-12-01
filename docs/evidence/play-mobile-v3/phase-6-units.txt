@@ -1,0 +1,18 @@
+ok 1 - b: shapeOf keeps the standing height for all 11 breeds
+ok 2 - a: the geometry has 12 parts, 432 vertices and 144 triangles
+ok 3 - d: shown caps, sorts by index and keeps the hysteresis band
+ok 4 - e: makePet, rowsOf and mirror
+ok 5 - f: idle wraps at PET_PERIOD and is exactly zero at rest
+ok 6 - g: the sources keep out of three.js, storage and the quiet rule
+ok 7 - h: pivots and the shape transform
+ok 8 - c: the real data passes; each rule has a failing fixture
+ok 9 - c: E9 in four modes
+ok 10 - c: residentErrors fails four negative fixtures
+ok 11 - c: the data pins the evidence, the seeds and the palette
+ok 12 - c: metres equal the projection; pairs near the show radius; counts at the three poses
+# tests 12
+# pass 12
+# fail 0
+# tests 494
+# pass 494
+# fail 0

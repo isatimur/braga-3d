@@ -1139,3 +1139,12 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Bytes (gzip -9): mochila chunk 6 213 B (X 7 690, cap 8 463), css 908 B, main entry +263 B. Proof: npm test 481/481, verify OK, check-hud new states 927 ok, play3-off 34 ok, regression 239 ok, check-walk budgets within limits. Evidence `docs/evidence/play-mobile-v3/phase-3.json`.
 - Next: Phase 4 (not started).
 
+### 2026-12-01 — Play v3 Phase 6: static pets and the Amigos tiles (branch feat/pets, braga-075)
+
+- New `src/pets-core.js`, `src/pets.js` (one InstancedMesh of 12 boxes, shape, pose and idle in the vertex shader, coat in the fragment shader), `src/pets-check.js` (E1-E10), `data/pets.json` (20 residents from the placement evidence), `scripts/pets.test.mjs`. Edited: `main.js` (load chain, update, `debug.play3.pets`, draw sum, Amigos fifth element), `mochila.js` (Amigos), `ui.js`, `check-play3.mjs`, `check-pt.mjs`, `check-hud.mjs` (`pets-scene`, `mochila-pets`, play3-off asserts), `place-pets.mjs` (EXTRA_SOLIDS), `vercel.json`.
+- The browser tour found five residents on roofed or blocked cells (Farrusco, Bolacha, Lua, Pipoca, Salsicha); a 1 m scan became 143 EXTRA_SOLIDS squares and the placement reran. Bolacha-Piloto now lies in the 59.9-66.1 m band (the unit test lists four pairs).
+- Pose loop: sit row and a leg rule that puts every foot on the ground; a small emissive lift keeps black coats readable. Pose sheet 20 of 20 pass, cats margin 1.38, dogs 1.10. Black pets are nearly invisible at night.
+- Desktop does not compile the pets program at load: it builds a srgb program, the fx target needs srgb-linear (spec R1). The phone compiles (one program).
+- Proof: npm test 494/494; verify OK; pets-scene 86 ok; play3-off + dress-natal 292 ok; mochila-pets + mochila 1371 ok; check-walk pets arm 12 loads inside limits (phone max 171/191, desktop 285/329, pets draw 1 call); default check-walk passes. Bytes: pets chunk 4 734 B, mochila +128 B, main +337 B. Evidence `docs/evidence/play-mobile-v3/phase-6-*`.
+- Open: art for `cat.webp` and `dog.webp` (owner); check:pt not run (no LanguageTool); Phase 7 inputs are in the spec.
+

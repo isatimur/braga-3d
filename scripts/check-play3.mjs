@@ -10,6 +10,8 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
 import { mochilaErrors, mochilaNotices } from '../src/mochila-check.js';
+import { petsErrors } from '../src/pets-check.js';
+import { loadWorld, residentErrors, SEEDS } from './place-pets.mjs';
 import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 import { METRES_PER_UNIT } from '../src/geo.js';
 
@@ -130,11 +132,29 @@ function checkMochila(doc) {
   };
 }
 
+// pets.json (Part `pets`): the rules E1-E10; the placement rules P1-P9 come from scripts/place-pets.mjs
+function checkPets(doc) {
+  const glossary = readData('learn.json')?.glossary;
+  const ctx = {
+    anchors: new Set([
+      ...loadLandmarks().map((l) => l.id),
+      ...(readData('dressing.json')?.points || []).map((p) => p.id),
+      ...(readData('pois.json')?.pois || []).map((p) => p.id),
+    ]),
+    glossaryIds: Array.isArray(glossary) ? new Set(glossary.map((g) => g.id)) : null,
+    glossaryTotal: Array.isArray(glossary) ? glossary.length : 0,
+    placement: residentErrors(loadWorld(), doc.residents || []),
+    zones: [...new Set(SEEDS.map((s) => s[5]))],
+  };
+  const { errors, notices } = petsErrors(doc, ctx);
+  return { errors, warnings: [], notices, summary: `${doc.residents.length} residents, ${doc.breeds.length} breeds` };
+}
+
 // name -> check(doc, { today }) -> { errors, warnings, summary }; null: no check yet
 const FILES = {
   'dressing.json': checkDressing,
   'mochila.json': checkMochila,
-  'pets.json': null,
+  'pets.json': checkPets,
 };
 
 let seen = 0, errorCount = 0, warnCount = 0;
