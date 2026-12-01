@@ -29,6 +29,8 @@ const NET = arg('net', 'fast4g');
 const QUALITY = arg('quality', 'medium');
 const WALK_MS = Number(arg('walk-ms', '10000'));
 const LABEL = arg('label', 'run');
+const PERF_QS = arg('qs', ''); // extra query string, e.g. "&perf=1"
+const WARM = process.argv.includes('--warm'); // also reload once and measure the repeat visit
 const POSES = [
   { id: 'start', start: true },
   { id: 'praca-republica', x: -53.401, z: -9.565, yaw: -0.3663 },
@@ -66,7 +68,7 @@ async function one(browser, cpu) {
     } catch {}
   });
   const t0 = Date.now();
-  const url = `${BASE}play?intro=0&lang=en&quality=${QUALITY}${HASH}`;
+  const url = `${BASE}play?intro=0&lang=en${QUALITY === 'auto' ? '' : `&quality=${QUALITY}`}${PERF_QS}${HASH}`;
   await page.goto(url, { waitUntil: 'commit' });
   const time = {};
   const waitFor = async (name, fn, ms = 300000) => {
@@ -74,11 +76,15 @@ async function one(browser, cpu) {
     time[name] = Date.now() - t0;
   };
   await waitFor('firstFrame', `${A}?.frames > 0`);
+  const ff = await stats();
+  const top = Object.entries(ff.files || {}).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, v]) => [k, +(v / 1e6).toFixed(3)]);
+  const beforeFirstFrame = { bytes: ff.bytes, reqs: ff.requests, topFilesMB: top };
   await waitFor('walkActive', `${A}?.walk?.active === true`);
   await waitFor('ready', `${A}?.ready === true`);
   await waitFor('lanes', `(${A}.walk.state?.lanes ?? 1) > 0`);
   const st = await stats();
-  const cold = { time, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
+  const marks = await page.evaluate(() => ({ ...window.__braga.timing }));
+  const cold = { time, marks, beforeFirstFrame, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
   const poses = [];
   for (const p of POSES) {
     if (!p.start) {
@@ -148,8 +154,23 @@ async function one(browser, cpu) {
       cls: res.cls, knobs: res.knobs, size: res.size,
     });
   }
+  // repeat visit: the same context, so the HTTP cache and the service worker stay
+  let warm = null;
+  if (WARM) {
+    await fetch(new URL('__reset', BASE));
+    const w0 = Date.now();
+    await page.goto(url, { waitUntil: 'commit' });
+    const wt = {};
+    for (const [name, fn] of [['firstFrame', `${A}?.frames > 0`], ['ready', `${A}?.ready === true`]]) {
+      await page.waitForFunction(fn, null, { timeout: 300000, polling: 100 });
+      wt[name] = Date.now() - w0;
+      if (name === 'firstFrame') { const s = await stats(); wt.bytesBeforeFirstFrame = s.bytes; wt.reqsBeforeFirstFrame = s.requests; }
+    }
+    const s = await stats();
+    warm = { time: wt, bytes: s.bytes, reqs: s.requests };
+  }
   const outFile = join(OUT, `perf-phone-${LABEL}-cpu${cpu}.json`);
-  const result = { label: LABEL, cpu, net: NET, quality: QUALITY, cold, poses, errors };
+  const result = { label: LABEL, cpu, net: NET, quality: QUALITY, cold, warm, poses, errors };
   writeFileSync(outFile, JSON.stringify(result, null, 2));
   await ctx.close();
   return result;
@@ -161,12 +182,14 @@ try {
     const r = await one(browser, cpu);
     const c = r.cold;
     console.log(`\n== ${LABEL} cpu ${cpu}x, net ${NET}, quality ${QUALITY}`);
+    console.log(`before first frame: ${(c.beforeFirstFrame.bytes / 1e6).toFixed(1)} MB, ${c.beforeFirstFrame.reqs} requests`);
     console.log(`cold: first frame ${(c.time.firstFrame / 1000).toFixed(1)} s, walk ${(c.time.walkActive / 1000).toFixed(1)} s, ready ${(c.time.ready / 1000).toFixed(1)} s, street ${(c.time.lanes / 1000).toFixed(1)} s; ${(c.bytes / 1e6).toFixed(1)} MB in ${c.reqs} requests (${c.failed} failed); by type MB ${JSON.stringify(c.byTypeMB)}`);
     console.log('pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls');
     for (const p of r.poses) {
       if (p.fault) { console.log(p.id, 'FAULT', p.fault); continue; }
       console.log(`${p.id.padEnd(17)} ${String(p.fps).padStart(5)} ${String(p.p50).padStart(5)} ${String(p.p95).padStart(5)} ${String(p.max).padStart(5)}  ${p.longTasks}/${p.longMs}/${p.worstLong}`.padEnd(70) + ` ${p.calls} ${p.tris} ${p.gpuMB}(${p.texMB}) ${p.heapMB} ${p.textures} ${p.geometries} ${p.cls}`);
     }
+    if (r.warm) console.log(`warm: first frame ${(r.warm.time.firstFrame / 1000).toFixed(1)} s, ready ${(r.warm.time.ready / 1000).toFixed(1)} s, ${(r.warm.time.bytesBeforeFirstFrame / 1e6).toFixed(2)} MB / ${r.warm.time.reqsBeforeFirstFrame} requests before first frame, ${(r.warm.bytes / 1e6).toFixed(2)} MB total`);
     if (r.errors.length) console.log('page errors:', r.errors.join(' | '));
   }
 } finally {
