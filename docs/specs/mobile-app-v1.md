@@ -102,3 +102,74 @@ What each fix bought (GPU MB at 4x, from the run logs):
 1. CPU: lazy landmark fits (3.3 s at 4x), JSON parse off the main thread, free CPU-side geometry arrays after upload (JS heap 450 to 650 MB is the iOS risk).
 2. GPU: roads (130 MB) and landmarks (77 MB) need phone variants; schools 36 MB.
 3. Owner: run `/play?perf=1` on the phone and send the JSON. Without it the real class, frame rate and memory stay unknown.
+
+## Network adaptation
+
+Branch feat/net-adapt. The app now knows the line it runs on, and adapts. The network class is separate from the device class: device = GPU and CPU (`src/perf-classes.js`), network = bandwidth and latency (`src/net-quality.js`, rules in `src/net-adapt.js`).
+
+### Estimator
+
+Sources, in order: `navigator.connection` (effectiveType, downlink, rtt, saveData, change event) where it exists; Resource Timing of our own requests everywhere else (iOS Safari has no connection API). Tile requests run in a worker, whose entries the page cannot see, so the worker sends each response's entry back with the tile. Measured values go through an EWMA (weight 0.3) and may lower a class the connection API gave, never raise it: Chromium says "4g" on a throttled line too.
+
+- Throughput: bytes of responses over 50 KB, divided by the union of their body times (parallel downloads count once). A body that arrived in under 100 ms is ignored: it landed in one burst and says nothing about the line.
+- RTT: lower quartile of requestStart to responseStart on responses under 50 KB, after at least 3 of them. Cache hits (0 bytes) and cross-origin entries without Timing-Allow-Origin (0 timings) are skipped.
+- Online and offline events set `offline`. Three network failures in a row also count as offline (a dead Wi-Fi reports online); one success or an online event ends it.
+- If nothing is known after boot, one request for `manifest.webmanifest` measures the RTT. Nothing else is downloaded for the estimate.
+- `?net=offline|slow|medium|fast` forces a class (tests, support). `window.__braga.net` holds the estimator; `?perf=1` shows a `net` line and Copy JSON has a `network` block.
+
+### Classes
+
+| class | rule |
+| --- | --- |
+| offline | `navigator.onLine` false, or 3 failures in a row |
+| slow | under 1.5 Mbps, or RTT over 400 ms, or effectiveType 3g or lower, or saveData. Leaving slow needs 20 percent more |
+| medium | between slow and fast; also the answer while nothing is known |
+| fast | 5 Mbps or more and RTT 250 ms or less |
+
+### What each class changes
+
+| | fast (old behaviour) | medium | slow | offline |
+| --- | --- | --- | --- | --- |
+| ring radius (tiles and MS ring) | x1 | x0.8 | x0.5 | x0.5 |
+| concurrent tile requests (ring / MS ring) | 6 / 4 | 4 / 3 | 2 / 2 | 2 / 1 |
+| tiles out of view and beyond 40 percent of the radius | loaded | loaded | not loaded (no prefetch ahead) | not loaded |
+| first-byte timeout, retries | 20 s, 2 | 30 s, 3 | 60 s, 4 | 8 s, 0 |
+| landmark photo, gallery thumbnails | at once | at once | tap to load (thumbnails wait, lightbox loads) | at once (service worker cache) |
+| mission character GLBs, vehicle GLBs, crowd GLBs | load | load | stand-ins stay; load again if the class rises | load (cache) |
+| ambient pad (game audio) | on | on | off | off |
+| festas and pets extras | at once | after 2 s | after 8 s | at once |
+
+Retries back off 0.5 s, 1 s, 2 s plus jitter, for network errors, timeouts and 5xx, never for 4xx. Offline: a failed tile does not use up its tries; it asks again after 10 s, and the online event retries the failed ones. Offline note: a toast "Offline – showing saved city" (pt: "Sem ligação – a mostrar a cidade guardada", ru: "Нет сети — показан сохранённый город") goes out through `ui.toast`, which the HUD shows in walk mode; "Back online" follows. Screenshot: `docs/evidence/net/offline-note.png`.
+
+Photos have no lower-resolution variant in the repo, so slow uses tap-to-load only. Fast on Wi-Fi (not saveData) sets `net.prefetchOk`, and `canOfferOfflinePack()` in `net-adapt.js` is the hook for a later "Download Braga for offline" button. Nothing consumes either yet: the offline pack is a later stage, and desktop on fast Wi-Fi stays as it was.
+
+### Before and after (iPhone 15 Pro profile, DPR 3, CPU 4x, auto class S, medians of two runs)
+
+Profiles on `scripts/throttle-server.mjs --profile`: 3g 1 Mbps and 300 ms, fast4g 9 Mbps and 165 ms, wifi 30 Mbps and 20 ms. Walk: 10 s forward at the start pose, without waiting for tiles to settle. "after" runs used `NO_CLOCK=1` (Playwright's fixed clock empties Resource Timing in the page); "base" runs are main 270a94f with the fixed clock.
+
+| profile | build | class found | visible frame | interactive | wire before interactive | cold load | walk p50 / p95 (host GPU) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3g | base | none | 20.0 s | 31.6 s | 1.96 MB / 37 req | 2.93 MB / 51 req | 16 / 18 ms |
+| 3g | after | slow | 19.9 s | 31.2 s | 1.96 MB / 37 req | 2.83 MB / 47 req | 16.7 / 16.8 ms |
+| fast4g | base | none | 5.3 s | 16.2 s | 1.96 MB / 37 req | 4.31 MB / 51 req | 16 / 20 ms |
+| fast4g | after | fast | 5.2 s | 15.9 s | 1.96 MB / 37 req | 4.50 MB / 52 req | 16.7 / 16.8 ms |
+| wifi | base | none | 4.1 s | 16.4 s | 1.96 MB / 37 req | 4.31 MB / 51 req | 16 / 19.5 ms |
+| wifi | after | fast | 3.9 s | 14.7 s | 1.96 MB / 37 req | 4.63 MB / 52 req | 16.7 / 16.8 ms |
+| 3g, ring on (`layers=standard`) | base | none | 19.9 s | 31.2 s | 1.96 MB / 37 req | 3.08 MB / 54 req | 16 / 18.5 ms |
+| 3g, ring on | after | slow | 19.9 s | 31.3 s | 1.96 MB / 37 req | 2.86 MB / 51 req | 16.7 / 16.8 ms |
+
+Read this honestly:
+
+- The first frame does not move. The class is only known after the first bundles have arrived, and the boot to the first full frame is CPU-bound on a phone (see Stage 0). The adaptation acts on what comes after: slow saves 0.1 to 0.2 MB and 3 to 4 requests in the cold load (the vehicle and crowd GLBs and the ring tiles it does not ask for).
+- Walk smoothness is equal (frame p50 16 ms, p95 under 21 ms on a host GPU, a floor for a phone) and the call gates are unchanged.
+- The estimator found the right class in every run: slow 0.78 to 0.9 Mbps and RTT about 1.2 s under load on 3g; fast on fast4g (7.7 Mbps, 200 ms) and wifi (the connection API; bodies finish too fast to measure).
+- The cold-load MB on fast4g and wifi read 0.2 to 0.3 MB above base in the probe. Compared file by file at the same moment, the two builds fetch the same data files. The gap comes from how long the probe waits before it reads the counter and from the clock switch, not from the adaptation. Not proven further.
+- Offline visit (cold load, then one online reload so the worker fills its caches, then offline): the page reaches the first frame in 13.7 s, class `offline`, the note shows.
+
+### Gates
+
+- `npm test`: 542 pass (18 new: `scripts/net-quality.test.mjs`, `scripts/net-adapt.test.mjs`).
+- `npm run verify`: OK (one check skipped, data not produced).
+- `node scripts/check-walk.mjs --budget only`: desktop 282 calls (limit 329), phone 132 (limit 191).
+- `node scripts/check-hud.mjs --sizes phone-p,desktop --langs en,pt --states map,walk,walk-menu`: OK, 168 assertions.
+- Screenshots (Read): `docs/evidence/net/phone-3g-walk.png`, `phone-3g-walk-perf-overlay.png` (the `net slow [both]` line), `offline-note.png`.
