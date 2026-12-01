@@ -117,15 +117,16 @@ function iconIssues(doc, dir) {
   return { errors, notices };
 }
 
-// mochila.json (Part `mochila`): the rules M1-M14; a planned set is a notice, never a warning
+// mochila.json (Part `mochila`): the rules M1-M13 and S1-S8; a planned set is a notice, never a warning
 function checkMochila(doc) {
-  const ctx = { festasDoc: readData('festas.json'), missionIds: MISSIONS.map((m) => m.id), dressingDoc: readData('dressing.json') };
+  const ctx = { festasDoc: readData('festas.json'), missionIds: MISSIONS.map((m) => m.id), dressingDoc: readData('dressing.json'),
+    landmarks: loadLandmarks().map((l) => ({ id: l.id, lat: l.lat, lon: l.lon })), lat0: CITY.origin.lat };
   const icons = iconIssues(doc, iconsDir);
   return {
     errors: [...mochilaErrors(doc, ctx), ...icons.errors],
     warnings: [],
     notices: [...mochilaNotices(doc, ctx), ...icons.notices],
-    summary: `${doc.items.length} items, ${doc.finds.length} finds, ${doc.badges.length} badges, ${doc.icons.length} icons, ${doc.sources.length} sources`,
+    summary: `${doc.items.length} items, ${doc.finds.length} finds, ${doc.badges.length} badges, ${doc.icons.length} icons, ${doc.sources.length} sources, ${doc.sights.length} sights`,
   };
 }
 

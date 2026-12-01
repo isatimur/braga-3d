@@ -29,6 +29,7 @@ export const messages = {
   'Рюкзак': ['Mochila', 'Backpack'], 'Книги': ['Livros', 'Books'], 'Сувениры': ['Lembranças', 'Souvenirs'],
   'Штампы': ['Carimbos', 'Stamps'], 'Открытки': ['Postais', 'Postcards'], 'Значки': ['Emblemas', 'Badges'],
   '{have} из {total}': ['{have} de {total}', '{have} of {total}'],
+  'Новая открытка: {name}': ['Postal novo: {name}', 'New postcard: {name}'],
   // the calendar of traditions and events (calendar.js, docs/specs/calendar.md 4.4;
   // 'Сейчас' and 'Закрыть' are shared). pt-PT, not yet reviewed by a native speaker.
   'В городе': ['Na cidade', 'In the city'],

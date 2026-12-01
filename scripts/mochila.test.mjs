@@ -248,7 +248,7 @@ test('souvenirWords on the real festas.json and a fixed glossary', () => {
 
 test('mochilaModel: empty sources', () => {
   assert.equal(mochilaModel({ doc: null }), null);
-  const m = mochilaModel({ doc: DOC, save: null, caderneta: null, learn: null, petsDoc: null, festasDoc: null, landmarks: null });
+  const m = mochilaModel({ doc: { ...DOC, sights: [] }, save: null, caderneta: null, learn: null, petsDoc: null, festasDoc: null, landmarks: null });
   assert.deepEqual(m.books.map((b) => b.id), ['caderneta', 'guia', 'mapa']);
   assert.deepEqual(m.books.map((b) => b.id), DOC.books.map((b) => b.id));
   const by = (id) => m.books.find((b) => b.id === id);
@@ -323,7 +323,7 @@ test('mochilaModel: full fixtures', () => {
   save.items.ghost = { first: 20260623 };
   const learn = { total: 22, have: 30, due: 4, byCat: { rua: { have: 1, total: 2 } }, errands: { galao: { passes: 2 } } };
   const petsDoc = { residents: [{ id: 'tareco' }, { id: 'zero' }, { id: 'rex' }] };
-  const m = mochilaModel({ doc: DOC, save, caderneta: cad, learn, petsDoc, festasDoc: FESTAS, landmarks: [{ id: 'se-braga' }, { id: 'a' }, { id: 'b' }] });
+  const m = mochilaModel({ doc: { ...DOC, sights: [] }, save, caderneta: cad, learn, petsDoc, festasDoc: FESTAS, landmarks: [{ id: 'se-braga' }, { id: 'a' }, { id: 'b' }] });
   const it = (id) => m.items.find((x) => x.id === id);
   assert.deepEqual([it('pastel').have, it('pastel').from, it('guitarra').have, it('chave').have], [true, 'missions', true, false]);
   assert.deepEqual([it('galao').have, it('galao').from], [true, 'learn']);
@@ -491,7 +491,8 @@ test('localStorage appears only in mochila-store.js', () => {
 });
 
 // ---- the content check
-const CTX = { festasDoc: FESTAS, missionIds: MISSIONS.map((m) => m.id), dressingDoc: DRESSING };
+const LAT0 = JSON.parse(readFileSync(new URL('../cities/braga.json', import.meta.url), 'utf8')).origin.lat;
+const CTX = { festasDoc: FESTAS, missionIds: MISSIONS.map((m) => m.id), dressingDoc: DRESSING, landmarks: LANDMARKS, lat0: LAT0 };
 const errs = (doc, ctx = CTX) => mochilaErrors(doc, ctx);
 const fixture = (mut) => { const d = clone(DOC); mut(d); return d; };
 function only(rule, doc, ctx) {
@@ -549,17 +550,90 @@ test('mochilaErrors: one failing fixture per rule', () => {
   only('M12', fixture((d) => { d.badges[7].title.pt = 'São João'; d.badges[7].title.en = 'São João'; d.badges[7].title.ru = 'Сан-Жуан'; }));
   only('M13', fixture((d) => { d.finds.pop(); }));
   only('M13', fixture((d) => { d.finds.reverse(); }));
-  only('M14', fixture((d) => { d.sights = [{ id: 'x' }]; }));
   // M10 notice case: a set the dressing doc lacks is a notice and no error
   const d = fixture((x) => { x.items[8].set = 'other'; });
   assert.deepEqual(errs(d), []);
   assert.ok(mochilaNotices(d, CTX).some((n) => n.includes('set other is not in dressing.json yet')));
 });
 
+// ---- Phase 4: the sights (S0 to S8), the postcard model, the Postais source
+const planeM = (a, b) => Math.hypot((b[1] - a[1]) * Math.cos((LAT0 * Math.PI) / 180) * 111320, (b[0] - a[0]) * 110574);
+const SE = LANDMARKS.find((l) => l.id === 'se-braga');
+// the k-th point of a 50 m grid around se-braga, within 1 200 m of it, at least 60 m from every landmark and earlier point
+function freePoint(k) {
+  const out = [];
+  const taken = LANDMARKS.map((l) => [l.lat, l.lon]);
+  for (let r = -24; r <= 24; r++) {
+    for (let c = -24; c <= 24; c++) {
+      const p = [SE.lat - (r * 50) / 110574, SE.lon + (c * 50) / (Math.cos((LAT0 * Math.PI) / 180) * 111320)];
+      if (planeM([SE.lat, SE.lon], p) > 1200 || taken.some((q) => planeM(q, p) < 60)) continue;
+      taken.push(p);
+      out.push(p);
+      if (out.length > k) return out[k];
+    }
+  }
+  throw new Error('no free point');
+}
+const sight = (k, id = `fx-${k}`) => ({ ...clone(DOC.sights[0] ?? { name: { pt: 'a', en: 'a', ru: 'а', reviewed: false }, osm: 'w1', religious: false, source: DOC.sources.find((s) => s.status === 'V').id, quote: 'q' }), id, at: freePoint(k) });
+
+test('sights: the shipped file is clean and every row has an OSM id and a V source', () => {
+  assert.ok(DOC.sights.length <= 12);
+  for (const s of DOC.sights) {
+    assert.match(s.osm, /^[nwr][1-9][0-9]*$/);
+    assert.equal(DOC.sources.find((x) => x.id === s.source)?.status, 'V', s.id);
+  }
+  assert.deepEqual(errs(DOC), []);
+});
+
+test('S0 to S8 each fail on a fixture', () => {
+  only('S0', DOC, { ...CTX, landmarks: undefined });
+  only('S0', DOC, { ...CTX, landmarks: LANDMARKS.filter((l) => l.id !== 'se-braga') });
+  only('S0', DOC, { ...CTX, lat0: NaN });
+  only('S1', fixture((d) => { d.sights = [sight(0, 'Bad_Id')]; }));
+  only('S1', fixture((d) => { d.sights = [sight(0, 'dup'), sight(1, 'dup')]; }));
+  only('S1', fixture((d) => { d.sights = [sight(0, LANDMARKS[0].id)]; }));
+  only('S2', fixture((d) => { d.sights = [{ ...sight(0), name: { pt: 'a', en: '', ru: 'а', reviewed: false } }]; }));
+  only('S2', fixture((d) => { d.sights = [{ ...sight(0), name: { pt: 'a', en: 'a', ru: 'а' } }]; }));
+  only('S3', fixture((d) => { d.sights = [{ ...sight(0), at: [1, 'x'] }]; }));
+  const far = [SE.lat + 1600 / 110574, SE.lon];
+  only('S3', fixture((d) => { d.sights = [{ ...sight(0), at: far }]; }));
+  only('S4', fixture((d) => { d.sights = [{ ...sight(0), osm: 'x12' }]; }));
+  only('S5', fixture((d) => { d.sights = [{ ...sight(0), source: 'nope' }]; }));
+  only('S5', fixture((d) => { d.sights = [{ ...sight(0), quote: '' }]; }));
+  only('S6', fixture((d) => { d.sights = [{ ...sight(0), r_m: 5 }]; }));
+  only('S6', fixture((d) => { d.sights = [{ ...sight(0), r_m: 41 }]; }));
+  only('S6', fixture((d) => { d.sights = [{ ...sight(0), religious: 'no' }]; }));
+  only('S7', fixture((d) => { d.sights = Array.from({ length: 13 }, (_, k) => sight(k)); }));
+  const p = freePoint(0);
+  only('S8', fixture((d) => { d.sights = [{ ...sight(0), at: p }, { ...sight(1), at: [p[0] + 30 / 110574, p[1]] }]; }));
+  assert.deepEqual(errs(fixture((d) => { d.sights = Array.from({ length: 12 }, (_, k) => sight(k)); })), []);
+});
+
+test('sights: the model lists 30 + N places, sights gate passeante and not conhece-braga', () => {
+  const n = DOC.sights.length;
+  const m = mochilaModel({ doc: DOC, save: emptyMochila(), landmarks: LANDMARKS });
+  assert.equal(m.places.length, LANDMARKS.length + n);
+  const save = emptyMochila();
+  for (const s of DOC.sights) save.places[s.id] = 20261014;
+  for (const l of LANDMARKS.slice(0, 10 - n)) save.places[l.id] = 20261014;
+  save.places['not-listed'] = 20261014;
+  const held = (id) => badgesFor(mochilaModel({ doc: DOC, save, landmarks: LANDMARKS }), DOC).find((b) => b.id === id);
+  assert.equal(held('passeante').have, true);
+  const all = emptyMochila();
+  for (const s of DOC.sights) all.places[s.id] = 20261014;
+  assert.equal(badgesFor(mochilaModel({ doc: DOC, save: all, landmarks: LANDMARKS }), DOC).find((b) => b.id === 'conhece-braga').have, false);
+});
+
+test('mochila.js: Postais lists sights and links the source', () => {
+  const s = src('src/mochila.js');
+  assert.match(s, /sourceLink\(d, doc\.sources, sight\(p\.id\)\?\.source\)/);
+  assert.match(s, /sight = \(id\) => doc\.sights\.find/);
+});
+
 // ---- Phase 3: strings, glyphs, source tests, the icon rule
-test('ui.js: the 7 Mochila rows have pt and en, with equal placeholders', async () => {
+test('ui.js: the 8 Mochila rows have pt and en, with equal placeholders', async () => {
   const { messages } = await import('../src/locales/ui.js');
-  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}'];
+  const rows = ['Рюкзак', 'Книги', 'Сувениры', 'Штампы', 'Открытки', 'Значки', '{have} из {total}', 'Новая открытка: {name}'];
   const ph = (s) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of rows) {
     const [pt, en] = messages[k] || [];

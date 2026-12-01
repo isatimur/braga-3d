@@ -1,7 +1,8 @@
-// The content rules M1-M14 of data/mochila.json (docs/specs/play-mobile-v3-phase-2.md).
+// The content rules M1-M13 and S1-S8 of data/mochila.json (docs/specs/play-mobile-v3-phase-2.md, -phase-4.md).
 // Node only: scripts/check-play3.mjs and scripts/mochila.test.mjs import it; the browser
-// never requests it. It imports nothing, so its rules hold their own constants.
-// ctx = { festasDoc, missionIds, dressingDoc }; a null doc skips the rules that read it.
+// never requests it. It imports `planeM` from festas-core.js and nothing else, so its rules hold their own constants.
+// ctx = { festasDoc, missionIds, dressingDoc, landmarks, lat0 }; a null doc skips the rules that read it.
+import { planeM } from './festas-core.js';
 const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (s) => typeof s === 'string' && s.trim() !== '';
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -102,8 +103,37 @@ export function mochilaErrors(doc, ctx = {}) {
     const want = (festasDoc.sets || []).filter((s) => s.kind === 'festive').flatMap((s) => (s.finds || []).map((f) => `${s.id}/${f.id}`));
     if (!same((Array.isArray(doc.finds) ? doc.finds : []).map((f) => f?.key), want)) e.push('M13: finds are not the festive set finds of festas.json, in order');
   }
-  // M14
-  if (!Array.isArray(doc.sights) || doc.sights.length) e.push('M14: sights is not empty');
+  // S0 to S8: the sights (the rules of docs/specs/play-mobile-v3-phase-4.md)
+  const lms = Array.isArray(ctx.landmarks) ? ctx.landmarks : null;
+  const home = lms?.find((l) => l?.id === 'se-braga');
+  const ctxOk = !!home && Number.isFinite(ctx.lat0);
+  if (!ctxOk) e.push('S0: the check context lacks landmarks, se-braga or lat0');
+  if (!Array.isArray(doc.sights)) e.push('S2: sights is not an array');
+  const sights = Array.isArray(doc.sights) ? doc.sights : [];
+  if (sights.length > 12) e.push(`S7: ${sights.length} sights, over the cap of 12`);
+  const seenIds = new Set();
+  const vIds = new Set(sources.filter((s) => s?.status === 'V').map((s) => s.id));
+  sights.forEach((s, i) => {
+    const w = `sights[${i}]`;
+    if (typeof s?.id !== 'string' || !KEBAB.test(s.id) || seenIds.has(s.id) || (lms || []).some((l) => l?.id === s.id)) e.push(`S1: ${w} id is not kebab-case, repeats, or is a landmark id`);
+    seenIds.add(s?.id);
+    const n = s?.name;
+    if (!isObj(n) || !['pt', 'en', 'ru'].every((k) => str(n[k])) || typeof n.reviewed !== 'boolean') e.push(`S2: ${w} name is not a Line`);
+    const ok = Array.isArray(s?.at) && s.at.length === 2 && s.at.every(Number.isFinite);
+    if (!ok) e.push(`S3: ${w} at is not two finite numbers`);
+    else if (ctxOk && planeM([home.lat, home.lon], s.at, ctx.lat0) > 1500) e.push(`S3: ${w} is more than 1500 m from se-braga`);
+    if (typeof s?.osm !== 'string' || !/^[nwr][1-9][0-9]*$/.test(s.osm)) e.push(`S4: ${w} osm is not n, w or r and an id`);
+    if (!vIds.has(s?.source) || !str(s?.quote)) e.push(`S5: ${w} source is not a V row of sources, or quote is empty`);
+    if ((s?.r_m !== undefined && !(typeof s.r_m === 'number' && s.r_m >= 10 && s.r_m <= 40)) || typeof s?.religious !== 'boolean') e.push(`S6: ${w} r_m is not 10 to 40, or religious is not a boolean`);
+  });
+  if (ctxOk) {
+    const pts = [...lms.map((l) => ({ id: l.id, p: [l.lat, l.lon] })), ...sights.filter((s) => Array.isArray(s?.at) && s.at.every(Number.isFinite)).map((s) => ({ id: s.id, p: s.at }))];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        if (planeM(pts[i].p, pts[j].p, ctx.lat0) < 35) e.push(`S8: ${pts[i].id} and ${pts[j].id} are less than 35 m apart`);
+      }
+    }
+  }
   return e;
 }
 

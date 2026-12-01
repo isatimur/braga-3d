@@ -23,6 +23,20 @@
       "status": "V",
       "read_on": "2026-11-30",
       "quote": "Este ano, estiveram a concurso doze roulotes de farturas."
+    },
+    {
+      "id": "visitbraga-monumentos",
+      "url": "https://visitbraga.travel/highlights/monumentos/",
+      "status": "V",
+      "read_on": "2026-12-01",
+      "quote": "A Igreja da Misericórdia integra um dos mais consideráveis legados do período renascentista na cidade."
+    },
+    {
+      "id": "visitbraga-crivos",
+      "url": "https://visitbraga.travel/highlights/espacos-culturais/casa-dos-crivos/",
+      "status": "V",
+      "read_on": "2026-12-01",
+      "quote": "É exemplar único de uma tipologia habitacional com atributos arquitetónicos dos séculos XVII e XVIII."
     }
   ],
   "ui": {
@@ -284,5 +298,63 @@
       "icon": "badge-livro"
     }
   ],
-  "sights": []
+  "sights": [
+    {
+      "id": "misericordia",
+      "name": { "pt": "Igreja da Misericórdia", "en": "Igreja da Misericórdia", "ru": "Церковь Мизерикордия", "reviewed": false },
+      "at": [41.550344, -8.427013],
+      "osm": "w160362963",
+      "r_m": 20,
+      "religious": true,
+      "source": "visitbraga-monumentos",
+      "quote": "A Igreja da Misericórdia integra um dos mais consideráveis legados do período renascentista na cidade."
+    },
+    {
+      "id": "terceiros",
+      "name": { "pt": "Igreja dos Terceiros de São Francisco", "en": "Igreja dos Terceiros de São Francisco", "ru": "Церковь Терсейруш-де-Сан-Франсишку", "reviewed": false },
+      "at": [41.551702, -8.424453],
+      "osm": "w131237824",
+      "religious": true,
+      "source": "visitbraga-monumentos",
+      "quote": "O interior é composto por uma nave única com abóbada de caixotões e uma capela-mor decorada com azulejos azuis e brancos do século XVIII."
+    },
+    {
+      "id": "sao-lazaro",
+      "name": { "pt": "Igreja de São Lázaro", "en": "Igreja de São Lázaro", "ru": "Церковь Сан-Лазару", "reviewed": false },
+      "at": [41.546532, -8.421502],
+      "osm": "w108323630",
+      "religious": true,
+      "source": "visitbraga-monumentos",
+      "quote": "O novo templo resultou de um projeto do arquiteto lisboeta José Maia dos Santos."
+    },
+    {
+      "id": "teatro-romano",
+      "name": { "pt": "Teatro Romano do Alto da Cividade", "en": "Teatro Romano do Alto da Cividade", "ru": "Римский театр Алту-да-Сивидаде", "reviewed": false },
+      "at": [41.546462, -8.430059],
+      "osm": "w170679509",
+      "r_m": 25,
+      "religious": false,
+      "source": "visitbraga-monumentos",
+      "quote": "Um achado raro e valioso no panorama arqueológico nacional."
+    },
+    {
+      "id": "frigideiras-cantinho",
+      "name": { "pt": "Ruínas Romanas das Frigideiras do Cantinho", "en": "Ruínas Romanas das Frigideiras do Cantinho", "ru": "Римские руины Фригидейраш-ду-Кантиню", "reviewed": false },
+      "at": [41.55009, -8.42518],
+      "osm": "n1786148942",
+      "r_m": 20,
+      "religious": false,
+      "source": "visitbraga-monumentos",
+      "quote": "Os vestígios podem ser observados in situ, através de um pavimento em vidro instalado no interior do famoso estabelecimento bracarense \"Frigideiras do Cantinho\"."
+    },
+    {
+      "id": "casa-crivos",
+      "name": { "pt": "Casa dos Crivos", "en": "Casa dos Crivos", "ru": "Каза-душ-Кривуш", "reviewed": false },
+      "at": [41.55039, -8.42351],
+      "osm": "n7856839385",
+      "religious": false,
+      "source": "visitbraga-crivos",
+      "quote": "É exemplar único de uma tipologia habitacional com atributos arquitetónicos dos séculos XVII e XVIII."
+    }
+  ]
 }

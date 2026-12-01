@@ -209,16 +209,18 @@ export function installMochila({
     }
     // 5. Postais
     {
-      const places = model.places.filter((p) => p.kind === 'landmark'), sec = section('postcards', { have: places.filter((p) => p.have).length, total: places.length }), ul = sec.grid();
+      const places = model.places, sight = (id) => doc.sights.find((s) => s.id === id);
+      const sec = section('postcards', { have: places.filter((p) => p.have).length, total: places.length }), ul = sec.grid();
       for (const p of places) {
-        const lm = landmark(p.id), name = lm?.name || p.id;
+        const lm = landmark(p.id), name = lm?.name || L(sight(p.id)?.name) || p.id;
         slot(sec, ul, {
           id: p.id, ic: 'postcard', held: p.have, name,
           fillDetail: (d) => {
             d.append(el('p', 'mo-word', name));
             if (!p.have) return;
             if (p.ymd) d.append(el('p', 'mo-date', dateText(p.ymd)));
-            if (!lm?.image) return;
+            if (!lm) { sourceLink(d, doc.sources, sight(p.id)?.source); return; }
+            if (!lm.image) return;
             const fig = el('figure', 'mo-photo'), img = el('img'), cap = el('figcaption'), c = lm.image_credit || {};
             img.src = assetUrl(lm.image);
             img.alt = '';
