@@ -4,7 +4,9 @@
 // (default city: braga; see cities/<id>.json)
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel } from './geo-lib.mjs';
+import { gunzipSync } from 'node:zlib';
+import { CITY, BBOX, ORIGIN, overpass, wait, simplifyRing, ringArea, centroid, toXY, r5, tagHeight, dataPath, cachePath, dataRel, readReply } from './geo-lib.mjs';
+import { stableSeeds } from './stable-order.mjs';
 import { osmExtras, HIST_M } from '../src/facades.js';
 import { schoolHeight, schoolLevel, SCHOOL_OVERRIDES } from './school-heights.mjs';
 
@@ -25,7 +27,12 @@ if (process.argv.includes('--dry-run')) {
 }
 
 // ---- 1. Download a 3x3 grid of tiles (cached, so a re-run does not hit Overpass) ----
-mkdirSync(CACHE_DIR, { recursive: true });
+// --from-land: take the buildings from the audit cache (land-check-raw.json.gz)
+// instead of the nine tile files. The elements keep the order of that file; the
+// cache is read and never written (docs/specs/osm-buildings-v1.md, S3).
+const FROM_LAND = process.argv.includes('--from-land');
+const inBbox = (g) => g.lat >= BBOX.s && g.lat <= BBOX.n && g.lon >= BBOX.w && g.lon <= BBOX.e;
+if (!FROM_LAND) mkdirSync(CACHE_DIR, { recursive: true });
 const tiles = [];
 for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
   const s = BBOX.s + ((BBOX.n - BBOX.s) * i) / GRID, n = BBOX.s + ((BBOX.n - BBOX.s) * (i + 1)) / GRID;
@@ -34,7 +41,19 @@ for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
 }
 
 const byKey = new Map(); // "w123" / "r456" -> element (dedup across tile borders)
-for (const t of tiles) {
+if (FROM_LAND) {
+  const landFile = cachePath('land-check-raw.json.gz');
+  if (!existsSync(landFile)) throw new Error(`--from-land: no ${dataRel('.cache', 'land-check-raw.json.gz')} (node scripts/check-land.mjs --fetch)`);
+  const { elements } = readReply(JSON.parse(gunzipSync(readFileSync(landFile))));
+  for (const el of elements) {
+    if (!el.tags?.building || (el.type !== 'way' && el.type !== 'relation')) continue;
+    if (el.type === 'relation' && el.tags.type !== 'multipolygon') continue;
+    const pts = el.type === 'way' ? el.geometry || [] : (el.members || []).flatMap((m) => m.geometry || []);
+    if (pts.some(inBbox)) byKey.set(el.type[0] + el.id, el);
+  }
+  console.log(`--from-land: ${byKey.size} buildings from ${dataRel('.cache', 'land-check-raw.json.gz')}`);
+}
+for (const t of FROM_LAND ? [] : tiles) {
   const file = join(CACHE_DIR, `buildings-${t.name}.json`);
   let els;
   if (existsSync(file)) {
@@ -191,7 +210,7 @@ const SCHOOL_BVAL = { school: 'name', kindergarten: 'kg', college: 'higher', uni
 const siteOf = (cxy) => schoolSites.find((s) => pointInPoly(cxy, s.xy)) || null;
 
 const R_CENTRE = CENTRAL_R_M;
-const all = [];
+let all = [];
 let excludedById = 0, excludedByOutline = 0, badGeom = 0, schoolBuildings = 0, schoolLone = 0, schoolRoofs = 0, waysideSkipped = 0, civicByPoint = 0;
 // seq: each building's facade seed (src/buildings.js: colour, azulejo or
 // plaster, windows). It counts the outlines a left-out wayside outline would
@@ -532,6 +551,17 @@ let fronts = 0, withTower = 0;
 // hist: the historic centre the facade zones count from (src/facades.js);
 // gaps: the facade seeds no building in the file takes, ascending (building
 // i's seed is i plus the gaps at or below it; src/buildings.js seedOf)
+// Facade seeds: a building the written file has keeps its seed (stableSeeds),
+// a new one goes after the largest; the list is then in seed order.
+let prevDoc = null;
+if (existsSync(OUT)) {
+  try { prevDoc = JSON.parse(readFileSync(OUT, 'utf8')); } catch { prevDoc = null; }
+}
+if (prevDoc) {
+  const before = all.length;
+  all = stableSeeds(prevDoc, all);
+  console.log(`facade seeds kept from ${dataRel('buildings.json')}: ${all.filter((x) => x.sd < (prevDoc.buildings.length + prevDoc.gaps.length)).length} of ${before}`);
+}
 const gapsOf = (list) => {
   const g = [];
   let s = 0;

@@ -64,7 +64,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | --- | --- | --- |
 | `city.mjs` | `[<city-id>] [--city <id>] [--from <step>] [--only <step>] [--force] [--dry-run]` (`npm run city -- <id>`) | Runs the steps below as child processes |
 | `fetch-terrain.mjs` | `[--city <id>] [--dry-run]`, env `TERRAIN_OUT` | `<data>/terrain.json` |
-| `fetch-buildings.mjs` | `[--city <id>] [--dry-run]` | `<data>/buildings.json` |
+| `fetch-buildings.mjs` | `[--city <id>] [--dry-run] [--from-land]` | `<data>/buildings.json` |
 | `fetch-ms-buildings.mjs` | `[--city <id>] [--fetch \| --build] [--dry-run]` | `<data>/buildings-ms.json`, `<data>/tiles-ms/` |
 | `fetch-roads.mjs` | `[--fetch] [--dry-run] [--list]` | `<data>/roads.json` (`v: 2`) |
 | `fetch-nature.mjs` | `[--city <id>] [--refresh] [--dry-run]` | `<data>/nature.json` |
@@ -123,7 +123,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 ### Pipeline
 
 - `city.mjs` refuses the Braga pipeline without `--force` and exits 1 [`city.mjs:FORCE`]. A step whose main output exists is skipped unless `--force` or `--only` is set. A failed child stops the run. The `gtfs` step needs `CITY.transit.gtfs_url`.
-- `fetch-buildings.mjs`: 3 x 3 tile grid (`GRID = 3`); output cap `MAX_BYTES = 8 * 1024 * 1024`; buildings in `footprints.json` `osm_ids`, or with a centroid in an `exclude_outline` outline, are dropped. A missing `footprints.json` only prints a warning, and landmarks are then not excluded.
+- `fetch-buildings.mjs`: 3 x 3 tile grid (`GRID = 3`); output cap `MAX_BYTES = 8 * 1024 * 1024`; buildings in `footprints.json` `osm_ids`, or with a centroid in an `exclude_outline` outline, are dropped. A missing `footprints.json` only prints a warning, and landmarks are then not excluded. `--from-land` reads the buildings from `<cache>/land-check-raw.json.gz` (never written) instead of the nine tile files. Facade seeds (`sd`) go through `stableSeeds` (`stable-order.mjs`): a building the written `buildings.json` has keeps its seed; a new one goes after the largest seed.
 - `fetch-ms-buildings.mjs`: `OVERLAP = 0.15`, `MIN_M2 = 12`, `SIMPLIFY_M = 1`, `NEAR_M = 150`. `build()` throws when `<cache>/ms-raw/bbox.json` is missing. It reads `<data>/overrides/buildings-exclude.json` (authored input): an excluded ring is filtered in front of every duplicate test; an entry that matches nothing is stale and `build()` throws before any write; `placeViolations` (`ms-gates.mjs`) is checked for the core and every tile before any file is written. `ms-exclude-add.mjs <lat>,<lon> --report N --reason "..."` prints an entry and writes nothing. `CENTRE_R` has two values: 600 at module level (line 66, used by `heightOf`) and 700 inside `build()` (line 514, used by `centreBlob`).
 - `fetch-footprints.mjs`: each landmark needs a config in `OVERRIDES_BY_CITY` (`braga`, `guimaraes`), or the script throws. The main OSM object must match the config name, have a closed ring (unless `gateWall`) and lie within 250 m of the landmark. A landmark with no OSM height tag and no `HEIGHTS` entry throws. A config with `ms` needs `<cache>/ms-raw/bbox.json`; run `fetch-ms-buildings.mjs --fetch` first.
 - `fetch-roads.mjs`: output `v: 2`. Each street piece keeps a junction id at its first and last point, else the script throws `junction ids lost`. Simplify tolerance is 5 m, or 1.5 m for roundabouts, links, bridges and tunnels.
