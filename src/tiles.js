@@ -296,7 +296,10 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     }
     W.busy--;
     inflight--;
-    if (m.net) getNet().addEntries([m.net]); // the worker's own Resource Timing entry
+    if (m.net) {
+      getNet().addEntries([m.net]); // the worker's own Resource Timing entry
+      getNet().reportFetch(true);
+    }
     ready.push(m);
   }
 
@@ -386,6 +389,7 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
         return;
       }
       stats.errors++;
+      if (!/^HTTP/.test(m.error)) getNet().reportFetch(false); // the line, not the server
       // offline: the failure is the line, not the tile; wait without using up its tries
       // (the online event calls retry())
       if (!getNet().online) {

@@ -38,6 +38,7 @@ export async function netFetch(url, init = {}, { prof = null, fetchFn = globalTh
       const res = await fetchFn(url, { ...init, signal: ctl.signal });
       clearTimeout(timer);
       outer?.removeEventListener?.('abort', onAbort);
+      net.reportFetch(true);
       if (res.status >= 500 && attempt < p.retries && net.online) {
         lastErr = new Error(`HTTP ${res.status}`);
       } else return res;
@@ -45,6 +46,7 @@ export async function netFetch(url, init = {}, { prof = null, fetchFn = globalTh
       clearTimeout(timer);
       outer?.removeEventListener?.('abort', onAbort);
       if (outer?.aborted) throw e;
+      net.reportFetch(false);
       lastErr = e;
       if (attempt >= p.retries || !net.online) throw e;
     }

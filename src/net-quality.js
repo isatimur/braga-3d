@@ -22,6 +22,7 @@
 
 export const BIG_BYTES = 50 * 1024;
 export const MIN_BODY_MS = 100;
+const STALL_FAILS = 3; // network failures in a row that count as offline
 const MIN_RTT_SAMPLES = 3; // a measured RTT counts after this many small responses
 export const SLOW_MBPS = 1.5;
 export const SLOW_RTT_MS = 400;
@@ -114,6 +115,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     mDown: null, // measured, smoothed
     mRtt: null,
     mRttN: 0,
+    streak: 0, // network failures in a row
     mBytes: 0, // bytes behind the measured throughput
     samples: 0,
     cls: 'medium',
@@ -155,7 +157,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
       const solid = st.mBytes >= 200 * 1024;
       if (st.mDown != null && (solid || !hasConn)) down = down == null ? st.mDown : Math.min(down, st.mDown);
       if (st.mRtt != null && st.mRttN >= MIN_RTT_SAMPLES) rtt = rtt == null ? st.mRtt : Math.max(rtt, st.mRtt);
-      cls = classify({ online: st.online, saveData: st.saveData, downMbps: down, rttMs: rtt, effectiveType: st.effectiveType }, prev);
+      cls = classify({ online: st.online && st.streak < STALL_FAILS, saveData: st.saveData, downMbps: down, rttMs: rtt, effectiveType: st.effectiveType }, prev);
     }
     if (cls !== prev) {
       st.cls = cls;
@@ -215,6 +217,16 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
 
   function setOnline(on) {
     st.online = !!on;
+    if (on) st.streak = 0;
+    evaluate();
+  }
+
+  // navigator.onLine says "online" on a dead Wi-Fi or behind a captive portal, and a
+  // page that loads offline can start with it true. Three network failures in a row
+  // (no success between) count as offline; the next success, or an online event, ends it.
+  function reportFetch(ok) {
+    if (ok) st.streak = 0;
+    else st.streak++;
     evaluate();
   }
 
@@ -229,7 +241,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
       return st.saveData;
     },
     get online() {
-      return st.online;
+      return st.online && st.streak < STALL_FAILS;
     },
     // Wi-Fi-like and not saving data: background prefetch is allowed. Hook for
     // the later offline pack; nothing starts it by itself.
@@ -246,6 +258,7 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     addEntries,
     addSample,
     setOnline,
+    reportFetch,
     on(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
