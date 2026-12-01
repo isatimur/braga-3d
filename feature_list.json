@@ -1545,6 +1545,19 @@
         "2026-12-01 (preview :5671): npm test 494/494 (pets.test.mjs 12); verify OK; check-play3 --strict OK (E9 notice, 17 of 17 ids missing); place-pets --check OK; check-hud pets-scene phone-p and desktop 86 ok (tour of 20, programs, draw cap, reduced motion, Natal props); play3-off and dress-natal 292 ok; mochila-pets and mochila 4 sizes x 3 langs 1371 ok, 0 FAIL; pose sheet 20 of 20 pass; check-walk absolute limits: phone max 171 of 191, desktop max 285 of 329, pets draw 1 call; bytes: pets chunk 4 734 B (cap 5 000), mochila +128 B, main +337 B; docs/evidence/play-mobile-v3/phase-6-*"
       ],
       "notes": "Branch feat/pets. Five residents moved again in the build (roofed or blocked cells found in the browser, EXTRA_SOLIDS). Desktop does not compile the pets program at load (R1: second srgb-linear variant). Art for cat.webp and dog.webp is an owner step. Status stays in-progress until ship-look."
+    },
+    {
+      "id": "braga-076",
+      "priority": 76,
+      "area": "data",
+      "title": "OSM buildings v1: MS exclusion list (S1) and per-ring landmark rule (S3) (docs/specs/osm-buildings-v1.md Rev. 3.1)",
+      "user_visible_behavior": "The Altice Forum ring, the Termas Romanas ring and Casa dos Capelaes are drawn (three OSM rings that a whole-id landmark exclusion dropped). A false Microsoft outline can be removed with an entry in data/overrides/buildings-exclude.json.",
+      "status": "in-progress",
+      "evidence": [
+        "npm test 541/541; npm run verify OK; check-coverage, check-roads OK; check-walk --budget only desktop 282 of 329, phone 167 of 191",
+        "audit-osm: gaps 86 to 83, byClass {outsideGrid 13, wayside 7, schoolRoof 40, tooSmall 23, real 3} to real 0; MS files byte-identical; rebuild twice byte-identical; S4 and S2 not built"
+      ],
+      "notes": "Branch feat/ms-gates. S4 (labelled sample) and S2 (crown gate) are later stages. Not pushed."
     }
   ]
 }

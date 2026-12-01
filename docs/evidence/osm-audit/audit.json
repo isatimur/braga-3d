@@ -1,8 +1,8 @@
 {
  "city": "braga",
- "made": "2026-12-01T22:05:06.699Z",
+ "made": "2026-12-01T22:10:29.145Z",
  "drawn": {
-  "osm core": 17567,
+  "osm core": 17570,
   "osm ring": 9716,
   "ms core": 15839,
   "traced core": 64,
@@ -4659,42 +4659,29 @@
  "b_coverage": {
   "note": "OSM buildings (land-check-raw.json.gz) that no drawn outline covers by half of its area",
   "osm": 27277,
-  "gaps": 86,
-  "gapM2": 10202,
+  "gaps": 83,
+  "gapM2": 7917,
   "byTag": {
    "wayside_shrine": 4,
    "roof": 49,
-   "yes": 25,
+   "yes": 23,
    "transformer_tower": 1,
    "service": 1,
    "house": 3,
    "residential": 1,
-   "public": 2
+   "public": 1
   },
   "byAreaClass": {
-   "<100": 63,
+   "<100": 62,
    "100-200": 10,
-   ">400": 6,
-   "200-400": 7
+   ">400": 5,
+   "200-400": 6
   },
   "byRegion": {
-   "core": 66,
+   "core": 63,
    "ring": 20
   },
   "biggest": [
-   {
-    "id": "r19915703",
-    "class": "real",
-    "c": [
-     41.53962,
-     -8.42463
-    ],
-    "area": 1938,
-    "building": "public",
-    "name": "Altice Forum",
-    "levels": null,
-    "height": null
-   },
    {
     "id": "w166740795",
     "class": "outsideGrid",
@@ -4796,19 +4783,6 @@
     "area": 289,
     "building": "house",
     "name": null,
-    "levels": null,
-    "height": null
-   },
-   {
-    "id": "w823903849",
-    "class": "real",
-    "c": [
-     41.55506,
-     -8.37799
-    ],
-    "area": 270,
-    "building": "yes",
-    "name": "Casa dos Capelães",
     "levels": null,
     "height": null
    },
@@ -5017,19 +4991,6 @@
     "area": 82,
     "building": "roof",
     "name": null,
-    "levels": null,
-    "height": null
-   },
-   {
-    "id": "r11244034",
-    "class": "real",
-    "c": [
-     41.54608,
-     -8.42912
-    ],
-    "area": 77,
-    "building": "yes",
-    "name": "Termas Romanas do Alto da Cividade",
     "levels": null,
     "height": null
    },
@@ -5461,6 +5422,45 @@
     "name": null,
     "levels": null,
     "height": null
+   },
+   {
+    "id": "w588800451",
+    "class": "wayside",
+    "c": [
+     41.54,
+     -8.43381
+    ],
+    "area": 8,
+    "building": "yes",
+    "name": null,
+    "levels": null,
+    "height": null
+   },
+   {
+    "id": "w1564419902",
+    "class": "tooSmall",
+    "c": [
+     41.54056,
+     -8.40678
+    ],
+    "area": 8,
+    "building": "roof",
+    "name": null,
+    "levels": null,
+    "height": null
+   },
+   {
+    "id": "w943266638",
+    "class": "tooSmall",
+    "c": [
+     41.55968,
+     -8.32129
+    ],
+    "area": 8,
+    "building": "roof",
+    "name": null,
+    "levels": null,
+    "height": null
    }
   ],
   "cells": {
@@ -5480,10 +5480,10 @@
     },
     "ring": {
      "urban": 1954,
-     "empty": 3,
+     "empty": 2,
      "thin": 3,
      "short": 23,
-     "drawnHa": 501.1,
+     "drawnHa": 501.3,
      "bestHa": 444.7
     },
     "outskirts": {
@@ -5496,10 +5496,10 @@
     },
     "all": {
      "urban": 16528,
-     "empty": 19,
+     "empty": 18,
      "thin": 23,
      "short": 55,
-     "drawnHa": 2213,
+     "drawnHa": 2213.2,
      "bestHa": 2198.5
     }
    }
@@ -5509,7 +5509,7 @@
    "wayside": 7,
    "schoolRoof": 40,
    "tooSmall": 23,
-   "real": 3
+   "real": 0
   }
  },
  "c_heights": {
@@ -5528,7 +5528,7 @@
    {
     "name": "osm core",
     "osm": true,
-    "drawn": 17567,
+    "drawn": 17570,
     "onStreet": 156,
     "worst": [
      {
