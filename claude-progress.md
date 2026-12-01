@@ -1122,3 +1122,4 @@ A loop over five open items for the walking-height look. One item per iteration;
 - New `src/mochila.js` (lazy chunk, `?play3=mochila`), `mochila-icons.js`, `mochila.css`. Seven sections with empty slots and one detail at a time; key B and the "⋯" menu item in walk mode, `#mochila-toggle` in map mode. `hud.js` `menu.add({ kbd })` and `hud-core.js` `menuKeyTarget`; `caderneta.js` `buildModel()`; `learn.js` `openBook` returns a boolean; `check-play3` icon rule and `--icons`. The sheet writes no save.
 - Bytes (gzip -9): mochila chunk 6 213 B (X 7 690, cap 8 463), css 908 B, main entry +263 B. Proof: npm test 481/481, verify OK, check-hud new states 927 ok, play3-off 34 ok, regression 239 ok, check-walk budgets within limits. Evidence `docs/evidence/play-mobile-v3/phase-3.json`.
 - Next: Phase 4 (not started).
+
