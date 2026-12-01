@@ -360,23 +360,31 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
   outlineMat.toneMapped = false;
   outlineMat.fog = true;
 
-  let fountainCount = 0;
-  const items = list.map((l, index) => {
-    const fit = fits[index];
+  // fountains are numbered across all landmarks in list order, also when the
+  // models arrive one by one (a lite fit, fit-pre.js, has no markers yet)
+  const fountainBase = [];
+  let fountainTotal = 0;
+  for (const f of fits) {
+    fountainBase.push(fountainTotal);
+    fountainTotal += f.fountains ?? (f.markers || []).filter((m) => m.name === 'fountain').length;
+  }
+
+  // The model of a landmark: its geometry, moving parts, named points and
+  // glass. A lite fit has none of them yet; upgrade() calls this later with
+  // the real fit.
+  function attach(it, fit) {
+    const l = it.data;
+    const index = it.index;
+    const mesh = it.meshes[0];
+    const { movers, points, meshes } = it;
     const g = fit.geometry;
     dropZeroAreaTriangles(g);
     // per-landmark id for the focus effect in the shader
     g.setAttribute('aLid', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(index), 1));
-    const mesh = new THREE.Mesh(g, material);
-    mesh.position.copy(fit.pivot);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.name = `landmark-${l.id}`;
-    group.add(mesh);
-    const meshes = [mesh];
+    mesh.geometry = g;
+    delete mesh.userData.lod;
     // moving parts: own meshes, children of the model, so visibility
     // follows it (the Bom Jesus funicular cars are life.js' own now)
-    const movers = [];
     for (const p of fit.pieces || []) {
       const pg = p.geometry;
       dropZeroAreaTriangles(pg);
@@ -396,10 +404,10 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
     }
     // named points (fountains): empty objects at the spout / basin centre,
     // numbered across all landmarks in list order
-    const points = [];
+    let fountain = 0;
     for (const m of fit.markers || []) {
       const o = new THREE.Object3D();
-      o.name = m.name === 'fountain' ? `fountain-${fountainCount++}` : m.name;
+      o.name = m.name === 'fountain' ? `fountain-${fountainBase[index] + fountain++}` : m.name;
       o.position.fromArray(m.pos);
       Object.assign(o.userData, m.data, { landmark: l.id, pos: m.pos });
       mesh.add(o);
@@ -413,6 +421,25 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
       group.add(gm);
       meshes.push(gm);
     }
+    it.fit = fit;
+    it.type = g.userData.type;
+    it.ready = true;
+  }
+
+  const items = list.map((l, index) => {
+    const fit = fits[index];
+    // a lite fit: an empty stand-in until upgrade() brings the model
+    const mesh = new THREE.Mesh(fit.geometry, material);
+    mesh.position.copy(fit.pivot);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.name = `landmark-${l.id}`;
+    group.add(mesh);
+    const meshes = [mesh];
+    const movers = [];
+    const points = [];
+    const it = { data: l, index, fit, meshes, movers, points, outline: null, ready: false };
+    if (!fit.lite) attach(it, fit);
 
     // the OSM outline, draped on the (padded) ground
     let outline = null;
@@ -443,16 +470,10 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
     const spec = fit.spec || {};
     const viewOffset = spec.view != null && spec.yaw != null ? spec.view - spec.yaw : 0;
     const viewBearing = fit.viewBearing ?? fit.yaw + viewOffset + 0.6;
-    return {
-      data: l,
-      index,
-      fit,
-      meshes,
-      movers,
-      points,
+    return Object.assign(it, {
       outline,
       draped: !!fit.draped, // climbs the real slope (Bom Jesus): framing uses the box bottom
-      type: g.userData.type,
+      type: fit.geometry.userData.type,
       x: fit.target.cx,
       z: fit.target.cz,
       base: fit.base,
@@ -464,7 +485,7 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
       box: (fit.frameBox || fit.box).clone(),
       center: new THREE.Vector3(),
       sphere: new THREE.Sphere(),
-    };
+    });
   });
 
   // Pose of one landmark at its real size: box, centre, sphere, top.
@@ -547,8 +568,9 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
   function updateLod(camPos) {
     let built = false;
     for (const it of items) {
+      if (!it.ready) continue; // no model yet (a lite fit)
       const mesh = it.meshes[0];
-      const L = (mesh.userData.lod ??= { full: mesh.geometry, far: null, r: 0 });
+      const L = (mesh.userData.lod ??={ full: mesh.geometry, far: null, r: 0 });
       if (!L.r) {
         if (!L.full.boundingSphere) L.full.computeBoundingSphere();
         L.r = L.full.boundingSphere.radius;
@@ -597,6 +619,15 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
       if (it.outline) it.outline.visible = on;
       it.label.visible = on && !offEra(it);
     }
+  }
+  // The model of a landmark built from a lite fit: the real fit arrives
+  // (fitModel, fit.js) and its geometry, parts and glass join the item.
+  function upgrade(index, fit) {
+    const it = items[index];
+    if (!it || it.ready) return it;
+    attach(it, fit);
+    applyFilter();
+    return it;
   }
   function setHiddenCategories(set) {
     hidden.clear();
@@ -661,6 +692,7 @@ export function buildLandmarks(list, fits, heightAt, outlines, onLabelClick) {
     report,
     outlineMaterial: outlineMat,
     updatePins,
+    upgrade,
     setHiddenCategories,
     setEra,
     setActive,
