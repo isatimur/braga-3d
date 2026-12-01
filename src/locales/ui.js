@@ -1,5 +1,9 @@
 // Source-language keys keep the original Russian edition intact.
 export const messages = {
+  // network adaptation (src/net-adapt.js, src/net-quality.js; docs/specs/mobile-app-v1.md)
+  'Нет сети — показан сохранённый город': ['Sem ligação – a mostrar a cidade guardada', 'Offline – showing saved city'],
+  'Сеть снова есть': ['Ligação restabelecida', 'Back online'],
+  'Загрузить фото': ['Carregar foto', 'Load photo'],
   // festas and the Caderneta (festas.js, caderneta.js; docs/specs/play-mobile-v2.md 10.2;
   // the footer and 'Маршруты' are shared). pt-PT, not yet reviewed by a native speaker.
   'Взять': ['Apanhar', 'Pick up'],

@@ -37,6 +37,7 @@ import { CUT_ORDER } from './road-structures.js';
 import { createStreetscape } from './streetscape.js';
 import { sceneBufferSize } from './scene.js';
 import { loadVehicle } from './vehicle-models.js';
+import { netProfile } from './net-adapt.js';
 
 // shared by the materials here: night 0..1 and the emissive boost (above
 // the bloom threshold when post-processing is on)
@@ -628,7 +629,7 @@ function buildTraffic({ roads, project, heightAt, mobile, model, N: nCars }) {
     const showLights = night > 0.02;
     counts[0] = counts[1] = counts[2] = 0;
     nearN[0] = nearN[1] = 0;
-    if (!nearAsked && camDist < NEAR_CAM) wantNear();
+    if (!nearAsked && camDist < NEAR_CAM && netProfile().models) wantNear();
     let nl = 0;
     const cx = camera.position.x;
     const cz = camera.position.z;

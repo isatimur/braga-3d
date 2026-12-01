@@ -114,6 +114,12 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     known: false,
     source: 'none', // connection | timing | both | probe | forced | none
   };
+  // the default buffer holds 250 entries and then drops the rest; a long session needs more
+  try {
+    perf?.setResourceTimingBufferSize?.(1500);
+  } catch {
+    // not supported: the estimate uses what the buffer holds
+  }
   let seen = 0; // resource entries already read
   let probed = false;
 

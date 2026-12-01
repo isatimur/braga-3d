@@ -13,6 +13,7 @@
 // Ported from porto-3d (c6a3d32).
 import { CLASSES, CLASS_ORDER, MAX_PRESSURE, QUALITY_MODES, classify, knobsFor, modeToClass, parseQuality } from './perf-classes.js';
 import { createGovernor } from './governor.js';
+import { getNet } from './net-quality.js';
 
 const KEY_MODE = 'braga-quality'; // the menu choice: auto | ultra | high | medium | low | potato
 const KEY_LAST = 'braga-class-last'; // the class an earlier visit ended in: { cls, at }
@@ -252,6 +253,16 @@ function measureRefresh(frames = 36) {
   });
 }
 
+// one overlay line: network class, source and the numbers behind it
+function netLine(n) {
+  const mb = (v) => (v == null ? '-' : v);
+  const parts = [`net ${n.cls}${n.saveData ? ' (save-data)' : ''} [${n.source}]`];
+  if (n.effectiveType) parts.push(n.effectiveType);
+  parts.push(`conn ${mb(n.connection.downlinkMbps)} Mbps ${mb(n.connection.rttMs)} ms`);
+  parts.push(`measured ${mb(n.measured.downMbps)} Mbps ${mb(n.measured.rttMs)} ms (${n.measured.samples})`);
+  return parts.join('  ');
+}
+
 // ------------------------------------------------------------------ the object
 export function initPerf() {
   installGlAccounting();
@@ -300,7 +311,13 @@ export function initPerf() {
   }
   if (!caps.webgl2) reasons.push(caps.webgl1 ? 'WebGL 1 only' : 'no WebGL');
 
+  // the network class (net-quality.js) is kept apart from the device class above:
+  // device = GPU and CPU, network = bandwidth and latency
+  const net = getNet();
+  net.update();
+  setInterval(() => net.update(), 2000);
   const perf = {
+    net,
     caps,
     detected,
     reasons,
@@ -507,6 +524,7 @@ export function initPerf() {
       `gpu ${gl.totalMB} MB (buf ${gl.buffersMB} tex ${gl.texturesMB})  budget ${perf.cfg.budget.gpuMB}`,
       `js heap ${fmt(heapMB())} MB   long tasks 10 s: ${lt.length} (${lt.reduce((a, x) => a + x[1], 0)} ms)`,
       `first frame ${perf.firstFrameMs() ?? '-'} ms   interactive ${perf.interactiveMs() ?? '-'} ms   ${(perf.wire().before / 1e6).toFixed(1)} MB / ${perf.wire().beforeN} req before the first   total ${(perf.wire().total / 1e6).toFixed(1)} MB`,
+      netLine(perf.net.snapshot()),
       `display ${(1000 / perf.refreshMs).toFixed(0)} Hz${perf.limiter ? ' (capped 60)' : ''}${perf.lowPower ? ' power saver' : ''}   ${perf.caps.renderer.replace(/^ANGLE \(|\)$/g, '').slice(0, 56)}`,
     ].join('\n');
   }
@@ -575,6 +593,7 @@ export function initPerf() {
     firstFrameMs: perf.firstFrameMs(),
     interactiveMs: perf.interactiveMs(),
     wire: perf.wire(),
+    network: perf.net.snapshot(),
     viewport: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio, coarse: matchMedia('(pointer: coarse)').matches },
     longTasks: perf.longTasks.slice(-100),
     series: perf.series,

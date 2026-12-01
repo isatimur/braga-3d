@@ -7,6 +7,7 @@ import { renderVideos } from './video.js';
 import { panoramaThumbUrl } from './panorama.js';
 import { MODE_RU, MODE_STYLE } from './routes.js';
 import { ERAS } from './eras.js';
+import { loadPhoto } from './net-adapt.js';
 
 const CATEGORY_RU = {
   religious: t('Храмы'),
@@ -267,8 +268,10 @@ export function createUI(landmarks, routes, h) {
     fig.classList.add('is-loading');
     img.onload = () => fig.classList.remove('is-loading');
     img.alt = l.name;
-    if (l.image) img.src = assetUrl(l.image);
-    else fig.classList.add('is-missing');
+    if (l.image) {
+      // slow network: a tap loads the photo (net-adapt.js)
+      if (loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото') })) fig.classList.remove('is-loading');
+    } else fig.classList.add('is-missing');
     $('#detail-short').textContent = l.short || '';
     $('#detail-long').textContent = l.long || '';
     $('#detail-tip').hidden = !l.tip;
@@ -820,7 +823,7 @@ export function createCallout({ onMore, onClose, onPano }) {
     shown = l;
     if (!same) {
       fig.classList.remove('is-missing');
-      if (l.image) img.src = assetUrl(l.image);
+      if (l.image) loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото') });
       else {
         img.removeAttribute('src');
         fig.classList.add('is-missing');

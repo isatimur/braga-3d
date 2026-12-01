@@ -633,7 +633,7 @@ async function getTile(key, url) {
     return { tile: t, fetchMs: 0 };
   }
   const t0 = performance.now();
-  const res = await fetch(url);
+  const res = await fetchRetry(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = res.headers.get('content-type') || '';
   if (!type.includes('json')) throw new Error(`content-type "${type}" is not JSON`);
@@ -641,7 +641,39 @@ async function getTile(key, url) {
   if (!Array.isArray(tile?.b) || !Array.isArray(tile?.o)) throw new Error('not a tile');
   cache.set(key, tile);
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-  return { tile, fetchMs: performance.now() - t0 };
+  return { tile, fetchMs: performance.now() - t0, net: netEntry(url) };
+}
+
+// Network adaptation (src/net-adapt.js): the main thread sends the timeout and retry
+// count of the current network class ({ type: 'net' }). Worker fetches are invisible to
+// the page's Resource Timing, so the entry of each response goes back with the tile
+// and feeds the estimator (src/net-quality.js addEntries).
+let netCfg = { headersMs: 30000, retries: 2 };
+async function fetchRetry(url) {
+  for (let attempt = 0; ; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), netCfg.headersMs);
+    try {
+      const res = await fetch(url, { signal: ctl.signal });
+      clearTimeout(timer);
+      if (res.status < 500 || attempt >= netCfg.retries) return res;
+    } catch (e) {
+      clearTimeout(timer);
+      if (attempt >= netCfg.retries || self.navigator?.onLine === false) throw e;
+    }
+    await new Promise((r) => setTimeout(r, 500 * 2 ** attempt + Math.random() * 250));
+  }
+}
+function netEntry(url) {
+  try {
+    const e = performance.getEntriesByName(new URL(url, self.location.href).href).pop();
+    performance.clearResourceTimings();
+    if (!e) return null;
+    const { transferSize, requestStart, responseStart, responseEnd } = e;
+    return { transferSize, requestStart, responseStart, responseEnd };
+  } catch {
+    return null;
+  }
 }
 
 self.onmessage = async (ev) => {
@@ -657,15 +689,19 @@ self.onmessage = async (ev) => {
     self.postMessage({ type: 'ready', ms: performance.now() - t0 });
     return;
   }
+  if (m.type === 'net') {
+    netCfg = { headersMs: m.headersMs, retries: m.retries };
+    return;
+  }
   if (m.type === 'load') {
     try {
-      const { tile, fetchMs } = await getTile(m.key, m.url);
+      const { tile, fetchMs, net } = await getTile(m.key, m.url);
       const t1 = performance.now();
       const r = buildTile(tile, m.key, m.lod, m.extras);
       const buildMs = performance.now() - t1;
       const transfer = [...buffersOf(r.mesh.b), ...buffersOf(r.mesh.bv), ...buffersOf(r.mesh.w)];
       if (r.extras) transfer.push(r.extras.land.buffer, r.extras.trees.buffer, r.extras.lines.primary.buffer, r.extras.lines.secondary.buffer, r.extras.lines.water.buffer);
-      self.postMessage({ type: 'tile', id: m.id, key: m.key, lod: m.lod, mesh: r.mesh, extras: r.extras, stats: { ...r.stats, fetchMs, buildMs } }, transfer);
+      self.postMessage({ type: 'tile', id: m.id, key: m.key, lod: m.lod, mesh: r.mesh, extras: r.extras, stats: { ...r.stats, fetchMs, buildMs }, net }, transfer);
     } catch (e) {
       self.postMessage({ type: 'error', id: m.id, key: m.key, lod: m.lod, error: String(e?.message || e) });
     }

@@ -4,6 +4,7 @@ import { t, language, locale } from './i18n.js';
 // "cancel" event. ←/→ step through the images; focus returns to the
 // thumbnail that opened it.
 import { assetUrl } from './data.js';
+import { netProfile } from './net-adapt.js';
 
 export const KIND_RU = { interior: t('интерьер'), exterior: t('фасад'), detail: t('деталь') };
 
@@ -112,7 +113,9 @@ export function renderGallery(host, gallery, lightbox) {
     b.className = 'thumb';
     b.setAttribute('aria-label', `${t('Открыть фото')} ${i + 1} ${t('из')} ${gallery.length}${g.caption ? `: ${g.caption}` : ''}`);
     const im = document.createElement('img');
-    im.src = assetUrl(g.src);
+    // slow network: the thumbnail waits; a tap opens the lightbox, which loads the photo
+    if (netProfile().photos === 'tap') b.classList.add('is-deferred');
+    else im.src = assetUrl(g.src);
     im.alt = '';
     im.loading = 'lazy';
     im.decoding = 'async';

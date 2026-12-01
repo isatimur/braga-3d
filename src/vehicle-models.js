@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { S } from './geo.js';
 import { anisotropy } from './aniso.js';
+import { netProfile } from './net-adapt.js';
 
 const DIR = 'assets/vehicles/';
 export const VEHICLE_FILES = { hatchback: 'hatchback.glb', van: 'van.glb', bicycle: 'bicycle.glb', ebike: 'ebike.glb', cargo: 'cargo-ebike.glb' };
@@ -77,7 +78,7 @@ export function createBikes(group, { cap = 64, shadows = false } = {}) {
   let state = 'idle'; // idle | loading | done
   const hue = new THREE.Color();
   function want() {
-    if (state !== 'idle') return;
+    if (state !== 'idle' || !netProfile().models) return; // slow network: the plain bike stays, asked again later
     state = 'loading';
     Promise.allSettled(
       BIKE_TYPES.map(async (t, k) => {
