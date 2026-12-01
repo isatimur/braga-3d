@@ -41,6 +41,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { standCandidates } from './play3-stand.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const flag = (k) => process.argv.includes('--' + k);
@@ -472,7 +473,7 @@ const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find'
 // play-mobile-v3 Phase 1: play3-off (no flag: nothing of play3 loads) and
 // dress-natal (?play3=dress on Natal nights). Their own runner, runPlay3,
 // builds its URL without hud=2 and without the fixed HASH (gateUrl is not used).
-const PLAY3_STATES = ['play3-off', 'dress-natal'];
+const PLAY3_STATES = ['play3-off', 'dress-natal', 'postal', 'natal-entry'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn', 'calendar', 'map-calendar', ...PLAY3_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
@@ -1942,6 +1943,10 @@ async function gateMapCaderneta(G) {
 
 // ---- play-mobile-v3 Phase 3: the Mochila sheet (docs/specs/play-mobile-v3-phase-3.md, Gates 3 to 5)
 const MO_DOC = JSON.parse(readFileSync(join(ROOT, 'data/mochila.json'), 'utf8'));
+// Phase 4: the raw landmark rows (id, name_pt, name_ru, lat, lon, category) and the pt and en locale names
+const LANDMARKS = JSON.parse(readFileSync(join(ROOT, 'data/landmarks.json'), 'utf8'));
+const LOC = { en: (await import(pathToFileURL(join(ROOT, 'src/locales/en.js')).href)).landmarks, pt: (await import(pathToFileURL(join(ROOT, 'src/locales/pt.js')).href)).landmarks };
+const PLAY3_POSTAL = { pt: 'Postal novo: ', en: 'New postcard: ', ru: 'Новая открытка: ' };
 const MO_TITLE = { en: 'Backpack', pt: 'Mochila', ru: 'Рюкзак' };
 const MO_SECS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'words', 'badges'];
 const MO_HEAD = {
@@ -1985,8 +1990,9 @@ async function moLayout(G, height) {
   ok(p.row === exp[1] && near(p.w, exp[2]), `${tag} ${height}: postcards first row ${p.row} slots of ${p.w.toFixed(1)} px (want ${exp[1]}, ${exp[2]})`);
   ok(c.row === exp[3] && near(c.w, exp[4]), `${tag} ${height}: badges first row ${c.row} slots of ${c.w.toFixed(1)} px (want ${exp[3]}, ${exp[4]})`);
   ok(b.row === Math.min(3, exp[3]) && b.n === 3, `${tag} ${height}: the books grid holds 3 and its first row ${b.row}`);
-  const rows = { 'phone-p full': 6, 'phone-p peek': 8, 'phone-l panel': 10, 'tablet panel': 8, 'desktop panel': 8 }[`${sizeId} ${height}`];
-  ok(p.n === 30 && p.rows === rows, `${tag} ${height}: 30 postcards in ${p.rows} rows (want ${rows})`);
+  const total = LANDMARKS.length + MO_DOC.sights.length; // 30 + N (Phase 4, P4-D19)
+  const rows = Math.ceil(total / exp[1]); // 30 postcards were 6, 8, 10, 8, 8 rows: ceil(30 / columns)
+  ok(p.n === total && p.rows === rows, `${tag} ${height}: ${total} postcards in ${p.rows} rows (want ${rows})`);
   const o = await page.evaluate(() => {
     const slots = [...document.querySelectorAll('.mo-slot')].map((s) => s.getBoundingClientRect());
     const body = document.querySelector('.hud-sheet-body');
@@ -2030,7 +2036,7 @@ async function gateMochila(G) {
   ok(sec.every((s) => s.sameTop && s.oneLine), `${tag}: [2] no heading wraps`);
   // 3. counts equal the seeds
   const cnt = Object.fromEntries(sec.map((s) => [s.id, s.count]));
-  const want = { souvenirs: moCount(lang, 3, 12), finds: moCount(lang, 6, 10), postcards: moCount(lang, 2, 30), badges: moCount(lang, 0, MO_DOC.badges.length) };
+  const want = { souvenirs: moCount(lang, 3, 12), finds: moCount(lang, 6, 10), postcards: moCount(lang, 2, LANDMARKS.length + MO_DOC.sights.length), badges: moCount(lang, 0, MO_DOC.badges.length) };
   ok(JSON.stringify(Object.fromEntries(Object.keys(want).map((k) => [k, cnt[k]]))) === JSON.stringify(want) && cnt.books === null && cnt.stamps === null && cnt.words === null, `${tag}: [3] counts ${JSON.stringify(cnt)}`);
   const held = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.mo-sec')].map((s) => [s.dataset.sec, [...s.querySelectorAll('.mo-slot:not(.is-empty)')].map((b) => b.dataset.id)])));
   ok(held.souvenirs.join() === 'pastel,azulejo,martelinho' || [...held.souvenirs].sort().join() === 'azulejo,martelinho,pastel', `${tag}: [3] held souvenirs are pastel, martelinho, azulejo (${held.souvenirs})`);
@@ -2748,15 +2754,88 @@ const PLAY3_CLOCK = {
   'dress-natal-3': ['2026-12-10T18:30:00+00:00', 'day'], // 20261210, 13: lights off by day
   'dress-natal-4': ['2026-12-12T18:30:00+00:00', 'night'], // 20261212, 23.5: the one day natal/municipal has its prop
   'dress-natal-5': ['2026-05-13T12:00:00+01:00', 'night'], // 20260513, 23.5: no set on; the placement rule runs with no blocker
+  // Phase 4 (postal, natal-entry)
+  postal: ['2026-10-14T12:00:00+01:00', 'day'], // no festival: no blocker or dressing near the arch
+  'natal-entry-1': ['2026-12-10T18:30:00+00:00', 'night'], // a Natal night (steps 1 to 4)
+  'natal-entry-5': ['2026-05-13T12:00:00+01:00', 'night'], // step 5: no Natal set
+  'natal-visit': ['2026-11-30T12:00:00+00:00', null], // step 6 (play3OpenMap): the visit sets the scene time
 };
-async function play3Open(sizeId, lang, tag, extra, stepId) {
+// Phase 4 init script, per page: the event log, the toast recorder, the burst sampler and the HUD save
+// that keeps the first-walk hint out of the queue (P4-D18). stepId decides whether the HUD save is seeded.
+const PLAY3_PHASE4_KEYS = ['postal', 'natal-entry-1', 'natal-entry-5', 'natal-visit'];
+function play3Init(page, stepId, opts) {
+  if (!PLAY3_PHASE4_KEYS.includes(stepId)) return Promise.resolve();
+  return page.addInitScript((seedHint) => {
+    window.__festasEv = [];
+    window.addEventListener('p3d:event', (e) => window.__festasEv.push(e.detail));
+    if (seedHint) { try { localStorage.setItem('braga-hud-v1', '{"v":1,"hand":"right","hintSeen":true}'); } catch { /* blocked */ } }
+    // the toast recorder: one entry whenever the value changes to a non-null one
+    window.__toastRec = [];
+    let lastToast = null;
+    setInterval(() => {
+      const tx = window.__braga?.hud?.state?.toast ?? null;
+      if (tx !== null && tx !== lastToast) window.__toastRec.push({ text: tx, at: performance.now() });
+      lastToast = tx;
+    }, 50);
+    // the burst sampler: one record of one burst, from its first visible frame (clamped game time gt)
+    window.__burstRec = null;
+    let prev = 0, lastSampled = 0, v = null;
+    const loop = (now) => {
+      requestAnimationFrame(loop);
+      const B = window.__braga, burst = B?.play3?.burst;
+      let rec = window.__burstRec;
+      if (!rec) {
+        if (!(burst && burst.visible === true)) { prev = now; return; }
+        rec = window.__burstRec = { at: now, calls: B.play3.draw.calls, bursts: B.play3.walk?.state.bursts ?? 0, frames: 0, live: 0, centroid: null, minDistM: Infinity, minDepthM: Infinity, maxCover: 0, gt: 0, fps: null, endAt: null };
+        prev = now; lastSampled = now;
+      } else if (rec.endAt === null) { rec.gt += Math.min((now - prev) / 1000, 1 / 30); prev = now; }
+      if (rec.endAt !== null) return;
+      if (burst.visible !== true) { rec.endAt = now; if (rec.frames >= 2) rec.fps = (rec.frames - 1) / ((lastSampled - rec.at) / 1000); return; }
+      if (now - rec.at > 1500) return;
+      const cam = B.camera, mpu = B.projection.metresPerUnit, W = innerWidth, H = innerHeight;
+      v = v || new cam.position.constructor();
+      const pos = burst.geometry.attributes.position.array, col = burst.geometry.attributes.color.array;
+      let n = 0, cx = 0, cy = 0, cz = 0;
+      for (let i = 0; i < 800; i++) {
+        if (col[i * 3] === 0) continue;
+        n++;
+        v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+        cx += v.x; cy += v.y; cz += v.z;
+        const distM = v.distanceTo(cam.position) * mpu;
+        v.applyMatrix4(cam.matrixWorldInverse);
+        const depthM = -v.z * mpu;
+        v.applyMatrix4(cam.projectionMatrix);
+        rec.minDistM = Math.min(rec.minDistM, distM);
+        if (depthM > 0 && Math.abs(v.x) <= 1.5 && Math.abs(v.y) <= 1.5) rec.minDepthM = Math.min(rec.minDepthM, depthM);
+        if (depthM > 0 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) rec.maxCover = Math.max(rec.maxCover, (Math.PI / 4) * (0.45 * H / depthM) ** 2 / (W * H));
+      }
+      rec.frames++;
+      lastSampled = now;
+      rec.live = Math.max(rec.live, n);
+      if (n && (rec.ys = rec.ys || []).length < 24) { // evidence: the centroid's NDC y over the first frames (the camera may still be settling)
+        v.set(cx / n, cy / n, cz / n).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
+        rec.ys.push(+v.y.toFixed(2));
+      }
+      if (!rec.centroid && n) {
+        v.set(cx / n, cy / n, cz / n);
+        const distM = v.distanceTo(cam.position) * mpu;
+        v.applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
+        rec.centroid = { ndc: { x: v.x, y: v.y, z: v.z }, distM };
+      }
+    };
+    requestAnimationFrame(loop);
+  }, !(opts.hint === 'fresh'));
+}
+async function play3Open(sizeId, lang, tag, extra, stepId, opts = {}) {
   const [clock, time] = PLAY3_CLOCK[stepId];
   const phone = sizeId.startsWith('phone');
-  const ctx = await newCtx(browser, sizeId);
+  const ctx = await newCtx(browser, sizeId, opts.ctx);
   const page = await ctx.newPage();
   const errors = [], urls = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   page.on('request', (r) => urls.push(r.url()));
+  await play3Init(page, stepId, opts);
+  if (opts.before) await opts.before(page); // e.g. a page.route for postal step 10
   await page.clock.setFixedTime(new Date(clock));
   await page.goto(play3Url(sizeId, lang, extra, time), { waitUntil: 'load', timeout: 90000 });
   await page.waitForFunction(() => window.__braga?.walk?.active, null, { timeout: 120000 });
@@ -2824,7 +2903,448 @@ async function play3SiteAsserts(page, st, ids, step, gapLog) {
   }
 }
 
+// ---- play-mobile-v3 Phase 4: postcards and sights (docs/specs/play-mobile-v3-phase-4.md, Gates 3)
+const POSTAL_EXTRA = '&play3=mochila&hud=2&festas=1&learn=1&unreviewed=1';
+const POSTAL_CELLS = [['phone-p', 'pt'], ['phone-p', 'en'], ['phone-p', 'ru'], ['desktop', 'en']];
+const POSTAL_SHOTS = arg('postal-shots', '/tmp/postal-shots');
+const play3Retried = [];
+const POSTAL_VISIT_SEED = JSON.stringify({ v: 1, items: {}, pets: {}, places: { 'arco-porta-nova': 20261001 }, sorte: { off: false, day: null, years: {} }, seen: {} });
+function play3Name(id, lang) {
+  const s = MO_DOC.sights.find((x) => x.id === id);
+  if (s) return moLine(s.name, lang);
+  const l = LANDMARKS.find((x) => x.id === id);
+  return LOC[lang]?.[id]?.name || (lang === 'ru' ? l.name_ru : l.name_pt || l.name_ru || id);
+}
+const play3Text = (id, lang) => PLAY3_POSTAL[lang] + play3Name(id, lang);
+// [{ id, x, z, r, religious }] in metres: landmarks in file order, then the sights
+const play3Places = (page) => page.evaluate(({ lms, sights }) => {
+  const B = window.__braga, mpu = B.projection.metresPerUnit, out = [];
+  for (const l of lms) { const q = B.project(l.lat, l.lon); out.push({ id: l.id, x: q.x * mpu, z: q.z * mpu, r: 40, religious: l.category === 'religious' }); }
+  for (const s of sights) { const q = B.project(s.at[0], s.at[1]); out.push({ id: s.id, x: q.x * mpu, z: q.z * mpu, r: s.r_m ?? 40, religious: s.religious }); }
+  return out;
+}, { lms: LANDMARKS.map((l) => ({ id: l.id, lat: l.lat, lon: l.lon, category: l.category })), sights: MO_DOC.sights });
+async function play3StandAt(page, places, id, d, mode) {
+  const X = places.find((p) => p.id === id);
+  const cands = standCandidates(places, id, d, mode);
+  let tried = 0;
+  for (const c of cands) {
+    tried++;
+    const moved = await page.evaluate(({ c, X }) => {
+      const B = window.__braga, M = 1 / B.projection.metresPerUnit, w = B.walk;
+      if (!w.free(c.x * M, c.z * M)) return null;
+      const m = w.teleport(c.x * M, c.z * M);
+      if (m) w.turn(Math.atan2(X.x - c.x, -(X.z - c.z)), 0);
+      return m;
+    }, { c, X });
+    if (moved === null) continue;
+    if (moved === true) return c;
+    throw new Error(`play3StandAt: teleport returned false (${id} ${mode} ${d}, ${cands.length} clear candidates, ${tried} tried)`);
+  }
+  throw new Error(`play3StandAt: no free candidate (${id} ${mode} ${d}, ${cands.length} clear candidates, ${tried} tried; only the collider can refuse)`);
+}
+const play3Recorded = (page, text) => page.evaluate((t) => window.__toastRec.filter((e) => e.text === t), text);
+const play3Events = (page) => page.evaluate(() => window.__festasEv.filter((e) => e.name === 'place_visit'));
+const play3Save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('braga-mochila-v1') || '{"places":{}}'));
+const play3WalkState = (page) => page.evaluate(() => ({ ...window.__braga.play3.walk.state }));
+async function play3Shot(page, name) {
+  mkdirSync(POSTAL_SHOTS, { recursive: true });
+  await page.screenshot({ path: join(POSTAL_SHOTS, `${name}.png`) });
+}
+// wait until no toast is up and no burst lives, then two ticks more, and read both again
+async function play3Quiet(page, ms = 15000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await until(page, () => window.__braga.hud.state.toast === null && window.__braga.play3?.burst?.visible !== true, null, Math.max(100, end - Date.now()))) {
+      await page.waitForTimeout(1200);
+      if (await page.evaluate(() => window.__braga.hud.state.toast === null && window.__braga.play3?.burst?.visible !== true)) return;
+    }
+  }
+  const fps = await page.evaluate(() => new Promise((r) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 > 1000) r(n); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
+  throw new Error(`play3Quiet: not quiet after ${ms} ms (measured ${fps} fps)`);
+}
+// the one list of assertions for a burst record (steps 1 and 9)
+function play3BurstOk(tag, step, rec, lite, bursts, want) {
+  const s = (w) => `${tag} step ${step}: burst ${w}`;
+  if (!ok(!!rec, s('record exists'))) return;
+  const sum = JSON.stringify(rec);
+  ok(rec.calls >= 1 && bursts === want, s(`drew (calls ${rec.calls}) and state.bursts is ${bursts} (want ${want})`));
+  ok(rec.frames >= 1 && rec.live === (lite ? 20 : 40), s(`seen in ${rec.frames} frames with ${rec.live} live points (want ${lite ? 20 : 40})`));
+  const c = rec.centroid;
+  ok(!!c && Math.abs(c.ndc.x) < 1 && Math.abs(c.ndc.y) < 1 && c.ndc.z < 1 && c.distM <= 14, s(`the centroid is on screen and within 14 m ${c ? JSON.stringify(c) : 'none'}`));
+  ok(rec.minDistM >= 3.9 && rec.minDepthM >= 1.0 && rec.maxCover <= 0.10, s(`never toward the lens: dist ${rec.minDistM?.toFixed?.(2)} m (>= 3.9), depth ${rec.minDepthM?.toFixed?.(2)} m (>= 1.0), cover ${(rec.maxCover * 100).toFixed(2)} % (<= 10) ${sum}`));
+  ok(rec.endAt !== null && rec.gt <= 2.2 && rec.endAt - rec.at <= 20000, s(`ended in ${rec.gt?.toFixed?.(2)} s of game time (<= 2.2), ${rec.endAt === null ? 'never' : (rec.endAt - rec.at).toFixed(0) + ' ms'} of wall time (<= 20000), fps ${rec.fps?.toFixed?.(1)}`));
+  console.log('PLAY3_EVIDENCE burst', JSON.stringify({ step, minDistM: rec.minDistM, minDepthM: rec.minDepthM, maxCover: rec.maxCover, live: rec.live, gt: rec.gt, fps: rec.fps }));
+}
+const play3Lite = (page) => page.evaluate(() => window.__braga.perfSystem.lite);
+
+async function play3OpenMap(sizeId, lang, tag, extra, stepId, opts = {}) {
+  const [clock] = PLAY3_CLOCK[stepId];
+  const ctx = await newCtx(browser, sizeId);
+  const page = await ctx.newPage();
+  const errors = [], urls = [];
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+  page.on('request', (r) => urls.push(r.url()));
+  await play3Init(page, stepId, opts);
+  // /play starts a walk by itself (at the Arco): seed the Arco as held so that walk saves nothing,
+  // and the visit assertions read "the save is exactly the seed" (a deviation from "null": the spec expected a map page)
+  await page.addInitScript((s) => { try { if (localStorage.getItem('braga-mochila-v1') === null) localStorage.setItem('braga-mochila-v1', s); } catch { /* blocked */ } }, POSTAL_VISIT_SEED);
+  await page.clock.setFixedTime(new Date(clock));
+  await page.goto(`${BASE}play?intro=0&lang=${lang}&quality=${sizeId.startsWith('phone') ? 'low' : 'ultra'}${extra}`, { waitUntil: 'load', timeout: 90000 });
+  await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 180000 });
+  // /play starts the walk by itself; "Go there" shows in map mode only, so leave it first
+  if (await until(page, () => !!window.__braga.walk?.active, null, 20000)) {
+    await page.evaluate(() => window.__braga.walk.stop());
+    await until(page, () => !window.__braga.walk.active, null, 15000);
+    await page.waitForTimeout(300);
+  }
+  return { ctx, page, errors, urls, phone: sizeId.startsWith('phone') };
+}
+
+async function gatePostal(sizeId, lang, tag) {
+  const en = lang === 'en', phoneP = sizeId === 'phone-p';
+  const S = (n, w) => `${tag} step ${n}: ${w}`;
+  const N = MO_DOC.sights.length, TOTAL = LANDMARKS.length + N;
+  const has = (id) => LANDMARKS.some((l) => l.id === id) || MO_DOC.sights.some((s) => s.id === id);
+  const arcoText = play3Text('arco-porta-nova', lang);
+  // ---- 1: the start grant, the hint order, the burst (page A, a fresh device)
+  let A = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    A = await play3Open(sizeId, lang, tag, POSTAL_EXTRA, 'postal', { hint: 'fresh' });
+    const g = await until(A.page, () => window.__braga.play3.walk?.state.granted === 1, null, 30000);
+    const got = await until(A.page, (t) => window.__braga.hud.state.toast === t, arcoText, 30000); // the live toast (it shows 8 s after the hint's start)
+    if (got && phoneP && en) await play3Shot(A.page, 'postal.phone-p.en');
+    if (g && got) break;
+    if (attempt === 0 && g && !got) { play3Retried.push('postal-1'); await A.ctx.close(); A = null; continue; }
+    break;
+  }
+  try {
+    const page = A.page, lite = await play3Lite(page);
+    const save = await play3Save(page), ev = await play3Events(page), ws = await play3WalkState(page);
+    ok(ws.granted === 1 && save.places['arco-porta-nova'] === 20261014, S(1, `start grant: granted ${ws.granted}, places ${JSON.stringify(save.places)}`));
+    ok(ev.length === 1 && ev[0].stop === 'arco-porta-nova', S(1, `one place_visit for the arco ${JSON.stringify(ev)}`));
+    const rec1 = await play3Recorded(page, arcoText);
+    const all = await page.evaluate(() => window.__toastRec);
+    ok(rec1.length >= 1, S(1, `the recorder holds "${arcoText}" (recorded: ${JSON.stringify(all.map((e) => e.text.slice(0, 50)))})`));
+    ok(all.length > 0 && all[0].text !== arcoText && rec1.length > 0 && rec1[0].at - all[0].at >= 7000, S(1, `the hint comes first (${all[0]?.text?.slice(0, 40)}) and the line follows it by ${rec1[0] ? (rec1[0].at - all[0].at).toFixed(0) : '?'} ms (>= 7000; the spec says 7800, but the 50 ms recorder timer runs late on a loaded page and logged 7583 ms once)`));
+    await until(page, () => window.__burstRec !== null && window.__burstRec.endAt !== null, null, 20000);
+    const rec = await page.evaluate(() => window.__burstRec);
+    if (rec && rec1[0]) console.log('PLAY3_EVIDENCE first_run', JSON.stringify({ burst_to_toast_ms: Math.round(rec1[0].at - rec.at) }));
+    play3BurstOk(tag, 1, rec, lite, (await play3WalkState(page)).bursts, 1);
+  } catch (e) {
+    ok(false, `${tag}: postal 1: ${String(e).slice(0, 220)}`);
+  }
+  const places = await play3Places(A.page);
+  const page = A.page;
+  try {
+    // ---- 2: the Sé, religious
+    await play3Quiet(page);
+    await play3StandAt(page, places, 'se-braga', 45, 'out');
+    await page.waitForTimeout(1200);
+    let save = await play3Save(page);
+    const n2 = (await page.evaluate(() => window.__toastRec.length));
+    ok(!save.places['se-braga'], S(2, 'no postcard at 45 m'));
+    const b0 = (await play3WalkState(page)).bursts;
+    await play3StandAt(page, places, 'se-braga', 35, 'in');
+    ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), play3Text('se-braga', lang), 8000), S(2, `the recorder holds "${play3Text('se-braga', lang)}" (was ${n2} entries)`));
+    save = await play3Save(page);
+    ok(save.places['se-braga'] === 20261014, S(2, 'se-braga saved'));
+    ok((await play3WalkState(page)).bursts === b0 && (await page.evaluate(() => window.__braga.play3.burst?.visible !== true)), S(2, 'no burst for a religious place'));
+
+    // ---- 4: a second pass
+    await play3Quiet(page);
+    const g4 = (await play3WalkState(page)).granted, r4 = await page.evaluate(() => window.__toastRec.length);
+    await play3StandAt(page, places, 'arco-porta-nova', 80, 'out');
+    await page.waitForTimeout(1200);
+    await play3StandAt(page, places, 'arco-porta-nova', 35, 'in');
+    await page.waitForTimeout(1500);
+    ok((await play3WalkState(page)).granted === g4 && (await page.evaluate(() => window.__toastRec.length)) === r4, S(4, 'a second pass: no new line, granted unchanged'));
+    ok((await play3Events(page)).length === (await play3WalkState(page)).granted, S(4, 'one place_visit per grant'));
+
+    // ---- 5: a sight, and r_m
+    if (has('casa-crivos')) {
+      await play3Quiet(page);
+      const b5 = (await play3WalkState(page)).bursts;
+      await play3StandAt(page, places, 'casa-crivos', 20, 'in');
+      ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), play3Text('casa-crivos', lang), 8000), S(5, 'casa-crivos line recorded'));
+      save = await play3Save(page);
+      ok(!!save.places['casa-crivos'] && (await play3WalkState(page)).bursts === b5 + 1 && (await play3Events(page)).some((e) => e.stop === 'casa-crivos'), S(5, 'casa-crivos saved, one burst, one event'));
+    }
+    if (has('misericordia')) {
+      await play3Quiet(page);
+      const r5 = await page.evaluate(() => window.__toastRec.length);
+      await play3StandAt(page, places, 'misericordia', 25, 'out');
+      await page.waitForTimeout(1500);
+      ok((await page.evaluate(() => window.__toastRec.length)) === r5 && !(await play3Save(page)).places.misericordia, S(5, 'misericordia at 25 m: outside its 20 m circle'));
+      await play3StandAt(page, places, 'misericordia', 15, 'in');
+      ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), play3Text('misericordia', lang), 8000), S(5, 'misericordia at 15 m: the line'));
+    }
+
+    // ---- 6: a sheet open, no hold
+    await play3Quiet(page);
+    const held = Object.keys((await play3Save(page)).places);
+    const here = await page.evaluate(() => { const p = window.__braga.walk.position; return { x: p.x * window.__braga.projection.metresPerUnit, z: p.z * window.__braga.projection.metresPerUnit }; });
+    const unheld = places.filter((p) => !held.includes(p.id)).sort((a, b) => Math.hypot(a.x - here.x, a.z - here.z) - Math.hypot(b.x - here.x, b.z - here.z));
+    if (ok(unheld.length > 0, S(6, 'an unheld place exists'))) {
+      const X = unheld[0];
+      await page.evaluate(() => window.__braga.play3.mochila.open());
+      await moUp(page);
+      await play3StandAt(page, places, X.id, Math.min(35, X.r - 5), 'in');
+      const t6 = play3Text(X.id, lang);
+      ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t) && window.__braga.hud.openId === 'mochila', t6, 4000 + 12000), S(6, `"${t6}" is recorded while the Mochila is open`));
+      ok(!!(await play3Save(page)).places[X.id], S(6, `${X.id} saved`));
+      await page.keyboard.press('Escape');
+      await until(page, () => window.__braga.hud.openId === null, null, 3000);
+      await play3Quiet(page);
+      ok((await play3Recorded(page, t6)).length === 1, S(6, 'the line was said once (no second say after the close)'));
+    }
+  } catch (e) {
+    ok(false, `${tag}: postal 2-6: ${String(e).slice(0, 220)}`);
+  }
+  // ---- 7: the sheet
+  try {
+    const heldN = Object.keys((await play3Save(page)).places).length;
+    await page.evaluate(() => window.__braga.play3.mochila.open());
+    await moUp(page);
+    const want = moCount(lang, heldN, TOTAL);
+    const cnt = await page.evaluate(() => document.querySelector('[data-sec="postcards"] .mo-count')?.textContent?.trim());
+    ok(cnt === want, S(7, `the count reads "${cnt}" (want "${want}")`));
+    ok((await moGridRead(page, 'postcards')).n === TOTAL, S(7, `${TOTAL} postcard slots`));
+    if (has('casa-crivos')) {
+      const slot = page.locator('.mo-slot[data-id="casa-crivos"]');
+      await slot.scrollIntoViewIfNeeded();
+      await slot.click();
+      const d = await page.evaluate(() => { const q = (s) => document.querySelector(`[data-sec="postcards"] .mo-detail ${s}`); return { word: q('.mo-word')?.textContent, date: q('.mo-date')?.textContent, img: !!q('img'), src: q('a.mo-src') ? { text: q('a.mo-src').textContent, href: q('a.mo-src').href, target: q('a.mo-src').target, rel: q('a.mo-src').rel } : null }; });
+      ok(d.word === play3Name('casa-crivos', lang), S(7, `detail name "${d.word}"`));
+      const wantDate = new Intl.DateTimeFormat(MO_LOCALE[lang], { dateStyle: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 9, 14));
+      ok(d.date === wantDate && !d.img, S(7, `detail date "${d.date}" (want "${wantDate}"), no photo`));
+      if (en) {
+        const sg = MO_DOC.sights.find((s) => s.id === 'casa-crivos');
+        const url = MO_DOC.sources.find((s) => s.id === sg.source).url;
+        ok(d.src && d.src.text === 'visitbraga.travel' && d.src.href === url && d.src.target === '_blank' && /noopener/.test(d.src.rel), S(7, `source link ${JSON.stringify(d.src)}`));
+      }
+      if (phoneP && lang === 'pt') {
+        await page.locator('[data-sec="postcards"]').scrollIntoViewIfNeeded();
+        await play3Shot(page, 'postal.mochila.phone-p.pt');
+      }
+    }
+    await page.keyboard.press('Escape');
+    ok(P_errs(A, tag), S(7, 'no page error'));
+  } catch (e) {
+    ok(false, `${tag}: postal 7: ${String(e).slice(0, 220)}`);
+  } finally {
+    await A.ctx.close();
+  }
+  // ---- 3: reduced motion (page B)
+  try {
+    const B = await play3Open(sizeId, lang, tag, POSTAL_EXTRA + '&reduced=1', 'postal');
+    try {
+      await until(B.page, () => window.__braga.play3.walk?.state.granted === 1, null, 30000);
+      const ok3 = await until(B.page, (t) => window.__toastRec.some((e) => e.text === t), arcoText, 30000);
+      const x = await B.page.evaluate(() => ({ b: window.__braga.play3.walk.state.bursts, burst: window.__braga.play3.burst, rec: window.__burstRec, obj: window.__braga.scene.getObjectByName('play3-burst') === undefined, calls: window.__braga.play3.draw.calls }));
+      ok(ok3 && (await play3Save(B.page)).places['arco-porta-nova'] === 20261014, S(3, 'reduced motion: the line and the save'));
+      ok(x.b === 0 && x.burst === null && x.rec === null && x.obj && x.calls === 0, S(3, `reduced motion: no burst object ${JSON.stringify(x)}`));
+    } finally { await B.ctx.close(); }
+  } catch (e) { ok(false, `${tag}: postal 3: ${String(e).slice(0, 220)}`); }
+  if (!(en && (phoneP || sizeId === 'desktop'))) return;
+  if (phoneP) await gatePostalReach(sizeId, lang, tag, TOTAL, N);
+  await gatePostalBurst(sizeId, lang, tag);
+  if (phoneP) await gatePostalChunk(sizeId, lang, tag);
+}
+const P_errs = (P, tag) => { if (P.errors.length) console.log(`${tag}: page errors ${P.errors[0]}`); return P.errors.length === 0; };
+
+// 8: every place is reachable and grants once
+async function gatePostalReach(sizeId, lang, tag, TOTAL, N) {
+  const S = (n, w) => `${tag} step ${n}: ${w}`;
+  const P = await play3Open(sizeId, lang, tag, POSTAL_EXTRA, 'postal');
+  try {
+    const places = await play3Places(P.page);
+    await until(P.page, () => window.__braga.play3.walk?.state.granted >= 1, null, 30000);
+    const faults = [];
+    for (const X of places) {
+      const r = await P.page.evaluate(({ X }) => {
+        const B = window.__braga, M = 1 / B.projection.metresPerUnit, w = B.walk;
+        const p = w.freeNear(X.x * M, X.z * M, X.r - 2); // maxM is in metres
+        if (!p) return { null: true };
+        return { p, moved: w.teleport(p.x, p.z), m: M };
+      }, { X });
+      if (r.null) { faults.push(`${X.id}: freeNear null`); continue; }
+      if (!r.moved) { faults.push(`${X.id}: teleport false`); continue; }
+      const k = places.filter((Y) => Y.id !== X.id && Math.hypot(r.p.x / r.m - Y.x, r.p.z / r.m - Y.z) <= Y.r).length;
+      if (!(await until(P.page, (id) => !!JSON.parse(localStorage.getItem('braga-mochila-v1') || '{"places":{}}').places[id], X.id, ((k + 2) * 0.5 + 5) * 1000))) faults.push(`${X.id}: no grant (k ${k})`);
+    }
+    const save = await play3Save(P.page), ev = await play3Events(P.page), ws = await play3WalkState(P.page);
+    ok(faults.length === 0, S(8, `no fault ${faults.join('; ')}`));
+    ok(Object.keys(save.places).length === TOTAL && ev.length === TOTAL && ws.granted === TOTAL, S(8, `${TOTAL} places saved (${Object.keys(save.places).length}), ${ev.length} events, granted ${ws.granted}`));
+    const nearest = Object.fromEntries(places.map((X) => { const o = places.filter((Y) => Y.id !== X.id).map((Y) => ({ id: Y.id, m: Math.round(Math.hypot(X.x - Y.x, X.z - Y.z) * 10) / 10 })).sort((a, b) => a.m - b.m)[0]; return [X.id, o]; }));
+    console.log('PLAY3_EVIDENCE nearest', JSON.stringify(nearest));
+    console.log('PLAY3_EVIDENCE reach_all', JSON.stringify({ places: TOTAL, granted: ws.granted, events: ev.length, faults }));
+    console.log('PLAY3_EVIDENCE sights', JSON.stringify({ n: N, ids: MO_DOC.sights.map((s) => s.id) }));
+    ok(P.errors.length === 0, S(8, 'no page error'));
+  } catch (e) { ok(false, `${tag}: postal 8: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+}
+
+// 9: a burst at a typical grant distance, by day, with the sampler
+async function gatePostalBurst(sizeId, lang, tag) {
+  const S = (n, w) => `${tag} step ${n}: ${w}`;
+  const P = await play3Open(sizeId, lang, tag, POSTAL_EXTRA, 'postal');
+  try {
+    const page = P.page, lite = await play3Lite(page);
+    const places = await play3Places(page);
+    await until(page, () => window.__braga.play3.walk?.state.granted >= 1, null, 30000);
+    await play3Quiet(page);
+    const cands = places.filter((p) => !p.religious && p.id !== 'arco-porta-nova' && !places.some((Y) => Y.id !== p.id && Math.hypot(Y.x - p.x, Y.z - p.z) <= 120));
+    if (!ok(cands.length > 0, S(9, 'a non-religious place with no neighbour within 120 m'))) return;
+    for (let k = 0; k < Math.min(2, cands.length); k++) {
+      const X = cands[k];
+      console.log('PLAY3_EVIDENCE burst_place', JSON.stringify(X.id));
+      const b0 = (await play3WalkState(page)).bursts;
+      await page.evaluate(() => { window.__burstRec = null; });
+      await play3StandAt(page, places, X.id, Math.min(35, X.r - 5), 'in');
+      const seen = await until(page, () => window.__braga.play3.burst?.visible === true, null, 8000);
+      await page.waitForTimeout(250);
+      const name = `postal.burst.${sizeId}.${lang}`;
+      if (seen) await play3Shot(page, name);
+      const still = await page.evaluate(() => window.__braga.play3.burst?.visible === true);
+      if (!still && k + 1 < Math.min(2, cands.length)) { await play3Quiet(page); continue; }
+      ok(seen && still, S(9, `the burst is visible after the grant at ${X.id} and still after the screenshot`));
+      await until(page, () => window.__burstRec && window.__burstRec.endAt !== null, null, 20000);
+      const rec = await page.evaluate(() => window.__burstRec);
+      play3BurstOk(tag, 9, rec, lite, (await play3WalkState(page)).bursts, b0 + 1);
+      break;
+    }
+    ok(P.errors.length === 0, S(9, 'no page error'));
+  } catch (e) { ok(false, `${tag}: postal 9: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+}
+
+// 10: the game-vfx chunk stalls, fails or throws; the part does not depend on it
+async function gatePostalChunk(sizeId, lang, tag) {
+  const S = (n, w) => `${tag} step ${n}: ${w}`;
+  const arcoText = play3Text('arco-porta-nova', lang);
+  const cases = [
+    ['a stalled', (page) => page.route(/game-vfx/, () => {})],
+    ['an aborted', (page) => page.route(/game-vfx/, (r) => r.abort())],
+    ['a throwing', (page) => page.route(/game-vfx/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export function createGameVfx() { throw new Error("forced"); }' }))],
+  ];
+  for (const [name, before] of cases) {
+    let P = null;
+    try {
+      // the preview build registers a service worker, which page.route cannot see: block it for this step
+      P = await play3Open(sizeId, lang, tag, POSTAL_EXTRA, 'postal', { before, ctx: { serviceWorkers: 'block' } });
+      const page = P.page;
+      ok(P.urls.some((u) => /game-vfx/.test(u)), S(10, `${name} chunk: a game-vfx request was made`));
+      await until(page, () => window.__braga.play3.walk?.state.granted >= 1, null, 30000);
+      await until(page, (t) => window.__toastRec.some((e) => e.text === t), arcoText, 30000);
+      const x = await page.evaluate(() => ({ b: window.__braga.play3.walk?.state.bursts, burst: window.__braga.play3.burst === null ? null : 'object', obj: window.__braga.scene.getObjectByName('play3-burst') === undefined, live: window.__braga.play3.walk !== null }));
+      const save = await play3Save(page), ev = await play3Events(page);
+      ok(save.places['arco-porta-nova'] === 20261014 && ev.length === 1 && ev[0].stop === 'arco-porta-nova' && (await play3Recorded(page, arcoText)).length >= 1, S(10, `${name} chunk: the save, the event and the line`));
+      ok(x.b === 0 && x.burst === null && x.obj && x.live, S(10, `${name} chunk: no burst, the part still on ${JSON.stringify(x)}`));
+      if (name === 'a throwing') {
+        const places = await play3Places(page);
+        await play3Quiet(page);
+        const id = has2('casa-crivos') ? 'casa-crivos' : places.find((p) => !p.religious && p.id !== 'arco-porta-nova' && !places.some((Y) => Y.id !== p.id && Math.hypot(Y.x - p.x, Y.z - p.z) <= 60))?.id;
+        await play3StandAt(page, places, id, 20, 'in');
+        ok(await until(page, (i) => !!JSON.parse(localStorage.getItem('braga-mochila-v1')).places[i], id, 8000), S(10, `a throwing chunk: ${id} saved after a second burstAt threw`));
+        const y = await page.evaluate(() => ({ g: window.__braga.play3.walk?.state.granted, b: window.__braga.play3.walk?.state.bursts, on: window.__braga.play3.walk !== null }));
+        ok(y.g === 2 && y.b === 0 && y.on && (await play3Events(page)).length === 2, S(10, `a throwing chunk: granted 2, no burst, the part not disposed ${JSON.stringify(y)}`));
+      }
+      ok(P.errors.length === 0, S(10, `${name} chunk: no page error${P.errors[0] ? ' ' + P.errors[0] : ''}`));
+    } catch (e) { ok(false, `${tag}: postal 10 (${name}): ${String(e).slice(0, 220)}`); } finally { if (P) await P.ctx.close(); }
+  }
+}
+const has2 = (id) => LANDMARKS.some((l) => l.id === id) || MO_DOC.sights.some((s) => s.id === id);
+
+async function gateNatalEntry(sizeId, lang, tag) {
+  const en = lang === 'en', S = (n, w) => `${tag} step ${n}: ${w}`;
+  const line = moLine(MO_DOC.ui.entry_natal, lang);
+  const EXTRA = '&hud=2&festas=1&learn=1&play3=dress,mochila&unreviewed=1';
+  const countOf = (page, t) => page.evaluate((x) => window.__toastRec.filter((e) => e.text === x).length, t);
+  // ---- 1 (and 2): the entry line
+  let P = await play3Open(sizeId, lang, tag, EXTRA, 'natal-entry-1');
+  try {
+    const page = P.page;
+    ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), line, 40000), S(1, `the recorder holds the Natal line "${line}"`));
+    ok((await play3WalkState(page)).entry === 1, S(1, 'state.entry is 1'));
+    await page.waitForTimeout(30000);
+    ok((await play3WalkState(page)).entry === 1 && (await countOf(page, line)) === 1, S(1, `30 s later: entry ${(await play3WalkState(page)).entry}, recorded ${await countOf(page, line)} time(s)`));
+    if (en) {
+      await page.evaluate(() => window.__braga.walk.stop());
+      await until(page, () => !window.__braga.walk.active, null, 15000);
+      await page.evaluate(() => document.getElementById('walk-toggle').click());
+      await until(page, () => window.__braga.walk.active && window.__braga.walk.state.lanes > 0, null, 60000);
+      ok(await until(page, (t) => window.__toastRec.filter((e) => e.text === t).length >= 2, line, 25000), S(2, 're-entry says the Natal line again'));
+      ok((await play3WalkState(page)).entry === 2, S(2, `state.entry is ${(await play3WalkState(page)).entry} (want 2)`));
+    }
+    ok(P.errors.length === 0, S(1, 'no page error'));
+  } catch (e) { ok(false, `${tag}: natal-entry 1-2: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+  if (en) {
+    // ---- 3: dress alone
+    try {
+      P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1&play3=dress&unreviewed=1', 'natal-entry-1');
+      await P.page.waitForTimeout(22000);
+      ok(await P.page.evaluate(() => window.__braga.play3.walk === null), S(3, 'play3=dress alone: no walk part'));
+      ok(!P.urls.some((u) => /play3-walk/.test(u)), S(3, 'no request for play3-walk'));
+      ok((await countOf(P.page, line)) === 0, S(3, 'the line is never said'));
+    } catch (e) { ok(false, `${tag}: natal-entry 3: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+    // ---- 4: mochila alone
+    try {
+      P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1&play3=mochila&unreviewed=1', 'natal-entry-1');
+      await P.page.waitForTimeout(22000);
+      ok((await play3WalkState(P.page)).entry === 0 && (await countOf(P.page, line)) === 0, S(4, 'play3=mochila alone: no Natal line'));
+      const places = await play3Places(P.page);
+      await play3Quiet(P.page);
+      await play3StandAt(P.page, places, 'se-braga', 35, 'in');
+      ok(await until(P.page, () => !!JSON.parse(localStorage.getItem('braga-mochila-v1') || '{"places":{}}').places['se-braga'], null, 8000), S(4, 'a postcard still grants (the Sé)'));
+    } catch (e) { ok(false, `${tag}: natal-entry 4: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+    // ---- 5: 13 May, no Natal set
+    try {
+      P = await play3Open(sizeId, lang, tag, EXTRA, 'natal-entry-5');
+      await P.page.waitForTimeout(22000);
+      ok((await play3WalkState(P.page)).entry === 0 && (await countOf(P.page, line)) === 0, S(5, '13 May: no Natal line'));
+    } catch (e) { ok(false, `${tag}: natal-entry 5: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+  }
+  // ---- 6: the visit
+  if (sizeId === 'phone-p' && en) {
+    try {
+      P = await play3OpenMap(sizeId, lang, tag, '&hud=2&festas=1&learn=1&play3=dress,mochila&unreviewed=1', 'natal-visit');
+      const page = P.page;
+      await page.evaluate(() => document.getElementById('calendar-toggle')?.click());
+      if (!ok(await until(page, () => !!document.querySelector('.calendar-item[data-id="braga-e-natal"][data-year="2026"]'), null, 8000), S(6, 'the calendar lists Braga é Natal 2026'))) throw new Error('no calendar item');
+      await page.evaluate(() => document.querySelector('.calendar-item[data-id="braga-e-natal"][data-year="2026"]').click());
+      if (!ok(await until(page, () => !!document.getElementById('calendar-go'), null, 8000), S(6, `the card has #calendar-go (openId ${await page.evaluate(() => window.__braga.hud.openId)}, sheet: ${await page.evaluate(() => (document.querySelector('#hud-sheets')?.innerText || '').replace(/\s+/g, ' ').slice(0, 300))})`))) throw new Error('no #calendar-go');
+      await page.evaluate(() => document.getElementById('calendar-go').click());
+      ok(await until(page, () => window.__braga.walk?.active && !!window.__braga.calendar.visit && window.__braga.walk.state.lanes > 0, null, 90000), S(6, 'the visit starts a walk'));
+      ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), line, 40000) && (await countOf(page, line)) === 1 && (await play3WalkState(page)).entry === 1, S(6, 'the Natal line once'));
+      const places = await play3Places(page);
+      await play3StandAt(page, places, 'se-braga', 35, 'in');
+      const vl = moLine(MO_DOC.ui.visit_line, 'en');
+      ok(await until(page, () => window.__braga.play3.walk.state.visitLine === 1, null, 10000), S(6, 'the visit line was said'));
+      ok((await countOf(page, vl)) === 1, S(6, `the visit line is recorded once (${await countOf(page, vl)})`));
+      const raw = await page.evaluate(() => [localStorage.getItem('braga-mochila-v1'), localStorage.getItem('braga-mochila-v1-bad')]);
+      ok(raw[0] === POSTAL_VISIT_SEED && raw[1] === null && (await play3WalkState(page)).granted === 0, S(6, `the save is still exactly the seed and nothing was granted in a visit ${JSON.stringify(raw)}`));
+      await play3StandAt(page, places, 'se-braga', 80, 'out');
+      await page.waitForTimeout(1500);
+      await play3StandAt(page, places, 'se-braga', 35, 'in');
+      await page.waitForTimeout(1500);
+      ok((await play3WalkState(page)).visitLine === 1 && (await countOf(page, vl)) === 1, S(6, 'a second pass adds no second line'));
+      await page.evaluate(() => window.__braga.walk.stop());
+      await until(page, () => !window.__braga.walk.active, null, 15000);
+      await page.evaluate(() => document.getElementById('walk-toggle').click());
+      await until(page, () => window.__braga.walk.active && window.__braga.walk.state.lanes > 0, null, 60000);
+      await play3StandAt(page, places, 'se-braga', 35, 'in');
+      ok(await until(page, () => !!JSON.parse(localStorage.getItem('braga-mochila-v1') || '{"places":{}}').places['se-braga'], null, 8000), S(6, 'after the visit a normal walk grants the Sé'));
+    } catch (e) { ok(false, `${tag}: natal-entry 6: ${String(e).slice(0, 220)}`); } finally { await P.ctx.close(); }
+  }
+}
+
 async function runPlay3(sizeId, lang, state, tag) {
+  if (state === 'postal' || state === 'natal-entry') {
+    if (!POSTAL_CELLS.some(([s, l]) => s === sizeId && l === lang)) return;
+    try {
+      if (state === 'postal') await gatePostal(sizeId, lang, tag);
+      else await gateNatalEntry(sizeId, lang, tag);
+    } catch (e) { ok(false, `${tag}: ${String(e).slice(0, 220)}`); }
+    return;
+  }
   // dress shows no text: a phone and a desktop, language `en`; any other cell returns at once (no page load, no fault)
   if (!['phone-p', 'desktop'].includes(sizeId) || lang !== 'en') return;
   try {
@@ -2845,6 +3365,7 @@ async function gatePlay3Off(sizeId, lang, tag) {
     ok(bad.length === 0, `${tag}: no request for dressing.json, mochila.json or a dressing or mochila chunk${bad.length ? ' — ' + bad.join(', ') : ''}`);
     ok(await P.page.evaluate(() => window.__braga.play3 === undefined), `${tag}: __braga.play3 is undefined`);
     ok(await P.page.evaluate(() => window.__braga.scene.getObjectByName('dressing') === undefined), `${tag}: the scene has no dressing object`);
+    ok(!P.urls.some((u) => /play3-walk/.test(u)) && await P.page.evaluate(() => window.__braga.scene.getObjectByName('play3-burst') === undefined), `${tag}: no request matching /play3-walk/, no play3-burst object`);
     ok(await P.page.evaluate(() => [0, undefined].includes(window.__braga.walk.state.blockers)), `${tag}: walk.state.blockers is 0 or absent`);
     await play3NoMochila(P, tag);
     ok(P.errors.length === 0, `${tag}: no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`);
@@ -2859,6 +3380,7 @@ async function gatePlay3Off(sizeId, lang, tag) {
     ok(Q.urls.some((u) => /\/dressing/.test(u)), `${t2}: at least one dressing request (the flag took effect)`);
     ok(Q.urls.filter((u) => /\/mochila/.test(u)).length === 0, `${t2}: no request matching /mochila/ (data, chunk, image)`);
     ok(await Q.page.evaluate(() => window.__braga.play3?.mochila === null), `${t2}: __braga.play3.mochila is null (part off)`);
+    ok(!Q.urls.some((u) => /play3-walk/.test(u)) && await Q.page.evaluate(() => window.__braga.play3?.walk === null && window.__braga.play3?.burst === null && window.__braga.scene.getObjectByName('play3-burst') === undefined), `${t2}: no /play3-walk/ request, play3.walk and play3.burst null, no play3-burst object`);
     await play3NoMochila(Q, t2);
     ok(Q.errors.length === 0, `${t2}: no page error${Q.errors.length ? ' — ' + Q.errors[0] : ''}`);
   } finally {

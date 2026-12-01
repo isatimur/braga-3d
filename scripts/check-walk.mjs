@@ -13,7 +13,7 @@
 // probeFor (frame-budget.mjs) builds the probe; a fault exits 2. --record
 // refuses all three: the limits stay the walk-start, 13 May, daytime numbers.
 // --expect-play3 needs play3= in --query: after the start check the probe
-// waits for __braga.play3.draw.calls > 0 (15 s), then for three equal polls
+// waits for play3.dressing.state.draw.calls > 0 (15 s), then for three equal polls
 // 1 s apart, and prints a "play3 draw" line; --record refuses it.
 // --pose-search <input.json> is the pose tool, a browser step (no probe run;
 // it refuses --budget, --record, --query, --site and --expect-play3 with exit
@@ -579,9 +579,9 @@ async function probeRun(profile, walk, tag) {
     if (EXPECT_PLAY3) {
       const read = () => page.evaluate(() => { const d = window.__braga.play3?.draw; return d ? { calls: d.calls, tris: d.tris } : null; });
       try {
-        await page.waitForFunction(() => window.__braga.play3?.draw?.calls > 0, null, { timeout: 15000, polling: 250 });
+        await page.waitForFunction(() => window.__braga.play3?.dressing?.state?.draw?.calls > 0, null, { timeout: 15000, polling: 250 });
       } catch {
-        return fault('budget: play3 drew nothing in 15 s');
+        return fault('budget: the dressing drew nothing in 15 s');
       }
       let prev = await read(), same = 0;
       for (let i = 0; i < 60 && same < 3; i++) {
