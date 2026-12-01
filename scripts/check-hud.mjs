@@ -3050,6 +3050,9 @@ async function gatePostal(sizeId, lang, tag) {
     const g = await until(A.page, () => window.__braga.play3.walk?.state.granted === 1, null, 30000);
     const got = await until(A.page, (t) => window.__braga.hud.state.toast === t, arcoText, 30000); // the live toast (it shows 8 s after the hint's start)
     if (got && phoneP && en) await play3Shot(A.page, 'postal.phone-p.en');
+    // the live poll (50 ms) can see the toast before the 50 ms recorder does, and at 12 fps (desktop, cold shaders) the
+    // recorder may not have run when the reads below start: wait for the recorder to hold the line (it shows 3.2 s)
+    if (got) await until(A.page, (t) => window.__toastRec.some((e) => e.text === t), arcoText, 2000);
     if (g && got) break;
     if (attempt === 0 && g && !got) { play3Retried.push('postal-1'); await A.ctx.close(); A = null; continue; }
     break;
