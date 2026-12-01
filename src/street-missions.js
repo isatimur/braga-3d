@@ -145,6 +145,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         p.fig.dispose();
         group.add(model.root);
         p.fig = model;
+        p.modelDone = true;
       })
       .catch(() => { /* keep the simple figure */ });
   };
@@ -483,7 +484,12 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       // a person turns to the walker within 15 m (the figure looks along -z at yaw 0)
       const dx = w.x - p.x, dz = w.z - p.z;
       const dist = Math.hypot(dx, dz);
-      if (lazyModels && dist < MODEL_NEAR_M * M) loadModel(p);
+      if (lazyModels && !p.modelDone) {
+        // the stand-in figure is several draw calls: show it only where the model is about to load
+        const near = dist < MODEL_NEAR_M * M;
+        if (near) loadModel(p);
+        p.fig.root.visible = near;
+      }
       // the beam marks the person from afar and fades as the walker comes near (it would tint the person)
       p.col.material.uniforms.uAlpha.value = 0.55 * THREE.MathUtils.smoothstep(dist, 6 * M, 16 * M);
       if (dist < 15 * M) {
