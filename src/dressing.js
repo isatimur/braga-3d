@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { S } from './geo.js';
 import { Kit } from './models/kit.js';
 import { assetUrl } from './data.js';
-import { setsAt, onProps, lightsOn, propAt, sitesNear } from './dressing-core.js';
+import { setsAt, onProps, lightsOn, propAt, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
 import { BUILD } from './dressing-kit.js';
 
 const TICK_S = 1;
@@ -88,16 +88,17 @@ export async function createDressing({ scene, project, walk, material, entries, 
       const prop = p.site.props[i];
       if (!BUILD[prop.kind]) continue;
       const at = put(p.site, prop);
-      // each prop stands on the drawn ground under its own point
-      const y = walk.standAt(at.x, at.z).y;
+      // each prop stands on the drawn ground under its footprint, not under
+      // one point: a level base at the highest ground, a skirt to the lowest
+      const shape = shapeOf(prop, at);
+      const { top: y, dropM } = levelBase(footprintPoints(shape, at).map(([x, z]) => walk.standAt(x, z).y), S);
       const o = { x: at.x / S, y: y / S, z: at.z / S, ry: at.ry };
       body.push(o);
       bulbs.push(o);
-      BUILD[prop.kind](body, bulbs, prop, { lite });
+      BUILD[prop.kind](body, bulbs, prop, { lite, drop: dropM });
       body.pop();
       bulbs.pop();
-      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y });
-      const shape = shapeOf(prop, at);
+      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM });
       if (shape) offs.push(walk.addBlocker(shape));
     }
     shown.set(p.site.id, { key, set: p.set, entry, offs, props, body: mesh(body, `dress-${p.site.id}`), lights: mesh(bulbs, `dress-${p.site.id}-lights`) });

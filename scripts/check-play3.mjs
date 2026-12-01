@@ -14,6 +14,7 @@ import { petsErrors } from '../src/pets-check.js';
 import { loadWorld, residentErrors, SEEDS } from './place-pets.mjs';
 import { PEOPLE, MISSIONS } from '../src/street-missions-data.js';
 import { METRES_PER_UNIT } from '../src/geo.js';
+import { loadDressingWorld } from './dressing-world.mjs';
 
 // play3 is Braga only: another city (or one this checkout does not hold) has
 // no data. city-lib.mjs reads --city at import and throws for an unknown city,
@@ -36,7 +37,7 @@ const strict = process.argv.includes('--strict');
 const readData = (name) => (existsSync(dataPath(name)) ? JSON.parse(readFileSync(dataPath(name), 'utf8')) : null);
 
 // dressing.json (Part `dress`): the rules 1-11 and the one warn rule (D19)
-function checkDressing(doc, { today }) {
+async function checkDressing(doc, { today }) {
   const entries = readData('calendar.json')?.entries;
   const cal = Array.isArray(entries) ? entries : [];
   const calendarYears = new Map();
@@ -66,6 +67,8 @@ function checkDressing(doc, { today }) {
     avoid: (readData('festas.json')?.avoid || []).map((a) => a.at),
     today,
     lat0: CITY.origin.lat,
+    // rules 16-18: a solid prop stands off the carriageways, the tree trunks and the buildings
+    world: await loadDressingWorld(),
   };
   const sets = Array.isArray(doc.sets) ? doc.sets : [];
   const sites = sets.flatMap((s) => s.sites || []);

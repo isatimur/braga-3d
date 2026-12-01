@@ -3,8 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, M_LAT, M_LON } from '../src/dressing-core.js';
-import { dressingErrors, dressingWarnings, dressingNotices } from '../src/dressing-check.js';
+import { shapeHit } from '../src/walk-collide.js';
+import { footprintPoints, levelBase, SITE_NEAR_M, SITE_FAR_M, SWAP_M, addDays, setsAt, dayOn, whenOn, propOn, lightsOn, onProps, propAt, sitesNear, M_LAT, M_LON } from '../src/dressing-core.js';
+import { dressingErrors, dressingWarnings, dressingNotices, placementViolations } from '../src/dressing-check.js';
+import { loadDressingWorld } from './dressing-world.mjs';
 import { planeM } from '../src/festas-core.js';
 import { stampAt } from '../src/calendar-core.js';
 import { KINDS } from '../src/dressing-kit-kinds.js';
@@ -183,8 +185,8 @@ test('onProps: the indices of the props that are on', () => {
   const avenida = sites['natal/avenida'], municipal = sites['natal/municipal'];
   assert.deepEqual(onProps(avenida, NATAL, 20270106, 13), avenida.props.map((_, i) => i));
   assert.deepEqual(onProps(avenida, NATAL, 20270107, 13), []);
-  assert.deepEqual(onProps(municipal, NATAL, 20261212, 13), [0]);
-  assert.deepEqual(onProps(municipal, NATAL, 20261210, 13), []);
+  assert.deepEqual(onProps(municipal, NATAL, 20261212, 13), [0, 1]); // the bolo-rei table that day, the rink every day
+  assert.deepEqual(onProps(municipal, NATAL, 20261210, 13), [1]);
   assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20261210, 3), [0]); // no when: on
 });
 
@@ -307,7 +309,7 @@ test('dressingErrors rule 5: a claim needs a V source read on or before today', 
 });
 
 test('dressingErrors rule 6: when', () => {
-  const bolo = (s) => s.sites[3].props[0];
+  const bolo = (s) => s.sites[2].props[0];
   has(errorsOf((d, s) => { delete bolo(s).year; }), /^\[6\] site natal\/municipal prop 0 \(bolo-rei-gigante\): a full date in when\.day needs year and source/);
   has(errorsOf((d, s) => { s.sites[1].props[0].when.day = { from: 'start', to: 'end+1' }; }), /^\[6\] .*when\.day does not parse/);
   has(errorsOf((d, s) => { bolo(s).when = { day: 'first' }; }), /^\[6\] .*when\.day does not parse/);
@@ -330,9 +332,17 @@ test('dressingErrors rule 8: a quiet set', () => {
 });
 
 test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', () => {
-  // natal/vinha passes only through its near_ok
-  has(errorsOf((d, s) => { delete s.sites[2].near_ok; }), /^\[9\] site natal\/vinha prop 0 \(pista-gelo\): under 60 m from populo \(24 m\)/);
-  has(errorsOf((d, s) => { s.sites[2].near_ok = [{ landmark: 'populo', source: 'no-source' }]; }), /^\[9\] site natal\/vinha: near_ok needs/);
+  // the rink stood at Campo da Vinha, 24 m from the Pópulo church: it passed only through a near_ok.
+  // It now stands on the Praça do Município, clear of every church, and needs none.
+  const kx = Math.cos((41.5503 * Math.PI) / 180) * 111320;
+  const atVinha = (d, s) => { // the rink prop (site natal/municipal prop 1) back at the old Campo da Vinha point
+    s.sites[2].props[1].dx = ((-8.428701 + 8.427766) * kx);
+    s.sites[2].props[1].dz = (41.55178 - 41.551108) * 110574;
+  };
+  assert.ok(!errorsOf(() => {}).some((e) => /^\[9\]/.test(e)));
+  has(errorsOf(atVinha), /^\[9\] site natal\/municipal prop 1 \(pista-gelo\): under 60 m from populo \(2\d m\)/);
+  assert.ok(!errorsOf((d, s) => { atVinha(d, s); s.sites[2].near_ok = [{ landmark: 'populo', source: 'natal-braga' }]; }).some((e) => /^\[9\]/.test(e)));
+  has(errorsOf((d, s) => { atVinha(d, s); s.sites[2].near_ok = [{ landmark: 'populo', source: 'no-source' }]; }), /^\[9\] site natal\/municipal: near_ok needs/);
   // The spec (Phase 1 unit tests) says the market on the avenida landmark
   // point fails rule 9. On the real data its nearest stall is 62.6 m from the
   // Congregados centre, so it passes by 2.6 m (a deviation, in the evidence);
@@ -349,7 +359,7 @@ test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', ()
   // a cortejo route is sampled every 5 m
   has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, route: [[41.55156, -8.4200], [41.55111, -8.4222]] }]; }), /^\[9\] cortejo natal\/parada: the route passes under 60 m from congregados/);
   // a quiet set may stand by a church
-  assert.deepEqual(errorsOf((d, s) => { s.quiet = true; delete s.lights; delete s.sites[2].near_ok; }), []);
+  assert.deepEqual(errorsOf((d, s) => { s.quiet = true; delete s.lights; }), []);
 });
 
 test('dressingErrors rule 10: route length and pool sizes', () => {
@@ -368,11 +378,11 @@ test('dressingErrors rule 11: prop kinds are in KINDS', () => {
 });
 
 test('dressingErrors rule 12: a prop with on_way stands within 3 m of that way', () => {
-  const souto = (s) => s.sites[4];
+  const souto = (s) => s.sites[3];
   // 10 m north of the street: the garlands leave the way
   has(errorsOf((d, s) => { souto(s).at = [souto(s).at[0] + 10 / 110574, souto(s).at[1]]; }), /^\[12\] site natal\/souto prop \d+ \(grinalda\): centre is \d+\.\d m from way/);
   has(errorsOf((d, s) => { souto(s).props[0].on_way = 'w0'; }), /^\[12\] .*way "w0" is not in ctx\.ways/);
-  assert.equal(DOC.sets[0].sites[4].props.filter((p) => p.on_way).length, 13);
+  assert.equal(DOC.sets[0].sites[3].props.filter((p) => p.on_way).length, 13);
 });
 
 test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every solid prop', () => {
@@ -390,15 +400,17 @@ test('dressingErrors rule 14: a solid prop keeps PICK_M + extent from a find and
 });
 
 test('dressingErrors rule 15: at most one of solid_r and solid_wd', () => {
-  has(errorsOf((d, s) => { s.sites[2].props[0].solid_r = 6; }), /^\[15\] site natal\/vinha prop 0 \(pista-gelo\): at most one of solid_r and solid_wd/);
+  has(errorsOf((d, s) => { s.sites[2].props[1].solid_r = 6; }), /^\[15\] site natal\/municipal prop 1 \(pista-gelo\): at most one of solid_r and solid_wd/);
   // the rink is a rectangle, with no solid_r
-  assert.deepEqual(DOC.sets[0].sites[2].props[0].solid_wd, [12, 20]);
-  assert.equal(DOC.sets[0].sites[2].props[0].solid_r, undefined);
+  assert.deepEqual(DOC.sets[0].sites[2].props[1].solid_wd, [12, 20]);
+  assert.equal(DOC.sets[0].sites[2].props[1].solid_r, undefined);
 });
 
 test('data/dressing.json: the Natal table of the spec', () => {
   const sites = Object.fromEntries(DOC.sets[0].sites.map((s) => [s.id, s]));
-  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/vinha', 'natal/municipal', 'natal/souto', 'natal/porta-nova']);
+  // the rink of natal/vinha moved to natal/municipal (the Praça do Município): two sites 13 m apart never both show on a phone
+  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/municipal', 'natal/souto', 'natal/porta-nova']);
+  assert.deepEqual(sites['natal/municipal'].props.map((p) => p.kind), ['bolo-rei-gigante', 'pista-gelo']);
   assert.ok(sites['natal/avenida'].props.every((p) => p.year === 2026 && p.when.day.from === 'start' && p.when.day.to === '2027-01-06'));
   assert.deepEqual(sites['natal/municipal'].props[0].when, { day: '2026-12-12' });
   assert.equal(sites['natal/municipal'].props[0].year, 2026);
@@ -526,6 +538,124 @@ test('dressingWarnings: the one warn rule (D19)', () => {
   // a quiet set with hours_basis never warns for its hours (a notice does that)
   const ss = { sets: [{ id: 'semana-santa', calendar_id: 'semana-santa', usual_from: '03-20', quiet: true, hours_basis: '2026 programme' }] };
   assert.deepEqual(dressingWarnings(ss, { today: '2027-02-01', calendarYears: new Map([['semana-santa', new Set([2026, 2027])]]) }), []);
+});
+
+// A flat base on sloping ground: one sample under the centre left the rink
+// partly buried and partly in the air (the Campo da Vinha rink, 0.9 m of
+// ground over its 12 x 20 m). The base stands at the highest ground under the
+// footprint and its skirt reaches the lowest.
+test('footprintPoints: the centre and eight points round the blocker outline', () => {
+  assert.deepEqual(footprintPoints(null, { x: 3, z: 4 }), [[3, 4]]);
+  const c = footprintPoints({ x: 0, z: 0, r: 2 }, null);
+  assert.equal(c.length, 9);
+  for (const [x, z] of c.slice(1)) assert.ok(Math.abs(Math.hypot(x, z) - 2) < 1e-9);
+  // the rink, 12 x 20, ry 0: corners at (+-6, +-10)
+  const r0 = footprintPoints({ x: 10, z: 20, w: 12, d: 20, ry: 0 }, null);
+  assert.equal(r0.length, 9);
+  assert.ok(r0.some(([x, z]) => Math.abs(x - 4) < 1e-9 && Math.abs(z - 10) < 1e-9));
+  assert.ok(r0.some(([x, z]) => Math.abs(x - 16) < 1e-9 && Math.abs(z - 30) < 1e-9));
+  // turned a quarter: the long side lies along x, the frame of walk-collide.js shapeHit
+  const shape = { x: 0, z: 0, w: 12, d: 20, ry: Math.PI / 2 };
+  for (const [x, z] of footprintPoints(shape, null)) assert.ok(shapeHit(shape, x, z, 1e-6), `(${x}, ${z}) is on the outline`);
+});
+
+test('levelBase: the highest ground is the base, the spread is the extra skirt', () => {
+  const S = 0.25; // scene units per metre
+  assert.deepEqual(levelBase([-1.63, -1.63], S), { top: -1.63, dropM: 0 });
+  const b = levelBase([-1.75, -1.63, -1.51], S);
+  assert.equal(b.top, -1.51);
+  assert.ok(Math.abs(b.dropM - 0.96) < 1e-9, 'a 0.24 unit spread is 0.96 m');
+});
+
+test('the kit: a prop on a slope reaches down to the lowest ground and keeps its top', () => {
+  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante']) {
+    const at = (drop) => {
+      const body = new Kit(7), bulbs = new Kit(8);
+      BUILD[kind](body, bulbs, { kind, size: { w_m: 8 } }, { lite: false, drop });
+      const g = body.build();
+      return { minY: g.boundingBox.min.y, maxY: g.boundingBox.max.y };
+    };
+    const flat = at(0), slope = at(1.5);
+    assert.ok(Math.abs(slope.minY - (flat.minY - 1.5)) < 1e-6, `${kind}: the base goes 1.5 m lower`);
+    assert.ok(Math.abs(slope.maxY - flat.maxY) < 1e-6, `${kind}: the top stays`);
+  }
+});
+
+// ------------------------------------------------------------ rules 16-18 (placement)
+// A small world on the plane of the site: x east, y north, metres from the site
+// point. A carriageway lies along y 12..16 (a footprint whose y span reaches it counts).
+const SITE = { id: 't/site', at: [41.5503, -8.42], heading_deg: 0 };
+const toPlane = ([lat, lon]) => [(lon + 8.42) * Math.cos((41.5503 * Math.PI) / 180) * M_LON, (lat - 41.5503) * M_LAT];
+const worldOf = (over = {}) => ({
+  toXY: toPlane,
+  overlap: (ring) => ({ road: Math.min(...ring.map((p) => p[1])) <= 16 && Math.max(...ring.map((p) => p[1])) >= 12 ? 5 : 0, street: 'Rua T' }),
+  trees: [],
+  polys: [],
+  ...over,
+});
+const placeOf = (prop, world) => placementViolations({ sets: [{ sites: [{ ...SITE, props: [{ dx: 0, dz: 0, ry: 0, ...prop }] }] }] }, world, 41.5503);
+const rink = { kind: 'pista-gelo', solid_wd: [12, 20] };
+
+test('placement: a prop on clear ground has no violation', () => {
+  assert.deepEqual(placeOf(rink, worldOf()), []);
+  assert.deepEqual(placeOf({ kind: 'grinalda' }, worldOf({ trees: [[0, 0]] })), [], 'a prop with no solid shape is not tested');
+});
+
+test('placement rule 16: a footprint on a carriageway', () => {
+  const v = placeOf({ ...rink, dz: 14 }, worldOf()); // the rink spans y 4..24, over the road at 12..16
+  assert.equal(v.length, 1);
+  assert.equal(v[0].rule, 16);
+  assert.match(v[0].id, /t\/site prop 0 \(pista-gelo\)/);
+  assert.match(v[0].reason, /carriageway \(Rua T\)/);
+  assert.deepEqual(placeOf({ ...rink, dz: -20 }, worldOf()), [], 'clear of the road');
+});
+
+test('placement rule 17: a tree trunk within the footprint plus 0.5 m', () => {
+  const at = (x, y) => placeOf(rink, worldOf({ trees: [[x, y]] }));
+  assert.equal(at(0, 0)[0].rule, 17, 'inside');
+  assert.equal(at(6.4, 0)[0].rule, 17, '0.4 m off the long side');
+  assert.deepEqual(at(6.6, 0), [], '0.6 m off the long side');
+  assert.equal(at(0, 10.4)[0].rule, 17, '0.4 m off the short side');
+  // a turned prop: the rink with its long side along x
+  const turned = (x, y) => placeOf({ ...rink, ry: 90 }, worldOf({ trees: [[x, y]] }));
+  assert.equal(turned(9, 0)[0].rule, 17, 'inside the turned rink');
+  assert.deepEqual(turned(0, 9), [], 'beyond the 6 m half width of the turned rink');
+  // a round prop
+  const tree = { kind: 'arvore-natal', solid_r: 7 };
+  assert.equal(placeOf(tree, worldOf({ trees: [[7.4, 0]] }))[0].rule, 17);
+  assert.deepEqual(placeOf(tree, worldOf({ trees: [[7.6, 0]] })), []);
+});
+
+test('placement rule 18: a footprint over a building or landmark outline', () => {
+  const box = (x0, y0, x1, y1) => ({ id: 'osm#7', xy: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+  const hit = (poly) => placeOf(rink, worldOf({ polys: [poly] }));
+  assert.equal(hit(box(5, 5, 9, 9))[0].rule, 18, 'a corner over the rink');
+  assert.match(hit(box(5, 5, 9, 9))[0].reason, /osm#7/);
+  assert.equal(hit(box(-30, -30, 30, 30))[0].rule, 18, 'the rink inside a big outline');
+  assert.equal(hit(box(-1, -30, 1, 30))[0].rule, 18, 'an outline that crosses it with no vertex inside');
+  assert.deepEqual(hit(box(7, -5, 12, 5)), [], 'next to the rink, not over it');
+});
+
+test('placement: dressingErrors reports each violation as [rule] with the prop id', () => {
+  const doc = { v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ kind: 'pista-gelo', dx: 0, dz: 14, ry: 0, solid_wd: [12, 20], claim: false }] }] }] };
+  const errs = dressingErrors(doc, { world: worldOf({ trees: [[0, 14]] }), lat0: 41.5503 });
+  assert.ok(errs.some((e) => /^\[16\] t\/site prop 0 \(pista-gelo\): .*carriageway/.test(e)), JSON.stringify(errs));
+  assert.ok(errs.some((e) => /^\[17\] t\/site prop 0 \(pista-gelo\): .*tree trunk/.test(e)), JSON.stringify(errs));
+  assert.ok(!dressingErrors(doc, { lat0: 41.5503 }).some((e) => /^\[1[678]\]/.test(e)), 'no world, no placement rules');
+});
+
+test('placement: the real data/dressing.json has 0 violations against the real world', async () => {
+  const world = await loadDressingWorld();
+  assert.ok(world.trees.length > 1000 && world.polys.length > 10000, 'the world loaded');
+  assert.deepEqual(placementViolations(DOC, world, LAT0), []);
+  // the old rink spot at Campo da Vinha is on a carriageway and among the plane trees
+  const old = clone(DOC);
+  const site = old.sets[0].sites.find((s) => s.id === 'natal/municipal');
+  site.props[1].dx = (-8.428701 + 8.427766) * Math.cos((LAT0 * Math.PI) / 180) * M_LON;
+  site.props[1].dz = (41.55178 - 41.551108) * M_LAT;
+  site.props[1].ry = 0;
+  const v = placementViolations(old, world, LAT0).filter((x) => /pista-gelo/.test(x.id));
+  assert.deepEqual(v.map((x) => x.rule).sort(), [16, 17]);
 });
 
 test('constants of the spec', () => {

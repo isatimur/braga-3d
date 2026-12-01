@@ -46,6 +46,89 @@ function distToLine(p, line, lat0) {
   return best;
 }
 
+// ------------------------------------------------------------ placement rules
+// Rules 16-18: a solid prop stands on a paved, free spot. A solid prop is one
+// with solid_r or solid_wd (tree, stalls, house, carousel, wheel, rink, table).
+//   16  no part of the footprint lies on a carriageway
+//   17  no street tree trunk within the footprint plus TREE_GAP_M
+//   18  the footprint overlaps no building or landmark outline
+// world: { toXY([lat, lon]) -> [x east, y north] metres, overlap(ring) ->
+// { road, street } (m2 on a carriageway; scripts/road-overlap.mjs overlapOf),
+// trees: [[x, y]], polys: [{ id, xy: [[x, y]] }] }. The world is built by
+// scripts/dressing-world.mjs; src stays free of node imports.
+export const TREE_GAP_M = 0.5;
+const ROAD_MIN_M2 = 1; // one sampled cell of the 1 m lattice
+
+// A prop shape on the plane in metres: a circle { cx, cy, r } or a rectangle
+// { cx, cy, hw, hd, ux, uy, vx, vy } (u the local x, v the local z, both unit)
+export function propShape(site, prop, lat0, toXY) {
+  const [cx, cy] = toXY(propAt(site, prop, lat0));
+  if (prop.solid_r > 0) return { cx, cy, r: prop.solid_r };
+  if (!Array.isArray(prop.solid_wd)) return null;
+  const b = (((site.heading_deg || 0) + (prop.ry || 0)) * Math.PI) / 180;
+  return { cx, cy, hw: prop.solid_wd[0] / 2, hd: prop.solid_wd[1] / 2, ux: Math.cos(b), uy: -Math.sin(b), vx: Math.sin(b), vy: Math.cos(b) };
+}
+// the outline as a ring of points (metres)
+export function shapeRing(s) {
+  if (s.r != null) return Array.from({ length: 24 }, (_, k) => [s.cx + s.r * Math.cos((k * Math.PI) / 12), s.cy + s.r * Math.sin((k * Math.PI) / 12)]);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => [s.cx + a * s.hw * s.ux + c * s.hd * s.vx, s.cy + a * s.hw * s.uy + c * s.hd * s.vy]);
+}
+// distance from a point to the shape (0 inside)
+export function distToShape(s, [x, y]) {
+  if (s.r != null) return Math.max(0, Math.hypot(x - s.cx, y - s.cy) - s.r);
+  const px = x - s.cx, py = y - s.cy;
+  const u = Math.abs(px * s.ux + py * s.uy) - s.hw, v = Math.abs(px * s.vx + py * s.vy) - s.hd;
+  return Math.hypot(Math.max(0, u), Math.max(0, v));
+}
+const inRing = ([x, y], xy) => {
+  let c = false;
+  for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+    const [ax, ay] = xy[i], [bx, by] = xy[j];
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) c = !c;
+  }
+  return c;
+};
+const segDist = ([x, y], [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+  return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+};
+// does a polygon overlap the shape: a vertex of one inside the other, or an edge of the polygon crossing it
+export function polyHitsShape(s, xy) {
+  const ring = shapeRing(s);
+  if (xy.some((p) => distToShape(s, p) === 0)) return true;
+  if (ring.some((p) => inRing(p, xy))) return true;
+  if (inRing([s.cx, s.cy], xy)) return true;
+  for (let i = 0; i < xy.length; i++) {
+    const a = xy[i], b = xy[(i + 1) % xy.length];
+    for (let k = 0; k <= 8; k++) if (distToShape(s, [a[0] + ((b[0] - a[0]) * k) / 8, a[1] + ((b[1] - a[1]) * k) / 8]) === 0) return true;
+  }
+  return false;
+}
+
+// the placement violations of every solid prop: [{ id, rule, reason }]
+export function placementViolations(doc, world, lat0) {
+  const out = [];
+  for (const set of doc?.sets || []) {
+    for (const site of set?.sites || []) {
+      if (!isLL(site?.at)) continue;
+      (site.props || []).forEach((prop, i) => {
+        if (!isObj(prop) || typeof prop.dx !== 'number' || typeof prop.dz !== 'number') return;
+        const shape = propShape(site, prop, lat0, world.toXY);
+        if (!shape) return;
+        const id = `${site.id} prop ${i} (${prop.kind})`;
+        const o = world.overlap(shapeRing(shape));
+        if (o.road >= ROAD_MIN_M2) out.push({ id, rule: 16, reason: `${Math.round(o.road)} m2 of the footprint on a carriageway${o.street ? ` (${o.street})` : ''}` });
+        const t = (world.trees || []).filter((p) => distToShape(shape, p) <= TREE_GAP_M).length;
+        if (t) out.push({ id, rule: 17, reason: `${t} tree trunk(s) within the footprint plus ${TREE_GAP_M} m` });
+        const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
+        if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
+      });
+    }
+  }
+  return out;
+}
+
 // The content rules of data/dressing.json as a list of messages. ctx:
 // { calendarIds: Set, landmarks: [{ id, lat, lon, category }], avoid: [[lat, lon]],
 // ways, poses, finds, people, today: 'YYYY-MM-DD', lat0, lon0 }.
@@ -219,6 +302,8 @@ export function dressingErrors(doc, ctx = {}) {
     for (const f of ctx.finds || []) if (isLL(f) && planeM(s.ll, f, lat0) < PICK_M + s.extent) err(`[14] ${s.id}: ${planeM(s.ll, f, lat0).toFixed(1)} m from a festas find (needs ${(PICK_M + s.extent).toFixed(1)} m)`);
     for (const p of ctx.people || []) if (isLL(p) && planeM(s.ll, p, lat0) < PERSON_M) err(`[14] ${s.id}: ${planeM(s.ll, p, lat0).toFixed(1)} m from a mission person (needs ${PERSON_M} m)`);
   }
+  // rules 16-18: only when the caller gives a world (node scripts load it)
+  if (ctx.world) for (const v of placementViolations(doc, ctx.world, lat0)) err(`[${v.rule}] ${v.id}: ${v.reason}`);
   return errors;
 }
 

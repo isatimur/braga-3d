@@ -2888,9 +2888,32 @@ const play3Shown = (page, id, ms = 8000) => until(page, (id) => window.__braga.p
 const play3Read = (page) => page.evaluate(() => {
   const B = window.__braga, d = B.play3.dressing, st = d.state;
   const meshes = (B.scene.getObjectByName('dressing')?.children || []).map((m) => ({ name: m.name, visible: m.visible, cast: m.castShadow, receive: m.receiveShadow }));
-  const worst = st.props.reduce((a, p) => Math.max(a, Math.abs(p.y - B.walk.standAt(p.x, p.z).y) * 4), 0);
+  // the level-base contract (dressing-core levelBase over footprintPoints): the ground under a prop's footprint, centre + 8
+  // outline points, read fresh from walk.standAt. The base top is the highest sample, the skirt reaches the lowest.
+  const shapes = B.play3.dressing.placement();
+  const foot = (p) => {
+    const sh = shapes.find((s) => s.site === p.site && s.kind === p.kind && Math.abs(s.x - p.x) < 1e-6 && Math.abs(s.z - p.z) < 1e-6);
+    if (!sh) return [[p.x, p.z]];
+    const pts = [[sh.x, sh.z]];
+    if (sh.r != null) for (let i = 0; i < 8; i++) pts.push([sh.x + Math.cos((i / 8) * 2 * Math.PI) * sh.r, sh.z + Math.sin((i / 8) * 2 * Math.PI) * sh.r]);
+    else {
+      const c = Math.cos(sh.ry || 0), s = Math.sin(sh.ry || 0);
+      for (const [u, v] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) { const lx = (u * sh.w) / 2, lz = (v * sh.d) / 2; pts.push([sh.x + lx * c + lz * s, sh.z - lx * s + lz * c]); }
+    }
+    return pts;
+  };
+  let worst = 0, poke = 0, skirt = 0;
+  const lowOf = new Map();
+  for (const p of st.props) {
+    const ys = foot(p).map(([x, z]) => B.walk.standAt(x, z).y), hi = Math.max(...ys), lo = Math.min(...ys);
+    lowOf.set(p, lo);
+    worst = Math.max(worst, Math.abs(p.y - hi) * 4); // base top vs the highest sample
+    poke = Math.max(poke, (hi - p.y) * 4); // ground above the base top
+    skirt = Math.max(skirt, Math.abs(p.y - (p.dropM ?? 0) / 4 - lo) * 4); // base top less the skirt depth vs the lowest sample
+  }
   // culling (Browser part): the body mesh's bounding sphere is the site's own, in scene units (100 m = 25, 150 m = 37.5);
-  // and the Kit really sits where the state says: min y of the geometry is within 0.1 m of the lowest prop y - 0.6 m
+  // and the Kit really sits where the state says: min y of the geometry is within 0.1 m of the lowest ground sample under
+  // the ground props' footprints, less the 0.6 m a base goes below its ground line
   const group = B.scene.getObjectByName('dressing');
   const spheres = {}, kitY = {};
   for (const id of st.sites) {
@@ -2902,9 +2925,9 @@ const play3Read = (page) => page.evaluate(() => {
     const a = st.siteAt[id], c = g.boundingSphere.center;
     spheres[id] = { centreM: Math.hypot(c.x - a.x, c.z - a.z) * 4, radiusM: g.boundingSphere.radius * 4, culled: m.frustumCulled };
     const ground = st.props.filter((p) => p.site === id && p.kind !== 'grinalda');
-    if (ground.length) kitY[id] = Math.abs(g.boundingBox.min.y - (Math.min(...ground.map((p) => p.y)) - 0.15)) * 4;
+    if (ground.length) kitY[id] = Math.abs(g.boundingBox.min.y - (Math.min(...ground.map((p) => lowOf.get(p))) - 0.15)) * 4;
   }
-  return { sets: st.sets, sites: st.sites, siteAt: st.siteAt, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, meshes, spheres, kitY };
+  return { sets: st.sets, sites: st.sites, siteAt: st.siteAt, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, poke, skirt, meshes, spheres, kitY };
 });
 // gap and hgap (Placement rule step 6), metres: for each solid prop of a site, the largest spread of walk.standAt (gap)
 // and of heightAt (hgap) over its centre and 8 outline points; keys are "<site id>/<kind>/<index among the site's solids>"
@@ -2931,7 +2954,7 @@ async function play3SiteAsserts(page, st, ids, step, gapLog) {
     if (ok(!!sp, step(`${id} has a body mesh`))) {
       ok(sp.centreM <= 100 && sp.radiusM < 150 && sp.culled === true, step(`${id} bounding sphere centre ${sp.centreM.toFixed(1)} m from siteAt (<= 100), radius ${sp.radiusM.toFixed(1)} m (< 150), frustumCulled ${sp.culled}`));
     }
-    if (st.kitY[id] != null) ok(st.kitY[id] <= 0.1, step(`${id} the Kit sits within 0.1 m of the state's heights (${st.kitY[id].toFixed(2)} m)`));
+    if (st.kitY[id] != null) ok(st.kitY[id] <= 0.1, step(`${id} the Kit's skirt reaches the lowest ground sample under the footprints, within 0.1 m (${st.kitY[id].toFixed(2)} m)`));
     const gaps = await play3Gaps(page, id);
     for (const [k, v] of Object.entries(gaps)) {
       ok(v.gap <= 0.6 && v.hgap <= 0.6, step(`${k} gap ${v.gap} m, hgap ${v.hgap} m (both <= 0.6, the skirt)`));
@@ -3602,7 +3625,7 @@ async function gateDressNatal(sizeId, lang, tag) {
     ok(names.includes(`dress-${site1}`) && names.includes(`dress-${site1}-lights`), step(1, `the scene holds dress-${site1} and its -lights (${names.join(', ')})`));
     ok(st.meshes.every((m) => !m.cast && !m.receive), step(1, 'no dressing mesh casts or receives a shadow'));
     ok(!!st.meshes.find((m) => m.name === `dress-${site1}-lights`)?.visible, step(1, 'the lights mesh is visible at night'));
-    ok(st.worst <= 0.3, step(1, `every prop base is within 0.3 m of a fresh walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+    ok(st.worst <= 0.1 && st.poke <= 0.1 && st.skirt <= 0.1, step(1, `every prop base top is within 0.1 m of the highest fresh walk.standAt under its footprint (worst ${st.worst.toFixed(2)} m), no ground above it (${st.poke.toFixed(2)} m), skirt to the lowest (${st.skirt.toFixed(2)} m)`));
     const one = await page.evaluate(() => window.__braga.play3.dressing.state.props.filter((p) => p.kind === 'arvore-natal').length);
     if (!treeWaived) ok(one === 1, step(1, `state.props holds the arvore-natal (${one})`));
     await play3SiteAsserts(page, st, [site1], (w) => step(1, w), gapLog);
@@ -3668,10 +3691,10 @@ async function gateDressNatal(sizeId, lang, tag) {
       await page.waitForTimeout(1500); // the drawn surface around the walker settles before gap and hgap are read
       const st = await play3Read(page);
       const lights = st.meshes.find((m) => m.name === `dress-${site.id}-lights`);
-      if (site.id === 'natal/municipal') ok(!lights, step(4, 'natal/municipal has no lights mesh'));
-      else ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
+      // natal/municipal holds the rink (it has bulbs) since the rink left Campo da Vinha; the bolo-rei table has none
+      ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
       ok(st.siteTris[site.id] > 0 && st.siteTris[site.id] <= siteCap, step(4, `${site.id} siteTris ${st.siteTris[site.id]} (limit ${siteCap})`));
-      ok(st.worst <= 0.3, step(4, `${site.id} every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
+      ok(st.worst <= 0.1 && st.poke <= 0.1 && st.skirt <= 0.1, step(4, `${site.id} every prop base top is within 0.1 m of the highest walk.standAt under its footprint (worst ${st.worst.toFixed(2)} m), no ground above it (${st.poke.toFixed(2)} m), skirt to the lowest (${st.skirt.toFixed(2)} m)`));
       await play3SiteAsserts(page, st, [site.id], (w) => step(4, w), gapLog);
       console.log(`note ${tag}: ${site.id} buildMs ${st.buildMs}, ${st.draw.calls} calls, siteTris ${st.siteTris[site.id]}, ${st.props} props shown`);
       if (site.id === 'natal/souto') {
