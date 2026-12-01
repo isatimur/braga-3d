@@ -1461,6 +1461,25 @@
         "2026-11-30 (preview :5651): outlines on a street before -> after: MS core 818 -> 0, MS ring 1 867 -> 0, traced 0 -> 0, OSM core 156 and OSM tiles 10 (reported, not changed); 3 506 MS outlines cut at a street, 2 923 pieces kept, 762 gone; core 16 135 -> 16 007, ring 67 003 -> 66 574; of the buildings that stay unchanged, 118 (core) and 345 (ring) moved to close a hole, the rest keep their index; check-coverage drawn 2 232.0 -> 2 214.2 ha, empty cells 14 -> 16, short 53 -> 54; npm test 443/443; verify OK; check-walk budget desktop 282 calls / 3.02 M, phone 167 / 1.49 M; full check-walk all passed; screenshots in /tmp/roads-shots/ (before-*, after-*)."
       ],
       "notes": "Branch fix/buildings-on-roads. scripts/road-overlap.mjs holds the rule (ON_STREET) and the cut; fetch-ms-buildings.mjs cuts candidates and remainder pieces; the core now orders through stable-order.mjs like the ring. The facade shader (src/facades.js) stretches the floor height up to 15 % to fit whole storeys."
+    },
+    {
+      "id": "braga-072",
+      "priority": 72,
+      "area": "walk",
+      "title": "Play v3 phase 2: Mochila core, store and data (no UI)",
+      "user_visible_behavior": "None: no UI until Phase 3",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-play3.mjs",
+        "node scripts/check-play3.mjs --strict",
+        "rolldown size command of docs/specs/play-mobile-v3-phase-2.md Gates item 5"
+      ],
+      "evidence": [
+        "2026-11-30: npm test 467/467 (24 new in scripts/mochila.test.mjs, main was 443); npm run verify OK; check-play3 and --strict OK with note: item fartura: set sao-joao is not in dressing.json yet (planned), 12 items, 10 finds, 10 badges, 34 icons, 3 sources; core + store 2 598 B gzip (ceiling 3 349), rules 815 B (ceiling 1 101); main entry gzip 419 818 B on main and on the branch (+0 B); git diff of main.js and hud.js empty; check:pt OK (258 texts, LanguageTool 6.6 local); check-hud play3-off 12 ok; check-hud default gate phone-p en 744 ok, 0 FAIL (the 4 sizes x 3 languages matrix was not finished: the preview server died during phone-p pt; the app build is byte-identical to main); docs/evidence/play-mobile-v3/phase-2.json"
+      ],
+      "notes": "Branch feat/mochila. Five src/ files: mochila-core.js, mochila-rules.js, mochila-store.js, mochila-check.js and EGM.md. Nothing imports them yet; Phase 3 builds the sheet."
     }
   ]
 }

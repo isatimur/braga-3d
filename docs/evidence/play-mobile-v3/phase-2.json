@@ -1,0 +1,32 @@
+{
+  "phase": 2,
+  "spec": "docs/specs/play-mobile-v3-phase-2.md Rev. 5.1",
+  "feature": "braga-072",
+  "date": "2026-11-30",
+  "tests": { "npm_test": "467/467 pass (443 on main + 24 in scripts/mochila.test.mjs)", "verify": "OK" },
+  "bytes_gzip9_rolldown": {
+    "core_plus_store": { "measured": 2598, "ceiling": 3349 },
+    "rules": { "measured": 815, "ceiling": 1101 },
+    "cut_list_used": false,
+    "main_entry": { "main_e1db52b": 419818, "branch": 419818, "delta": 0 }
+  },
+  "check_play3": {
+    "output": [
+      "note: item fartura: set sao-joao is not in dressing.json yet (planned)",
+      "ok  mochila.json: 0 warning(s); 12 items, 10 finds, 10 badges, 34 icons, 3 sources",
+      "ok  play3: 2 file(s), 0 warning(s)"
+    ],
+    "exit": 0,
+    "strict_exit": 0
+  },
+  "check_pt": "OK against local LanguageTool 6.6 (127.0.0.1:8081), 258 texts sent; exceptions added in data/lt-exceptions.json: play, roulote",
+  "check_hud": {
+    "play3_off": "12 assertions ok (phone-p and desktop, en), regex /\\/(dressing|mochila)/",
+    "default_gate": "phone-p en 744 ok, 0 FAIL; the full matrix did not finish (preview server died during phone-p pt)"
+  },
+  "gate5": {
+    "git_diff_name_only_src": ["src/EGM.md", "src/mochila-check.js", "src/mochila-core.js", "src/mochila-rules.js", "src/mochila-store.js"],
+    "git_diff_main_js_hud_js": "empty",
+    "grep_mochila_main_hud": "src/main.js:124 PLAY3_PARTS only"
+  }
+}
