@@ -1077,3 +1077,12 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Spec: kit table rows, Natal v2 look paragraph, new section "Natal v2 (from the owner's 2025 video)" (parade to Phase 8; fireworks, São Silvestre run, stage and dome tents to a new Natal-v2 phase).
 - Seen and not touched: the arch has bulbs on its +z face only (the back is bare bulbs seen edge-on); the tree is narrower than the video's (r 3.5 is the footprint of the spec).
 - Screenshots and side-by-sides: /tmp/play3-natal2/.
+
+### 2026-12-01 — Natal v2 rev. 2: the 28 m tree and the real Arco da Porta Nova (branch feat/play3-dress, braga-070; `play3_default` stays unset)
+
+- Tree: dome-cone 28 m high, 13 m across (r 6.5 from the ground, `r0·(1−t)^0.8`), gate of two piers and an arch at its foot, 24 lit vertical strings, 1 180 helix bulbs (590 on lite, 26 turns) plus 20 gate bulbs. `solid_r` 3.5 -> 7.0. Tree 11 804 / 5 988 triangles (desktop / lite).
+- Placement: `natal/republica` `at` moved 5.9 m to `[41.551283, -8.422872]`: the 7 m tree must clear the fountain rim (centre 18 m away) and the sao-joao find (rule 14, needs 9.5 m). Pose `praca-republica` re-derived with the pose tool: 75 m from the tree (at 50 m a level view cut the top). Step-out and approach tests of check-hud use 7 m.
+- Arch: kind `arco-natal` is gone. New kind `contorno-porta-nova` and site `natal/porta-nova` (anchor landmark `arco-porta-nova`, footprint centroid, heading 265.9) outline the model of `src/models/arco.js` with bulbs on both faces (arch, jambs, pier edges, cornice, pediments, crest, statue, four pinnacles, strings up the piers) and hang a lit gold crown under the opening. 4 504 / 2 360 triangles. `natal/souto` is back to 13 garlands (generic arch dropped, not kept).
+- Spec: kit rows, per-site line, Natal v2 look rev. 2 paragraph, Set natal table (site 6, tree row), pose note. Tests: kit table, rule 9/13/14 numbers, six sites.
+- Seen and not touched: bulbs on `lite` phone are chunky at 26 m (0.28 m octahedra); the arch is not lit at night by the landmark's own model, so the outline floats 0.3 m in front of dark stone; the video's facade has dense light rows, ours are single lines.
+- Screenshots and side-by-sides: /tmp/play3-natal3/ (compare-tree-night.png, compare-porta-nova.png, tree-night-phone.png, tree-day-phone.png, porta-nova-night-phone.png).

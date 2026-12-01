@@ -4,7 +4,7 @@
 // one builder per kind. Phase 1: the Braga é Natal kinds.
 export const KINDS = [
   'arvore-natal',
-  'arco-natal',
+  'contorno-porta-nova',
   'grinalda',
   'banca',
   'casa-pai-natal',
