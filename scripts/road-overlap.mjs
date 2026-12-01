@@ -59,10 +59,10 @@ export function loadRoadMask({ rings = true } = {}) {
   const roads = grid();
   const areas = grid();
   const counts = { core: 0, ring: 0, areas: 0 };
-  const addLine = (ll, half, label) => {
+  const addLine = (ll, half, label, foot = false) => {
     const xy = ll.map(toXY);
     for (let i = 1; i < xy.length; i++) {
-      const s = { a: xy[i - 1], b: xy[i], half, label };
+      const s = { a: xy[i - 1], b: xy[i], half, label, foot };
       roads.add(s, Math.min(s.a[0], s.b[0]) - half, Math.min(s.a[1], s.b[1]) - half, Math.max(s.a[0], s.b[0]) + half, Math.max(s.a[1], s.b[1]) + half);
     }
   };
@@ -71,7 +71,7 @@ export function loadRoadMask({ rings = true } = {}) {
     if (f.kind !== 'primary' && f.kind !== 'secondary' && f.kind !== 'minor') continue;
     const t = f.t || {};
     if (t.br || t.tu || t.ly > 0) continue;
-    addLine(f.pts, carriagewayWidth(f) / 2, t.name || t.hw || f.kind);
+    addLine(f.pts, carriagewayWidth(f) / 2, t.name || t.hw || f.kind, t.hw === 'pedestrian');
     counts.core++;
   }
   const dir = dataPath('tiles');
@@ -142,8 +142,9 @@ export function loadRoadMask({ rings = true } = {}) {
       for (const a of cellsIn(areas, x0, y0, x1, y1)) out.push(a.xy);
       return out;
     },
-    carriage(x, y) {
-      for (const s of roads.at(x, y) || []) if (dist(x, y, s) <= s.half) return s;
+    // vehicleOnly: a pedestrian way (highway=pedestrian) is no carriageway (the seasonal dressing may stand on it)
+    carriage(x, y, vehicleOnly = false) {
+      for (const s of roads.at(x, y) || []) if (!(vehicleOnly && s.foot) && dist(x, y, s) <= s.half) return s;
       return null;
     },
     area(x, y) {
@@ -156,7 +157,7 @@ export function loadRoadMask({ rings = true } = {}) {
 // Samples of a ring (metres) on a `step` lattice: { area, road, ped, street }
 // area m2 of the ring, road m2 on a carriageway, ped m2 on a pedestrian area
 // (not counted twice), street the label of the street it covers most.
-export function overlapOf(mask, xy, step = 1) {
+export function overlapOf(mask, xy, step = 1, { vehicleOnly = false } = {}) {
   const n = xy.length;
   let x0 = Infinity;
   let x1 = -Infinity;
@@ -178,7 +179,7 @@ export function overlapOf(mask, xy, step = 1) {
     for (let k = 0; k + 1 < xs.length; k += 2) {
       for (let x = Math.ceil(xs[k] / step) * step + step / 2; x <= xs[k + 1]; x += step) {
         tot++;
-        const s = mask.carriage(x, y);
+        const s = mask.carriage(x, y, vehicleOnly);
         if (s) {
           road++;
           by.set(s.label, (by.get(s.label) || 0) + 1);

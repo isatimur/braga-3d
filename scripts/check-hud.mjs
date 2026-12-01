@@ -3668,8 +3668,8 @@ async function gateDressNatal(sizeId, lang, tag) {
       await page.waitForTimeout(1500); // the drawn surface around the walker settles before gap and hgap are read
       const st = await play3Read(page);
       const lights = st.meshes.find((m) => m.name === `dress-${site.id}-lights`);
-      if (site.id === 'natal/municipal') ok(!lights, step(4, 'natal/municipal has no lights mesh'));
-      else ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
+      // natal/municipal holds the rink (it has bulbs) since the rink left Campo da Vinha; the bolo-rei table has none
+      ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
       ok(st.siteTris[site.id] > 0 && st.siteTris[site.id] <= siteCap, step(4, `${site.id} siteTris ${st.siteTris[site.id]} (limit ${siteCap})`));
       ok(st.worst <= 0.3, step(4, `${site.id} every prop base is within 0.3 m of walk.standAt (worst ${st.worst.toFixed(2)} m)`));
       await play3SiteAsserts(page, st, [site.id], (w) => step(4, w), gapLog);
