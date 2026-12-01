@@ -30,6 +30,7 @@ const QUALITY = arg('quality', 'medium');
 const WALK_MS = Number(arg('walk-ms', '10000'));
 const LABEL = arg('label', 'run');
 const PERF_QS = arg('qs', ''); // extra query string, e.g. "&perf=1"
+const NO_POSES = process.argv.includes('--quick'); // cold load and the start pose only
 const WARM = process.argv.includes('--warm'); // also reload once and measure the repeat visit
 const POSES = [
   { id: 'start', start: true },
@@ -86,7 +87,7 @@ async function one(browser, cpu) {
   const marks = await page.evaluate(() => ({ ...window.__braga.timing }));
   const cold = { time, marks, beforeFirstFrame, bytes: st.bytes, reqs: st.requests, failed, byTypeMB: Object.fromEntries(Object.entries(st.byExt).map(([k, v]) => [k, +(v / 1e6).toFixed(2)])) };
   const poses = [];
-  for (const p of POSES) {
+  for (const p of POSES.slice(0, NO_POSES ? 1 : POSES.length)) {
     if (!p.start) {
       const ok = await page.evaluate(({ p }) => {
         const B = window.__braga;
@@ -159,7 +160,8 @@ async function one(browser, cpu) {
   if (WARM) {
     await fetch(new URL('__reset', BASE));
     const w0 = Date.now();
-    await page.goto(url, { waitUntil: 'commit' });
+    // reload, not goto: the same URL with the same #hash is a same-document navigation
+    await page.reload({ waitUntil: 'commit' });
     const wt = {};
     for (const [name, fn] of [['firstFrame', `${A}?.frames > 0`], ['ready', `${A}?.ready === true`]]) {
       await page.waitForFunction(fn, null, { timeout: 300000, polling: 100 });
@@ -184,6 +186,7 @@ try {
     console.log(`\n== ${LABEL} cpu ${cpu}x, net ${NET}, quality ${QUALITY}`);
     console.log(`before first frame: ${(c.beforeFirstFrame.bytes / 1e6).toFixed(1)} MB, ${c.beforeFirstFrame.reqs} requests`);
     console.log(`cold: first frame ${(c.time.firstFrame / 1000).toFixed(1)} s, walk ${(c.time.walkActive / 1000).toFixed(1)} s, ready ${(c.time.ready / 1000).toFixed(1)} s, street ${(c.time.lanes / 1000).toFixed(1)} s; ${(c.bytes / 1e6).toFixed(1)} MB in ${c.reqs} requests (${c.failed} failed); by type MB ${JSON.stringify(c.byTypeMB)}`);
+    console.log(`marks (s): ${Object.entries(c.marks || {}).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(', ')}`);
     console.log('pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls');
     for (const p of r.poses) {
       if (p.fault) { console.log(p.id, 'FAULT', p.fault); continue; }
