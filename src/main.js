@@ -13,6 +13,7 @@ import { netProfile } from './net-adapt.js';
 import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
+import { buildNetwork } from './road-network.js';
 import { buildLandmarks } from './landmarks.js';
 import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
@@ -384,7 +385,12 @@ async function start() {
 
   loader.set(0.6, t('Прокладываем улицы'));
   await nextFrame();
-  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE });
+  buildNetwork(roads, project, heightAt); // memoized: buildRoads reads the same network
+  mark('network');
+  // a phone walk start: markings, sidewalks and islands beyond 300 m of the
+  // start come after the first full frame (roadLayer.finishDetail, finishCity)
+  const detailLate = nearFirst && perf.caps.mobile;
+  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE, detailNear: detailLate ? { x: startAt.x, z: startAt.z, r: nearU } : null });
   scene.add(roadLayer.group);
   if (perf.caps.mobile) compactGeometry(roadLayer.group); // phones: smaller vertex formats
   // The glowing road lines and the gold outlines of the places belong to
@@ -586,6 +592,11 @@ async function start() {
         r0 = m * proj.S;
       }
       mark('lateBuildings');
+      if (detailLate) {
+        await idle();
+        roadLayer.finishDetail((ms) => ms.forEach((m) => compactGeometry(m)));
+        mark('lateRoadDetail');
+      }
       await idle();
       makeSchools();
       lightenForPhone();
