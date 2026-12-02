@@ -77,12 +77,33 @@ export function planCuts(net) {
     pcell.get(k).push(p);
   }
   const PAD = 4; // world units: longer than a network segment (12 m)
+  // the cells with a portal in their 3 x 3 neighbourhood: any other cell is
+  // far from every portal (a cheap, exact reject for most of the city)
+  const hot = new Set();
+  for (const k of pcell.keys()) {
+    const cx = Math.round(k / 65536);
+    const cz = k - cx * 65536;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) hot.add(key(cx + a, cz + b));
+  }
   const nearAny = (x, z) => {
     const cx = Math.floor(x / R);
     const cz = Math.floor(z / R);
+    if (!hot.has(key(cx, cz))) return false;
     for (let a = -1; a <= 1; a++) {
       for (let b = -1; b <= 1; b++) {
-        for (const p of pcell.get(key(cx + a, cz + b)) || []) if ((x - p.x) ** 2 + (z - p.z) ** 2 < (R + PAD) ** 2) return true;
+        const list = pcell.get(key(cx + a, cz + b));
+        if (list) for (const p of list) if ((x - p.x) ** 2 + (z - p.z) ** 2 < (R + PAD) ** 2) return true;
+      }
+    }
+    return false;
+  };
+  // a sample farther than R from every portal is read by no portal below
+  const withinR = (x, z, cx, cz) => {
+    if (!hot.has(key(cx, cz))) return false;
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        const list = pcell.get(key(cx + a, cz + b));
+        if (list) for (const p of list) if ((x - p.x) ** 2 + (z - p.z) ** 2 <= R * R) return true;
       }
     }
     return false;
@@ -101,7 +122,10 @@ export function planCuts(net) {
       for (let k = 0; k <= n; k++) {
         const x = X[i] + ((X[i + 1] - X[i]) * k) / n;
         const z = Z[i] + ((Z[i + 1] - Z[i]) * k) / n;
-        const c = key(Math.floor(x / R), Math.floor(z / R));
+        const cx = Math.floor(x / R);
+        const cz = Math.floor(z / R);
+        if (!withinR(x, z, cx, cz)) continue; // no portal's own pass reads it
+        const c = key(cx, cz);
         if (!scell.has(c)) scell.set(c, []);
         scell.get(c).push(x, z, wi, (w.widthM / 2) * S);
       }
