@@ -278,7 +278,14 @@ async function start() {
   // __braga.ready still means "fully built and interactive".
   loader.set(0.45, t('Строим рельеф'));
   const tb = terrain.bounds;
-  const ground = createGround(terrain);
+  // where the walker starts, and how far "near" reaches (see nearFirst below)
+  const NEAR_M = 300;
+  const startD = PLAY ? CITY.walk_districts?.[0] : null;
+  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
+  // a phone walk start: the ground AO is done within 1 km of the start now
+  // and the rest after the first full frame (refineAo, below)
+  const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
+  const ground = createGround(terrain, aoLate ? { aoNear: { x: startAt.x, z: startAt.z, r: 1000 * proj.S } } : {});
   scene.add(ground);
   // light mode: only the landmarks cast shadows; the hill-shadow proxy goes
   const groundShadow = ground.getObjectByName('ground-shadow');
@@ -352,10 +359,7 @@ async function start() {
   // radius within which houses and models are built before the first full
   // frame. A landmark whose box reaches into the circle is built now (it
   // masks houses there); the others are built, nearest first, after it.
-  const NEAR_M = 300;
   const nearU = NEAR_M * proj.S;
-  const startD = PLAY ? CITY.walk_districts?.[0] : null;
-  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
   const boxDist = (b) => Math.hypot(Math.max(b.min.x - startAt.x, 0, startAt.x - b.max.x), Math.max(b.min.z - startAt.z, 0, startAt.z - b.max.z));
   const lateFits = []; // landmark indices still lite, nearest first
   if (nearFirst) {
@@ -2788,6 +2792,11 @@ async function start() {
   stopBoot = null;
   frame();
   if (nearFirst) farDone = finishCity();
+  if (aoLate) {
+    // the far ground AO, in 20 ms slices between frames
+    const refine = () => (ground.userData.refineAo(20) ? setTimeout(refine, 0) : mark('groundAo'));
+    setTimeout(refine, 0);
+  }
   deferLayers();
 
   applyHash();
