@@ -310,6 +310,26 @@ Three sheet cards (one `building`, one `false`, one `unclear`) in the PR with th
 - The baseline pooled rate, its interval, the per-stratum numbers, `worst`, the `unclear` count and the pass agreement are in `score.json` and in the PR.
 - If the pooled rate is above 2 %, the PR says so and stops. The next stage is the owner's call.
 
+### Overlay re-measure (2026-12-02)
+
+Why: the first pass (18.2 % false) used crops with no outline drawn, so the reader guessed which shape was meant, and one agent did all three passes.
+
+Method. `node scripts/ms-overlay.mjs` (needs `PLAYWRIGHT_CORE`) draws the MS outline (2 px magenta, `svgPoint` formula) and every `data/buildings.json` outline in the crop (1 px cyan) onto each cached crop, into `output/ortho-overlay/` (gitignored). Two independent sonnet readers labelled all 250 overlays in a random order each (50 images per agent, because an agent that reads more than about 120 images loses the earlier ones; a first run with 250 per agent was discarded for that reason). Labels: `building`, `false`, `offset` (a real roof, shifted more than 3 m, or a copy of a cyan outline), `unclear`. The owner read every disagreement (`overlay/resolved-overlay.json`). `node scripts/ms-overlay-score.mjs --merge` lists them; `--score` writes `overlay-score.json`. Files: `docs/evidence/osm-buildings/overlay/labels-A.json`, `labels-B.json`, `resolved-overlay.json`, `overlay-score.json`.
+
+Rate: `false / (false + building + offset)`; `unclear` is left out and printed.
+
+Result (n 250; the readers agreed on 203 rows, kappa 0.67, 47 rows resolved by the owner):
+
+| | n | building | false | offset | unclear | false rate (Wilson 95 %) | offset rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| pooled | 250 | 164 | 52 | 25 | 9 | 21.6 % [16.9, 27.2] | 10.4 % [7.1, 14.9] |
+| core | 48 | | 11 | 5 | | 24.4 % [14.2, 38.7] | 11.1 % |
+| ring | 202 | | 41 | 20 | | 20.9 % [15.8, 27.1] | 10.2 % |
+
+Versus the first pass (18.2 %, [13.9, 23.4]): the false rate is higher, not lower. The intervals overlap. With the outline drawn, the reader no longer reads a nearby roof as the target, and an outline on a yard beside a house counts as false or offset. Unclear fell from 19 to 9 for the same reason. A further 10 % of the outlines sit on a real roof but in the wrong place, so only about 68 % of the outlines are clean. The cyan check showed roof lean of 1 to 4 m against the footprint, so the 3 m offset line is soft.
+
+Limits: the readers agree at kappa 0.67 and the owner decided 47 rows, so each decision moves the rate by 0.4 points. The 2 % target stays out of reach by any reading.
+
 ## 9. S3 The 88 OSM buildings that read as not drawn
 
 ### What the audit finds, and why (replayed 2026-12-01 on f0ae3a6)

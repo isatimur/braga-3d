@@ -1,0 +1,77 @@
+{
+ "v": 1,
+ "built": "2026-12-02",
+ "sample": "sample.json",
+ "n": 250,
+ "readers": {
+  "agreement": 0.812,
+  "agree": 203,
+  "kappa": 0.6696282966878481,
+  "disagreements": 47
+ },
+ "pooled": {
+  "n": 250,
+  "building": 164,
+  "false": 52,
+  "offset": 25,
+  "unclear": 9,
+  "denom": 241,
+  "false_rate": 0.2157676348547718,
+  "false_wilson": [
+   0.16850912448818461,
+   0.2719451162847381
+  ],
+  "offset_rate": 0.1037344398340249,
+  "offset_wilson": [
+   0.07125580572076332,
+   0.1486475518531654
+  ]
+ },
+ "strata": {
+  "core": {
+   "n": 48,
+   "building": 29,
+   "false": 11,
+   "offset": 5,
+   "unclear": 3,
+   "denom": 45,
+   "false_rate": 0.24444444444444444,
+   "false_wilson": [
+    0.14235479371782908,
+    0.38673380177439254
+   ],
+   "offset_rate": 0.1111111111111111,
+   "offset_wilson": [
+    0.048404717639364256,
+    0.23499097115314704
+   ]
+  },
+  "ring": {
+   "n": 202,
+   "building": 135,
+   "false": 41,
+   "offset": 20,
+   "unclear": 6,
+   "denom": 196,
+   "false_rate": 0.20918367346938777,
+   "false_wilson": [
+    0.15810684899016203,
+    0.27144095035954674
+   ],
+   "offset_rate": 0.10204081632653061,
+   "offset_wilson": [
+    0.06703089083173068,
+    0.15235030827839702
+   ]
+  }
+ },
+ "kinds": {
+  "offset/other": 25,
+  "false/paving": 19,
+  "false/shadow": 3,
+  "false/tree": 11,
+  "false/other": 13,
+  "false/water": 1,
+  "false/field": 5
+ }
+}
