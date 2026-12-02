@@ -9,7 +9,7 @@
 3. **Generators.** `make-og.mjs`, `route-pages.mjs`, `layers-manifest.mjs` and `pack-buildings.mjs` write site files and build artefacts.
 4. **Checks.** The `check-*` scripts, `count-tris.mjs` and `smoke-flicker.mjs` test the data and the built app. `verify.mjs` is the repo gate.
 
-Only a few files export symbols: `city-lib.mjs`, `geo-lib.mjs`, `landmark-heights.mjs`, `route-pages.mjs`, `ms-gates.mjs` (pure helpers of the MS exclusion list and the OSM gap classes; no I/O), `png-lib.mjs` (`readPngHeader`, `decodePng`), `ms-roof-lib.mjs` (grid, scope, roof features, fit and verdict of the roof gate; pure), `ms-ortho-cache.mjs` (cache folder, index and cell loader of the roof gate) and `stable-order.mjs` (`stableOrder`, `stableSeeds`), plus one function in `layers-manifest.mjs`. All other files are command line scripts. The `*.test.mjs` files are unit tests and are not part of this contract.
+Only a few files export symbols: `city-lib.mjs`, `geo-lib.mjs`, `landmark-heights.mjs`, `route-pages.mjs`, `ms-gates.mjs` (pure helpers of the MS exclusion list and the OSM gap classes; no I/O), `png-lib.mjs` (`readPngHeader`, `decodePng`), `ms-roof-lib.mjs` (grid, scope, roof features, fit and verdict of the roof gate; pure), `ms-ortho-cache.mjs` (cache folder, index and cell loader of the roof gate) and `stable-order.mjs` (`stableOrder`, `stableSeeds`), `open-space.mjs`, `ms-label-lib.mjs`, `ms-overlay-lib.mjs`, `dressing-world.mjs` and `fits-hash.mjs` (see Libraries), plus one function in `layers-manifest.mjs`. All other files are command line scripts. The `*.test.mjs` files are unit tests and are not part of this contract.
 
 In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for other cities, unless `data_dir` is set in `cities/<id>.json`). `<cache>` is the city cache dir (`data/.cache/` for Braga).
 
@@ -58,6 +58,50 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 
 - `transferBytes(body, ext): number`: raw length, or brotli length for a compressible file over 512 bytes.
 
+**`ms-gates.mjs`** (no file I/O)
+
+- `outlineKey(ll)`, `outlineId(ll)`, `normRing(p)`, `tracedKeys(doc)`, `decodeTile(t)`, `checkExclusions(doc)`, `makeExclusions(entries)`, `placeViolations(prev, next, order)`.
+- `TINY_M2 = 12`, `classifyGap({ id, c, area }, ctx)`, `CROWN`, `shapeMetrics(ll)`, `isoDistance(xy, neighbours)`, `crownCheck(ll, neighbours)`, `idShapes(footprints, toXY)`.
+
+**`png-lib.mjs`** (no imports)
+
+- `readPngHeader(buf)`, `decodePng(buf)`.
+
+**`ms-roof-lib.mjs`** (pure, except `checkRoofModel`, which reads `CITY.id`)
+
+- Constants: `CELL_M = 512`, `MARGIN_M = 32`, `RES_M = 0.5`, `MAX_AREA_M2 = 300`, `MAX_SPAN_M = 50`, `LAYER`, `WMS_URL`, `FEATURES`.
+- Grid and scope: `cellKey`, `parseCellKey`, `cellOf(xy)`, `cellWindow(i, j)`, `pixelXY`, `xyPixel`, `cellWmsUrl(i, j)`, `inScope(xy)`.
+- Features, model and verdict: `roofBands`, `roofFeatures`, `roofScore`, `checkRoofModel(model, city)`, `roofVerdict(P, model, getCell)`.
+- Fit and checks: `fitRoof(rows, opts)`, `sortRows`, `cvFolds`, `crossValidate`, `pickThreshold`, `dropMatrix`, `cleanDrops`.
+
+**`ms-ortho-cache.mjs`** (imports `city-lib.mjs` for `cachePath`)
+
+- `orthoCacheDir(flag, env)`: the flag, else `MS_ORTHO_CACHE`, else `<cache>/ms-ortho`.
+- `emptyIndex()`, `readIndex(dir)`, `writeIndex(dir, idx)`, `cellFile(dir, key)`, `makeCellLoader(dir, idx)`, `sha1(buf)`.
+
+**`open-space.mjs`** (reads `data/nature.json`, `data/tiles/*.json`, `data/streetscape.json`, `data/roads.json`)
+
+- Constants: `KIND_ORDER`, `HARD_KINDS`, `FOOT_HW`, `FOOT_DEPTH_M = 1.5`, `FOOT_MIN_M = 3`, `OPEN_GROUND_SHARE = 0.5`, `OPEN_GROUND_MAX_M2 = 200`, `FOOT_CROSS_MAX_M2 = 150`.
+- `groundVerdict(g, area)`, `inPoly(x, y, xy)`, `samplePoints(xy, box)`.
+- `loadOpenSpace()` returns `{ areas, foot, counts, byKind(x, y), test(xy, box) }`. The MS build and `audit-osm.mjs` both use it.
+
+**`ms-label-lib.mjs`** (pure; the CLI `ms-label-sample.mjs` loads and writes)
+
+- Constants: `LABELS`, `FALSE_KINDS`, `UNCLEAR_KINDS`, `DEFAULT_SEED = 20261201`, `WMS`.
+- `mulberry32(seed)`, `allocate`, `dedupe`, `drawSample`, `windowOf`, `orthoUrl`, `svgPoint`, `wilson`, `pooledRate`, `finalLabels`, `score`.
+
+**`ms-overlay-lib.mjs`** (pure)
+
+- `toPixel(v, lat, lon)`, `kappa(a, b)`, `overlayRates(rows, wilson)`, `ringTouchesCrop(ring, lat, lon, margin)`, `osmPolygons(rings, lat, lon)`.
+
+**`dressing-world.mjs`** (loads the world from the data and the landmark builders)
+
+- `toPlane([lat, lon])`, `fromPlane([x, y])`, `loadDressingWorld()`. Rules 16-18 of `src/dressing-check.js` test a solid prop against this world.
+
+**`fits-hash.mjs`**
+
+- `fitsHash(root)`: the content hash of the inputs of the landmark fits. The build injects it as `__FITS_V__`. See Invariants.
+
 ### Pipeline scripts
 
 | Script | Command line | Main output |
@@ -70,6 +114,10 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `ms-roof-fit.mjs` | `--features [--sample --labels --cache --out]` or `--fit [--features --model --out]` | `docs/evidence/ms-gates-v2/roof-features.json`, `roof-fit.json`, `scripts/ms-roof-model.json` |
 | `ms-roof-replay.mjs` | `[--holdout] [--features] [--model] [--fit-report] [--out]` | `docs/evidence/ms-gates-v2/roof-replay.json` |
 | `ms-overlay-score.mjs` | `--merge \| --score [--tag <name>]` | `docs/evidence/osm-buildings/overlay-score[-tag].json`, `overlay-labels[-tag].json` |
+| `audit-osm.mjs` | `[--city <id>] [--out <file>] [--list <n>]` | `docs/evidence/osm-audit/audit.json` (default `--out`); measure only |
+| `ms-exclude-add.mjs` | `<lat>,<lon> --report <N> --reason "<text>" [--city <id>]` | stdout only; paste the line into `data/overrides/buildings-exclude.json` |
+| `ms-label-sample.mjs` | `[--tag <name>] [--seed N] [--n 250] [--from <f>] [--exclude <f>]`, or `--score [--present]`, `--fetch`, `--local [--only <f>] [--per 6] [--size 300]` | `docs/evidence/osm-buildings/sample[-tag].json`, `sheet[-tag].html`, `score[-tag].json`; crops in `output/ortho[-tag]/` |
+| `ms-overlay.mjs` | `[--tag <name>]`, env `PLAYWRIGHT_CORE` | `output/ortho-overlay[-tag]/<id>.png` (MS outline and OSM outlines drawn on the crops) |
 | `fetch-roads.mjs` | `[--fetch] [--dry-run] [--list]` | `<data>/roads.json` (`v: 2`) |
 | `fetch-nature.mjs` | `[--city <id>] [--refresh] [--dry-run]` | `<data>/nature.json` |
 | `fetch-tiles.mjs` | `[--city <id>] [--fetch \| --build] [--only x_y,...] [--dry-run]` | `<data>/tiles/<x>_<y>.json`, `<data>/tiles/index.json` (`v: 2`) |
@@ -91,6 +139,9 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 - `stash-pending.mjs [--restore] [--city <id>] <id> ...`: `--restore` with no ids restores all pending landmarks.
 - `add-populo-square.mjs [dumpPath]`: default dump path `/tmp/populo-square.json`.
 - `dmaria-parts.mjs`: no arguments.
+- `precompute-fits.mjs [--check]` (`npm run prebuild`): writes `data/landmark-fits.json` (Braga only). `--check` exits 1 when the file is missing or stale.
+- `precompute-network.mjs [--check]` (`npm run prebuild`, runs after `precompute-fits.mjs`): writes `data/network-pre.json` (Braga only). `--check` exits 1 when the file is missing or stale.
+- `make-photo-variants.mjs [--check | --force]` (`npm run prebuild`): writes `assets/img/<name>.sm.webp` and `assets/img/sm-manifest.json`. `--check` exits 1 when a variant is stale.
 
 ### Checks
 
@@ -108,10 +159,23 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `check-layers.mjs` | `--url <url> [--out <dir>] [--size WxH]`, env `PLAYWRIGHT_CORE` | 1 on a FAIL or a page error |
 | `check-walk.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `smoke-flicker.mjs` | `[--frames N] [--places a,b,c] [--dist DIR]`, env `SMOKE_PORT`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | 77 skip, 1 fail, 0 pass |
+| `check-offline.mjs` | `--base <url> [--out <dir>] [--modes map,walk]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+| `check-photo-slow.mjs` | `--base <url> [--query 'net=slow'] [--shots <dir>]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+
+- `check-offline.mjs` and `check-photo-slow.mjs` need a production build served over http (`vite preview`). The service worker registers only in a production build.
 
 - `verify.mjs` runs, in order: `npm run build`, `layers-manifest.mjs --check`, `npm run check:discovery` (Braga only), `route-pages.mjs --check` (Braga only), `check-data.mjs`, `check-geo.mjs`, `check-dimensions.mjs`, `check-fit.mjs`, `check-traffic.mjs`, `pack-buildings.mjs --check`, `count-tris.mjs`.
 - `check-interface.browser.js` and `check-route-mobile.browser.js` are not Node scripts. Each is an `async (page) => ...` snippet. Run it in an open session: `playwright-cli run-code "$(cat scripts/<file>)"`. Each returns `{ results, errors }` and throws on the first failed check.
 - `check-layers.mjs`, `check-walk.mjs`, `smoke-flicker.mjs` and the two browser snippets are not part of `verify.mjs`.
+
+### Measurement
+
+| Script | Command line | Output |
+| --- | --- | --- |
+| `perf-phone.mjs` | `[--base <url>] [--out <dir>] [--cpu 4,6] [--net fast4g\|none] [--quality <q>] [--walk-ms 10000] [--label <text>] [--no-cold] [--quick] [--warm]`, env `PLAYWRIGHT_CORE` | `<out>/perf-phone-<label>-cpu<N>.json` and one table on stdout |
+| `throttle-server.mjs` | `[--dir dist] [--port 5722] [--mbps 9] [--rtt 165]` | Static server with a shared bandwidth cap; `GET /__stats` and `GET /__reset` give the wire counters |
+
+- `perf-phone.mjs` measures the host GPU. Frame times are a floor for a phone; calls, triangles, GPU bytes, heap and bytes on the wire carry over.
 
 ## Invariants
 
@@ -138,6 +202,9 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 - `fetch-gtfs.mjs`: shapes are delta-coded at 1e-5 degrees (`shapeCoding: 'delta-1e5'`). A city with no `transit.gtfs_url` exits 0.
 - `fetch-funicular.mjs`: Braga only; other cities exit 0. `footprints.json` must exist.
 - `fetch-traffic-axes.mjs`: a city with no `AXES_BY_CITY` entry gets `axes: {}` and no Overpass call.
+- `open-space.mjs` sets the open-ground rule of the MS build: an outline of at most `OPEN_GROUND_MAX_M2` (200 m2) goes when `OPEN_GROUND_SHARE` (half) of it lies on a `HARD_KINDS` ground; an outline of at most `FOOT_CROSS_MAX_M2` (150 m2) goes when a footway runs through it. Larger outlines stay. Traced outlines are only reported.
+- `audit-osm.mjs` measures only: it prints a summary and writes the JSON report. It never fails on the numbers. Its open-ground test uses `open-space.mjs`.
+- `ms-label-lib.mjs` draws the S4 sample with `DEFAULT_SEED = 20261201` unless `--seed` is given.
 
 ### Generators
 
@@ -146,6 +213,9 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 - `make-og.mjs`: OG images are 1200 x 630 (600 x 315 at scale 2), JPEG quality 82. Route pages are written only when `CITY.id === 'braga'`.
 - `pack-buildings.mjs`: gzip level 9. `--check` never rewrites `buildings.bin.gz`. The packed file must decode to the same buildings.
 - `add-populo-square.mjs` and `dmaria-parts.mjs` are idempotent one-off edits of `footprints.json`. `dmaria-parts.mjs` uses the path `data/footprints.json` relative to the working directory.
+- `precompute-fits.mjs` and `precompute-network.mjs` write only for Braga. The app reads `landmark-fits.json` and `network-pre.json` only when the content hash in the file matches (`fitsHash` in `fits-hash.mjs`, `networkHash` in `network-hash.mjs`). A stale file makes the app fit or plan at boot, as before the file existed.
+- `fits-hash.mjs` hashes paths and bytes, never mtimes. It reads `data/landmarks.json`, `data/footprints.json`, `data/terrain.json`, `data/dimensions.json`, `data/roads.json`, `cities/braga.json` and the terrain and fit code. It does not read `package.json`, and it skips other cities' `index.<city>.js`.
+- `make-photo-variants.mjs` makes each variant 480 px wide at quality 70, and lower until the file is at most 60 KB. A source hash in `assets/img/sm-manifest.json` marks the stale files, so a plain checkout rebuilds nothing.
 
 ### Checks
 
@@ -164,6 +234,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 
 - Under `<data>`: `terrain.json`, `buildings.json`, `buildings.bin.gz`, `buildings-ms.json`, `tiles-ms/*.json`, `roads.json`, `nature.json`, `tiles/*.json`, `traffic-axes.json`, `gtfs/schedule.json`, `footprints.json`, `new/<id>.osm.json`, `new/pending.json`, `pois.json`, `streetscape.json`, `routes.json`, `life.json`, `layers.json`, `dimensions.json` (by `stash-pending.mjs`).
 - `fetch-footprints.mjs` rewrites the landmarks file on a full run when that file exists. `stash-pending.mjs` rewrites the landmarks file, `footprints.json`, `dimensions.json` and `new/pending.json`.
+- `precompute-fits.mjs` writes `<data>/landmark-fits.json`; `precompute-network.mjs` writes `<data>/network-pre.json`. `make-photo-variants.mjs` writes `assets/img/<name>.sm.webp` and `assets/img/sm-manifest.json`. `audit-osm.mjs` writes `docs/evidence/osm-audit/audit.json` by default. `ms-label-sample.mjs` writes the crops to `output/ortho[-tag]/`, and `ms-overlay.mjs` writes `output/ortho-overlay[-tag]/`.
 - Under `<cache>`: `ms-raw/` (CSV, `.gz` parts, `bbox.json`), `buildings-r<i>c<j>.json`, `roads-raw.json.gz`, `bridges-raw.json.gz`, `nature-raw.json`, `pois-raw.json`, `streetscape-raw.json`, `terrain-wide-raw.json`, `tiles-raw/` (job files and `manifest.json`), `gtfs/<operator>.zip` and its extracted folder.
 - Under `public/`: `p/<id>/index.html`, `route/**/index.html`, `sitemap.xml`, `robots.txt`, `icons/*`, `og/*.jpg` (`make-og.mjs`); `route/**/index.html` (`route-pages.mjs`).
 - Under `dist/`: `<DATA_DIR>/layers.json` (`layers-manifest.mjs`). `verify.mjs` runs `npm run build`, which writes `dist/`.
@@ -179,6 +250,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 
 - Overpass mirrors: `maps.mail.ru`, `overpass-api.de`, `overpass.kumi.systems`, `overpass.private.coffee` (`geo-lib.mjs:MIRRORS`; `fetch-nature.mjs` and `fetch-tiles.mjs` carry their own list of the first three).
 - `minedbuildings.z5.web.core.windows.net` (`fetch-ms-buildings.mjs`).
+- `cartografia.dgterritorio.gov.pt` (DGT Ortos2021 WMS, one request per cell): `fetch-ms-ortho.mjs`, and `ms-label-sample.mjs --fetch`.
 - `api.opentopodata.org` and `api.open-elevation.com` (`fetch-terrain.mjs`).
 - `routing.openstreetmap.de` and `router.project-osrm.org` (`fetch-routes.mjs`).
 - `www.wikidata.org` (`fetch-footprints.mjs`).
@@ -192,6 +264,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 - `fetch-gtfs.mjs` runs `unzip`.
 - `smoke-flicker.mjs` spawns `npx vite preview` on `SMOKE_PORT` (default 5413) and kills it at exit. It also runs `npm root -g`, as does `check-layers.mjs`.
 - `make-og.mjs`, `check-layers.mjs`, `check-walk.mjs` and `smoke-flicker.mjs` launch headless Chromium through `playwright-core`.
+- `check-offline.mjs`, `check-photo-slow.mjs`, `perf-phone.mjs` and `ms-overlay.mjs` launch Chromium through `playwright-core` (env `PLAYWRIGHT_CORE`). `make-photo-variants.mjs` encodes with `sharp` when installed, else runs `cwebp`.
 
 ### Other
 
