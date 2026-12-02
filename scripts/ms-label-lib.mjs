@@ -115,7 +115,8 @@ const byId = (list = []) => new Map(list.map((r) => [r.id, r]));
 export function finalLabels(sample, labels, labels2, labels3 = [], resolved = []) {
   const ids = new Set(sample.rows.map((r) => r.id));
   checkLabelFile('labels', labels, ids, true);
-  checkLabelFile('labels2', labels2, ids, true);
+  // Pass 2 may re-read a subset: every false/unclear row plus a random 25 buildings.
+  checkLabelFile('labels2', labels2, ids, false);
   checkLabelFile('labels3', labels3, ids, false);
   checkLabelFile('resolved', resolved, ids, false);
   const a = byId(labels), b = byId(labels2), c = byId(labels3), r = byId(resolved);
@@ -123,13 +124,14 @@ export function finalLabels(sample, labels, labels2, labels3 = [], resolved = []
   const review = [];
   for (const row of sample.rows) {
     const x = a.get(row.id), y = b.get(row.id), z = c.get(row.id);
-    const agree = x.label === y.label && (!z || z.label === x.label);
-    if (!agree || x.label === 'false') review.push({ id: row.id, n: row.n, area_m2: row.area_m2, labels: [x.label, y.label, z?.label].filter(Boolean) });
+    const agree = (!y || x.label === y.label) && (!z || z.label === x.label);
+    if (!agree || x.label === 'false') review.push({ id: row.id, n: row.n, area_m2: row.area_m2, labels: [x.label, y?.label, z?.label].filter(Boolean) });
     const fin = r.get(row.id) || (agree ? x : null);
     if (!fin) fail(`no final label for ${row.id} (row ${row.n}): passes differ and resolved has no entry`);
     out.set(row.id, { label: fin.label, kind: fin.kind || '' });
   }
-  const agreement = sample.rows.filter((row) => a.get(row.id).label === b.get(row.id).label).length / sample.rows.length;
+  const both = sample.rows.filter((row) => b.has(row.id));
+  const agreement = both.length ? both.filter((row) => a.get(row.id).label === b.get(row.id).label).length / both.length : 0;
   return { final: out, review, agreement };
 }
 

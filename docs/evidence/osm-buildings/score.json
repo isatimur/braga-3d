@@ -1,0 +1,551 @@
+{
+ "n": 250,
+ "building": 189,
+ "false": 42,
+ "unclear": 19,
+ "strata": {
+  "core": {
+   "n": 48,
+   "building": 35,
+   "false": 9,
+   "unclear": 4,
+   "N": 15839,
+   "rate": 0.20454545454545456,
+   "wilson": [
+    0.11153253016317785,
+    0.3450057818370671
+   ],
+   "worst": 0.2708333333333333
+  },
+  "ring": {
+   "n": 202,
+   "building": 154,
+   "false": 33,
+   "unclear": 15,
+   "N": 66480,
+   "rate": 0.17647058823529413,
+   "wilson": [
+    0.12850595482008115,
+    0.23745990653260124
+   ],
+   "worst": 0.2376237623762376
+  }
+ },
+ "kinds": {
+  "false/paving": 13,
+  "unclear/other": 16,
+  "false/shadow": 6,
+  "false/other": 9,
+  "false/tree": 10,
+  "false/field": 4,
+  "unclear/shadow": 3
+ },
+ "agreement": 0.7613636363636364,
+ "review": [
+  {
+   "id": "d9896bb7fdcd",
+   "n": 7,
+   "area_m2": 43.6,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "108c2060e2ad",
+   "n": 15,
+   "area_m2": 14.4,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "95c692283138",
+   "n": 20,
+   "area_m2": 133.1,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "85b549737de3",
+   "n": 25,
+   "area_m2": 58,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "0bf03a793305",
+   "n": 27,
+   "area_m2": 51.9,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "4b51cac67839",
+   "n": 29,
+   "area_m2": 42.2,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "2068b94a19b7",
+   "n": 35,
+   "area_m2": 37.1,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "0b5ad20ed3de",
+   "n": 37,
+   "area_m2": 24.6,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "d4309720d267",
+   "n": 44,
+   "area_m2": 18.5,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "a3b8a60a31e6",
+   "n": 49,
+   "area_m2": 19.5,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "3ea735364d1d",
+   "n": 50,
+   "area_m2": 200.3,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "e2ea50411d24",
+   "n": 52,
+   "area_m2": 64,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "efd99bc0b7b0",
+   "n": 61,
+   "area_m2": 226.3,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "653c98d4625f",
+   "n": 65,
+   "area_m2": 104.8,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "bf29fab5b60c",
+   "n": 66,
+   "area_m2": 34.8,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "bf117cf15450",
+   "n": 71,
+   "area_m2": 69.6,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "4b59d232c5b4",
+   "n": 75,
+   "area_m2": 22.3,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "68838e15e634",
+   "n": 80,
+   "area_m2": 26,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "e7b3e798e2ba",
+   "n": 81,
+   "area_m2": 31.5,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "019a9251a9ff",
+   "n": 82,
+   "area_m2": 42.2,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "28d9ee020e37",
+   "n": 85,
+   "area_m2": 41.7,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "ed5974cdf59d",
+   "n": 86,
+   "area_m2": 52.9,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "a6ceff8cffea",
+   "n": 100,
+   "area_m2": 45,
+   "labels": [
+    "building",
+    "false"
+   ]
+  },
+  {
+   "id": "e7387b56ca56",
+   "n": 102,
+   "area_m2": 43.1,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "64f0490e0ec0",
+   "n": 114,
+   "area_m2": 21.3,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "560c639c8864",
+   "n": 116,
+   "area_m2": 79.8,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "b7f317c8a0c2",
+   "n": 117,
+   "area_m2": 23.2,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "bd9a990b339b",
+   "n": 129,
+   "area_m2": 29.7,
+   "labels": [
+    "building",
+    "unclear"
+   ]
+  },
+  {
+   "id": "531a6171bf9d",
+   "n": 130,
+   "area_m2": 48.2,
+   "labels": [
+    "false",
+    "unclear"
+   ]
+  },
+  {
+   "id": "a48c758b6425",
+   "n": 131,
+   "area_m2": 48.7,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "39767e490904",
+   "n": 137,
+   "area_m2": 40.8,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "1b3e7d5355b1",
+   "n": 138,
+   "area_m2": 90.9,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "16947954bfe5",
+   "n": 147,
+   "area_m2": 38,
+   "labels": [
+    "false",
+    "unclear"
+   ]
+  },
+  {
+   "id": "6e55f7908e17",
+   "n": 150,
+   "area_m2": 21.3,
+   "labels": [
+    "building",
+    "unclear"
+   ]
+  },
+  {
+   "id": "1b28a6d30b7f",
+   "n": 152,
+   "area_m2": 53.3,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "f80ac955b495",
+   "n": 158,
+   "area_m2": 13.9,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "e62d50e573c8",
+   "n": 168,
+   "area_m2": 134.9,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "3b618af12a1e",
+   "n": 174,
+   "area_m2": 92.7,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "4278120e0dbf",
+   "n": 179,
+   "area_m2": 64.9,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "23e49ce367ac",
+   "n": 183,
+   "area_m2": 22.7,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "26469114b8c7",
+   "n": 185,
+   "area_m2": 25.5,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "58049dbe7c2e",
+   "n": 187,
+   "area_m2": 13.4,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "c63c1c2d0c81",
+   "n": 196,
+   "area_m2": 164.6,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "0bce2da24d04",
+   "n": 204,
+   "area_m2": 38,
+   "labels": [
+    "unclear",
+    "false"
+   ]
+  },
+  {
+   "id": "25bb20d73bc3",
+   "n": 206,
+   "area_m2": 60.7,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "c43da71518d5",
+   "n": 207,
+   "area_m2": 80.7,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "f9b959042ecf",
+   "n": 216,
+   "area_m2": 69.6,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "0009b95b459f",
+   "n": 222,
+   "area_m2": 15.3,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "116f572915a3",
+   "n": 234,
+   "area_m2": 64,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "e1c704b9bc34",
+   "n": 240,
+   "area_m2": 14.8,
+   "labels": [
+    "false",
+    "unclear"
+   ]
+  },
+  {
+   "id": "ba47712ed38c",
+   "n": 241,
+   "area_m2": 32.5,
+   "labels": [
+    "unclear",
+    "building"
+   ]
+  },
+  {
+   "id": "3f7948b89bef",
+   "n": 242,
+   "area_m2": 29.7,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "a45f8f5d2e6e",
+   "n": 243,
+   "area_m2": 61.2,
+   "labels": [
+    "building",
+    "unclear"
+   ]
+  },
+  {
+   "id": "8cbd00230a67",
+   "n": 244,
+   "area_m2": 21.3,
+   "labels": [
+    "false",
+    "unclear"
+   ]
+  },
+  {
+   "id": "e5f6b59d1b78",
+   "n": 247,
+   "area_m2": 43.6,
+   "labels": [
+    "false",
+    "false"
+   ]
+  }
+ ],
+ "gone": [],
+ "pooled": {
+  "rate": 0.1818724736747022,
+  "wilson": [
+   0.13899051272034746,
+   0.23438307304590844
+  ],
+  "worst": 0.2440136164122371,
+  "n": 250
+ }
+}

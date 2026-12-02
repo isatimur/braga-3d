@@ -1,0 +1,530 @@
+[
+ {
+  "id": "d9896bb7fdcd",
+  "label": "false",
+  "kind": "paving",
+  "note": "car park markings"
+ },
+ {
+  "id": "0e98ca3e8117",
+  "label": "unclear",
+  "kind": "other",
+  "note": "grey roof edge between houses"
+ },
+ {
+  "id": "e5d4a22c453b",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "108c2060e2ad",
+  "label": "false",
+  "kind": "shadow",
+  "note": "dark strip"
+ },
+ {
+  "id": "112f3e367a1e",
+  "label": "unclear",
+  "kind": "other",
+  "note": "pale roof strip only partly inside"
+ },
+ {
+  "id": "95c692283138",
+  "label": "false",
+  "kind": "tree",
+  "note": "garden trees beside roof"
+ },
+ {
+  "id": "85b549737de3",
+  "label": "building",
+  "kind": "",
+  "note": "grey shed roof"
+ },
+ {
+  "id": "0bf03a793305",
+  "label": "false",
+  "kind": "tree",
+  "note": "path edge and trees"
+ },
+ {
+  "id": "4b51cac67839",
+  "label": "false",
+  "kind": "other",
+  "note": "roof offset, on vegetation"
+ },
+ {
+  "id": "2e0b11858c01",
+  "label": "unclear",
+  "kind": "other",
+  "note": "tiny shed or none"
+ },
+ {
+  "id": "8f3493b1b392",
+  "label": "building",
+  "kind": "",
+  "note": "blob, roof half"
+ },
+ {
+  "id": "0f0fe90d27b2",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "2068b94a19b7",
+  "label": "false",
+  "kind": "other",
+  "note": "offset from greenhouse, on grass"
+ },
+ {
+  "id": "0b5ad20ed3de",
+  "label": "false",
+  "kind": "paving",
+  "note": "yard"
+ },
+ {
+  "id": "fcd8b7d48f00",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "d4309720d267",
+  "label": "false",
+  "kind": "tree",
+  "note": "garden"
+ },
+ {
+  "id": "a3b8a60a31e6",
+  "label": "false",
+  "kind": "other",
+  "note": "dirt and trees"
+ },
+ {
+  "id": "3ea735364d1d",
+  "label": "building",
+  "kind": "",
+  "note": "roof in shade"
+ },
+ {
+  "id": "e2ea50411d24",
+  "label": "false",
+  "kind": "field",
+  "note": "offset from white shed, grass"
+ },
+ {
+  "id": "bc046beeb999",
+  "label": "building",
+  "kind": "",
+  "note": "roof and shade"
+ },
+ {
+  "id": "efd99bc0b7b0",
+  "label": "false",
+  "kind": "paving",
+  "note": "sand yard"
+ },
+ {
+  "id": "653c98d4625f",
+  "label": "false",
+  "kind": "other",
+  "note": "pool and lawn"
+ },
+ {
+  "id": "bf29fab5b60c",
+  "label": "false",
+  "kind": "field",
+  "note": "grass"
+ },
+ {
+  "id": "64a27cb39e6b",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "8eb8e2ddab6d",
+  "label": "unclear",
+  "kind": "other",
+  "note": "pitch stand"
+ },
+ {
+  "id": "bf117cf15450",
+  "label": "false",
+  "kind": "paving",
+  "note": "grey yard"
+ },
+ {
+  "id": "4b59d232c5b4",
+  "label": "false",
+  "kind": "tree",
+  "note": "dark patch on dirt"
+ },
+ {
+  "id": "2f01549c4517",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "68838e15e634",
+  "label": "false",
+  "kind": "other",
+  "note": "stacked material"
+ },
+ {
+  "id": "e7b3e798e2ba",
+  "label": "false",
+  "kind": "paving",
+  "note": "car park corner"
+ },
+ {
+  "id": "019a9251a9ff",
+  "label": "false",
+  "kind": "paving",
+  "note": "road verge"
+ },
+ {
+  "id": "28d9ee020e37",
+  "label": "false",
+  "kind": "tree",
+  "note": "garden trees"
+ },
+ {
+  "id": "ed5974cdf59d",
+  "label": "false",
+  "kind": "paving",
+  "note": "driveway with car"
+ },
+ {
+  "id": "c95a195d82e7",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "a6ceff8cffea",
+  "label": "false",
+  "kind": "other",
+  "note": "strip beside white roof"
+ },
+ {
+  "id": "4872a8f6dba1",
+  "label": "building",
+  "kind": "",
+  "note": "unfinished house"
+ },
+ {
+  "id": "e7387b56ca56",
+  "label": "false",
+  "kind": "other",
+  "note": "dirt yard"
+ },
+ {
+  "id": "277242c4bdc4",
+  "label": "unclear",
+  "kind": "other",
+  "note": "yard corner, maybe a shed"
+ },
+ {
+  "id": "dcdf0388d85a",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "c09a981a195b",
+  "label": "unclear",
+  "kind": "other",
+  "note": "beside white tarp roof"
+ },
+ {
+  "id": "64f0490e0ec0",
+  "label": "false",
+  "kind": "field",
+  "note": "lawn and wall"
+ },
+ {
+  "id": "526653eb349b",
+  "label": "unclear",
+  "kind": "other",
+  "note": "ruin wall"
+ },
+ {
+  "id": "560c639c8864",
+  "label": "false",
+  "kind": "paving",
+  "note": "driveway between houses"
+ },
+ {
+  "id": "b7f317c8a0c2",
+  "label": "false",
+  "kind": "shadow",
+  "note": "verge in shadow"
+ },
+ {
+  "id": "9805462d9aac",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "a46fd51d27fe",
+  "label": "unclear",
+  "kind": "other",
+  "note": "vegetation beside shed, maybe greenhouse"
+ },
+ {
+  "id": "37d28770152c",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "531a6171bf9d",
+  "label": "unclear",
+  "kind": "other",
+  "note": "eave strip"
+ },
+ {
+  "id": "a48c758b6425",
+  "label": "false",
+  "kind": "tree",
+  "note": "trees"
+ },
+ {
+  "id": "39767e490904",
+  "label": "false",
+  "kind": "tree",
+  "note": "trees"
+ },
+ {
+  "id": "1b3e7d5355b1",
+  "label": "false",
+  "kind": "tree",
+  "note": "yard with trees"
+ },
+ {
+  "id": "253655126569",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "e812cd3df4b0",
+  "label": "building",
+  "kind": "",
+  "note": "blob"
+ },
+ {
+  "id": "54bc19e62164",
+  "label": "unclear",
+  "kind": "other",
+  "note": "tiny shed edge"
+ },
+ {
+  "id": "16947954bfe5",
+  "label": "unclear",
+  "kind": "other",
+  "note": "roof lower edge and grass"
+ },
+ {
+  "id": "1b28a6d30b7f",
+  "label": "false",
+  "kind": "tree",
+  "note": "trees"
+ },
+ {
+  "id": "1aa0a2d9bb14",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "f80ac955b495",
+  "label": "false",
+  "kind": "other",
+  "note": "kerb strip"
+ },
+ {
+  "id": "111925e31dba",
+  "label": "unclear",
+  "kind": "shadow",
+  "note": "dark patch among roofs"
+ },
+ {
+  "id": "8b572442fced",
+  "label": "building",
+  "kind": "",
+  "note": "greenhouse roof, partly"
+ },
+ {
+  "id": "e62d50e573c8",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "3b618af12a1e",
+  "label": "false",
+  "kind": "shadow",
+  "note": "road and cars"
+ },
+ {
+  "id": "c1bb9294d6f8",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "4278120e0dbf",
+  "label": "false",
+  "kind": "other",
+  "note": "ruin and shadow"
+ },
+ {
+  "id": "23e49ce367ac",
+  "label": "false",
+  "kind": "paving",
+  "note": "yard"
+ },
+ {
+  "id": "26469114b8c7",
+  "label": "false",
+  "kind": "paving",
+  "note": "yard"
+ },
+ {
+  "id": "58049dbe7c2e",
+  "label": "false",
+  "kind": "paving",
+  "note": "step and path"
+ },
+ {
+  "id": "42634f71d812",
+  "label": "building",
+  "kind": "",
+  "note": "solar roof, blob"
+ },
+ {
+  "id": "7a2a7aeb630c",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "7d58935d12de",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "c63c1c2d0c81",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "e0fedd49e366",
+  "label": "building",
+  "kind": "",
+  "note": "greenhouse"
+ },
+ {
+  "id": "0bce2da24d04",
+  "label": "false",
+  "kind": "paving",
+  "note": "road corner"
+ },
+ {
+  "id": "25bb20d73bc3",
+  "label": "false",
+  "kind": "other",
+  "note": "grass beside roof"
+ },
+ {
+  "id": "c43da71518d5",
+  "label": "false",
+  "kind": "tree",
+  "note": "garden"
+ },
+ {
+  "id": "71f8e5664b5d",
+  "label": "unclear",
+  "kind": "other",
+  "note": "roof edge partly"
+ },
+ {
+  "id": "f9b959042ecf",
+  "label": "false",
+  "kind": "tree",
+  "note": "shaded garden"
+ },
+ {
+  "id": "99e8be1f261a",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "0009b95b459f",
+  "label": "false",
+  "kind": "tree",
+  "note": "woodland"
+ },
+ {
+  "id": "1fe201f0f751",
+  "label": "unclear",
+  "kind": "other",
+  "note": "ruin yard"
+ },
+ {
+  "id": "116f572915a3",
+  "label": "building",
+  "kind": "",
+  "note": "shed roof"
+ },
+ {
+  "id": "ae0a32a03fcf",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "8c5a5d5459c2",
+  "label": "building",
+  "kind": "",
+  "note": ""
+ },
+ {
+  "id": "e1c704b9bc34",
+  "label": "unclear",
+  "kind": "other",
+  "note": "tiny"
+ },
+ {
+  "id": "ba47712ed38c",
+  "label": "building",
+  "kind": "",
+  "note": "dark roof strip"
+ },
+ {
+  "id": "3f7948b89bef",
+  "label": "false",
+  "kind": "paving",
+  "note": "grey yard"
+ },
+ {
+  "id": "8cbd00230a67",
+  "label": "unclear",
+  "kind": "shadow",
+  "note": "dark patch"
+ },
+ {
+  "id": "e5f6b59d1b78",
+  "label": "false",
+  "kind": "tree",
+  "note": "grass and trees"
+ }
+]
