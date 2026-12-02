@@ -13,6 +13,7 @@
 // labels that follow "where the camera looks" keep working.
 import * as THREE from 'three';
 import { t } from './i18n.js';
+import { loadPhoto } from './net-adapt.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { createCollider, shapeHit } from './walk-collide.js';
 import { createFigure } from './walk-figure.js';
@@ -570,10 +571,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     placeBody.appendChild(go);
     if (info.image) {
       const img = document.createElement('img');
-      img.src = info.image;
       img.alt = '';
       img.loading = 'lazy';
       placeBody.appendChild(img);
+      loadPhoto(img, info.image, { host: placeBody, quiet: true, label: t('Загрузить фото') });
     }
     placeBody.hidden = false;
     placeBody.dataset.place = String(i);
