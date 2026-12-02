@@ -2,6 +2,8 @@
 // S1 exclusion list, S3 gap classes and per-ring landmark shapes.
 // No I/O, no imports from the engine: `toXY` comes in as an argument.
 import { createHash } from 'node:crypto';
+import { ringArea, minAreaRect, toXY } from './geo-lib.mjs';
+import { inPoly } from './open-space.mjs';
 
 export const q5 = (v) => Math.round(v * 1e5);
 
@@ -120,6 +122,59 @@ export function classifyGap({ id, c, area }, ctx) {
   if (ctx.roofs.has(id)) return 'schoolRoof';
   if (area < TINY_M2) return 'tooSmall';
   return 'real';
+}
+
+// ---- S2 tree-crown gate (docs/specs/osm-buildings-v1.md, Section 10) ----
+// One fixed rule; this table is the only place with the numbers.
+export const CROWN = {
+  maxAreaM2: 150, maxDiameterM: 14, minC: 0.85, maxR: 0.88, maxE: 1.3, minVertices: 6, minIsoM: 20,
+};
+
+// ll: open ring [[lat, lon], ...]. C = Polsby-Popper, R = A / minimum rectangle, E = long / short, D = long side.
+export function shapeMetrics(ll) {
+  const A = Math.abs(ringArea(ll));
+  const xy = ll.map(toXY);
+  let L = 0;
+  for (let i = 0; i < xy.length; i++) L += Math.hypot(xy[(i + 1) % xy.length][0] - xy[i][0], xy[(i + 1) % xy.length][1] - xy[i][1]);
+  const { long, short } = minAreaRect(ll);
+  return {
+    A, L, C: L ? (4 * Math.PI * A) / (L * L) : 0, R: long * short ? A / (long * short) : 0,
+    E: short ? long / short : Infinity, D: long, V: ll.length,
+  };
+}
+
+function distPointEdges(p, xy) {
+  let best = Infinity;
+  for (let i = 0, j = xy.length - 1; i < xy.length; j = i++) {
+    const [ax, ay] = xy[j];
+    const [bx, by] = xy[i];
+    const dx = bx - ax, dy = by - ay;
+    const l2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / l2));
+    best = Math.min(best, Math.hypot(p[0] - (ax + t * dx), p[1] - (ay + t * dy)));
+  }
+  return best;
+}
+
+// Smallest distance (m) from the outline to a neighbour polygon; 0 when a vertex of one lies in the other.
+export function isoDistance(xy, neighbours) {
+  let best = Infinity;
+  for (const n of neighbours) {
+    const nx = n.xy;
+    if (xy.some(([x, y]) => inPoly(x, y, nx)) || nx.some(([x, y]) => inPoly(x, y, xy))) return 0;
+    for (const p of xy) best = Math.min(best, distPointEdges(p, nx));
+    for (const p of nx) best = Math.min(best, distPointEdges(p, xy));
+  }
+  return best;
+}
+
+export function crownCheck(ll, neighbours) {
+  const m = shapeMetrics(ll);
+  if (m.A > CROWN.maxAreaM2) return { flagged: false, m, iso: undefined };
+  const shape = m.D <= CROWN.maxDiameterM && m.C >= CROWN.minC && m.R <= CROWN.maxR && m.E <= CROWN.maxE && m.V >= CROWN.minVertices;
+  if (!shape) return { flagged: false, m, iso: undefined };
+  const iso = isoDistance(ll.map(toXY), neighbours);
+  return { flagged: iso > CROWN.minIsoM, m, iso };
 }
 
 // footprints = data/footprints.json; id -> shapes (xy[][]) or null (drop the id whole)

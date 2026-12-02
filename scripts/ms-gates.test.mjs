@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { outlineKey, outlineId, makeExclusions, checkExclusions, decodeTile, classifyGap, idShapes, TINY_M2 } from './ms-gates.mjs';
-import { dataPath, toXY } from './geo-lib.mjs';
+import { outlineKey, outlineId, makeExclusions, checkExclusions, decodeTile, classifyGap, idShapes, TINY_M2, crownCheck, shapeMetrics, isoDistance } from './ms-gates.mjs';
+import { dataPath, toXY, toLL } from './geo-lib.mjs';
 
 const ring = (d = 0) => [[41.55 + d, -8.42], [41.55 + d, -8.4199], [41.5501 + d, -8.4199], [41.5501 + d, -8.42]];
 const entry = (r = ring(), over = {}) => ({ report: 1, reason: 'tree crown', added: '2026-12-01', ring: r, ...over });
@@ -144,4 +144,65 @@ test('S3-2. idShapes', () => {
   assert.equal(m.get('w3').length, 2);
   assert.equal(m.get('w4'), null);
   assert.equal(m.has('w5'), false);
+});
+
+// ---- S2 crown gate ----
+const polyM = (n, rad, rot = 0, cx = 0, cy = 0) => Array.from({ length: n }, (_, i) => [cx + rad * Math.cos(rot + (2 * Math.PI * i) / n), cy + rad * Math.sin(rot + (2 * Math.PI * i) / n)]);
+const llOf = (xy) => xy.map(toLL);
+const boxM = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
+
+test('S2-1. a regular octagon 9 m across is a crown', () => {
+  const oct = llOf(polyM(8, 4.5, Math.PI / 8));
+  const r = crownCheck(oct, []);
+  assert.ok(r.m.C >= 0.94 && r.m.C <= 0.96, `C ${r.m.C}`);
+  assert.ok(r.m.R >= 0.82 && r.m.R <= 0.84, `R ${r.m.R}`);
+  near(r.m.E, 1, 0.01);
+  assert.equal(r.m.V, 8);
+  assert.equal(r.flagged, true);
+});
+
+test('S2-2. a 32-gon 8 m across is flagged', () => {
+  assert.equal(crownCheck(llOf(polyM(32, 4)), []).flagged, true);
+});
+
+test('S2-3. an 8 x 8 m square and a 5 x 12 m house are not flagged', () => {
+  const sq = crownCheck(llOf(boxM(-4, -4, 4, 4)), []);
+  near(sq.m.C, 0.785, 0.01);
+  assert.equal(sq.flagged, false);
+  assert.equal(crownCheck(llOf(boxM(-6, -2.5, 6, 2.5)), []).flagged, false);
+});
+
+test('S2-4. the square turned 45 degrees keeps R at 1', () => {
+  near(shapeMetrics(llOf(polyM(4, 4 * Math.SQRT2, Math.PI / 2))).R, 1, 0.01);
+});
+
+test('S2-5. neighbours: 15 m not flagged, 25 m flagged, overlap and containment give 0', () => {
+  const oct = llOf(polyM(8, 4.5, Math.PI / 8));
+  const at = (d) => [{ xy: boxM(4.5 + d - 5, -5, 4.5 + d, 5) }];
+  // octagon east edge at x 4.16 (apothem), neighbour west edge at 4.5 + d - 5 + ... build from the octagon edge
+  const edge = 4.5 * Math.cos(Math.PI / 8);
+  const n15 = [{ xy: boxM(edge + 15, -5, edge + 25, 5) }];
+  const n25 = [{ xy: boxM(edge + 25, -5, edge + 35, 5) }];
+  void at;
+  const a = crownCheck(oct, n15);
+  near(a.iso, 15, 0.3);
+  assert.equal(a.flagged, false);
+  const b = crownCheck(oct, n25);
+  near(b.iso, 25, 0.3);
+  assert.equal(b.flagged, true);
+  assert.equal(isoDistance(oct.map(toXY), [{ xy: boxM(0, -2, 10, 2) }]), 0);
+  assert.equal(isoDistance(oct.map(toXY), [{ xy: boxM(-20, -20, 20, 20) }]), 0);
+});
+
+test('S2-6. an octagon of 151 m2 is not flagged (cap)', () => {
+  const rad = Math.sqrt(151 / (2 * Math.SQRT2));
+  const r = crownCheck(llOf(polyM(8, rad, Math.PI / 8)), []);
+  assert.ok(r.m.A > 150);
+  assert.equal(r.flagged, false);
+});
+
+test('S2-7. the same input twice gives the same result', () => {
+  const oct = llOf(polyM(8, 4.5, Math.PI / 8));
+  assert.deepEqual(crownCheck(oct, []), crownCheck(oct, []));
 });

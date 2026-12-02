@@ -1,0 +1,7827 @@
+{
+ "v": 1,
+ "seed": 20261201,
+ "n": 250,
+ "built": "2026-12-02",
+ "git": "862da3817e7d4a9f07c14618497811bef22e1793",
+ "pop": {
+  "core": 15839,
+  "ring": 66480
+ },
+ "rows": [
+  {
+   "n": 1,
+   "id": "0c7c4cd05c20",
+   "stratum": "ring",
+   "lat": 41.58845559999991,
+   "lon": -8.331546666666876,
+   "area_m2": 243.4,
+   "ring": [
+    [
+     41.58835,
+     -8.33155
+    ],
+    [
+     41.5885,
+     -8.33142
+    ],
+    [
+     41.58856,
+     -8.33155
+    ],
+    [
+     41.58841,
+     -8.33167
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58818610664741,-8.331906771980735,41.58872509335241,-8.331186561353016&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 2,
+   "id": "66f59fc273bc",
+   "stratum": "ring",
+   "lat": 41.593632098765504,
+   "lon": -8.498466641975437,
+   "area_m2": 375.6,
+   "ring": [
+    [
+     41.59375,
+     -8.49842
+    ],
+    [
+     41.59368,
+     -8.49862
+    ],
+    [
+     41.59353,
+     -8.49854
+    ],
+    [
+     41.59357,
+     -8.4984
+    ],
+    [
+     41.59353,
+     -8.49838
+    ],
+    [
+     41.59356,
+     -8.49831
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.593362605413006,-8.498826747289296,41.593901592118,-8.498106536661577&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 3,
+   "id": "0d78d284c4dd",
+   "stratum": "ring",
+   "lat": 41.47498167939035,
+   "lon": -8.390625165394807,
+   "area_m2": 60.7,
+   "ring": [
+    [
+     41.47499,
+     -8.39069
+    ],
+    [
+     41.47493,
+     -8.39063
+    ],
+    [
+     41.47498,
+     -8.39056
+    ],
+    [
+     41.47503,
+     -8.39062
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.474712186037856,-8.390985270708667,41.47525117274285,-8.390265060080948&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 4,
+   "id": "4142fb117ca6",
+   "stratum": "ring",
+   "lat": 41.50463499999976,
+   "lon": -8.310744999999418,
+   "area_m2": 85.3,
+   "ring": [
+    [
+     41.50469,
+     -8.31081
+    ],
+    [
+     41.50456,
+     -8.31074
+    ],
+    [
+     41.50458,
+     -8.31068
+    ],
+    [
+     41.50471,
+     -8.31075
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50436550664726,-8.311105105313278,41.50490449335226,-8.310384894685559&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 5,
+   "id": "6b74e511d25b",
+   "stratum": "ring",
+   "lat": 41.47161500000002,
+   "lon": -8.338830000000018,
+   "area_m2": 208.7,
+   "ring": [
+    [
+     41.47169,
+     -8.33891
+    ],
+    [
+     41.47154,
+     -8.3389
+    ],
+    [
+     41.47154,
+     -8.33875
+    ],
+    [
+     41.47169,
+     -8.33876
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47134550664752,-8.339190105313877,41.47188449335252,-8.338469894686158&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 6,
+   "id": "1f1fd88a1fb3",
+   "stratum": "ring",
+   "lat": 41.55645714177118,
+   "lon": -8.516519847966473,
+   "area_m2": 406.7,
+   "ring": [
+    [
+     41.55634,
+     -8.51654
+    ],
+    [
+     41.55637,
+     -8.51645
+    ],
+    [
+     41.55631,
+     -8.51642
+    ],
+    [
+     41.55634,
+     -8.51633
+    ],
+    [
+     41.55647,
+     -8.51641
+    ],
+    [
+     41.55645,
+     -8.51648
+    ],
+    [
+     41.55663,
+     -8.51659
+    ],
+    [
+     41.55659,
+     -8.51669
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.556187648418685,-8.516879953280332,41.55672663512368,-8.516159742652613&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 7,
+   "id": "d9896bb7fdcd",
+   "stratum": "core",
+   "lat": 41.54087921985817,
+   "lon": -8.404928297872354,
+   "area_m2": 43.6,
+   "ring": [
+    [
+     41.54084,
+     -8.40497
+    ],
+    [
+     41.54084,
+     -8.40495
+    ],
+    [
+     41.54089,
+     -8.40487
+    ],
+    [
+     41.54092,
+     -8.40489
+    ],
+    [
+     41.54092,
+     -8.40491
+    ],
+    [
+     41.54086,
+     -8.40499
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54060972650567,-8.405288403186214,41.54114871321067,-8.404568192558495&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 8,
+   "id": "0e98ca3e8117",
+   "stratum": "ring",
+   "lat": 41.59640499999975,
+   "lon": -8.535734999999367,
+   "area_m2": 44.5,
+   "ring": [
+    [
+     41.59636,
+     -8.53573
+    ],
+    [
+     41.59639,
+     -8.53568
+    ],
+    [
+     41.59645,
+     -8.53574
+    ],
+    [
+     41.59642,
+     -8.53579
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59613550664725,-8.536095105313226,41.596674493352246,-8.535374894685507&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 9,
+   "id": "31dbc2275cf2",
+   "stratum": "ring",
+   "lat": 41.487133973374064,
+   "lon": -8.37310477726557,
+   "area_m2": 301.9,
+   "ring": [
+    [
+     41.48715,
+     -8.37294
+    ],
+    [
+     41.48723,
+     -8.37317
+    ],
+    [
+     41.48709,
+     -8.37326
+    ],
+    [
+     41.48705,
+     -8.37314
+    ],
+    [
+     41.4871,
+     -8.37312
+    ],
+    [
+     41.48706,
+     -8.37299
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.486864480021566,-8.37346488257943,41.48740346672656,-8.372744671951711&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 10,
+   "id": "f1364ff454fc",
+   "stratum": "ring",
+   "lat": 41.59361053435111,
+   "lon": -8.399943180661593,
+   "area_m2": 121.5,
+   "ring": [
+    [
+     41.59354,
+     -8.39996
+    ],
+    [
+     41.59358,
+     -8.39986
+    ],
+    [
+     41.59368,
+     -8.39992
+    ],
+    [
+     41.59364,
+     -8.40003
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59334104099861,-8.400303285975452,41.593880027703605,-8.399583075347733&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 11,
+   "id": "e5d4a22c453b",
+   "stratum": "core",
+   "lat": 41.559357865168536,
+   "lon": -8.427551916354558,
+   "area_m2": 247.6,
+   "ring": [
+    [
+     41.55924,
+     -8.42752
+    ],
+    [
+     41.55944,
+     -8.42746
+    ],
+    [
+     41.55945,
+     -8.4275
+    ],
+    [
+     41.55948,
+     -8.42749
+    ],
+    [
+     41.55949,
+     -8.42755
+    ],
+    [
+     41.55945,
+     -8.42757
+    ],
+    [
+     41.55946,
+     -8.42762
+    ],
+    [
+     41.55943,
+     -8.42763
+    ],
+    [
+     41.55941,
+     -8.42755
+    ],
+    [
+     41.55932,
+     -8.42759
+    ],
+    [
+     41.55933,
+     -8.42765
+    ],
+    [
+     41.55927,
+     -8.42767
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55908837181604,-8.427912021668417,41.559627358521034,-8.427191811040698&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 12,
+   "id": "fd1fd8f8648c",
+   "stratum": "ring",
+   "lat": 41.62225560360305,
+   "lon": -8.454173117116849,
+   "area_m2": 85.8,
+   "ring": [
+    [
+     41.62232,
+     -8.45413
+    ],
+    [
+     41.62232,
+     -8.45417
+    ],
+    [
+     41.62229,
+     -8.45417
+    ],
+    [
+     41.62229,
+     -8.45423
+    ],
+    [
+     41.62221,
+     -8.45422
+    ],
+    [
+     41.6222,
+     -8.45413
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62198611025055,-8.454533222430708,41.62252509695555,-8.453813011802989&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 13,
+   "id": "8db134dceb54",
+   "stratum": "ring",
+   "lat": 41.50380000000109,
+   "lon": -8.47881499999862,
+   "area_m2": 38,
+   "ring": [
+    [
+     41.50376,
+     -8.47883
+    ],
+    [
+     41.50381,
+     -8.47876
+    ],
+    [
+     41.50384,
+     -8.4788
+    ],
+    [
+     41.50379,
+     -8.47887
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.503530506648595,-8.47917510531248,41.50406949335359,-8.478454894684761&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 14,
+   "id": "0826ef76749c",
+   "stratum": "ring",
+   "lat": 41.59731999999999,
+   "lon": -8.427145,
+   "area_m2": 129.8,
+   "ring": [
+    [
+     41.59724,
+     -8.42714
+    ],
+    [
+     41.59736,
+     -8.42706
+    ],
+    [
+     41.5974,
+     -8.42715
+    ],
+    [
+     41.59728,
+     -8.42723
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59705050664749,-8.427505105313859,41.59758949335249,-8.42678489468614&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 15,
+   "id": "108c2060e2ad",
+   "stratum": "ring",
+   "lat": 41.6168852688189,
+   "lon": -8.456033548388008,
+   "area_m2": 14.4,
+   "ring": [
+    [
+     41.61689,
+     -8.45607
+    ],
+    [
+     41.61686,
+     -8.45601
+    ],
+    [
+     41.61688,
+     -8.456
+    ],
+    [
+     41.61691,
+     -8.45605
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.6166157754664,-8.456393653701868,41.617154762171396,-8.455673443074149&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 16,
+   "id": "6811edfc753f",
+   "stratum": "ring",
+   "lat": 41.5018929317273,
+   "lon": -8.489135903613906,
+   "area_m2": 38.5,
+   "ring": [
+    [
+     41.50187,
+     -8.48918
+    ],
+    [
+     41.50186,
+     -8.48911
+    ],
+    [
+     41.50191,
+     -8.48909
+    ],
+    [
+     41.50193,
+     -8.48916
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5016234383748,-8.489496008927766,41.502162425079796,-8.488775798300047&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 17,
+   "id": "112f3e367a1e",
+   "stratum": "ring",
+   "lat": 41.626670000000004,
+   "lon": -8.372724999999996,
+   "area_m2": 116.9,
+   "ring": [
+    [
+     41.6267,
+     -8.37262
+    ],
+    [
+     41.6267,
+     -8.37283
+    ],
+    [
+     41.62664,
+     -8.37283
+    ],
+    [
+     41.62664,
+     -8.37262
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62640050664751,-8.373085105313855,41.6269394933525,-8.372364894686136&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 18,
+   "id": "199f13861189",
+   "stratum": "core",
+   "lat": 41.52164473118261,
+   "lon": -8.451323548387299,
+   "area_m2": 14.4,
+   "ring": [
+    [
+     41.52165,
+     -8.45129
+    ],
+    [
+     41.52167,
+     -8.4513
+    ],
+    [
+     41.52164,
+     -8.45136
+    ],
+    [
+     41.52162,
+     -8.45134
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.521375237830114,-8.451683653701158,41.52191422453511,-8.450963443073439&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 19,
+   "id": "369c17c01613",
+   "stratum": "ring",
+   "lat": 41.58089336231858,
+   "lon": -8.537948550723604,
+   "area_m2": 53.3,
+   "ring": [
+    [
+     41.5809,
+     -8.53802
+    ],
+    [
+     41.58085,
+     -8.5379
+    ],
+    [
+     41.58088,
+     -8.53787
+    ],
+    [
+     41.58094,
+     -8.538
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58062386896608,-8.538308656037463,41.581162855671074,-8.537588445409744&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 20,
+   "id": "95c692283138",
+   "stratum": "ring",
+   "lat": 41.597722880371606,
+   "lon": -8.435253565621352,
+   "area_m2": 133.1,
+   "ring": [
+    [
+     41.59775,
+     -8.43535
+    ],
+    [
+     41.59767,
+     -8.43532
+    ],
+    [
+     41.59769,
+     -8.43516
+    ],
+    [
+     41.59778,
+     -8.43519
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59745338701911,-8.435613670935211,41.597992373724104,-8.434893460307492&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 21,
+   "id": "551909747af2",
+   "stratum": "ring",
+   "lat": 41.50768500000015,
+   "lon": -8.368960000000182,
+   "area_m2": 211.4,
+   "ring": [
+    [
+     41.50758,
+     -8.36891
+    ],
+    [
+     41.50764,
+     -8.36883
+    ],
+    [
+     41.50779,
+     -8.36901
+    ],
+    [
+     41.50773,
+     -8.36909
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.507415506647654,-8.369320105314042,41.50795449335265,-8.368599894686323&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 22,
+   "id": "beca0e7e5602",
+   "stratum": "ring",
+   "lat": 41.5484,
+   "lon": -8.510020000000019,
+   "area_m2": 220.7,
+   "ring": [
+    [
+     41.54833,
+     -8.50994
+    ],
+    [
+     41.54847,
+     -8.50993
+    ],
+    [
+     41.54847,
+     -8.5101
+    ],
+    [
+     41.54833,
+     -8.51011
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5481305066475,-8.510380105313878,41.5486694933525,-8.509659894686159&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 23,
+   "id": "5fa56053f4ff",
+   "stratum": "ring",
+   "lat": 41.62819803920217,
+   "lon": -8.522335882335192,
+   "area_m2": 31.5,
+   "ring": [
+    [
+     41.6282,
+     -8.52241
+    ],
+    [
+     41.62818,
+     -8.5224
+    ],
+    [
+     41.62819,
+     -8.52227
+    ],
+    [
+     41.62822,
+     -8.52228
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62792854584967,-8.522695987649051,41.628467532554666,-8.521975777021332&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 24,
+   "id": "c92f429079f1",
+   "stratum": "ring",
+   "lat": 41.54920215686275,
+   "lon": -8.520579019607904,
+   "area_m2": 31.5,
+   "ring": [
+    [
+     41.54918,
+     -8.52062
+    ],
+    [
+     41.54918,
+     -8.52054
+    ],
+    [
+     41.54922,
+     -8.52054
+    ],
+    [
+     41.54923,
+     -8.52061
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54893266351025,-8.520939124921764,41.549471650215246,-8.520218914294045&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 25,
+   "id": "85b549737de3",
+   "stratum": "ring",
+   "lat": 41.557755839999984,
+   "lon": -8.520002133333108,
+   "area_m2": 58,
+   "ring": [
+    [
+     41.55772,
+     -8.52005
+    ],
+    [
+     41.55771,
+     -8.51998
+    ],
+    [
+     41.55779,
+     -8.51995
+    ],
+    [
+     41.5578,
+     -8.52003
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55748634664749,-8.520362238646968,41.55802533335248,-8.519642028019248&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 26,
+   "id": "0cef09c9f269",
+   "stratum": "ring",
+   "lat": 41.512745630252155,
+   "lon": -8.487563417366859,
+   "area_m2": 55.2,
+   "ring": [
+    [
+     41.51273,
+     -8.48755
+    ],
+    [
+     41.5127,
+     -8.48753
+    ],
+    [
+     41.51272,
+     -8.4875
+    ],
+    [
+     41.51279,
+     -8.48755
+    ],
+    [
+     41.51276,
+     -8.48763
+    ],
+    [
+     41.51271,
+     -8.48759
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.51247613689966,-8.487923522680719,41.51301512360465,-8.487203312053&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 27,
+   "id": "0bf03a793305",
+   "stratum": "ring",
+   "lat": 41.563303095238,
+   "lon": -8.494723690475634,
+   "area_m2": 51.9,
+   "ring": [
+    [
+     41.56335,
+     -8.49468
+    ],
+    [
+     41.56336,
+     -8.49472
+    ],
+    [
+     41.56331,
+     -8.49473
+    ],
+    [
+     41.56332,
+     -8.49476
+    ],
+    [
+     41.56327,
+     -8.49478
+    ],
+    [
+     41.56326,
+     -8.4947
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5630336018855,-8.495083795789494,41.563572588590496,-8.494363585161775&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 28,
+   "id": "735da8de3fb4",
+   "stratum": "core",
+   "lat": 41.55265,
+   "lon": -8.388130000000002,
+   "area_m2": 172.5,
+   "ring": [
+    [
+     41.55264,
+     -8.38802
+    ],
+    [
+     41.55273,
+     -8.38808
+    ],
+    [
+     41.55266,
+     -8.38824
+    ],
+    [
+     41.55257,
+     -8.38818
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5523805066475,-8.388490105313862,41.5529194933525,-8.387769894686143&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 29,
+   "id": "4b51cac67839",
+   "stratum": "ring",
+   "lat": 41.62153769230685,
+   "lon": -8.449644358974005,
+   "area_m2": 42.2,
+   "ring": [
+    [
+     41.62157,
+     -8.44968
+    ],
+    [
+     41.6215,
+     -8.44967
+    ],
+    [
+     41.6215,
+     -8.44961
+    ],
+    [
+     41.62158,
+     -8.44962
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.621268198954354,-8.450004464287865,41.62180718565935,-8.449284253660146&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 30,
+   "id": "2e0b11858c01",
+   "stratum": "ring",
+   "lat": 41.549805,
+   "lon": -8.325120000000016,
+   "area_m2": 24.1,
+   "ring": [
+    [
+     41.54978,
+     -8.32515
+    ],
+    [
+     41.54977,
+     -8.32511
+    ],
+    [
+     41.54983,
+     -8.32509
+    ],
+    [
+     41.54984,
+     -8.32513
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5495355066475,-8.325480105313876,41.5500744933525,-8.324759894686157&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 31,
+   "id": "8f3493b1b392",
+   "stratum": "ring",
+   "lat": 41.53516000000001,
+   "lon": -8.503759999999957,
+   "area_m2": 166.9,
+   "ring": [
+    [
+     41.53524,
+     -8.5037
+    ],
+    [
+     41.53515,
+     -8.50388
+    ],
+    [
+     41.53508,
+     -8.50382
+    ],
+    [
+     41.53517,
+     -8.50364
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.534890506647514,-8.504120105313817,41.53542949335251,-8.503399894686098&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 32,
+   "id": "0cfe53b0dd93",
+   "stratum": "ring",
+   "lat": 41.498076907000765,
+   "lon": -8.339670867293197,
+   "area_m2": 147.9,
+   "ring": [
+    [
+     41.498,
+     -8.33967
+    ],
+    [
+     41.49801,
+     -8.33962
+    ],
+    [
+     41.4981,
+     -8.33959
+    ],
+    [
+     41.49811,
+     -8.33966
+    ],
+    [
+     41.49817,
+     -8.33965
+    ],
+    [
+     41.49817,
+     -8.33969
+    ],
+    [
+     41.49816,
+     -8.33971
+    ],
+    [
+     41.49803,
+     -8.33974
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49780741364827,-8.340030972607057,41.49834640035326,-8.339310761979338&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 33,
+   "id": "0f0fe90d27b2",
+   "stratum": "ring",
+   "lat": 41.58024994350283,
+   "lon": -8.406607740112992,
+   "area_m2": 136.8,
+   "ring": [
+    [
+     41.58029,
+     -8.40653
+    ],
+    [
+     41.58033,
+     -8.40661
+    ],
+    [
+     41.58023,
+     -8.4067
+    ],
+    [
+     41.58017,
+     -8.40659
+    ],
+    [
+     41.58023,
+     -8.40654
+    ],
+    [
+     41.58024,
+     -8.40656
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57998045015033,-8.406967845426852,41.580519436855326,-8.406247634799133&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 34,
+   "id": "c5867c02f23f",
+   "stratum": "ring",
+   "lat": 41.61453015643848,
+   "lon": -8.496607864019792,
+   "area_m2": 256.9,
+   "ring": [
+    [
+     41.61454,
+     -8.49647
+    ],
+    [
+     41.61463,
+     -8.4967
+    ],
+    [
+     41.61456,
+     -8.49674
+    ],
+    [
+     41.61453,
+     -8.49667
+    ],
+    [
+     41.61449,
+     -8.4967
+    ],
+    [
+     41.61443,
+     -8.49655
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61426066308598,-8.496967969333651,41.614799649790974,-8.496247758705932&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 35,
+   "id": "2068b94a19b7",
+   "stratum": "ring",
+   "lat": 41.62464999999901,
+   "lon": -8.37313500000062,
+   "area_m2": 37.1,
+   "ring": [
+    [
+     41.62469,
+     -8.37311
+    ],
+    [
+     41.62469,
+     -8.37316
+    ],
+    [
+     41.62461,
+     -8.37316
+    ],
+    [
+     41.62461,
+     -8.37311
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62438050664651,-8.373495105314479,41.624919493351506,-8.37277489468676&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 36,
+   "id": "cc826dd02425",
+   "stratum": "core",
+   "lat": 41.56942035794186,
+   "lon": -8.435092729306504,
+   "area_m2": 69.1,
+   "ring": [
+    [
+     41.56949,
+     -8.43512
+    ],
+    [
+     41.56935,
+     -8.43512
+    ],
+    [
+     41.56936,
+     -8.43506
+    ],
+    [
+     41.56949,
+     -8.43507
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56915086458936,-8.435452834620364,41.569689851294356,-8.434732623992645&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 37,
+   "id": "0b5ad20ed3de",
+   "stratum": "ring",
+   "lat": 41.58149547169782,
+   "lon": -8.52660276729459,
+   "area_m2": 24.6,
+   "ring": [
+    [
+     41.58147,
+     -8.52663
+    ],
+    [
+     41.58148,
+     -8.52657
+    ],
+    [
+     41.58152,
+     -8.52657
+    ],
+    [
+     41.58151,
+     -8.52664
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58122597834532,-8.526962872608449,41.58176496505032,-8.52624266198073&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 38,
+   "id": "f6ad6f829b80",
+   "stratum": "ring",
+   "lat": 41.61428431077698,
+   "lon": -8.41649654135338,
+   "area_m2": 61.7,
+   "ring": [
+    [
+     41.61431,
+     -8.41656
+    ],
+    [
+     41.61423,
+     -8.41649
+    ],
+    [
+     41.61426,
+     -8.41643
+    ],
+    [
+     41.61434,
+     -8.41651
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61401481742448,-8.41685664666724,41.61455380412948,-8.41613643603952&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 39,
+   "id": "5909065ff202",
+   "stratum": "ring",
+   "lat": 41.530512782152336,
+   "lon": -8.51543559055069,
+   "area_m2": 176.7,
+   "ring": [
+    [
+     41.53058,
+     -8.51536
+    ],
+    [
+     41.5306,
+     -8.51548
+    ],
+    [
+     41.53044,
+     -8.51551
+    ],
+    [
+     41.53043,
+     -8.51539
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53024328879984,-8.515795695864549,41.53078227550483,-8.51507548523683&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 40,
+   "id": "16a7126d29c5",
+   "stratum": "core",
+   "lat": 41.56823999999993,
+   "lon": -8.450924999999884,
+   "area_m2": 33.4,
+   "ring": [
+    [
+     41.56821,
+     -8.45089
+    ],
+    [
+     41.56827,
+     -8.4509
+    ],
+    [
+     41.56827,
+     -8.45096
+    ],
+    [
+     41.56821,
+     -8.45095
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.567970506647434,-8.451285105313744,41.56850949335243,-8.450564894686025&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 41,
+   "id": "fcd8b7d48f00",
+   "stratum": "ring",
+   "lat": 41.486601782531224,
+   "lon": -8.373695365418916,
+   "area_m2": 86.7,
+   "ring": [
+    [
+     41.48655,
+     -8.37363
+    ],
+    [
+     41.48667,
+     -8.37369
+    ],
+    [
+     41.48664,
+     -8.37377
+    ],
+    [
+     41.48653,
+     -8.37368
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.486332289178726,-8.374055470732776,41.48687127588372,-8.373335260105057&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 42,
+   "id": "2b4e104a3fe6",
+   "stratum": "ring",
+   "lat": 41.57242999999965,
+   "lon": -8.509794999998563,
+   "area_m2": 16.7,
+   "ring": [
+    [
+     41.57243,
+     -8.50975
+    ],
+    [
+     41.57245,
+     -8.50977
+    ],
+    [
+     41.57243,
+     -8.50984
+    ],
+    [
+     41.57241,
+     -8.50982
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57216050664715,-8.510155105312423,41.57269949335215,-8.509434894684704&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 43,
+   "id": "f427734b7e70",
+   "stratum": "ring",
+   "lat": 41.51192520958087,
+   "lon": -8.325578822355371,
+   "area_m2": 309.8,
+   "ring": [
+    [
+     41.51202,
+     -8.32557
+    ],
+    [
+     41.512,
+     -8.32561
+    ],
+    [
+     41.51205,
+     -8.32565
+    ],
+    [
+     41.512,
+     -8.32573
+    ],
+    [
+     41.5118,
+     -8.32555
+    ],
+    [
+     41.51186,
+     -8.32543
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.511655716228375,-8.325938927669231,41.51219470293337,-8.325218717041512&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 44,
+   "id": "d4309720d267",
+   "stratum": "ring",
+   "lat": 41.55223099999999,
+   "lon": -8.521081833333104,
+   "area_m2": 18.5,
+   "ring": [
+    [
+     41.55225,
+     -8.52105
+    ],
+    [
+     41.55226,
+     -8.52109
+    ],
+    [
+     41.55221,
+     -8.52111
+    ],
+    [
+     41.5522,
+     -8.52108
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.551961506647494,-8.521441938646964,41.55250049335249,-8.520721728019245&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 45,
+   "id": "f8b85fe830df",
+   "stratum": "ring",
+   "lat": 41.582569727095525,
+   "lon": -8.429129083820664,
+   "area_m2": 158.6,
+   "ring": [
+    [
+     41.58258,
+     -8.42922
+    ],
+    [
+     41.58256,
+     -8.4292
+    ],
+    [
+     41.58255,
+     -8.42923
+    ],
+    [
+     41.58249,
+     -8.42918
+    ],
+    [
+     41.58257,
+     -8.42902
+    ],
+    [
+     41.58265,
+     -8.42909
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58230023374303,-8.429489189134523,41.58283922044802,-8.428768978506804&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 46,
+   "id": "ad2bc649535b",
+   "stratum": "ring",
+   "lat": 41.61665593593571,
+   "lon": -8.381493113113246,
+   "area_m2": 154.4,
+   "ring": [
+    [
+     41.61657,
+     -8.38151
+    ],
+    [
+     41.6166,
+     -8.38141
+    ],
+    [
+     41.61674,
+     -8.38147
+    ],
+    [
+     41.61671,
+     -8.38158
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61638644258321,-8.381853218427105,41.61692542928821,-8.381133007799386&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 47,
+   "id": "756c5505ec83",
+   "stratum": "ring",
+   "lat": 41.59050699861677,
+   "lon": -8.545923914245865,
+   "area_m2": 111.8,
+   "ring": [
+    [
+     41.59051,
+     -8.54599
+    ],
+    [
+     41.5905,
+     -8.54601
+    ],
+    [
+     41.59044,
+     -8.54597
+    ],
+    [
+     41.59051,
+     -8.54583
+    ],
+    [
+     41.59057,
+     -8.54588
+    ],
+    [
+     41.59052,
+     -8.546
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59023750526427,-8.546284019559724,41.590776491969265,-8.545563808932005&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 48,
+   "id": "486bb8ae75e8",
+   "stratum": "ring",
+   "lat": 41.623642782111816,
+   "lon": -8.358601601663624,
+   "area_m2": 297.2,
+   "ring": [
+    [
+     41.62358,
+     -8.35875
+    ],
+    [
+     41.62358,
+     -8.35857
+    ],
+    [
+     41.62361,
+     -8.35857
+    ],
+    [
+     41.62361,
+     -8.35843
+    ],
+    [
+     41.62369,
+     -8.35843
+    ],
+    [
+     41.6237,
+     -8.35874
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62337328875932,-8.358961706977484,41.62391227546431,-8.358241496349764&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 49,
+   "id": "a3b8a60a31e6",
+   "stratum": "ring",
+   "lat": 41.49770761904248,
+   "lon": -8.333178571420081,
+   "area_m2": 19.5,
+   "ring": [
+    [
+     41.49772,
+     -8.33321
+    ],
+    [
+     41.49769,
+     -8.33321
+    ],
+    [
+     41.49769,
+     -8.33315
+    ],
+    [
+     41.49773,
+     -8.33315
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49743812568998,-8.33353867673394,41.49797711239498,-8.332818466106222&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 50,
+   "id": "3ea735364d1d",
+   "stratum": "ring",
+   "lat": 41.614590000000106,
+   "lon": -8.47654000000009,
+   "area_m2": 200.3,
+   "ring": [
+    [
+     41.6146,
+     -8.47666
+    ],
+    [
+     41.6145,
+     -8.47654
+    ],
+    [
+     41.61458,
+     -8.47642
+    ],
+    [
+     41.61468,
+     -8.47654
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61432050664761,-8.47690010531395,41.614859493352604,-8.476179894686231&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 51,
+   "id": "79ff007e5ae8",
+   "stratum": "ring",
+   "lat": 41.53140306717367,
+   "lon": -8.543715754118903,
+   "area_m2": 122,
+   "ring": [
+    [
+     41.53137,
+     -8.5438
+    ],
+    [
+     41.53134,
+     -8.54368
+    ],
+    [
+     41.53143,
+     -8.54363
+    ],
+    [
+     41.53147,
+     -8.54375
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53113357382117,-8.544075859432763,41.53167256052617,-8.543355648805044&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 52,
+   "id": "e2ea50411d24",
+   "stratum": "ring",
+   "lat": 41.477579999997886,
+   "lon": -8.5438050000036,
+   "area_m2": 64,
+   "ring": [
+    [
+     41.47763,
+     -8.54376
+    ],
+    [
+     41.47764,
+     -8.54382
+    ],
+    [
+     41.47753,
+     -8.54385
+    ],
+    [
+     41.47752,
+     -8.54379
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47731050664539,-8.54416510531746,41.477849493350384,-8.54344489468974&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 53,
+   "id": "8839444853ee",
+   "stratum": "ring",
+   "lat": 41.595062401433694,
+   "lon": -8.400338100358422,
+   "area_m2": 345,
+   "ring": [
+    [
+     41.59508,
+     -8.40017
+    ],
+    [
+     41.59516,
+     -8.40041
+    ],
+    [
+     41.59513,
+     -8.40043
+    ],
+    [
+     41.59514,
+     -8.40045
+    ],
+    [
+     41.59505,
+     -8.40051
+    ],
+    [
+     41.59496,
+     -8.40025
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.594792908081196,-8.400698205672281,41.59533189478619,-8.399977995044562&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 54,
+   "id": "6bf3177d4b67",
+   "stratum": "ring",
+   "lat": 41.494950000000024,
+   "lon": -8.483363333333312,
+   "area_m2": 123.3,
+   "ring": [
+    [
+     41.49495,
+     -8.48327
+    ],
+    [
+     41.49502,
+     -8.48336
+    ],
+    [
+     41.49495,
+     -8.48346
+    ],
+    [
+     41.49488,
+     -8.48336
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.494680506647526,-8.483723438647171,41.49521949335252,-8.483003228019452&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 55,
+   "id": "bc046beeb999",
+   "stratum": "core",
+   "lat": 41.53433941860468,
+   "lon": -8.398095000000039,
+   "area_m2": 79.8,
+   "ring": [
+    [
+     41.53433,
+     -8.39812
+    ],
+    [
+     41.53432,
+     -8.39816
+    ],
+    [
+     41.53428,
+     -8.39814
+    ],
+    [
+     41.53432,
+     -8.39803
+    ],
+    [
+     41.5344,
+     -8.39807
+    ],
+    [
+     41.53438,
+     -8.39814
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53406992525218,-8.398455105313898,41.53460891195718,-8.39773489468618&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 56,
+   "id": "57ffd66cbeac",
+   "stratum": "ring",
+   "lat": 41.59846999999999,
+   "lon": -8.46896999999999,
+   "area_m2": 270.8,
+   "ring": [
+    [
+     41.5984,
+     -8.46909
+    ],
+    [
+     41.59836,
+     -8.46895
+    ],
+    [
+     41.59854,
+     -8.46885
+    ],
+    [
+     41.59858,
+     -8.46899
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.598200506647494,-8.46933010531385,41.59873949335249,-8.46860989468613&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 57,
+   "id": "4abb29cf2e6c",
+   "stratum": "core",
+   "lat": 41.536190000000005,
+   "lon": -8.476374999999974,
+   "area_m2": 169.7,
+   "ring": [
+    [
+     41.53616,
+     -8.47648
+    ],
+    [
+     41.53611,
+     -8.47635
+    ],
+    [
+     41.53622,
+     -8.47627
+    ],
+    [
+     41.53627,
+     -8.4764
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53592050664751,-8.476735105313834,41.5364594933525,-8.476014894686115&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 58,
+   "id": "5a957c0299ef",
+   "stratum": "ring",
+   "lat": 41.48617530303037,
+   "lon": -8.416057216905905,
+   "area_m2": 193.8,
+   "ring": [
+    [
+     41.48613,
+     -8.41596
+    ],
+    [
+     41.48628,
+     -8.41602
+    ],
+    [
+     41.48626,
+     -8.41611
+    ],
+    [
+     41.48618,
+     -8.41607
+    ],
+    [
+     41.48615,
+     -8.41617
+    ],
+    [
+     41.48609,
+     -8.41614
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.485905809677874,-8.416417322219765,41.48644479638287,-8.415697111592046&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 59,
+   "id": "8c64fc85ecec",
+   "stratum": "ring",
+   "lat": 41.58502144927535,
+   "lon": -8.40599521739131,
+   "area_m2": 224,
+   "ring": [
+    [
+     41.58492,
+     -8.4061
+    ],
+    [
+     41.58489,
+     -8.40601
+    ],
+    [
+     41.58513,
+     -8.40589
+    ],
+    [
+     41.58515,
+     -8.40598
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.584751955922854,-8.406355322705169,41.58529094262785,-8.40563511207745&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 60,
+   "id": "e78118120a8d",
+   "stratum": "ring",
+   "lat": 41.49409000000003,
+   "lon": -8.407545000000006,
+   "area_m2": 178.1,
+   "ring": [
+    [
+     41.49403,
+     -8.40763
+    ],
+    [
+     41.49403,
+     -8.40747
+    ],
+    [
+     41.49415,
+     -8.40746
+    ],
+    [
+     41.49415,
+     -8.40762
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49382050664753,-8.407905105313866,41.494359493352526,-8.407184894686146&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 61,
+   "id": "efd99bc0b7b0",
+   "stratum": "ring",
+   "lat": 41.471857950819725,
+   "lon": -8.315694043715917,
+   "area_m2": 226.3,
+   "ring": [
+    [
+     41.47186,
+     -8.31559
+    ],
+    [
+     41.47194,
+     -8.31561
+    ],
+    [
+     41.47192,
+     -8.31579
+    ],
+    [
+     41.47176,
+     -8.31575
+    ],
+    [
+     41.47178,
+     -8.31563
+    ],
+    [
+     41.47185,
+     -8.31565
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47158845746723,-8.316054149029776,41.47212744417222,-8.315333938402057&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 62,
+   "id": "825932e2a940",
+   "stratum": "ring",
+   "lat": 41.502189200000124,
+   "lon": -8.35071746666685,
+   "area_m2": 139.1,
+   "ring": [
+    [
+     41.50225,
+     -8.35066
+    ],
+    [
+     41.50225,
+     -8.35078
+    ],
+    [
+     41.50213,
+     -8.35078
+    ],
+    [
+     41.50213,
+     -8.35065
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50191970664763,-8.35107757198071,41.50245869335262,-8.350357361352991&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 63,
+   "id": "908fb5c09d62",
+   "stratum": "ring",
+   "lat": 41.61019880459732,
+   "lon": -8.315834252874232,
+   "area_m2": 134.5,
+   "ring": [
+    [
+     41.61024,
+     -8.31593
+    ],
+    [
+     41.61014,
+     -8.31589
+    ],
+    [
+     41.61018,
+     -8.31571
+    ],
+    [
+     41.61022,
+     -8.31572
+    ],
+    [
+     41.6102,
+     -8.3158
+    ],
+    [
+     41.61026,
+     -8.31582
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60992931124482,-8.316194358188092,41.610468297949815,-8.315474147560373&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 64,
+   "id": "d7b49a18638b",
+   "stratum": "ring",
+   "lat": 41.53631481941307,
+   "lon": -8.517806373213066,
+   "area_m2": 410.8,
+   "ring": [
+    [
+     41.53633,
+     -8.5175
+    ],
+    [
+     41.53638,
+     -8.51804
+    ],
+    [
+     41.53627,
+     -8.51806
+    ],
+    [
+     41.53625,
+     -8.51791
+    ],
+    [
+     41.5363,
+     -8.5179
+    ],
+    [
+     41.53626,
+     -8.51751
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.536045326060574,-8.518166478526926,41.53658431276557,-8.517446267899206&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 65,
+   "id": "653c98d4625f",
+   "stratum": "ring",
+   "lat": 41.58769058997046,
+   "lon": -8.399862625368755,
+   "area_m2": 104.8,
+   "ring": [
+    [
+     41.58765,
+     -8.3998
+    ],
+    [
+     41.58774,
+     -8.3998
+    ],
+    [
+     41.58773,
+     -8.39993
+    ],
+    [
+     41.58764,
+     -8.39992
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58742109661796,-8.400222730682614,41.587960083322955,-8.399502520054895&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 66,
+   "id": "bf29fab5b60c",
+   "stratum": "ring",
+   "lat": 41.4771581333351,
+   "lon": -8.541542799997051,
+   "area_m2": 34.8,
+   "ring": [
+    [
+     41.47715,
+     -8.54149
+    ],
+    [
+     41.47719,
+     -8.5415
+    ],
+    [
+     41.47716,
+     -8.5416
+    ],
+    [
+     41.47713,
+     -8.54159
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.476888639982604,-8.541902905310911,41.4774276266876,-8.541182694683192&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 67,
+   "id": "0051b147bb10",
+   "stratum": "ring",
+   "lat": 41.58702942528747,
+   "lon": -8.517017471264662,
+   "area_m2": 134.5,
+   "ring": [
+    [
+     41.58708,
+     -8.51695
+    ],
+    [
+     41.58708,
+     -8.51709
+    ],
+    [
+     41.58698,
+     -8.51709
+    ],
+    [
+     41.58698,
+     -8.51694
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58675993193497,-8.517377576578522,41.587298918639966,-8.516657365950802&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 68,
+   "id": "64a27cb39e6b",
+   "stratum": "ring",
+   "lat": 41.592258000000015,
+   "lon": -8.500670666666696,
+   "area_m2": 97.4,
+   "ring": [
+    [
+     41.59222,
+     -8.50074
+    ],
+    [
+     41.5922,
+     -8.50064
+    ],
+    [
+     41.59229,
+     -8.5006
+    ],
+    [
+     41.59232,
+     -8.5007
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59198850664752,-8.501030771980556,41.59252749335251,-8.500310561352837&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 69,
+   "id": "3322d5ed1f7c",
+   "stratum": "ring",
+   "lat": 41.49063596931661,
+   "lon": -8.43678672245467,
+   "area_m2": 221.6,
+   "ring": [
+    [
+     41.49063,
+     -8.43666
+    ],
+    [
+     41.49073,
+     -8.43676
+    ],
+    [
+     41.49063,
+     -8.43692
+    ],
+    [
+     41.49057,
+     -8.43685
+    ],
+    [
+     41.49058,
+     -8.43682
+    ],
+    [
+     41.49055,
+     -8.43679
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49036647596411,-8.43714682776853,41.490905462669105,-8.43642661714081&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 70,
+   "id": "8eb8e2ddab6d",
+   "stratum": "ring",
+   "lat": 41.61819499999997,
+   "lon": -8.441339999999993,
+   "area_m2": 120.6,
+   "ring": [
+    [
+     41.61826,
+     -8.44139
+    ],
+    [
+     41.61813,
+     -8.44139
+    ],
+    [
+     41.61813,
+     -8.44129
+    ],
+    [
+     41.61826,
+     -8.44129
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.617925506647474,-8.441700105313853,41.61846449335247,-8.440979894686134&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 71,
+   "id": "bf117cf15450",
+   "stratum": "ring",
+   "lat": 41.52060933333341,
+   "lon": -8.327392000000245,
+   "area_m2": 69.6,
+   "ring": [
+    [
+     41.52056,
+     -8.32742
+    ],
+    [
+     41.52058,
+     -8.32733
+    ],
+    [
+     41.52066,
+     -8.32737
+    ],
+    [
+     41.52064,
+     -8.32745
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52033983998091,-8.327752105314104,41.52087882668591,-8.327031894686385&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 72,
+   "id": "00b6803f8964",
+   "stratum": "core",
+   "lat": 41.526695000000046,
+   "lon": -8.464794999999912,
+   "area_m2": 87.2,
+   "ring": [
+    [
+     41.52666,
+     -8.46472
+    ],
+    [
+     41.52676,
+     -8.4648
+    ],
+    [
+     41.52673,
+     -8.46487
+    ],
+    [
+     41.52663,
+     -8.46479
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52642550664755,-8.465155105313771,41.526964493352544,-8.464434894686052&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 73,
+   "id": "32511d181161",
+   "stratum": "ring",
+   "lat": 41.50378970370386,
+   "lon": -8.363515574074261,
+   "area_m2": 333.9,
+   "ring": [
+    [
+     41.5038,
+     -8.3636
+    ],
+    [
+     41.5038,
+     -8.36362
+    ],
+    [
+     41.50372,
+     -8.36365
+    ],
+    [
+     41.50368,
+     -8.36346
+    ],
+    [
+     41.50387,
+     -8.36339
+    ],
+    [
+     41.5039,
+     -8.36356
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50352021035136,-8.363875679388121,41.50405919705636,-8.363155468760402&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 74,
+   "id": "85a9abdbb701",
+   "stratum": "core",
+   "lat": 41.560215,
+   "lon": -8.38429500000002,
+   "area_m2": 30.6,
+   "ring": [
+    [
+     41.56023,
+     -8.38434
+    ],
+    [
+     41.56018,
+     -8.3843
+    ],
+    [
+     41.5602,
+     -8.38425
+    ],
+    [
+     41.56025,
+     -8.38429
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5599455066475,-8.384655105313879,41.5604844933525,-8.38393489468616&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 75,
+   "id": "4b59d232c5b4",
+   "stratum": "ring",
+   "lat": 41.568460000000606,
+   "lon": -8.536590000003864,
+   "area_m2": 22.3,
+   "ring": [
+    [
+     41.56844,
+     -8.53662
+    ],
+    [
+     41.56844,
+     -8.53656
+    ],
+    [
+     41.56848,
+     -8.53656
+    ],
+    [
+     41.56848,
+     -8.53662
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56819050664811,-8.536950105317723,41.5687294933531,-8.536229894690004&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 76,
+   "id": "2f01549c4517",
+   "stratum": "ring",
+   "lat": 41.49356000000018,
+   "lon": -8.350895000000211,
+   "area_m2": 173.4,
+   "ring": [
+    [
+     41.4936,
+     -8.35078
+    ],
+    [
+     41.49365,
+     -8.35087
+    ],
+    [
+     41.49352,
+     -8.35101
+    ],
+    [
+     41.49347,
+     -8.35092
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49329050664768,-8.35125510531407,41.49382949335268,-8.350534894686351&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 77,
+   "id": "e44427521541",
+   "stratum": "core",
+   "lat": 41.54467443883985,
+   "lon": -8.393053934426229,
+   "area_m2": 367.7,
+   "ring": [
+    [
+     41.5447,
+     -8.39312
+    ],
+    [
+     41.54454,
+     -8.39315
+    ],
+    [
+     41.54453,
+     -8.39305
+    ],
+    [
+     41.54461,
+     -8.39304
+    ],
+    [
+     41.5446,
+     -8.39295
+    ],
+    [
+     41.54467,
+     -8.39293
+    ],
+    [
+     41.54471,
+     -8.39294
+    ],
+    [
+     41.54472,
+     -8.393
+    ],
+    [
+     41.54482,
+     -8.39302
+    ],
+    [
+     41.5448,
+     -8.39314
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54440494548735,-8.393414039740088,41.544943932192346,-8.39269382911237&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 78,
+   "id": "157228d95d1b",
+   "stratum": "core",
+   "lat": 41.53463999999998,
+   "lon": -8.480185000000073,
+   "area_m2": 91.8,
+   "ring": [
+    [
+     41.53457,
+     -8.48021
+    ],
+    [
+     41.53468,
+     -8.4801
+    ],
+    [
+     41.53471,
+     -8.48016
+    ],
+    [
+     41.5346,
+     -8.48027
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.534370506647484,-8.480545105313933,41.53490949335248,-8.479824894686214&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 79,
+   "id": "e33e85ecacba",
+   "stratum": "ring",
+   "lat": 41.50145324618736,
+   "lon": -8.416521241830065,
+   "area_m2": 283.8,
+   "ring": [
+    [
+     41.50154,
+     -8.41662
+    ],
+    [
+     41.50136,
+     -8.41659
+    ],
+    [
+     41.50136,
+     -8.4164
+    ],
+    [
+     41.50142,
+     -8.41641
+    ],
+    [
+     41.50141,
+     -8.41648
+    ],
+    [
+     41.50146,
+     -8.41649
+    ],
+    [
+     41.50146,
+     -8.41644
+    ],
+    [
+     41.50156,
+     -8.41646
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50118375283486,-8.416881347143924,41.50172273953986,-8.416161136516205&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 80,
+   "id": "68838e15e634",
+   "stratum": "core",
+   "lat": 41.56900500000017,
+   "lon": -8.488400000000617,
+   "area_m2": 26,
+   "ring": [
+    [
+     41.569,
+     -8.48845
+    ],
+    [
+     41.56898,
+     -8.48837
+    ],
+    [
+     41.56901,
+     -8.48835
+    ],
+    [
+     41.56903,
+     -8.48843
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56873550664767,-8.488760105314476,41.569274493352665,-8.488039894686757&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 81,
+   "id": "e7b3e798e2ba",
+   "stratum": "ring",
+   "lat": 41.6101196078431,
+   "lon": -8.422467450980392,
+   "area_m2": 31.5,
+   "ring": [
+    [
+     41.61014,
+     -8.42251
+    ],
+    [
+     41.6101,
+     -8.42251
+    ],
+    [
+     41.6101,
+     -8.42242
+    ],
+    [
+     41.61014,
+     -8.42243
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.609850114490605,-8.422827556294251,41.6103891011956,-8.422107345666532&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 82,
+   "id": "019a9251a9ff",
+   "stratum": "ring",
+   "lat": 41.61561743589737,
+   "lon": -8.478304102564042,
+   "area_m2": 42.2,
+   "ring": [
+    [
+     41.61559,
+     -8.47834
+    ],
+    [
+     41.61558,
+     -8.47827
+    ],
+    [
+     41.61565,
+     -8.47827
+    ],
+    [
+     41.61565,
+     -8.47834
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61534794254487,-8.478664207877902,41.61588692924987,-8.477943997250183&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 83,
+   "id": "a9466b99b868",
+   "stratum": "ring",
+   "lat": 41.48755805128169,
+   "lon": -8.358394461538104,
+   "area_m2": 211,
+   "ring": [
+    [
+     41.48765,
+     -8.35836
+    ],
+    [
+     41.48761,
+     -8.3585
+    ],
+    [
+     41.48747,
+     -8.35843
+    ],
+    [
+     41.4875,
+     -8.35829
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48728855792919,-8.358754566851964,41.487827544634186,-8.358034356224245&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 84,
+   "id": "ce1b5a35cef0",
+   "stratum": "core",
+   "lat": 41.522486293706244,
+   "lon": -8.468345034965127,
+   "area_m2": 66.3,
+   "ring": [
+    [
+     41.52244,
+     -8.46827
+    ],
+    [
+     41.52247,
+     -8.46825
+    ],
+    [
+     41.52249,
+     -8.46834
+    ],
+    [
+     41.52252,
+     -8.46833
+    ],
+    [
+     41.52254,
+     -8.46839
+    ],
+    [
+     41.52248,
+     -8.46842
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.522216800353746,-8.468705140278987,41.52275578705874,-8.467984929651267&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 85,
+   "id": "28d9ee020e37",
+   "stratum": "core",
+   "lat": 41.53153933333333,
+   "lon": -8.405372444444442,
+   "area_m2": 41.7,
+   "ring": [
+    [
+     41.53157,
+     -8.40534
+    ],
+    [
+     41.53157,
+     -8.40541
+    ],
+    [
+     41.53151,
+     -8.40541
+    ],
+    [
+     41.53151,
+     -8.40533
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53126983998083,-8.405732549758302,41.531808826685825,-8.405012339130582&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 86,
+   "id": "ed5974cdf59d",
+   "stratum": "ring",
+   "lat": 41.48014298245661,
+   "lon": -8.355490584795762,
+   "area_m2": 52.9,
+   "ring": [
+    [
+     41.4801,
+     -8.35547
+    ],
+    [
+     41.48017,
+     -8.35544
+    ],
+    [
+     41.48019,
+     -8.35551
+    ],
+    [
+     41.48011,
+     -8.35554
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.479873489104115,-8.355850690109621,41.48041247580911,-8.355130479481902&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 87,
+   "id": "ef123033240c",
+   "stratum": "core",
+   "lat": 41.53328799999994,
+   "lon": -8.463228666666813,
+   "area_m2": 23.2,
+   "ring": [
+    [
+     41.53327,
+     -8.4632
+    ],
+    [
+     41.53331,
+     -8.4632
+    ],
+    [
+     41.53331,
+     -8.46326
+    ],
+    [
+     41.53326,
+     -8.46325
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.533018506647444,-8.463588771980673,41.53355749335244,-8.462868561352954&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 88,
+   "id": "c29c26b15287",
+   "stratum": "ring",
+   "lat": 41.488344468646645,
+   "lon": -8.339805669966706,
+   "area_m2": 234.2,
+   "ring": [
+    [
+     41.48825,
+     -8.33978
+    ],
+    [
+     41.48826,
+     -8.33975
+    ],
+    [
+     41.48836,
+     -8.3397
+    ],
+    [
+     41.48837,
+     -8.33976
+    ],
+    [
+     41.48842,
+     -8.33973
+    ],
+    [
+     41.48845,
+     -8.33981
+    ],
+    [
+     41.48834,
+     -8.33991
+    ],
+    [
+     41.48831,
+     -8.33992
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48807497529415,-8.340165775280566,41.48861396199914,-8.339445564652847&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 89,
+   "id": "697732b02191",
+   "stratum": "ring",
+   "lat": 41.58910958333326,
+   "lon": -8.46159770833326,
+   "area_m2": 44.5,
+   "ring": [
+    [
+     41.58909,
+     -8.46165
+    ],
+    [
+     41.58908,
+     -8.46155
+    ],
+    [
+     41.58913,
+     -8.46155
+    ],
+    [
+     41.58914,
+     -8.46164
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58884008998076,-8.46195781364712,41.58937907668576,-8.4612376030194&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 90,
+   "id": "c95a195d82e7",
+   "stratum": "ring",
+   "lat": 41.57220592753631,
+   "lon": -8.498669753623474,
+   "area_m2": 106.7,
+   "ring": [
+    [
+     41.57226,
+     -8.49861
+    ],
+    [
+     41.57227,
+     -8.49869
+    ],
+    [
+     41.57225,
+     -8.49869
+    ],
+    [
+     41.57225,
+     -8.49872
+    ],
+    [
+     41.57219,
+     -8.49874
+    ],
+    [
+     41.57218,
+     -8.49869
+    ],
+    [
+     41.57214,
+     -8.4987
+    ],
+    [
+     41.57213,
+     -8.49864
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57193643418381,-8.499029858937334,41.57247542088881,-8.498309648309615&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 91,
+   "id": "9a784530d9a8",
+   "stratum": "ring",
+   "lat": 41.60671239057229,
+   "lon": -8.463625262145182,
+   "area_m2": 321.3,
+   "ring": [
+    [
+     41.60673,
+     -8.46377
+    ],
+    [
+     41.6066,
+     -8.46371
+    ],
+    [
+     41.60664,
+     -8.46355
+    ],
+    [
+     41.60671,
+     -8.46358
+    ],
+    [
+     41.60673,
+     -8.46348
+    ],
+    [
+     41.60683,
+     -8.46352
+    ],
+    [
+     41.6068,
+     -8.46363
+    ],
+    [
+     41.60677,
+     -8.46362
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60644289721979,-8.463985367459042,41.60698188392479,-8.463265156831323&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 92,
+   "id": "d894f58ad706",
+   "stratum": "core",
+   "lat": 41.55939714540589,
+   "lon": -8.477188438893863,
+   "area_m2": 519.8,
+   "ring": [
+    [
+     41.55938,
+     -8.47736
+    ],
+    [
+     41.55936,
+     -8.47724
+    ],
+    [
+     41.55932,
+     -8.47725
+    ],
+    [
+     41.55931,
+     -8.47718
+    ],
+    [
+     41.55927,
+     -8.47719
+    ],
+    [
+     41.55925,
+     -8.47703
+    ],
+    [
+     41.55936,
+     -8.477
+    ],
+    [
+     41.55938,
+     -8.47711
+    ],
+    [
+     41.55943,
+     -8.47709
+    ],
+    [
+     41.55945,
+     -8.47719
+    ],
+    [
+     41.55954,
+     -8.47716
+    ],
+    [
+     41.55956,
+     -8.4773
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55912765205339,-8.477548544207723,41.55966663875839,-8.476828333580004&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 93,
+   "id": "2a8c89899052",
+   "stratum": "ring",
+   "lat": 41.50815000000001,
+   "lon": -8.351045000000006,
+   "area_m2": 266.2,
+   "ring": [
+    [
+     41.50821,
+     -8.35116
+    ],
+    [
+     41.50808,
+     -8.35115
+    ],
+    [
+     41.50809,
+     -8.35093
+    ],
+    [
+     41.50822,
+     -8.35094
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50788050664751,-8.351405105313866,41.508419493352505,-8.350684894686147&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 94,
+   "id": "b10b7c87ea3d",
+   "stratum": "ring",
+   "lat": 41.473731904761436,
+   "lon": -8.486282380952789,
+   "area_m2": 26,
+   "ring": [
+    [
+     41.47369,
+     -8.4863
+    ],
+    [
+     41.47369,
+     -8.48627
+    ],
+    [
+     41.47377,
+     -8.48626
+    ],
+    [
+     41.47377,
+     -8.4863
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47346241140894,-8.486642486266648,41.474001398113934,-8.485922275638929&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 95,
+   "id": "ab9baaaa939a",
+   "stratum": "ring",
+   "lat": 41.495772622401326,
+   "lon": -8.334423078471229,
+   "area_m2": 230.5,
+   "ring": [
+    [
+     41.49567,
+     -8.3344
+    ],
+    [
+     41.49579,
+     -8.3343
+    ],
+    [
+     41.49587,
+     -8.33447
+    ],
+    [
+     41.49578,
+     -8.33454
+    ],
+    [
+     41.49575,
+     -8.33447
+    ],
+    [
+     41.49572,
+     -8.3345
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49550312904883,-8.334783183785088,41.49604211575382,-8.33406297315737&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 96,
+   "id": "f923e42da9bd",
+   "stratum": "ring",
+   "lat": 41.61285039290276,
+   "lon": -8.397108276298983,
+   "area_m2": 122,
+   "ring": [
+    [
+     41.61282,
+     -8.39701
+    ],
+    [
+     41.61292,
+     -8.39711
+    ],
+    [
+     41.61286,
+     -8.39722
+    ],
+    [
+     41.61283,
+     -8.39719
+    ],
+    [
+     41.61285,
+     -8.39716
+    ],
+    [
+     41.61278,
+     -8.39708
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61258089955026,-8.397468381612843,41.613119886255255,-8.396748170985123&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 97,
+   "id": "0ae8043a6c63",
+   "stratum": "ring",
+   "lat": 41.53626004629631,
+   "lon": -8.514773666666558,
+   "area_m2": 333.9,
+   "ring": [
+    [
+     41.53632,
+     -8.51494
+    ],
+    [
+     41.53622,
+     -8.51495
+    ],
+    [
+     41.53619,
+     -8.51463
+    ],
+    [
+     41.53631,
+     -8.51461
+    ],
+    [
+     41.53633,
+     -8.51477
+    ],
+    [
+     41.5363,
+     -8.51477
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.535990552943815,-8.515133771980418,41.53652953964881,-8.514413561352699&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 98,
+   "id": "9147b03c8a64",
+   "stratum": "ring",
+   "lat": 41.581544102564116,
+   "lon": -8.453422766531725,
+   "area_m2": 343.6,
+   "ring": [
+    [
+     41.58157,
+     -8.45329
+    ],
+    [
+     41.58165,
+     -8.4533
+    ],
+    [
+     41.58162,
+     -8.45348
+    ],
+    [
+     41.58157,
+     -8.45347
+    ],
+    [
+     41.58156,
+     -8.45357
+    ],
+    [
+     41.58145,
+     -8.45355
+    ],
+    [
+     41.58148,
+     -8.45331
+    ],
+    [
+     41.58156,
+     -8.45333
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58127460921162,-8.453782871845585,41.581813595916614,-8.453062661217865&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 99,
+   "id": "94789bfc5cd2",
+   "stratum": "core",
+   "lat": 41.54601509480123,
+   "lon": -8.391935522935785,
+   "area_m2": 252.7,
+   "ring": [
+    [
+     41.54597,
+     -8.39184
+    ],
+    [
+     41.54606,
+     -8.39181
+    ],
+    [
+     41.5461,
+     -8.39201
+    ],
+    [
+     41.54596,
+     -8.39205
+    ],
+    [
+     41.54593,
+     -8.39189
+    ],
+    [
+     41.54597,
+     -8.39188
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54574560144873,-8.392295628249645,41.546284588153725,-8.391575417621926&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 100,
+   "id": "a6ceff8cffea",
+   "stratum": "ring",
+   "lat": 41.510193676977124,
+   "lon": -8.324158934710722,
+   "area_m2": 45,
+   "ring": [
+    [
+     41.51014,
+     -8.32418
+    ],
+    [
+     41.51023,
+     -8.3241
+    ],
+    [
+     41.51025,
+     -8.32413
+    ],
+    [
+     41.51016,
+     -8.32422
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.509924183624626,-8.324519040024581,41.51046317032962,-8.323798829396862&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 101,
+   "id": "4872a8f6dba1",
+   "stratum": "ring",
+   "lat": 41.470865000000636,
+   "lon": -8.399045000000166,
+   "area_m2": 57.5,
+   "ring": [
+    [
+     41.47082,
+     -8.39907
+    ],
+    [
+     41.47084,
+     -8.39899
+    ],
+    [
+     41.47091,
+     -8.39902
+    ],
+    [
+     41.47089,
+     -8.3991
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47059550664814,-8.399405105314026,41.471134493353134,-8.398684894686307&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 102,
+   "id": "e7387b56ca56",
+   "stratum": "ring",
+   "lat": 41.496531756271544,
+   "lon": -8.308402258062726,
+   "area_m2": 43.1,
+   "ring": [
+    [
+     41.49654,
+     -8.30834
+    ],
+    [
+     41.49657,
+     -8.30839
+    ],
+    [
+     41.49653,
+     -8.30846
+    ],
+    [
+     41.49649,
+     -8.30842
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.496262262919046,-8.308762363376585,41.49680124962404,-8.308042152748866&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 103,
+   "id": "277242c4bdc4",
+   "stratum": "ring",
+   "lat": 41.59415999999959,
+   "lon": -8.399460000000197,
+   "area_m2": 18.5,
+   "ring": [
+    [
+     41.59418,
+     -8.39949
+    ],
+    [
+     41.59414,
+     -8.39948
+    ],
+    [
+     41.59414,
+     -8.39943
+    ],
+    [
+     41.59418,
+     -8.39944
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59389050664709,-8.399820105314056,41.59442949335209,-8.399099894686337&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 104,
+   "id": "d67da0525299",
+   "stratum": "ring",
+   "lat": 41.629334999999614,
+   "lon": -8.355615000000315,
+   "area_m2": 156.7,
+   "ring": [
+    [
+     41.6293,
+     -8.35571
+    ],
+    [
+     41.62927,
+     -8.35555
+    ],
+    [
+     41.62937,
+     -8.35552
+    ],
+    [
+     41.6294,
+     -8.35568
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.629065506647116,-8.355975105314174,41.62960449335211,-8.355254894686455&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 105,
+   "id": "0de79f94ce02",
+   "stratum": "ring",
+   "lat": 41.59446000000011,
+   "lon": -8.3031899999997,
+   "area_m2": 185.5,
+   "ring": [
+    [
+     41.59432,
+     -8.30318
+    ],
+    [
+     41.59434,
+     -8.30311
+    ],
+    [
+     41.5946,
+     -8.3032
+    ],
+    [
+     41.59458,
+     -8.30327
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.594190506647614,-8.30355010531356,41.59472949335261,-8.302829894685841&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 106,
+   "id": "dcdf0388d85a",
+   "stratum": "ring",
+   "lat": 41.50072734848485,
+   "lon": -8.413990454545456,
+   "area_m2": 81.6,
+   "ring": [
+    [
+     41.50079,
+     -8.41403
+    ],
+    [
+     41.50066,
+     -8.41402
+    ],
+    [
+     41.50067,
+     -8.41395
+    ],
+    [
+     41.50079,
+     -8.41396
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50045785513235,-8.414350559859315,41.50099684183735,-8.413630349231596&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 107,
+   "id": "e789300a43e5",
+   "stratum": "ring",
+   "lat": 41.489829829059865,
+   "lon": -8.341561923076979,
+   "area_m2": 144.7,
+   "ring": [
+    [
+     41.4898,
+     -8.34166
+    ],
+    [
+     41.48977,
+     -8.34158
+    ],
+    [
+     41.48979,
+     -8.34157
+    ],
+    [
+     41.48977,
+     -8.34151
+    ],
+    [
+     41.48985,
+     -8.34146
+    ],
+    [
+     41.4899,
+     -8.3416
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48956033570737,-8.341922028390838,41.49009932241236,-8.34120181776312&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 108,
+   "id": "1417b26f1e08",
+   "stratum": "ring",
+   "lat": 41.50367067135075,
+   "lon": -8.538421358313204,
+   "area_m2": 198,
+   "ring": [
+    [
+     41.50364,
+     -8.5383
+    ],
+    [
+     41.50374,
+     -8.53836
+    ],
+    [
+     41.5037,
+     -8.53845
+    ],
+    [
+     41.50375,
+     -8.53847
+    ],
+    [
+     41.50372,
+     -8.53854
+    ],
+    [
+     41.50359,
+     -8.53846
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50340117799825,-8.538781463627064,41.503940164703245,-8.538061252999345&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 109,
+   "id": "3bb77dbbf08d",
+   "stratum": "ring",
+   "lat": 41.55444258575198,
+   "lon": -8.350026420404564,
+   "area_m2": 175.7,
+   "ring": [
+    [
+     41.55439,
+     -8.34994
+    ],
+    [
+     41.55449,
+     -8.34993
+    ],
+    [
+     41.5545,
+     -8.35011
+    ],
+    [
+     41.55439,
+     -8.35012
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55417309239948,-8.350386525718424,41.554712079104476,-8.349666315090705&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 110,
+   "id": "c09a981a195b",
+   "stratum": "core",
+   "lat": 41.529627999999974,
+   "lon": -8.409400888888875,
+   "area_m2": 27.8,
+   "ring": [
+    [
+     41.52961,
+     -8.40944
+    ],
+    [
+     41.5296,
+     -8.40938
+    ],
+    [
+     41.52964,
+     -8.40936
+    ],
+    [
+     41.52966,
+     -8.40942
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.529358506647476,-8.409760994202735,41.52989749335247,-8.409040783575016&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 111,
+   "id": "0b6dfceca3d1",
+   "stratum": "ring",
+   "lat": 41.52361258744203,
+   "lon": -8.32938454277277,
+   "area_m2": 366.8,
+   "ring": [
+    [
+     41.52372,
+     -8.32945
+    ],
+    [
+     41.52346,
+     -8.32946
+    ],
+    [
+     41.52346,
+     -8.32933
+    ],
+    [
+     41.52372,
+     -8.32932
+    ],
+    [
+     41.52372,
+     -8.3293
+    ],
+    [
+     41.52377,
+     -8.32929
+    ],
+    [
+     41.52377,
+     -8.32941
+    ],
+    [
+     41.52372,
+     -8.32941
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52334309408953,-8.32974464808663,41.52388208079453,-8.32902443745891&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 112,
+   "id": "dd583cf79a14",
+   "stratum": "ring",
+   "lat": 41.56828780487805,
+   "lon": -8.534666711833797,
+   "area_m2": 684.4,
+   "ring": [
+    [
+     41.5682,
+     -8.53493
+    ],
+    [
+     41.56824,
+     -8.53439
+    ],
+    [
+     41.56838,
+     -8.53441
+    ],
+    [
+     41.56833,
+     -8.53495
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56801831152555,-8.535026817147656,41.568557298230544,-8.534306606519937&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 113,
+   "id": "a1d1898b3d2a",
+   "stratum": "ring",
+   "lat": 41.58328317460315,
+   "lon": -8.387474497354521,
+   "area_m2": 146.1,
+   "ring": [
+    [
+     41.58331,
+     -8.38757
+    ],
+    [
+     41.58321,
+     -8.3875
+    ],
+    [
+     41.58325,
+     -8.38738
+    ],
+    [
+     41.58336,
+     -8.38745
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.583013681250655,-8.38783460266838,41.58355266795565,-8.387114392040662&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 114,
+   "id": "64f0490e0ec0",
+   "stratum": "core",
+   "lat": 41.52343499999985,
+   "lon": -8.483750000000356,
+   "area_m2": 21.3,
+   "ring": [
+    [
+     41.52343,
+     -8.48379
+    ],
+    [
+     41.52341,
+     -8.48372
+    ],
+    [
+     41.52344,
+     -8.48371
+    ],
+    [
+     41.52346,
+     -8.48378
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52316550664735,-8.484110105314215,41.52370449335235,-8.483389894686496&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 115,
+   "id": "526653eb349b",
+   "stratum": "ring",
+   "lat": 41.586516976744186,
+   "lon": -8.461475891472874,
+   "area_m2": 39.9,
+   "ring": [
+    [
+     41.58649,
+     -8.46143
+    ],
+    [
+     41.58654,
+     -8.46143
+    ],
+    [
+     41.58654,
+     -8.46152
+    ],
+    [
+     41.5865,
+     -8.46153
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58624748339169,-8.461835996786734,41.58678647009668,-8.461115786159015&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 116,
+   "id": "560c639c8864",
+   "stratum": "core",
+   "lat": 41.53471999999999,
+   "lon": -8.481515000000035,
+   "area_m2": 79.8,
+   "ring": [
+    [
+     41.53466,
+     -8.48149
+    ],
+    [
+     41.53476,
+     -8.48146
+    ],
+    [
+     41.53478,
+     -8.48154
+    ],
+    [
+     41.53468,
+     -8.48157
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.534450506647495,-8.481875105313895,41.53498949335249,-8.481154894686176&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 117,
+   "id": "b7f317c8a0c2",
+   "stratum": "ring",
+   "lat": 41.481344999999024,
+   "lon": -8.442950000000325,
+   "area_m2": 23.2,
+   "ring": [
+    [
+     41.48132,
+     -8.44293
+    ],
+    [
+     41.48137,
+     -8.44292
+    ],
+    [
+     41.48137,
+     -8.44297
+    ],
+    [
+     41.48132,
+     -8.44298
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.481075506646526,-8.443310105314184,41.48161449335152,-8.442589894686465&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 118,
+   "id": "0b92f0f9037a",
+   "stratum": "ring",
+   "lat": 41.55777558558559,
+   "lon": -8.331062522522442,
+   "area_m2": 223,
+   "ring": [
+    [
+     41.55771,
+     -8.33115
+    ],
+    [
+     41.55771,
+     -8.33097
+    ],
+    [
+     41.55784,
+     -8.33097
+    ],
+    [
+     41.55784,
+     -8.33116
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55750609223309,-8.331422627836302,41.558045078938086,-8.330702417208583&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 119,
+   "id": "477faae3dd4e",
+   "stratum": "ring",
+   "lat": 41.61140138686124,
+   "lon": -8.473318223844219,
+   "area_m2": 254.1,
+   "ring": [
+    [
+     41.6115,
+     -8.47324
+    ],
+    [
+     41.61152,
+     -8.47336
+    ],
+    [
+     41.6113,
+     -8.4734
+    ],
+    [
+     41.61129,
+     -8.47327
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61113189350874,-8.473678329158078,41.61167088021374,-8.472958118530359&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 120,
+   "id": "3a0365a93b2f",
+   "stratum": "core",
+   "lat": 41.544734876033054,
+   "lon": -8.39103159779613,
+   "area_m2": 56.1,
+   "ring": [
+    [
+     41.54469,
+     -8.39101
+    ],
+    [
+     41.54473,
+     -8.39096
+    ],
+    [
+     41.54478,
+     -8.39106
+    ],
+    [
+     41.54474,
+     -8.3911
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.544465382680556,-8.39139170310999,41.54500436938555,-8.390671492482271&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 121,
+   "id": "398e8e641978",
+   "stratum": "ring",
+   "lat": 41.59994298245606,
+   "lon": -8.46035859649116,
+   "area_m2": 211.4,
+   "ring": [
+    [
+     41.59987,
+     -8.46044
+    ],
+    [
+     41.59991,
+     -8.46024
+    ],
+    [
+     41.60002,
+     -8.46028
+    ],
+    [
+     41.59997,
+     -8.46048
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59967348910356,-8.46071870180502,41.600212475808554,-8.4599984911773&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 122,
+   "id": "9805462d9aac",
+   "stratum": "ring",
+   "lat": 41.61852500000031,
+   "lon": -8.518455000000444,
+   "area_m2": 96.4,
+   "ring": [
+    [
+     41.61849,
+     -8.51839
+    ],
+    [
+     41.61857,
+     -8.51839
+    ],
+    [
+     41.61856,
+     -8.51852
+    ],
+    [
+     41.61848,
+     -8.51852
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61825550664781,-8.518815105314303,41.61879449335281,-8.518094894686584&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 123,
+   "id": "bee9ec66f33b",
+   "stratum": "ring",
+   "lat": 41.497920000000015,
+   "lon": -8.533154999999987,
+   "area_m2": 29.7,
+   "ring": [
+    [
+     41.49791,
+     -8.5332
+    ],
+    [
+     41.49789,
+     -8.53313
+    ],
+    [
+     41.49793,
+     -8.53311
+    ],
+    [
+     41.49795,
+     -8.53318
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49765050664752,-8.533515105313846,41.49818949335251,-8.532794894686127&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 124,
+   "id": "a46fd51d27fe",
+   "stratum": "ring",
+   "lat": 41.52006837270365,
+   "lon": -8.322584488189726,
+   "area_m2": 58.9,
+   "ring": [
+    [
+     41.52006,
+     -8.32265
+    ],
+    [
+     41.52002,
+     -8.3226
+    ],
+    [
+     41.52007,
+     -8.32252
+    ],
+    [
+     41.52012,
+     -8.32257
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.51979887935115,-8.322944593503586,41.520337866056146,-8.322224382875866&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 125,
+   "id": "437b3de6021a",
+   "stratum": "ring",
+   "lat": 41.51342500000018,
+   "lon": -8.457324999999818,
+   "area_m2": 51,
+   "ring": [
+    [
+     41.51348,
+     -8.4573
+    ],
+    [
+     41.51348,
+     -8.45735
+    ],
+    [
+     41.51337,
+     -8.45735
+    ],
+    [
+     41.51337,
+     -8.4573
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.513155506647685,-8.457685105313677,41.51369449335268,-8.456964894685958&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 126,
+   "id": "e036483cef6e",
+   "stratum": "ring",
+   "lat": 41.50639808314095,
+   "lon": -8.37312615088538,
+   "area_m2": 200.8,
+   "ring": [
+    [
+     41.50637,
+     -8.37324
+    ],
+    [
+     41.50632,
+     -8.37306
+    ],
+    [
+     41.50642,
+     -8.37301
+    ],
+    [
+     41.50648,
+     -8.37319
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50612858978845,-8.37348625619924,41.50666757649345,-8.37276604557152&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 127,
+   "id": "37d28770152c",
+   "stratum": "ring",
+   "lat": 41.509347910448135,
+   "lon": -8.480815970148692,
+   "area_m2": 62.1,
+   "ring": [
+    [
+     41.50936,
+     -8.48082
+    ],
+    [
+     41.50936,
+     -8.48088
+    ],
+    [
+     41.50932,
+     -8.48088
+    ],
+    [
+     41.50931,
+     -8.48077
+    ],
+    [
+     41.50939,
+     -8.48077
+    ],
+    [
+     41.5094,
+     -8.48082
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50907841709564,-8.481176075462551,41.50961740380063,-8.480455864834832&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 128,
+   "id": "bf3643ab5de2",
+   "stratum": "ring",
+   "lat": 41.47273500001033,
+   "lon": -8.52305499998628,
+   "area_m2": 23.2,
+   "ring": [
+    [
+     41.47271,
+     -8.52303
+    ],
+    [
+     41.47276,
+     -8.52303
+    ],
+    [
+     41.47276,
+     -8.52308
+    ],
+    [
+     41.47271,
+     -8.52308
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.472465506657834,-8.52341510530014,41.47300449336283,-8.522694894672421&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 129,
+   "id": "bd9a990b339b",
+   "stratum": "ring",
+   "lat": 41.590329999999575,
+   "lon": -8.464989999999519,
+   "area_m2": 29.7,
+   "ring": [
+    [
+     41.59035,
+     -8.46495
+    ],
+    [
+     41.59035,
+     -8.46503
+    ],
+    [
+     41.59031,
+     -8.46503
+    ],
+    [
+     41.59031,
+     -8.46495
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59006050664708,-8.465350105313378,41.59059949335207,-8.46462989468566&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 130,
+   "id": "531a6171bf9d",
+   "stratum": "ring",
+   "lat": 41.56129999999999,
+   "lon": -8.538059999999863,
+   "area_m2": 48.2,
+   "ring": [
+    [
+     41.56134,
+     -8.53815
+    ],
+    [
+     41.56124,
+     -8.53799
+    ],
+    [
+     41.56126,
+     -8.53797
+    ],
+    [
+     41.56136,
+     -8.53813
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56103050664749,-8.538420105313723,41.561569493352486,-8.537699894686003&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 131,
+   "id": "a48c758b6425",
+   "stratum": "ring",
+   "lat": 41.4767351428571,
+   "lon": -8.395531619047606,
+   "area_m2": 48.7,
+   "ring": [
+    [
+     41.47674,
+     -8.39547
+    ],
+    [
+     41.47678,
+     -8.39552
+    ],
+    [
+     41.47673,
+     -8.39559
+    ],
+    [
+     41.47669,
+     -8.39555
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.476465649504604,-8.395891724361466,41.4770046362096,-8.395171513733747&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 132,
+   "id": "e65660640956",
+   "stratum": "ring",
+   "lat": 41.50468481481408,
+   "lon": -8.517876666668247,
+   "area_m2": 29.2,
+   "ring": [
+    [
+     41.50465,
+     -8.51788
+    ],
+    [
+     41.50468,
+     -8.51783
+    ],
+    [
+     41.50472,
+     -8.51788
+    ],
+    [
+     41.50469,
+     -8.51792
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50441532146158,-8.518236771982107,41.504954308166575,-8.517516561354388&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 133,
+   "id": "ecb9c1d975fe",
+   "stratum": "ring",
+   "lat": 41.4730249999977,
+   "lon": -8.51919000000296,
+   "area_m2": 147.5,
+   "ring": [
+    [
+     41.47299,
+     -8.51908
+    ],
+    [
+     41.47311,
+     -8.51923
+    ],
+    [
+     41.47306,
+     -8.5193
+    ],
+    [
+     41.47294,
+     -8.51915
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.4727555066452,-8.519550105316819,41.473294493350195,-8.5188298946891&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 134,
+   "id": "942a65767e4b",
+   "stratum": "ring",
+   "lat": 41.47490572888884,
+   "lon": -8.357240551111072,
+   "area_m2": 347.8,
+   "ring": [
+    [
+     41.47484,
+     -8.35737
+    ],
+    [
+     41.47481,
+     -8.35725
+    ],
+    [
+     41.47484,
+     -8.35723
+    ],
+    [
+     41.47484,
+     -8.3572
+    ],
+    [
+     41.47481,
+     -8.35721
+    ],
+    [
+     41.47479,
+     -8.35714
+    ],
+    [
+     41.4749,
+     -8.35712
+    ],
+    [
+     41.47491,
+     -8.35718
+    ],
+    [
+     41.475,
+     -8.35715
+    ],
+    [
+     41.47503,
+     -8.35729
+    ],
+    [
+     41.47496,
+     -8.35731
+    ],
+    [
+     41.47496,
+     -8.35733
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.474636235536344,-8.357600656424932,41.47517522224134,-8.356880445797213&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 135,
+   "id": "ee89ae20a8cf",
+   "stratum": "ring",
+   "lat": 41.55753,
+   "lon": -8.535870000000031,
+   "area_m2": 150.2,
+   "ring": [
+    [
+     41.55756,
+     -8.53597
+    ],
+    [
+     41.55747,
+     -8.53594
+    ],
+    [
+     41.5575,
+     -8.53577
+    ],
+    [
+     41.55759,
+     -8.5358
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5572605066475,-8.53623010531389,41.5577994933525,-8.535509894686172&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 136,
+   "id": "c6f97c361c81",
+   "stratum": "core",
+   "lat": 41.571626885644775,
+   "lon": -8.430848467153288,
+   "area_m2": 254.1,
+   "ring": [
+    [
+     41.57161,
+     -8.43099
+    ],
+    [
+     41.57154,
+     -8.43076
+    ],
+    [
+     41.57165,
+     -8.43071
+    ],
+    [
+     41.57171,
+     -8.43094
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57135739229228,-8.431208572467147,41.57189637899727,-8.430488361839428&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 137,
+   "id": "39767e490904",
+   "stratum": "ring",
+   "lat": 41.624585000003485,
+   "lon": -8.520435000004692,
+   "area_m2": 40.8,
+   "ring": [
+    [
+     41.62455,
+     -8.52041
+    ],
+    [
+     41.62461,
+     -8.52039
+    ],
+    [
+     41.62462,
+     -8.52046
+    ],
+    [
+     41.62456,
+     -8.52048
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62431550665099,-8.520795105318552,41.62485449335598,-8.520074894690833&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 138,
+   "id": "1b3e7d5355b1",
+   "stratum": "ring",
+   "lat": 41.470569999999896,
+   "lon": -8.329174999999877,
+   "area_m2": 90.9,
+   "ring": [
+    [
+     41.47053,
+     -8.32911
+    ],
+    [
+     41.47063,
+     -8.32915
+    ],
+    [
+     41.47061,
+     -8.32924
+    ],
+    [
+     41.47051,
+     -8.3292
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.4703005066474,-8.329535105313736,41.47083949335239,-8.328814894686017&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 139,
+   "id": "253655126569",
+   "stratum": "ring",
+   "lat": 41.58653535443028,
+   "lon": -8.495113164556754,
+   "area_m2": 366.3,
+   "ring": [
+    [
+     41.58642,
+     -8.49524
+    ],
+    [
+     41.58641,
+     -8.49513
+    ],
+    [
+     41.58648,
+     -8.49511
+    ],
+    [
+     41.58647,
+     -8.49502
+    ],
+    [
+     41.58663,
+     -8.49498
+    ],
+    [
+     41.58665,
+     -8.49512
+    ],
+    [
+     41.58661,
+     -8.49513
+    ],
+    [
+     41.58662,
+     -8.49519
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.586265861077784,-8.495473269870613,41.58680484778278,-8.494753059242894&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 140,
+   "id": "3dc72fa15aa0",
+   "stratum": "ring",
+   "lat": 41.495580000000054,
+   "lon": -8.519894999999908,
+   "area_m2": 182.7,
+   "ring": [
+    [
+     41.49565,
+     -8.51982
+    ],
+    [
+     41.49566,
+     -8.51995
+    ],
+    [
+     41.49551,
+     -8.51997
+    ],
+    [
+     41.4955,
+     -8.51984
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.495310506647556,-8.520255105313767,41.49584949335255,-8.519534894686048&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 141,
+   "id": "e812cd3df4b0",
+   "stratum": "ring",
+   "lat": 41.482712575757766,
+   "lon": -8.484970606060422,
+   "area_m2": 285.6,
+   "ring": [
+    [
+     41.48261,
+     -8.4849
+    ],
+    [
+     41.48281,
+     -8.48489
+    ],
+    [
+     41.48282,
+     -8.48504
+    ],
+    [
+     41.48261,
+     -8.48505
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48244308240527,-8.485330711374282,41.482982069110264,-8.484610500746562&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 142,
+   "id": "aae28519b9b6",
+   "stratum": "ring",
+   "lat": 41.51758000000005,
+   "lon": -8.430509999999984,
+   "area_m2": 55.6,
+   "ring": [
+    [
+     41.51764,
+     -8.43057
+    ],
+    [
+     41.51751,
+     -8.43049
+    ],
+    [
+     41.51752,
+     -8.43045
+    ],
+    [
+     41.51765,
+     -8.43053
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.517310506647554,-8.430870105313844,41.51784949335255,-8.430149894686124&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 143,
+   "id": "e69c9aedcfd5",
+   "stratum": "ring",
+   "lat": 41.48419821138148,
+   "lon": -8.527914227643311,
+   "area_m2": 133.1,
+   "ring": [
+    [
+     41.48421,
+     -8.52801
+    ],
+    [
+     41.48413,
+     -8.52795
+    ],
+    [
+     41.48418,
+     -8.52782
+    ],
+    [
+     41.48427,
+     -8.52788
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.483928718028984,-8.52827433295717,41.48446770473398,-8.527554122329452&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 144,
+   "id": "54bc19e62164",
+   "stratum": "ring",
+   "lat": 41.62471270834279,
+   "lon": -8.360971458325832,
+   "area_m2": 14.8,
+   "ring": [
+    [
+     41.62472,
+     -8.361
+    ],
+    [
+     41.62469,
+     -8.36098
+    ],
+    [
+     41.6247,
+     -8.36094
+    ],
+    [
+     41.62474,
+     -8.36097
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62444321499029,-8.361331563639691,41.62498220169529,-8.360611353011972&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 145,
+   "id": "eeb421a34047",
+   "stratum": "ring",
+   "lat": 41.51099333333333,
+   "lon": -8.481950144927545,
+   "area_m2": 341.3,
+   "ring": [
+    [
+     41.51088,
+     -8.48194
+    ],
+    [
+     41.51099,
+     -8.48179
+    ],
+    [
+     41.51111,
+     -8.48196
+    ],
+    [
+     41.51099,
+     -8.48211
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.510723839980834,-8.482310250241405,41.51126282668583,-8.481590039613685&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 146,
+   "id": "441776a4181c",
+   "stratum": "ring",
+   "lat": 41.49416999999971,
+   "lon": -8.44190500000011,
+   "area_m2": 77.9,
+   "ring": [
+    [
+     41.49411,
+     -8.44192
+    ],
+    [
+     41.49419,
+     -8.44183
+    ],
+    [
+     41.49423,
+     -8.44189
+    ],
+    [
+     41.49415,
+     -8.44198
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.493900506647215,-8.44226510531397,41.49443949335221,-8.44154489468625&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 147,
+   "id": "16947954bfe5",
+   "stratum": "ring",
+   "lat": 41.50768499999993,
+   "lon": -8.504805000000122,
+   "area_m2": 38,
+   "ring": [
+    [
+     41.50769,
+     -8.50486
+    ],
+    [
+     41.50765,
+     -8.50483
+    ],
+    [
+     41.50768,
+     -8.50475
+    ],
+    [
+     41.50772,
+     -8.50478
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50741550664743,-8.505165105313981,41.50795449335243,-8.504444894686262&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 148,
+   "id": "1a5abdba3847",
+   "stratum": "ring",
+   "lat": 41.60660090909448,
+   "lon": -8.344302424237632,
+   "area_m2": 30.6,
+   "ring": [
+    [
+     41.60657,
+     -8.34433
+    ],
+    [
+     41.60657,
+     -8.34428
+    ],
+    [
+     41.60663,
+     -8.34427
+    ],
+    [
+     41.60663,
+     -8.34433
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.606331415741984,-8.344662529551492,41.60687040244698,-8.343942318923773&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 149,
+   "id": "90f56fde252e",
+   "stratum": "ring",
+   "lat": 41.478469447207985,
+   "lon": -8.354496806706827,
+   "area_m2": 838.8,
+   "ring": [
+    [
+     41.47829,
+     -8.35468
+    ],
+    [
+     41.47823,
+     -8.35449
+    ],
+    [
+     41.47845,
+     -8.35438
+    ],
+    [
+     41.47845,
+     -8.35431
+    ],
+    [
+     41.47849,
+     -8.35429
+    ],
+    [
+     41.47856,
+     -8.35429
+    ],
+    [
+     41.47855,
+     -8.35442
+    ],
+    [
+     41.4786,
+     -8.35443
+    ],
+    [
+     41.47862,
+     -8.35449
+    ],
+    [
+     41.47873,
+     -8.3545
+    ],
+    [
+     41.47874,
+     -8.35446
+    ],
+    [
+     41.47878,
+     -8.35446
+    ],
+    [
+     41.47877,
+     -8.35458
+    ],
+    [
+     41.47858,
+     -8.35455
+    ],
+    [
+     41.47853,
+     -8.35458
+    ],
+    [
+     41.47852,
+     -8.35452
+    ],
+    [
+     41.47852,
+     -8.35441
+    ],
+    [
+     41.47851,
+     -8.35441
+    ],
+    [
+     41.47851,
+     -8.35457
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47819995385549,-8.354856912020686,41.47873894056048,-8.354136701392967&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 150,
+   "id": "6e55f7908e17",
+   "stratum": "ring",
+   "lat": 41.55988811594212,
+   "lon": -8.321601159419275,
+   "area_m2": 21.3,
+   "ring": [
+    [
+     41.55987,
+     -8.32157
+    ],
+    [
+     41.55991,
+     -8.32157
+    ],
+    [
+     41.5599,
+     -8.32164
+    ],
+    [
+     41.55987,
+     -8.32163
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.559618622589625,-8.321961264733135,41.56015760929462,-8.321241054105416&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 151,
+   "id": "a579c2a12403",
+   "stratum": "core",
+   "lat": 41.52418999999999,
+   "lon": -8.438010000000006,
+   "area_m2": 244.8,
+   "ring": [
+    [
+     41.52416,
+     -8.43788
+    ],
+    [
+     41.52428,
+     -8.43796
+    ],
+    [
+     41.52422,
+     -8.43814
+    ],
+    [
+     41.5241,
+     -8.43806
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52392050664749,-8.438370105313865,41.52445949335249,-8.437649894686146&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 152,
+   "id": "1b28a6d30b7f",
+   "stratum": "core",
+   "lat": 41.52113362318818,
+   "lon": -8.456502463768407,
+   "area_m2": 53.3,
+   "ring": [
+    [
+     41.52111,
+     -8.45645
+    ],
+    [
+     41.52118,
+     -8.45648
+    ],
+    [
+     41.52115,
+     -8.45656
+    ],
+    [
+     41.52109,
+     -8.45652
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52086412983568,-8.456862569082267,41.521403116540675,-8.456142358454548&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 153,
+   "id": "5f0731434a0d",
+   "stratum": "ring",
+   "lat": 41.582103965484905,
+   "lon": -8.428436051397487,
+   "area_m2": 824,
+   "ring": [
+    [
+     41.58193,
+     -8.42826
+    ],
+    [
+     41.58233,
+     -8.42841
+    ],
+    [
+     41.58229,
+     -8.42861
+    ],
+    [
+     41.582,
+     -8.4285
+    ],
+    [
+     41.582,
+     -8.42852
+    ],
+    [
+     41.58188,
+     -8.42848
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58183447213241,-8.428796156711346,41.5823734588374,-8.428075946083627&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 154,
+   "id": "4dd22dc916e8",
+   "stratum": "ring",
+   "lat": 41.619284390245106,
+   "lon": -8.319330182925087,
+   "area_m2": 152.1,
+   "ring": [
+    [
+     41.6192,
+     -8.31936
+    ],
+    [
+     41.61921,
+     -8.31926
+    ],
+    [
+     41.61933,
+     -8.31927
+    ],
+    [
+     41.61933,
+     -8.31933
+    ],
+    [
+     41.61937,
+     -8.31934
+    ],
+    [
+     41.61936,
+     -8.31942
+    ],
+    [
+     41.61931,
+     -8.31941
+    ],
+    [
+     41.61931,
+     -8.31937
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61901489689261,-8.319690288238947,41.619553883597604,-8.318970077611228&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 155,
+   "id": "48043a4ac79c",
+   "stratum": "core",
+   "lat": 41.534962409850486,
+   "lon": -8.41649414248021,
+   "area_m2": 175.7,
+   "ring": [
+    [
+     41.53503,
+     -8.41642
+    ],
+    [
+     41.53503,
+     -8.41656
+    ],
+    [
+     41.5349,
+     -8.41657
+    ],
+    [
+     41.53489,
+     -8.41643
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53469291649799,-8.41685424779407,41.535231903202984,-8.416134037166351&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 156,
+   "id": "f5e3842eb9a5",
+   "stratum": "ring",
+   "lat": 41.57799,
+   "lon": -8.426555,
+   "area_m2": 208.7,
+   "ring": [
+    [
+     41.57794,
+     -8.42645
+    ],
+    [
+     41.57809,
+     -8.42654
+    ],
+    [
+     41.57804,
+     -8.42666
+    ],
+    [
+     41.57789,
+     -8.42657
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5777205066475,-8.42691510531386,41.5782594933525,-8.426194894686141&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 157,
+   "id": "1aa0a2d9bb14",
+   "stratum": "ring",
+   "lat": 41.60518373493963,
+   "lon": -8.469934799196672,
+   "area_m2": 230.9,
+   "ring": [
+    [
+     41.60506,
+     -8.47003
+    ],
+    [
+     41.60521,
+     -8.4698
+    ],
+    [
+     41.60529,
+     -8.46989
+    ],
+    [
+     41.60519,
+     -8.47004
+    ],
+    [
+     41.60514,
+     -8.46998
+    ],
+    [
+     41.60509,
+     -8.47007
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60491424158713,-8.470294904510531,41.60545322829213,-8.469574693882812&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 158,
+   "id": "f80ac955b495",
+   "stratum": "ring",
+   "lat": 41.62533500000594,
+   "lon": -8.473340000004224,
+   "area_m2": 13.9,
+   "ring": [
+    [
+     41.62531,
+     -8.47335
+    ],
+    [
+     41.62531,
+     -8.47332
+    ],
+    [
+     41.62536,
+     -8.47333
+    ],
+    [
+     41.62536,
+     -8.47336
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62506550665344,-8.473700105318084,41.62560449335844,-8.472979894690365&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 159,
+   "id": "c83bd877a02a",
+   "stratum": "ring",
+   "lat": 41.626493210381916,
+   "lon": -8.337530068306663,
+   "area_m2": 226.3,
+   "ring": [
+    [
+     41.62641,
+     -8.3374
+    ],
+    [
+     41.62649,
+     -8.33739
+    ],
+    [
+     41.62649,
+     -8.33751
+    ],
+    [
+     41.62659,
+     -8.33751
+    ],
+    [
+     41.62659,
+     -8.33756
+    ],
+    [
+     41.62656,
+     -8.33756
+    ],
+    [
+     41.62657,
+     -8.33762
+    ],
+    [
+     41.62654,
+     -8.33763
+    ],
+    [
+     41.62654,
+     -8.33767
+    ],
+    [
+     41.62648,
+     -8.33767
+    ],
+    [
+     41.62647,
+     -8.33752
+    ],
+    [
+     41.62641,
+     -8.33752
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62622371702942,-8.337890173620522,41.626762703734414,-8.337169962992803&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 160,
+   "id": "111925e31dba",
+   "stratum": "core",
+   "lat": 41.55843757575757,
+   "lon": -8.44464606060605,
+   "area_m2": 35.7,
+   "ring": [
+    [
+     41.55841,
+     -8.44468
+    ],
+    [
+     41.55841,
+     -8.44461
+    ],
+    [
+     41.55846,
+     -8.44461
+    ],
+    [
+     41.55847,
+     -8.44468
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.558168082405075,-8.44500616591991,41.55870706911007,-8.444285955292191&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 161,
+   "id": "e2da1107ad46",
+   "stratum": "ring",
+   "lat": 41.5082949999986,
+   "lon": -8.5218700000034,
+   "area_m2": 20.4,
+   "ring": [
+    [
+     41.50827,
+     -8.5219
+    ],
+    [
+     41.5083,
+     -8.52182
+    ],
+    [
+     41.50832,
+     -8.52184
+    ],
+    [
+     41.50829,
+     -8.52192
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5080255066461,-8.52223010531726,41.508564493351095,-8.52150989468954&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 162,
+   "id": "d86e284e0b90",
+   "stratum": "ring",
+   "lat": 41.47935514620095,
+   "lon": -8.510728128652286,
+   "area_m2": 26.4,
+   "ring": [
+    [
+     41.47933,
+     -8.51076
+    ],
+    [
+     41.47935,
+     -8.51068
+    ],
+    [
+     41.47938,
+     -8.51069
+    ],
+    [
+     41.47936,
+     -8.51078
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.479085652848454,-8.511088233966145,41.47962463955345,-8.510368023338426&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 163,
+   "id": "0dc3028a2608",
+   "stratum": "core",
+   "lat": 41.56667492484529,
+   "lon": -8.480848320070791,
+   "area_m2": 174.8,
+   "ring": [
+    [
+     41.56659,
+     -8.48083
+    ],
+    [
+     41.56668,
+     -8.48074
+    ],
+    [
+     41.56676,
+     -8.48086
+    ],
+    [
+     41.56667,
+     -8.48096
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56640543149279,-8.48120842538465,41.566944418197785,-8.480488214756932&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 164,
+   "id": "c79d19c19ce9",
+   "stratum": "ring",
+   "lat": 41.567434937655804,
+   "lon": -8.541838412302173,
+   "area_m2": 185.9,
+   "ring": [
+    [
+     41.56744,
+     -8.5417
+    ],
+    [
+     41.56751,
+     -8.54174
+    ],
+    [
+     41.56743,
+     -8.54198
+    ],
+    [
+     41.56736,
+     -8.54193
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.567165444303306,-8.542198517616033,41.5677044310083,-8.541478306988314&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 165,
+   "id": "59d69a6c2dc2",
+   "stratum": "ring",
+   "lat": 41.493319999998974,
+   "lon": -8.337589999998515,
+   "area_m2": 153.9,
+   "ring": [
+    [
+     41.49324,
+     -8.33758
+    ],
+    [
+     41.49335,
+     -8.33749
+    ],
+    [
+     41.4934,
+     -8.3376
+    ],
+    [
+     41.49329,
+     -8.33769
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.493050506646476,-8.337950105312375,41.49358949335147,-8.337229894684656&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 166,
+   "id": "11df16a58bd3",
+   "stratum": "ring",
+   "lat": 41.503373021483014,
+   "lon": -8.436969452529455,
+   "area_m2": 223,
+   "ring": [
+    [
+     41.50336,
+     -8.43707
+    ],
+    [
+     41.50336,
+     -8.43704
+    ],
+    [
+     41.50331,
+     -8.43705
+    ],
+    [
+     41.50329,
+     -8.4369
+    ],
+    [
+     41.50343,
+     -8.43687
+    ],
+    [
+     41.50345,
+     -8.43705
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50310352813052,-8.437329557843315,41.50364251483551,-8.436609347215596&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 167,
+   "id": "8b572442fced",
+   "stratum": "core",
+   "lat": 41.56828499999996,
+   "lon": -8.458034999999919,
+   "area_m2": 99.2,
+   "ring": [
+    [
+     41.56823,
+     -8.45808
+    ],
+    [
+     41.56827,
+     -8.45795
+    ],
+    [
+     41.56834,
+     -8.45799
+    ],
+    [
+     41.5683,
+     -8.45812
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56801550664746,-8.458395105313778,41.56855449335246,-8.45767489468606&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 168,
+   "id": "e62d50e573c8",
+   "stratum": "ring",
+   "lat": 41.482202852233605,
+   "lon": -8.444142233676999,
+   "area_m2": 134.9,
+   "ring": [
+    [
+     41.48222,
+     -8.44426
+    ],
+    [
+     41.48216,
+     -8.44425
+    ],
+    [
+     41.48218,
+     -8.44403
+    ],
+    [
+     41.48225,
+     -8.44404
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48193335888111,-8.444502338990858,41.4824723455861,-8.44378212836314&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 169,
+   "id": "d3222eb56d49",
+   "stratum": "ring",
+   "lat": 41.590985203837796,
+   "lon": -8.511368177459959,
+   "area_m2": 64.5,
+   "ring": [
+    [
+     41.59094,
+     -8.51141
+    ],
+    [
+     41.59098,
+     -8.5113
+    ],
+    [
+     41.591,
+     -8.5113
+    ],
+    [
+     41.59103,
+     -8.51135
+    ],
+    [
+     41.59102,
+     -8.51138
+    ],
+    [
+     41.59097,
+     -8.51144
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5907157104853,-8.511728282773818,41.591254697190294,-8.5110080721461&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 170,
+   "id": "95978f6cb27a",
+   "stratum": "ring",
+   "lat": 41.585891395348725,
+   "lon": -8.503519612402846,
+   "area_m2": 39.9,
+   "ring": [
+    [
+     41.58593,
+     -8.50357
+    ],
+    [
+     41.58584,
+     -8.50351
+    ],
+    [
+     41.58586,
+     -8.50347
+    ],
+    [
+     41.58594,
+     -8.50353
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58562190199623,-8.503879717716705,41.58616088870122,-8.503159507088986&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 171,
+   "id": "6cbd68518156",
+   "stratum": "ring",
+   "lat": 41.54145944954131,
+   "lon": -8.524983394495127,
+   "area_m2": 50.5,
+   "ring": [
+    [
+     41.54148,
+     -8.52494
+    ],
+    [
+     41.54147,
+     -8.52498
+    ],
+    [
+     41.54151,
+     -8.52499
+    ],
+    [
+     41.5415,
+     -8.52503
+    ],
+    [
+     41.54142,
+     -8.52501
+    ],
+    [
+     41.54143,
+     -8.52493
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54118995618881,-8.525343499808987,41.541728942893805,-8.524623289181267&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 172,
+   "id": "ac0f7a566a0b",
+   "stratum": "core",
+   "lat": 41.54678573333334,
+   "lon": -8.431446933333334,
+   "area_m2": 69.6,
+   "ring": [
+    [
+     41.54685,
+     -8.43148
+    ],
+    [
+     41.54672,
+     -8.43147
+    ],
+    [
+     41.54672,
+     -8.43141
+    ],
+    [
+     41.54686,
+     -8.43143
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54651623998084,-8.431807038647193,41.547055226685835,-8.431086828019474&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 173,
+   "id": "6a9ca478d429",
+   "stratum": "core",
+   "lat": 41.530825000000014,
+   "lon": -8.426584999999996,
+   "area_m2": 64,
+   "ring": [
+    [
+     41.53084,
+     -8.42651
+    ],
+    [
+     41.53086,
+     -8.42664
+    ],
+    [
+     41.53081,
+     -8.42666
+    ],
+    [
+     41.53079,
+     -8.42653
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53055550664752,-8.426945105313855,41.53109449335251,-8.426224894686136&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 174,
+   "id": "3b618af12a1e",
+   "stratum": "core",
+   "lat": 41.559286433333334,
+   "lon": -8.436377866666662,
+   "area_m2": 92.7,
+   "ring": [
+    [
+     41.55921,
+     -8.4364
+    ],
+    [
+     41.55924,
+     -8.43635
+    ],
+    [
+     41.55931,
+     -8.43632
+    ],
+    [
+     41.55935,
+     -8.43635
+    ],
+    [
+     41.55934,
+     -8.43641
+    ],
+    [
+     41.55927,
+     -8.43643
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.559016939980836,-8.436737971980522,41.55955592668583,-8.436017761352803&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 175,
+   "id": "0b0d855525ae",
+   "stratum": "ring",
+   "lat": 41.5115350000001,
+   "lon": -8.484474999999831,
+   "area_m2": 82.5,
+   "ring": [
+    [
+     41.51146,
+     -8.48448
+    ],
+    [
+     41.51147,
+     -8.48442
+    ],
+    [
+     41.51161,
+     -8.48447
+    ],
+    [
+     41.5116,
+     -8.48453
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.511265506647604,-8.48483510531369,41.5118044933526,-8.484114894685971&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 176,
+   "id": "84f97b0a1ab6",
+   "stratum": "ring",
+   "lat": 41.4994996031746,
+   "lon": -8.36568352380952,
+   "area_m2": 194.8,
+   "ring": [
+    [
+     41.49944,
+     -8.36564
+    ],
+    [
+     41.49946,
+     -8.36557
+    ],
+    [
+     41.49956,
+     -8.36561
+    ],
+    [
+     41.49954,
+     -8.36566
+    ],
+    [
+     41.49957,
+     -8.36567
+    ],
+    [
+     41.49954,
+     -8.3658
+    ],
+    [
+     41.49943,
+     -8.36574
+    ],
+    [
+     41.49945,
+     -8.36564
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.4992301098221,-8.36604362912338,41.499769096527096,-8.365323418495661&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 177,
+   "id": "837cf46ca990",
+   "stratum": "ring",
+   "lat": 41.50624333333473,
+   "lon": -8.547071904757894,
+   "area_m2": 39,
+   "ring": [
+    [
+     41.50624,
+     -8.54701
+    ],
+    [
+     41.50628,
+     -8.54711
+    ],
+    [
+     41.50624,
+     -8.54713
+    ],
+    [
+     41.50621,
+     -8.54703
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50597383998223,-8.547432010071754,41.50651282668723,-8.546711799444035&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 178,
+   "id": "c1bb9294d6f8",
+   "stratum": "ring",
+   "lat": 41.501671633616475,
+   "lon": -8.495809858357177,
+   "area_m2": 327.4,
+   "ring": [
+    [
+     41.50155,
+     -8.4958
+    ],
+    [
+     41.50164,
+     -8.49566
+    ],
+    [
+     41.50179,
+     -8.49582
+    ],
+    [
+     41.50171,
+     -8.49596
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50140214026398,-8.496169963671036,41.50194112696897,-8.495449753043317&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 179,
+   "id": "4278120e0dbf",
+   "stratum": "ring",
+   "lat": 41.61216019047738,
+   "lon": -8.336027523807893,
+   "area_m2": 64.9,
+   "ring": [
+    [
+     41.61214,
+     -8.33594
+    ],
+    [
+     41.61218,
+     -8.33594
+    ],
+    [
+     41.61218,
+     -8.33612
+    ],
+    [
+     41.61214,
+     -8.33611
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.611890697124885,-8.336387629121752,41.61242968382988,-8.335667418494033&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 180,
+   "id": "879fdea41d83",
+   "stratum": "core",
+   "lat": 41.55709,
+   "lon": -8.436240000000002,
+   "area_m2": 278.2,
+   "ring": [
+    [
+     41.55705,
+     -8.43611
+    ],
+    [
+     41.55719,
+     -8.43619
+    ],
+    [
+     41.55713,
+     -8.43637
+    ],
+    [
+     41.55699,
+     -8.43629
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.556820506647504,-8.436600105313861,41.5573594933525,-8.435879894686142&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 181,
+   "id": "46515af757f2",
+   "stratum": "ring",
+   "lat": 41.58946827267132,
+   "lon": -8.548778934814328,
+   "area_m2": 751.7,
+   "ring": [
+    [
+     41.58924,
+     -8.54848
+    ],
+    [
+     41.58969,
+     -8.54887
+    ],
+    [
+     41.58959,
+     -8.54907
+    ],
+    [
+     41.58948,
+     -8.54897
+    ],
+    [
+     41.58952,
+     -8.54888
+    ],
+    [
+     41.58923,
+     -8.54862
+    ],
+    [
+     41.58925,
+     -8.54858
+    ],
+    [
+     41.58921,
+     -8.54854
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58919877931882,-8.549139040128187,41.589737766023816,-8.548418829500468&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 182,
+   "id": "bdbee9ee053c",
+   "stratum": "ring",
+   "lat": 41.508535,
+   "lon": -8.42659,
+   "area_m2": 116.9,
+   "ring": [
+    [
+     41.50858,
+     -8.42652
+    ],
+    [
+     41.50858,
+     -8.42666
+    ],
+    [
+     41.50849,
+     -8.42666
+    ],
+    [
+     41.50849,
+     -8.42652
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.508265506647504,-8.426950105313859,41.5088044933525,-8.42622989468614&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 183,
+   "id": "23e49ce367ac",
+   "stratum": "ring",
+   "lat": 41.513541496598606,
+   "lon": -8.477271972789174,
+   "area_m2": 22.7,
+   "ring": [
+    [
+     41.51354,
+     -8.47723
+    ],
+    [
+     41.51357,
+     -8.47727
+    ],
+    [
+     41.51355,
+     -8.47731
+    ],
+    [
+     41.51351,
+     -8.47728
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.51327200324611,-8.477632078103033,41.513810989951104,-8.476911867475314&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 184,
+   "id": "760b999fdb64",
+   "stratum": "ring",
+   "lat": 41.498909999999924,
+   "lon": -8.542965000000194,
+   "area_m2": 224.4,
+   "ring": [
+    [
+     41.49882,
+     -8.543
+    ],
+    [
+     41.49886,
+     -8.54285
+    ],
+    [
+     41.499,
+     -8.54293
+    ],
+    [
+     41.49896,
+     -8.54308
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.498640506647426,-8.543325105314054,41.49917949335242,-8.542604894686335&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 185,
+   "id": "26469114b8c7",
+   "stratum": "ring",
+   "lat": 41.518804545454664,
+   "lon": -8.461337878787722,
+   "area_m2": 25.5,
+   "ring": [
+    [
+     41.51882,
+     -8.4613
+    ],
+    [
+     41.51883,
+     -8.46136
+    ],
+    [
+     41.51879,
+     -8.46138
+    ],
+    [
+     41.51878,
+     -8.46131
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.518535052102166,-8.461697984101582,41.51907403880716,-8.460977773473862&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 186,
+   "id": "f2419eb103a8",
+   "stratum": "core",
+   "lat": 41.57268746666667,
+   "lon": -8.403938399999998,
+   "area_m2": 278.2,
+   "ring": [
+    [
+     41.57275,
+     -8.40382
+    ],
+    [
+     41.57275,
+     -8.40406
+    ],
+    [
+     41.57263,
+     -8.40406
+    ],
+    [
+     41.57262,
+     -8.40382
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.572417973314174,-8.404298505313857,41.57295696001917,-8.403578294686138&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 187,
+   "id": "58049dbe7c2e",
+   "stratum": "ring",
+   "lat": 41.59633528735634,
+   "lon": -8.4233983908046,
+   "area_m2": 13.4,
+   "ring": [
+    [
+     41.59633,
+     -8.42337
+    ],
+    [
+     41.59636,
+     -8.4234
+    ],
+    [
+     41.59634,
+     -8.42343
+    ],
+    [
+     41.59631,
+     -8.42339
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59606579400384,-8.42375849611846,41.59660478070884,-8.42303828549074&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 188,
+   "id": "42634f71d812",
+   "stratum": "core",
+   "lat": 41.542026574724176,
+   "lon": -8.39662849715814,
+   "area_m2": 924.6,
+   "ring": [
+    [
+     41.54203,
+     -8.39671
+    ],
+    [
+     41.54206,
+     -8.39687
+    ],
+    [
+     41.542,
+     -8.39689
+    ],
+    [
+     41.54199,
+     -8.39683
+    ],
+    [
+     41.54197,
+     -8.39682
+    ],
+    [
+     41.54191,
+     -8.39684
+    ],
+    [
+     41.54189,
+     -8.39692
+    ],
+    [
+     41.54184,
+     -8.3969
+    ],
+    [
+     41.54188,
+     -8.39673
+    ],
+    [
+     41.54188,
+     -8.39678
+    ],
+    [
+     41.5419,
+     -8.39669
+    ],
+    [
+     41.54197,
+     -8.39667
+    ],
+    [
+     41.54196,
+     -8.39662
+    ],
+    [
+     41.5419,
+     -8.3966
+    ],
+    [
+     41.54192,
+     -8.39647
+    ],
+    [
+     41.54198,
+     -8.39645
+    ],
+    [
+     41.54199,
+     -8.39639
+    ],
+    [
+     41.54216,
+     -8.39645
+    ],
+    [
+     41.54217,
+     -8.39649
+    ],
+    [
+     41.54222,
+     -8.39651
+    ],
+    [
+     41.54218,
+     -8.39668
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54175708137168,-8.396988602472,41.54229606807667,-8.39626839184428&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 189,
+   "id": "acbdfa0bb890",
+   "stratum": "ring",
+   "lat": 41.494046666666264,
+   "lon": -8.351086666666179,
+   "area_m2": 112.2,
+   "ring": [
+    [
+     41.49399,
+     -8.35103
+    ],
+    [
+     41.49408,
+     -8.35101
+    ],
+    [
+     41.4941,
+     -8.35114
+    ],
+    [
+     41.49402,
+     -8.35117
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49377717331377,-8.351446771980038,41.49431616001876,-8.35072656135232&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 190,
+   "id": "7a2a7aeb630c",
+   "stratum": "ring",
+   "lat": 41.49216999999952,
+   "lon": -8.312134999999095,
+   "area_m2": 128,
+   "ring": [
+    [
+     41.4921,
+     -8.31211
+    ],
+    [
+     41.49218,
+     -8.31204
+    ],
+    [
+     41.49224,
+     -8.31216
+    ],
+    [
+     41.49216,
+     -8.31223
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49190050664702,-8.312495105312955,41.492439493352016,-8.311774894685236&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 191,
+   "id": "98c2fdbfe956",
+   "stratum": "core",
+   "lat": 41.54428977087953,
+   "lon": -8.416438758314856,
+   "area_m2": 209.1,
+   "ring": [
+    [
+     41.54424,
+     -8.41653
+    ],
+    [
+     41.54426,
+     -8.41649
+    ],
+    [
+     41.54421,
+     -8.41646
+    ],
+    [
+     41.54426,
+     -8.41632
+    ],
+    [
+     41.54437,
+     -8.41638
+    ],
+    [
+     41.54431,
+     -8.41657
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.54402027752703,-8.416798863628715,41.54455926423203,-8.416078653000996&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 192,
+   "id": "a95fca5bd005",
+   "stratum": "core",
+   "lat": 41.530807042136004,
+   "lon": -8.404323383395914,
+   "area_m2": 370.5,
+   "ring": [
+    [
+     41.53082,
+     -8.4041
+    ],
+    [
+     41.53089,
+     -8.40458
+    ],
+    [
+     41.53083,
+     -8.4046
+    ],
+    [
+     41.5308,
+     -8.40435
+    ],
+    [
+     41.53073,
+     -8.40436
+    ],
+    [
+     41.53072,
+     -8.40426
+    ],
+    [
+     41.53075,
+     -8.40425
+    ],
+    [
+     41.53073,
+     -8.40412
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53053754878351,-8.404683488709773,41.5310765354885,-8.403963278082054&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 193,
+   "id": "7d58935d12de",
+   "stratum": "core",
+   "lat": 41.56811606263982,
+   "lon": -8.432077941834452,
+   "area_m2": 207.3,
+   "ring": [
+    [
+     41.56802,
+     -8.43211
+    ],
+    [
+     41.56804,
+     -8.43199
+    ],
+    [
+     41.56821,
+     -8.43204
+    ],
+    [
+     41.56819,
+     -8.43217
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.56784656928732,-8.432438047148311,41.568385555992315,-8.431717836520592&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 194,
+   "id": "4898a3d47c3f",
+   "stratum": "core",
+   "lat": 41.5749896124031,
+   "lon": -8.454669511031598,
+   "area_m2": 259.2,
+   "ring": [
+    [
+     41.57508,
+     -8.4546
+    ],
+    [
+     41.57508,
+     -8.45476
+    ],
+    [
+     41.57496,
+     -8.45475
+    ],
+    [
+     41.57496,
+     -8.45472
+    ],
+    [
+     41.57489,
+     -8.45472
+    ],
+    [
+     41.57489,
+     -8.45459
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5747201190506,-8.455029616345458,41.5752591057556,-8.454309405717739&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 195,
+   "id": "4c9cf0ba8730",
+   "stratum": "ring",
+   "lat": 41.62171150495846,
+   "lon": -8.352254376887128,
+   "area_m2": 358.4,
+   "ring": [
+    [
+     41.6216,
+     -8.35222
+    ],
+    [
+     41.62169,
+     -8.35223
+    ],
+    [
+     41.62169,
+     -8.35213
+    ],
+    [
+     41.62186,
+     -8.35214
+    ],
+    [
+     41.62186,
+     -8.35223
+    ],
+    [
+     41.62179,
+     -8.35223
+    ],
+    [
+     41.62179,
+     -8.35228
+    ],
+    [
+     41.6217,
+     -8.35227
+    ],
+    [
+     41.6217,
+     -8.35241
+    ],
+    [
+     41.6216,
+     -8.35241
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.621442011605964,-8.352614482200988,41.62198099831096,-8.351894271573268&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 196,
+   "id": "c63c1c2d0c81",
+   "stratum": "ring",
+   "lat": 41.47546334272312,
+   "lon": -8.469754901408383,
+   "area_m2": 164.6,
+   "ring": [
+    [
+     41.47547,
+     -8.46965
+    ],
+    [
+     41.47555,
+     -8.46975
+    ],
+    [
+     41.47545,
+     -8.46986
+    ],
+    [
+     41.47538,
+     -8.46976
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47519384937062,-8.470115006722242,41.475732836075615,-8.469394796094523&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 197,
+   "id": "e0fedd49e366",
+   "stratum": "ring",
+   "lat": 41.50223500000015,
+   "lon": -8.446039999999918,
+   "area_m2": 77,
+   "ring": [
+    [
+     41.50227,
+     -8.44612
+    ],
+    [
+     41.50217,
+     -8.44601
+    ],
+    [
+     41.5022,
+     -8.44596
+    ],
+    [
+     41.5023,
+     -8.44607
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50196550664765,-8.446400105313778,41.502504493352646,-8.445679894686059&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 198,
+   "id": "e74f247fb3c8",
+   "stratum": "ring",
+   "lat": 41.62974315676812,
+   "lon": -8.343784954521333,
+   "area_m2": 288.9,
+   "ring": [
+    [
+     41.62979,
+     -8.34384
+    ],
+    [
+     41.62964,
+     -8.34389
+    ],
+    [
+     41.62962,
+     -8.34377
+    ],
+    [
+     41.62977,
+     -8.34372
+    ],
+    [
+     41.62975,
+     -8.34366
+    ],
+    [
+     41.62981,
+     -8.34364
+    ],
+    [
+     41.62985,
+     -8.34385
+    ],
+    [
+     41.6298,
+     -8.34387
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.629473663415624,-8.344145059835192,41.63001265012062,-8.343424849207473&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 199,
+   "id": "5050cfd28f18",
+   "stratum": "core",
+   "lat": 41.521941704180094,
+   "lon": -8.456564898177884,
+   "area_m2": 144.2,
+   "ring": [
+    [
+     41.52186,
+     -8.45656
+    ],
+    [
+     41.52198,
+     -8.45647
+    ],
+    [
+     41.52202,
+     -8.45657
+    ],
+    [
+     41.52191,
+     -8.45666
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.521672210827596,-8.456925003491744,41.52221119753259,-8.456204792864025&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 200,
+   "id": "7ef4a660cb5e",
+   "stratum": "ring",
+   "lat": 41.615104361036686,
+   "lon": -8.426432403932086,
+   "area_m2": 173,
+   "ring": [
+    [
+     41.61505,
+     -8.42635
+    ],
+    [
+     41.61517,
+     -8.42636
+    ],
+    [
+     41.61516,
+     -8.42651
+    ],
+    [
+     41.61504,
+     -8.42651
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61483486768419,-8.426792509245946,41.61537385438918,-8.426072298618227&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 201,
+   "id": "583897ba813b",
+   "stratum": "ring",
+   "lat": 41.49660000000002,
+   "lon": -8.46432499999998,
+   "area_m2": 207.7,
+   "ring": [
+    [
+     41.49651,
+     -8.46433
+    ],
+    [
+     41.49661,
+     -8.4642
+    ],
+    [
+     41.49669,
+     -8.46432
+    ],
+    [
+     41.49659,
+     -8.46445
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.496330506647524,-8.464685105313839,41.49686949335252,-8.46396489468612&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 202,
+   "id": "1b6a3d6183a0",
+   "stratum": "core",
+   "lat": 41.562195,
+   "lon": -8.476135000000003,
+   "area_m2": 264.3,
+   "ring": [
+    [
+     41.56219,
+     -8.47629
+    ],
+    [
+     41.5621,
+     -8.47623
+    ],
+    [
+     41.5622,
+     -8.47598
+    ],
+    [
+     41.56229,
+     -8.47604
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.561925506647505,-8.476495105313862,41.5624644933525,-8.475774894686143&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 203,
+   "id": "30393d8c9dcb",
+   "stratum": "ring",
+   "lat": 41.508120000000005,
+   "lon": -8.428984999999999,
+   "area_m2": 89,
+   "ring": [
+    [
+     41.50818,
+     -8.42903
+    ],
+    [
+     41.50806,
+     -8.42902
+    ],
+    [
+     41.50806,
+     -8.42894
+    ],
+    [
+     41.50818,
+     -8.42895
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50785050664751,-8.429345105313859,41.5083894933525,-8.42862489468614&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 204,
+   "id": "0bce2da24d04",
+   "stratum": "ring",
+   "lat": 41.60047499999926,
+   "lon": -8.366055000000797,
+   "area_m2": 38,
+   "ring": [
+    [
+     41.60047,
+     -8.366
+    ],
+    [
+     41.60051,
+     -8.36603
+    ],
+    [
+     41.60048,
+     -8.36611
+    ],
+    [
+     41.60044,
+     -8.36608
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60020550664676,-8.366415105314656,41.600744493351755,-8.365694894686937&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 205,
+   "id": "364bd3d11b6c",
+   "stratum": "ring",
+   "lat": 41.51242499999997,
+   "lon": -8.516640000000068,
+   "area_m2": 139.1,
+   "ring": [
+    [
+     41.51243,
+     -8.51674
+    ],
+    [
+     41.51235,
+     -8.51664
+    ],
+    [
+     41.51242,
+     -8.51654
+    ],
+    [
+     41.5125,
+     -8.51664
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.512155506647474,-8.517000105313928,41.51269449335247,-8.516279894686209&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 206,
+   "id": "25bb20d73bc3",
+   "stratum": "core",
+   "lat": 41.549328396946564,
+   "lon": -8.365316819338418,
+   "area_m2": 60.7,
+   "ring": [
+    [
+     41.54935,
+     -8.36538
+    ],
+    [
+     41.54929,
+     -8.36535
+    ],
+    [
+     41.5493,
+     -8.36526
+    ],
+    [
+     41.54937,
+     -8.36528
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.549058903594066,-8.365676924652277,41.54959789029906,-8.364956714024558&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 207,
+   "id": "c43da71518d5",
+   "stratum": "ring",
+   "lat": 41.59646272030671,
+   "lon": -8.533928812261044,
+   "area_m2": 80.7,
+   "ring": [
+    [
+     41.59644,
+     -8.534
+    ],
+    [
+     41.59641,
+     -8.5339
+    ],
+    [
+     41.59648,
+     -8.53386
+    ],
+    [
+     41.59652,
+     -8.53395
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59619322695421,-8.534288917574903,41.59673221365921,-8.533568706947184&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 208,
+   "id": "71f930fb833d",
+   "stratum": "ring",
+   "lat": 41.62748291869921,
+   "lon": -8.427561772357727,
+   "area_m2": 380.2,
+   "ring": [
+    [
+     41.62749,
+     -8.42748
+    ],
+    [
+     41.62747,
+     -8.42735
+    ],
+    [
+     41.62752,
+     -8.42733
+    ],
+    [
+     41.62755,
+     -8.42748
+    ],
+    [
+     41.62753,
+     -8.42749
+    ],
+    [
+     41.62757,
+     -8.42772
+    ],
+    [
+     41.62749,
+     -8.42774
+    ],
+    [
+     41.62747,
+     -8.42765
+    ],
+    [
+     41.6274,
+     -8.42767
+    ],
+    [
+     41.62737,
+     -8.42752
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62721342534671,-8.427921877671587,41.627752412051706,-8.427201667043867&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 209,
+   "id": "9871643b544b",
+   "stratum": "ring",
+   "lat": 41.57849210526312,
+   "lon": -8.356425263157966,
+   "area_m2": 79.3,
+   "ring": [
+    [
+     41.57847,
+     -8.35651
+    ],
+    [
+     41.57846,
+     -8.35635
+    ],
+    [
+     41.57852,
+     -8.35635
+    ],
+    [
+     41.57852,
+     -8.3565
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.578222611910626,-8.356785368471826,41.57876159861562,-8.356065157844107&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 210,
+   "id": "20dd0ac17b17",
+   "stratum": "ring",
+   "lat": 41.61488500000007,
+   "lon": -8.524385000000114,
+   "area_m2": 174.4,
+   "ring": [
+    [
+     41.61481,
+     -8.52444
+    ],
+    [
+     41.61483,
+     -8.5243
+    ],
+    [
+     41.61496,
+     -8.52433
+    ],
+    [
+     41.61494,
+     -8.52447
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.614615506647574,-8.524745105313974,41.61515449335257,-8.524024894686255&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 211,
+   "id": "1ab3978758db",
+   "stratum": "ring",
+   "lat": 41.57850235528935,
+   "lon": -8.537653752494732,
+   "area_m2": 232.3,
+   "ring": [
+    [
+     41.57843,
+     -8.53763
+    ],
+    [
+     41.57845,
+     -8.53762
+    ],
+    [
+     41.57845,
+     -8.53756
+    ],
+    [
+     41.57856,
+     -8.53754
+    ],
+    [
+     41.57857,
+     -8.53774
+    ],
+    [
+     41.57844,
+     -8.53776
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.578232861936854,-8.538013857808592,41.57877184864185,-8.537293647180872&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 212,
+   "id": "71f8e5664b5d",
+   "stratum": "core",
+   "lat": 41.56123404938271,
+   "lon": -8.426216839506171,
+   "area_m2": 62.6,
+   "ring": [
+    [
+     41.56127,
+     -8.42627
+    ],
+    [
+     41.56118,
+     -8.42623
+    ],
+    [
+     41.5612,
+     -8.42616
+    ],
+    [
+     41.56129,
+     -8.42621
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.560964556030214,-8.426576944820031,41.56150354273521,-8.425856734192312&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 213,
+   "id": "589ecf46be4e",
+   "stratum": "ring",
+   "lat": 41.53439485319514,
+   "lon": -8.514127443868897,
+   "area_m2": 179,
+   "ring": [
+    [
+     41.5343,
+     -8.51415
+    ],
+    [
+     41.53431,
+     -8.51407
+    ],
+    [
+     41.53432,
+     -8.51405
+    ],
+    [
+     41.53446,
+     -8.51409
+    ],
+    [
+     41.53449,
+     -8.51411
+    ],
+    [
+     41.53447,
+     -8.51421
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53412535984264,-8.514487549182757,41.534664346547636,-8.513767338555038&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 214,
+   "id": "c84fdcf123b2",
+   "stratum": "ring",
+   "lat": 41.49720251956201,
+   "lon": -8.315242848200697,
+   "area_m2": 197.5,
+   "ring": [
+    [
+     41.49722,
+     -8.3153
+    ],
+    [
+     41.49721,
+     -8.31534
+    ],
+    [
+     41.49712,
+     -8.3153
+    ],
+    [
+     41.49716,
+     -8.31514
+    ],
+    [
+     41.49729,
+     -8.3152
+    ],
+    [
+     41.49726,
+     -8.31532
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49693302620951,-8.315602953514556,41.49747201291451,-8.314882742886837&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 215,
+   "id": "3058b6031d3c",
+   "stratum": "ring",
+   "lat": 41.5874844042728,
+   "lon": -8.453603412763625,
+   "area_m2": 564.3,
+   "ring": [
+    [
+     41.58746,
+     -8.45384
+    ],
+    [
+     41.58739,
+     -8.45373
+    ],
+    [
+     41.58745,
+     -8.45366
+    ],
+    [
+     41.58745,
+     -8.45364
+    ],
+    [
+     41.58738,
+     -8.45362
+    ],
+    [
+     41.58735,
+     -8.45356
+    ],
+    [
+     41.58736,
+     -8.4535
+    ],
+    [
+     41.58739,
+     -8.45347
+    ],
+    [
+     41.58749,
+     -8.4535
+    ],
+    [
+     41.58751,
+     -8.45339
+    ],
+    [
+     41.5876,
+     -8.45342
+    ],
+    [
+     41.58757,
+     -8.45357
+    ],
+    [
+     41.58753,
+     -8.45356
+    ],
+    [
+     41.58752,
+     -8.45361
+    ],
+    [
+     41.58759,
+     -8.45363
+    ],
+    [
+     41.58761,
+     -8.45366
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.5872149109203,-8.453963518077485,41.5877538976253,-8.453243307449766&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 216,
+   "id": "f9b959042ecf",
+   "stratum": "ring",
+   "lat": 41.507659999999966,
+   "lon": -8.373233333333298,
+   "area_m2": 69.6,
+   "ring": [
+    [
+     41.50766,
+     -8.37331
+    ],
+    [
+     41.50761,
+     -8.37326
+    ],
+    [
+     41.50766,
+     -8.37316
+    ],
+    [
+     41.50771,
+     -8.3732
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50739050664747,-8.373593438647157,41.507929493352464,-8.372873228019438&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 217,
+   "id": "99e8be1f261a",
+   "stratum": "ring",
+   "lat": 41.62097313978523,
+   "lon": -8.46530047311846,
+   "area_m2": 359.4,
+   "ring": [
+    [
+     41.62108,
+     -8.46543
+    ],
+    [
+     41.62098,
+     -8.46549
+    ],
+    [
+     41.62087,
+     -8.46519
+    ],
+    [
+     41.62091,
+     -8.46517
+    ],
+    [
+     41.6209,
+     -8.46514
+    ],
+    [
+     41.62096,
+     -8.4651
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62070364643273,-8.465660578432319,41.621242633137726,-8.4649403678046&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 218,
+   "id": "c8d4ba95fd40",
+   "stratum": "ring",
+   "lat": 41.50011795644904,
+   "lon": -8.531794807369904,
+   "area_m2": 184.6,
+   "ring": [
+    [
+     41.50005,
+     -8.53171
+    ],
+    [
+     41.50013,
+     -8.53167
+    ],
+    [
+     41.50019,
+     -8.53187
+    ],
+    [
+     41.5001,
+     -8.53192
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49984846309654,-8.532154912683763,41.500387449801536,-8.531434702056044&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 219,
+   "id": "32deea6de224",
+   "stratum": "core",
+   "lat": 41.550299833795016,
+   "lon": -8.409666795937211,
+   "area_m2": 4017.5,
+   "ring": [
+    [
+     41.55036,
+     -8.41022
+    ],
+    [
+     41.54994,
+     -8.40995
+    ],
+    [
+     41.55024,
+     -8.40911
+    ],
+    [
+     41.55066,
+     -8.40939
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55003034044252,-8.41002690125107,41.550569327147514,-8.409306690623351&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 220,
+   "id": "c91826f2299e",
+   "stratum": "ring",
+   "lat": 41.62980069307,
+   "lon": -8.33641726072534,
+   "area_m2": 140.5,
+   "ring": [
+    [
+     41.6298,
+     -8.33651
+    ],
+    [
+     41.6298,
+     -8.33648
+    ],
+    [
+     41.62976,
+     -8.33649
+    ],
+    [
+     41.62974,
+     -8.33636
+    ],
+    [
+     41.62983,
+     -8.33632
+    ],
+    [
+     41.62986,
+     -8.33649
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.629531199717505,-8.3367773660392,41.6300701864225,-8.336057155411481&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 221,
+   "id": "32886ddf18ae",
+   "stratum": "ring",
+   "lat": 41.60651238095251,
+   "lon": -8.386302857142782,
+   "area_m2": 39,
+   "ring": [
+    [
+     41.6065,
+     -8.38624
+    ],
+    [
+     41.60653,
+     -8.38624
+    ],
+    [
+     41.60653,
+     -8.38636
+    ],
+    [
+     41.60649,
+     -8.38636
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60624288760001,-8.386662962456642,41.60678187430501,-8.385942751828923&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 222,
+   "id": "0009b95b459f",
+   "stratum": "ring",
+   "lat": 41.53872525252534,
+   "lon": -8.354728181818684,
+   "area_m2": 15.3,
+   "ring": [
+    [
+     41.5387,
+     -8.35474
+    ],
+    [
+     41.53872,
+     -8.3547
+    ],
+    [
+     41.53875,
+     -8.35471
+    ],
+    [
+     41.53873,
+     -8.35476
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.53845575917284,-8.355088287132544,41.53899474587784,-8.354368076504825&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 223,
+   "id": "db2d9f281285",
+   "stratum": "ring",
+   "lat": 41.47158000000017,
+   "lon": -8.529634999999752,
+   "area_m2": 97.4,
+   "ring": [
+    [
+     41.47155,
+     -8.52956
+    ],
+    [
+     41.47164,
+     -8.52961
+    ],
+    [
+     41.47161,
+     -8.52971
+    ],
+    [
+     41.47152,
+     -8.52966
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.471310506647676,-8.529995105313612,41.47184949335267,-8.529274894685893&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 224,
+   "id": "8629afbe3ece",
+   "stratum": "core",
+   "lat": 41.53076999999993,
+   "lon": -8.4502950000001,
+   "area_m2": 37.1,
+   "ring": [
+    [
+     41.53081,
+     -8.45027
+    ],
+    [
+     41.53081,
+     -8.45032
+    ],
+    [
+     41.53073,
+     -8.45032
+    ],
+    [
+     41.53073,
+     -8.45027
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.530500506647435,-8.45065510531396,41.53103949335243,-8.44993489468624&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 225,
+   "id": "f4222915d762",
+   "stratum": "ring",
+   "lat": 41.58850999999999,
+   "lon": -8.456694999999991,
+   "area_m2": 29.7,
+   "ring": [
+    [
+     41.58848,
+     -8.45672
+    ],
+    [
+     41.5885,
+     -8.45665
+    ],
+    [
+     41.58854,
+     -8.45667
+    ],
+    [
+     41.58852,
+     -8.45674
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.588240506647494,-8.45705510531385,41.58877949335249,-8.456334894686131&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 226,
+   "id": "1fe201f0f751",
+   "stratum": "ring",
+   "lat": 41.60567716666551,
+   "lon": -8.361900333334546,
+   "area_m2": 18.5,
+   "ring": [
+    [
+     41.60564,
+     -8.36191
+    ],
+    [
+     41.60565,
+     -8.36188
+    ],
+    [
+     41.60571,
+     -8.36189
+    ],
+    [
+     41.60571,
+     -8.36192
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.60540767331301,-8.362260438648406,41.605946660018006,-8.361540228020687&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 227,
+   "id": "1779441e8bb6",
+   "stratum": "ring",
+   "lat": 41.499470000000684,
+   "lon": -8.323950000001284,
+   "area_m2": 205.9,
+   "ring": [
+    [
+     41.49943,
+     -8.32406
+    ],
+    [
+     41.49938,
+     -8.32392
+    ],
+    [
+     41.49951,
+     -8.32384
+    ],
+    [
+     41.49956,
+     -8.32398
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.49920050664819,-8.324310105315144,41.49973949335318,-8.323589894687425&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 228,
+   "id": "2ed234ba6657",
+   "stratum": "ring",
+   "lat": 41.626553009061624,
+   "lon": -8.370018177188651,
+   "area_m2": 2063.9,
+   "ring": [
+    [
+     41.62666,
+     -8.36955
+    ],
+    [
+     41.62684,
+     -8.36968
+    ],
+    [
+     41.62656,
+     -8.37038
+    ],
+    [
+     41.6265,
+     -8.37034
+    ],
+    [
+     41.62644,
+     -8.37047
+    ],
+    [
+     41.62634,
+     -8.3704
+    ],
+    [
+     41.62639,
+     -8.37028
+    ],
+    [
+     41.62626,
+     -8.37018
+    ],
+    [
+     41.62633,
+     -8.37001
+    ],
+    [
+     41.62639,
+     -8.37005
+    ],
+    [
+     41.6264,
+     -8.37003
+    ],
+    [
+     41.62638,
+     -8.37001
+    ],
+    [
+     41.62643,
+     -8.36988
+    ],
+    [
+     41.6265,
+     -8.36993
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.626283515709126,-8.37037828250251,41.62682250241412,-8.369658071874792&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 229,
+   "id": "4c662b796f5f",
+   "stratum": "ring",
+   "lat": 41.58628907738084,
+   "lon": -8.546635902777403,
+   "area_m2": 155.8,
+   "ring": [
+    [
+     41.58624,
+     -8.54675
+    ],
+    [
+     41.58628,
+     -8.54648
+    ],
+    [
+     41.58633,
+     -8.5465
+    ],
+    [
+     41.58631,
+     -8.54666
+    ],
+    [
+     41.58633,
+     -8.54667
+    ],
+    [
+     41.58631,
+     -8.54677
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58601958402834,-8.546996008091263,41.58655857073334,-8.546275797463544&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 230,
+   "id": "7153b40cf443",
+   "stratum": "ring",
+   "lat": 41.61440370118846,
+   "lon": -8.418549524617998,
+   "area_m2": 273.1,
+   "ring": [
+    [
+     41.61444,
+     -8.41869
+    ],
+    [
+     41.61434,
+     -8.41863
+    ],
+    [
+     41.61436,
+     -8.41858
+    ],
+    [
+     41.61431,
+     -8.41855
+    ],
+    [
+     41.61435,
+     -8.41842
+    ],
+    [
+     41.6145,
+     -8.4185
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61413420783596,-8.418909629931857,41.614673194540956,-8.418189419304138&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 231,
+   "id": "8a9a1402638d",
+   "stratum": "ring",
+   "lat": 41.55857792717089,
+   "lon": -8.513452689075846,
+   "area_m2": 110.4,
+   "ring": [
+    [
+     41.55859,
+     -8.5134
+    ],
+    [
+     41.55865,
+     -8.51345
+    ],
+    [
+     41.55862,
+     -8.51351
+    ],
+    [
+     41.55859,
+     -8.51349
+    ],
+    [
+     41.55857,
+     -8.51353
+    ],
+    [
+     41.55851,
+     -8.51348
+    ],
+    [
+     41.55857,
+     -8.51336
+    ],
+    [
+     41.5586,
+     -8.51339
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.55830843381839,-8.513812794389706,41.558847420523385,-8.513092583761987&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 232,
+   "id": "263266db5ace",
+   "stratum": "ring",
+   "lat": 41.51607978017589,
+   "lon": -8.46634770983209,
+   "area_m2": 386.7,
+   "ring": [
+    [
+     41.51607,
+     -8.46645
+    ],
+    [
+     41.51593,
+     -8.46638
+    ],
+    [
+     41.51596,
+     -8.46627
+    ],
+    [
+     41.51599,
+     -8.46628
+    ],
+    [
+     41.516,
+     -8.46623
+    ],
+    [
+     41.5161,
+     -8.46628
+    ],
+    [
+     41.51609,
+     -8.4663
+    ],
+    [
+     41.51612,
+     -8.46631
+    ],
+    [
+     41.51614,
+     -8.46626
+    ],
+    [
+     41.51623,
+     -8.4663
+    ],
+    [
+     41.51618,
+     -8.46646
+    ],
+    [
+     41.51608,
+     -8.46641
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.515810286823395,-8.46670781514595,41.51634927352839,-8.465987604518231&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 233,
+   "id": "7bef83b16408",
+   "stratum": "ring",
+   "lat": 41.48631499999983,
+   "lon": -8.331889999999754,
+   "area_m2": 57.5,
+   "ring": [
+    [
+     41.48626,
+     -8.33191
+    ],
+    [
+     41.48627,
+     -8.33185
+    ],
+    [
+     41.48637,
+     -8.33187
+    ],
+    [
+     41.48636,
+     -8.33193
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48604550664733,-8.332250105313614,41.486584493352325,-8.331529894685895&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 234,
+   "id": "116f572915a3",
+   "stratum": "ring",
+   "lat": 41.59863499999996,
+   "lon": -8.39401500000002,
+   "area_m2": 64,
+   "ring": [
+    [
+     41.59861,
+     -8.39408
+    ],
+    [
+     41.59858,
+     -8.39402
+    ],
+    [
+     41.59866,
+     -8.39395
+    ],
+    [
+     41.59869,
+     -8.39401
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.59836550664746,-8.39437510531388,41.59890449335246,-8.393654894686161&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 235,
+   "id": "ae0a32a03fcf",
+   "stratum": "ring",
+   "lat": 41.628512500000134,
+   "lon": -8.441372166666705,
+   "area_m2": 111.3,
+   "ring": [
+    [
+     41.62845,
+     -8.4413
+    ],
+    [
+     41.62851,
+     -8.44138
+    ],
+    [
+     41.62857,
+     -8.4413
+    ],
+    [
+     41.6286,
+     -8.44135
+    ],
+    [
+     41.62851,
+     -8.44146
+    ],
+    [
+     41.62842,
+     -8.44133
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.62824300664764,-8.441732271980564,41.62878199335263,-8.441012061352845&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 236,
+   "id": "c5deeb6d0288",
+   "stratum": "ring",
+   "lat": 41.47222499999989,
+   "lon": -8.338154999999881,
+   "area_m2": 327.4,
+   "ring": [
+    [
+     41.47214,
+     -8.33826
+    ],
+    [
+     41.47215,
+     -8.33804
+    ],
+    [
+     41.47231,
+     -8.33805
+    ],
+    [
+     41.4723,
+     -8.33827
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.47195550664739,-8.338515105313741,41.472494493352386,-8.337794894686022&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 237,
+   "id": "8c5a5d5459c2",
+   "stratum": "ring",
+   "lat": 41.61448857142815,
+   "lon": -8.33037787878847,
+   "area_m2": 214.2,
+   "ring": [
+    [
+     41.61442,
+     -8.33035
+    ],
+    [
+     41.61445,
+     -8.33025
+    ],
+    [
+     41.61457,
+     -8.33033
+    ],
+    [
+     41.61451,
+     -8.33051
+    ],
+    [
+     41.61442,
+     -8.33045
+    ],
+    [
+     41.61445,
+     -8.33037
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.61421907807565,-8.33073798410233,41.614758064780645,-8.33001777347461&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 238,
+   "id": "01e556096745",
+   "stratum": "core",
+   "lat": 41.52857164765526,
+   "lon": -8.416934638783271,
+   "area_m2": 122,
+   "ring": [
+    [
+     41.5285,
+     -8.41692
+    ],
+    [
+     41.52857,
+     -8.41684
+    ],
+    [
+     41.52864,
+     -8.41695
+    ],
+    [
+     41.52858,
+     -8.41703
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.528302154302764,-8.41729474409713,41.52884114100776,-8.416574533469412&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 239,
+   "id": "e57039cefdc8",
+   "stratum": "ring",
+   "lat": 41.62195499999999,
+   "lon": -8.373285000000005,
+   "area_m2": 118.7,
+   "ring": [
+    [
+     41.62189,
+     -8.37333
+    ],
+    [
+     41.62195,
+     -8.37319
+    ],
+    [
+     41.62202,
+     -8.37324
+    ],
+    [
+     41.62196,
+     -8.37338
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.621685506647495,-8.373645105313864,41.62222449335249,-8.372924894686145&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 240,
+   "id": "e1c704b9bc34",
+   "stratum": "ring",
+   "lat": 41.52890999999957,
+   "lon": -8.346944999998534,
+   "area_m2": 14.8,
+   "ring": [
+    [
+     41.52889,
+     -8.34692
+    ],
+    [
+     41.52893,
+     -8.34693
+    ],
+    [
+     41.52893,
+     -8.34697
+    ],
+    [
+     41.52889,
+     -8.34696
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52864050664707,-8.347305105312394,41.52917949335207,-8.346584894684675&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 241,
+   "id": "ba47712ed38c",
+   "stratum": "ring",
+   "lat": 41.54531238095238,
+   "lon": -8.492117619047633,
+   "area_m2": 32.5,
+   "ring": [
+    [
+     41.5453,
+     -8.49217
+    ],
+    [
+     41.54529,
+     -8.49207
+    ],
+    [
+     41.54533,
+     -8.49207
+    ],
+    [
+     41.54533,
+     -8.49217
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.545042887599884,-8.492477724361493,41.54558187430488,-8.491757513733774&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 242,
+   "id": "3f7948b89bef",
+   "stratum": "ring",
+   "lat": 41.47650000000542,
+   "lon": -8.540499999991148,
+   "area_m2": 29.7,
+   "ring": [
+    [
+     41.47647,
+     -8.54052
+    ],
+    [
+     41.47648,
+     -8.54046
+    ],
+    [
+     41.47653,
+     -8.54048
+    ],
+    [
+     41.47652,
+     -8.54054
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.476230506652925,-8.540860105305008,41.47676949335792,-8.540139894677289&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 243,
+   "id": "a45f8f5d2e6e",
+   "stratum": "core",
+   "lat": 41.52026500000005,
+   "lon": -8.4738799999999,
+   "area_m2": 61.2,
+   "ring": [
+    [
+     41.52032,
+     -8.47388
+    ],
+    [
+     41.5203,
+     -8.47394
+    ],
+    [
+     41.52021,
+     -8.47388
+    ],
+    [
+     41.52023,
+     -8.47382
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.519995506647554,-8.47424010531376,41.52053449335255,-8.47351989468604&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 244,
+   "id": "8cbd00230a67",
+   "stratum": "ring",
+   "lat": 41.57784043478253,
+   "lon": -8.363533623188568,
+   "area_m2": 21.3,
+   "ring": [
+    [
+     41.57785,
+     -8.36358
+    ],
+    [
+     41.57781,
+     -8.36351
+    ],
+    [
+     41.57783,
+     -8.36349
+    ],
+    [
+     41.57787,
+     -8.36355
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57757094143003,-8.363893728502427,41.57810992813503,-8.363173517874708&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 245,
+   "id": "5c5be7c2c2d2",
+   "stratum": "ring",
+   "lat": 41.57949999999994,
+   "lon": -8.467069999999902,
+   "area_m2": 165.1,
+   "ring": [
+    [
+     41.57951,
+     -8.46718
+    ],
+    [
+     41.57942,
+     -8.46708
+    ],
+    [
+     41.57949,
+     -8.46696
+    ],
+    [
+     41.57958,
+     -8.46706
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.57923050664744,-8.467430105313762,41.57976949335244,-8.466709894686042&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 246,
+   "id": "03f162d5194d",
+   "stratum": "ring",
+   "lat": 41.62962000000032,
+   "lon": -8.33414999999964,
+   "area_m2": 207.7,
+   "ring": [
+    [
+     41.62953,
+     -8.33416
+    ],
+    [
+     41.62958,
+     -8.33403
+    ],
+    [
+     41.62971,
+     -8.33414
+    ],
+    [
+     41.62966,
+     -8.33427
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.629350506647825,-8.3345101053135,41.62988949335282,-8.333789894685781&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 247,
+   "id": "e5f6b59d1b78",
+   "stratum": "core",
+   "lat": 41.52496000000008,
+   "lon": -8.442984999999931,
+   "area_m2": 43.6,
+   "ring": [
+    [
+     41.52492,
+     -8.443
+    ],
+    [
+     41.52495,
+     -8.44293
+    ],
+    [
+     41.525,
+     -8.44297
+    ],
+    [
+     41.52497,
+     -8.44304
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.52469050664758,-8.44334510531379,41.525229493352576,-8.442624894686071&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 248,
+   "id": "18275d138a85",
+   "stratum": "ring",
+   "lat": 41.58680661375678,
+   "lon": -8.453802116402267,
+   "area_m2": 58.4,
+   "ring": [
+    [
+     41.58679,
+     -8.45373
+    ],
+    [
+     41.5868,
+     -8.45379
+    ],
+    [
+     41.58684,
+     -8.45377
+    ],
+    [
+     41.58686,
+     -8.45383
+    ],
+    [
+     41.58679,
+     -8.45386
+    ],
+    [
+     41.58676,
+     -8.45375
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.58653712040428,-8.454162221716127,41.587076107109276,-8.453442011088407&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 249,
+   "id": "f73692b1a25b",
+   "stratum": "ring",
+   "lat": 41.505935870764745,
+   "lon": -8.319087872341255,
+   "area_m2": 196.1,
+   "ring": [
+    [
+     41.50585,
+     -8.31913
+    ],
+    [
+     41.50587,
+     -8.319
+    ],
+    [
+     41.50602,
+     -8.31904
+    ],
+    [
+     41.506,
+     -8.31918
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.50566637741225,-8.319447977655114,41.50620536411724,-8.318727767027395&width=480&height=480&format=image/png"
+  },
+  {
+   "n": 250,
+   "id": "d6b8dd3a1c4f",
+   "stratum": "ring",
+   "lat": 41.48881245060951,
+   "lon": -8.431584569146699,
+   "area_m2": 367.7,
+   "ring": [
+    [
+     41.48868,
+     -8.43158
+    ],
+    [
+     41.48873,
+     -8.43143
+    ],
+    [
+     41.48884,
+     -8.43149
+    ],
+    [
+     41.48883,
+     -8.43153
+    ],
+    [
+     41.48895,
+     -8.43161
+    ],
+    [
+     41.48891,
+     -8.43174
+    ]
+   ],
+   "ortho": "https://cartografia.dgterritorio.gov.pt/wms/ortos2021?service=WMS&version=1.3.0&request=GetMap&layers=Ortos2021-RGB&styles=&crs=EPSG:4326&bbox=41.48854295725701,-8.431944674460558,41.489081943962006,-8.431224463832839&width=480&height=480&format=image/png"
+  }
+ ]
+}

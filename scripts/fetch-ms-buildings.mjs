@@ -20,6 +20,11 @@
 //            data/buildings-ms.json          the core bbox, buildings.json format, k "ms"
 //            data/tiles-ms/<x>_<y>.json      the ring, the data/tiles grid and format
 //            data/tiles-ms/index.json
+//          Tree-crown gate (ms-gates.mjs CROWN, spec S2): --crown off|shadow|on,
+//          default shadow (counts c.crownShadow, drops nothing); on drops an
+//          outline of <= 150 m² that is a round blob (C, R, E, D, V) 20 m or
+//          more from any OSM, landmark or traced outline. --crown-report <file>
+//          (shadow) writes the flagged outlines for the labelling step.
 //          Re-run --build after buildings.json, the tiles or footprints change.
 //          Buildings already in these files keep their index (their facade
 //          seed); new ones go last.
@@ -41,7 +46,7 @@ import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing
 import { remainderRings } from './remainder.mjs';
 import { loadRoadMask, clipOutOfStreets } from './road-overlap.mjs';
 import { stableOrder } from './stable-order.mjs';
-import { outlineKey, decodeTile, checkExclusions, makeExclusions, placeViolations } from './ms-gates.mjs';
+import { outlineKey, outlineId, decodeTile, checkExclusions, makeExclusions, placeViolations, CROWN, crownCheck } from './ms-gates.mjs';
 import { loadOpenSpace, groundVerdict, OPEN_GROUND_SHARE, OPEN_GROUND_MAX_M2, FOOT_CROSS_MAX_M2, FOOT_MIN_M } from './open-space.mjs';
 
 const RAW = cachePath('ms-raw');
@@ -57,6 +62,13 @@ const args = process.argv.slice(2);
 cityArg(args); // city-lib already chose the city; this only strips --city <id> from args
 const DO_FETCH = !args.includes('--build');
 const DO_BUILD = !args.includes('--fetch');
+const argVal = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
+const CROWN_MODE = argVal('--crown') ?? 'shadow';
+if (!['off', 'shadow', 'on'].includes(CROWN_MODE)) {
+  console.error(`--crown takes off, shadow or on, not "${CROWN_MODE}"`);
+  process.exit(1);
+}
+const CROWN_REPORT = argVal('--crown-report');
 
 if (args.includes('--dry-run')) {
   console.log(`city ${CITY.id}; data dir ${dataRel()}; country ${COUNTRY}`);
@@ -689,6 +701,26 @@ function build() {
     cand.push(...pieces);
   }
 
+  // ---- S2 tree-crown gate: a round, isolated blob of <= 150 m². In shadow
+  // mode the outline stays and is listed; in `on` mode it drops.
+  c.crownShadow = 0;
+  c.crown = 0;
+  const crownList = [];
+  const crown = (P, tag) => {
+    if (CROWN_MODE === 'off' || P.traced || P.area > CROWN.maxAreaM2) return false;
+    const b = { x0: P.box.x0 - CROWN.minIsoM, y0: P.box.y0 - CROWN.minIsoM, x1: P.box.x1 + CROWN.minIsoM, y1: P.box.y1 + CROWN.minIsoM };
+    const r = crownCheck(P.ll, [...osmIdx.query(b), ...markIdx.query(b), ...tracedIdx.query(b)]);
+    if (!r.flagged) return false;
+    const id = outlineId(P.ll);
+    const rd = (v) => Math.round(v * 100) / 100;
+    if (CROWN_MODE === 'shadow') {
+      c.crownShadow++;
+      crownList.push({ id, stratum: inCore(P.cLL) ? 'core' : 'ring', lat: P.cLL[0], lon: P.cLL[1], area_m2: rd(P.area), ring: P.ll, C: rd(r.m.C), R: rd(r.m.R), E: rd(r.m.E), D: rd(r.m.D), V: r.m.V, ISO: Number.isFinite(r.iso) ? rd(r.iso) : null });
+    } else c.crown++;
+    if (args.includes('--why')) console.log(`crown ${P.cLL.map((v) => v.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2 C ${r.m.C.toFixed(2)} R ${r.m.R.toFixed(2)} E ${r.m.E.toFixed(2)} D ${r.m.D.toFixed(1)} V ${r.m.V} ISO ${r.iso} ${id} ${tag}`);
+    return CROWN_MODE === 'on';
+  };
+
   const kept = [];
   const dups = []; // dropped as a duplicate: the remainder pass looks at them again
   const msIdx = makeIndex(50);
@@ -727,6 +759,7 @@ function build() {
       dups.push(P);
       continue;
     }
+    if (crown(P, 'ms')) continue;
     if (Math.hypot(P.c[0] - CENTRE[0], P.c[1] - CENTRE[1]) <= CENTRE_R && P.area > CENTRE_MAX_M2) c.centreKept++;
     msIdx.add(P);
     kept.push(P);
@@ -781,7 +814,7 @@ function build() {
           if (Q !== Q0 && Q.area < REMAINDER_MIN_M2) continue;
           if (excluded(Q, 'remainder')) continue;
           // the same tests an outline of its own would meet
-          if (inCorridor(Q) || centreBlob(Q) || onGround(Q, 'remainder') || overlaps(Q, blockers)) continue;
+          if (inCorridor(Q) || centreBlob(Q) || onGround(Q, 'remainder') || overlaps(Q, blockers) || crown(Q, 'remainder')) continue;
           msIdx.add(Q);
           kept.push(Q);
           c.remainder++;
@@ -913,6 +946,11 @@ function build() {
   const osmNear = school ? within(osm) : 0;
   const msNear = school ? within(kept) : 0;
   const coreBytes = Buffer.byteLength(coreJson);
+  if (CROWN_REPORT && CROWN_MODE === 'shadow') {
+    crownList.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    writeFileSync(CROWN_REPORT, JSON.stringify({ rule: CROWN, flagged: crownList }, null, 1) + '\n');
+    console.log(`crown report: ${crownList.length} flagged -> ${CROWN_REPORT}`);
+  }
   console.log('counts', c);
   console.log('heights (m: count)', hist);
   console.log(`core: ${c.core} buildings, ${(coreBytes / 1048576).toFixed(2)} MB (${(gzipSync(coreJson).length / 1048576).toFixed(2)} MB gzip)`);
