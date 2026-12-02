@@ -423,6 +423,60 @@ function festao(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
   }
 }
 
+// ---- presepio: circle 4.0. The nativity scene of the Avenida Central (photos 42,
+// 50, 52): an open timber stable on a sand platform 6.0 x 5.0 m, eight figures
+// and six sheep, a low railing (rail, posts, a garland on the front rail and
+// red bows). The front is +z. No text. Bulbs: 12 on the front rail (6 on lite).
+const PLAT = { w: 6.0, d: 5.0, top: 0.3 };
+const FIGURES = [ // x, z, robe: the holy family under the roof, shepherds and kings in front
+  [-0.6, -0.1, 'doorBlue'], [0.6, -0.1, 'rust'], [-2.0, 1.4, 'ochre'], [-1.2, 1.6, 'maroon'],
+  [1.2, 1.6, 'flowerYellow'], [2.0, 1.4, 'flowerPink'], [-2.2, -1.2, 'cream'], [2.2, -1.2, 'doorBlue'],
+];
+const SHEEP = [[-2.3, 0.3], [-1.9, -0.6], [2.3, 0.2], [1.9, -0.7], [0.0, 1.9], [-0.6, 2.0]];
+function presepio(k, b, prop, { lite, drop = 0 }) {
+  const T = PLAT.top;
+  k.box(PLAT.w, T + SKIRT + drop, PLAT.d, 'sand', 0, -SKIRT - drop, 0);
+  // the railing, inset 0.05 m from the platform edge
+  const hx = PLAT.w / 2 - 0.05, hz = PLAT.d / 2 - 0.05;
+  for (const z of [-hz, hz]) k.box(2 * hx, 0.08, 0.08, 'wood', 0, 1.0, z);
+  for (const x of [-hx, hx]) k.box(0.08, 0.08, 2 * hz, 'wood', x, 1.0, 0);
+  const posts = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]];
+  if (!lite) posts.push([0, -hz], [0, hz], [-hx, 0], [hx, 0]);
+  for (const [x, z] of posts) k.box(0.1, 1.1, 0.1, 'wood', x, T, z);
+  k.box(5.8, 0.1, 0.1, 'foliageDark', 0, 1.05, hz + 0.02); // the garland on the front rail
+  for (const x of [-2.6, -1.0, 1.0, 2.6]) k.add(new THREE.TetrahedronGeometry(0.16, 0), 'flowerRed', { x, y: 1.0, z: hz + 0.04, sy: 0.7 }); // red bows
+  // the stable: four posts, a gabled roof of two sand slopes, open on all sides
+  for (const x of [-1.6, 1.6]) for (const z of [-0.9, 0.9]) k.box(0.2, 2.6, 0.2, 'earth', x, T, z);
+  k.segment([0, 3.2, 0], [0, 2.7, 1.4], 3.8, 0.3, 'sand');
+  k.segment([0, 3.2, 0], [0, 2.7, -1.4], 3.8, 0.3, 'sand');
+  const nf = lite ? 4 : 8, ns = lite ? 3 : 6;
+  for (let i = 0; i < nf; i++) { // lite keeps every second figure and sheep
+    const [x, z, robe] = FIGURES[lite ? i * 2 : i];
+    k.cyl(0.2, 0.2, 1.0, 6, robe, x, T, z);
+    k.ico(0.15, 0, 'plaster', x, T + 1.1, z);
+  }
+  for (let i = 0; i < ns; i++) {
+    const [x, z] = SHEEP[lite ? i * 2 : i];
+    k.box(0.5, 0.35, 0.3, 'white', x, T + 0.1, z);
+    k.ico(0.15, 0, 'dark', x + 0.3, T + 0.3, z);
+  }
+  for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -2.75 + j * 0.5, 1.15, hz + 0.1, bulbR(lite));
+}
+
+// ---- rena: circle 0.9. A reindeer 1.1 m long at the shoulder of the Pai Natal
+// house (photo 51): a box body, neck, head, four thin legs and two antlers.
+// prop.coat is "white" or "brown" (default white). Two wide legs on lite.
+function rena(k, b, prop, { lite, drop = 0 }) {
+  const coat = prop?.coat === 'brown' ? 'earth' : 'white';
+  k.box(0.4, 0.5, 1.1, coat, 0, 0.6, 0);
+  k.box(0.18, 0.5, 0.18, coat, 0, 1.0, 0.59); // neck
+  k.box(0.18, 0.2, 0.32, coat, 0, 1.3, 0.72); // head
+  const h = 1.3 + SKIRT + drop;
+  if (lite) for (const z of [-0.4, 0.4]) k.box(0.36, h, 0.08, coat, 0, -SKIRT - drop, z);
+  else for (const x of [-0.14, 0.14]) for (const z of [-0.4, 0.4]) k.box(0.08, h, 0.08, coat, x, -SKIRT - drop, z);
+  for (const s of [-1, 1]) k.segment([s * 0.05, 1.5, 0.6], [s * 0.25, 1.9, 0.7], 0.06, 0.06, 'wood');
+}
+
 export const BUILD = {
   'arvore-natal': arvoreNatal,
   'contorno-porta-nova': contornoPortaNova,
@@ -436,4 +490,6 @@ export const BUILD = {
   'palco-arvore': palcoArvore,
   'portico-mercado': porticoMercado,
   festao,
+  presepio,
+  rena,
 };
