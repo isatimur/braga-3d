@@ -1253,12 +1253,45 @@ export function createGround(terrain, opts = {}) {
   const nx = xs.length;
   const nz = zs.length;
   const pos = new Float32Array(nx * nz * 3);
+  // opts.coarse { x, z, r }: heights exact within r of (x, z) and on every
+  // LAT-th grid line; between those lines in the far ground a bilinear fill
+  // stands in until refineAo has read the true height (about 1 s at 4x CPU
+  // saved before the first frame). hExact marks the vertices that hold it.
+  const LAT = 4;
+  const coarse = opts.coarse;
+  const hExact = new Uint8Array(nx * nz);
+  const r2c = coarse ? coarse.r * coarse.r : 0;
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
       pos[k * 3] = xs[i];
-      pos[k * 3 + 1] = groundMeshAt(xs[i], zs[j]);
       pos[k * 3 + 2] = zs[j];
+      const exact = !coarse || (i % LAT === 0 || i === nx - 1) && (j % LAT === 0 || j === nz - 1) || (xs[i] - coarse.x) ** 2 + (zs[j] - coarse.z) ** 2 <= r2c;
+      if (exact) {
+        pos[k * 3 + 1] = groundMeshAt(xs[i], zs[j]);
+        hExact[k] = 1;
+      }
+    }
+  }
+  let hLeft = 0; // vertices without their true height
+  if (coarse) {
+    const latI = (i) => {
+      const i0 = Math.floor(i / LAT) * LAT;
+      return [i0, Math.min(i0 + LAT, nx - 1)];
+    };
+    for (let j = 0; j < nz; j++) {
+      const j0 = Math.floor(j / LAT) * LAT;
+      const j1 = Math.min(j0 + LAT, nz - 1);
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        if (hExact[k]) continue;
+        hLeft++;
+        const [i0, i1] = latI(i);
+        const u = (xs[i] - xs[i0]) / (xs[i1] - xs[i0]);
+        const v = (zs[j] - zs[j0]) / (zs[j1] - zs[j0]);
+        const y = (a, b) => pos[(b * nx + a) * 3 + 1];
+        pos[k * 3 + 1] = y(i0, j0) * (1 - u) * (1 - v) + y(i1, j0) * u * (1 - v) + y(i0, j1) * (1 - u) * v + y(i1, j1) * u * v;
+      }
     }
   }
   const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
@@ -1368,8 +1401,35 @@ export function createGround(terrain, opts = {}) {
     return lo;
   };
   // the AO of the vertices not done yet, for about `ms`; true while some remain
+  // (a coarse ground first reads the true heights of the far vertices, then
+  // lights the whole grid again: one slice at a time, the lighting in one)
+  let hNext = 0;
+  let normalsStale = hLeft > 0;
   mesh.userData.refineAo = (ms = 20) => {
     const t0 = performance.now();
+    if (normalsStale) {
+      if (hLeft > 0) {
+        while (hNext < nx * nz) {
+          if (!hExact[hNext]) {
+            // the axes, not pos: pos is float32 and the ground is steep in places
+            pos[hNext * 3 + 1] = groundMeshAt(xs[hNext % nx], zs[Math.floor(hNext / nx)]);
+            hExact[hNext] = 1;
+            hLeft--;
+          }
+          hNext++;
+          if ((hNext & 63) === 0 && performance.now() - t0 > ms) break;
+        }
+        geo.attributes.position.needsUpdate = true;
+        return true;
+      }
+      const drawn = geo.index;
+      geo.setIndex(fullIndex);
+      geo.computeVertexNormals();
+      geo.setIndex(drawn);
+      geo.computeBoundingSphere();
+      normalsStale = false;
+      return true;
+    }
     let n = 0;
     while (aoNext < nx * nz) {
       if (!aoDone[aoNext]) {
@@ -1399,6 +1459,10 @@ export function createGround(terrain, opts = {}) {
           if (touched[k]) continue;
           touched[k] = 1;
           pos[k * 3 + 1] = groundMeshAt(xs[i], zs[j]);
+          if (!hExact[k]) {
+            hExact[k] = 1;
+            hLeft--;
+          }
           n++;
         }
       }

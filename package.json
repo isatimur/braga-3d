@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "photos:small": "node scripts/make-photo-variants.mjs",
-    "prebuild": "node scripts/make-photo-variants.mjs && node scripts/precompute-fits.mjs",
+    "prebuild": "node scripts/make-photo-variants.mjs && node scripts/precompute-fits.mjs && node scripts/precompute-network.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "verify": "node scripts/verify.mjs",

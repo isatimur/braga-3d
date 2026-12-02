@@ -30,6 +30,7 @@ import { createIntro } from './intro.js';
 import { createInstruments } from './ui.js';
 import { fitLandmark, padFor } from './fit.js';
 import { liteFit, usablePre } from './fit-pre.js';
+import { usableNetPre } from './network-pre.js';
 import { modelCover, MASS_M } from './model-cover.js';
 import { createCameraRig } from './camera.js';
 import { createSkyline, createCinema } from './tour.js';
@@ -286,7 +287,7 @@ async function start() {
   // a phone walk start: the ground AO is done within 1 km of the start now
   // and the rest after the first full frame (refineAo, below)
   const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
-  const ground = createGround(terrain, aoLate ? { aoNear: { x: startAt.x, z: startAt.z, r: 1000 * proj.S } } : {});
+  const ground = createGround(terrain, aoLate ? { aoNear: { x: startAt.x, z: startAt.z, r: 1000 * proj.S }, coarse: { x: startAt.x, z: startAt.z, r: 2500 * proj.S } } : {});
   scene.add(ground);
   // light mode: only the landmarks cast shadows; the hill-shadow proxy goes
   const groundShadow = ground.getObjectByName('ground-shadow');
@@ -385,6 +386,7 @@ async function start() {
 
   loader.set(0.6, t('Прокладываем улицы'));
   await nextFrame();
+  roads.netPre = usableNetPre(loaded.netPre, typeof __NET_V__ === 'string' ? __NET_V__ : '');
   buildNetwork(roads, project, heightAt); // memoized: buildRoads reads the same network
   mark('network');
   // a phone walk start: markings, sidewalks and islands beyond 300 m of the

@@ -3,6 +3,7 @@ import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fitsHash } from './scripts/fits-hash.mjs';
+import { networkHash } from './scripts/network-hash.mjs';
 
 // One content hash of data/ and cities/ (paths and bytes, never mtimes). The app
 // adds it to every data URL as ?v=<hash> (src/version.js), so a data file is
@@ -101,7 +102,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     publicDir: 'public',
     // __FITS_V__: the hash the precomputed landmark fits must carry (src/fit-pre.js)
-    define: { __KNOWN_CITIES__: JSON.stringify(known), __DATA_V__: JSON.stringify(mode === 'development' ? '' : dataVersion(ROOT)), __FITS_V__: JSON.stringify(fitsHash(ROOT)) },
+    define: { __KNOWN_CITIES__: JSON.stringify(known), __DATA_V__: JSON.stringify(mode === 'development' ? '' : dataVersion(ROOT)), __FITS_V__: JSON.stringify(fitsHash(ROOT)), __NET_V__: JSON.stringify(networkHash(ROOT)) },
     build: {
       assetsDir: 'static',
       chunkSizeWarningLimit: 1200,
