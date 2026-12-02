@@ -38,14 +38,30 @@ Sources: 22 day photos taken by the owner (Praça da República, Avenida Central
 | Carousel on the praça near the Turismo building | `carrossel` in `natal/avenida` (dx 4, dz 28) | move to the praça; add barriers and kiosk |
 | Market gate | missing | new kind `portico-mercado` |
 | Long chalet rows on both sides | 8 `banca` within ±20 m | extend the rows along the promenade; red name boards |
-| Festoon lights, night light tunnel | missing (only `grinalda` in Rua do Souto) | new kinds `festao` (day bulbs) and `tunel-luz` (night) |
+| Festoon lights, night light tunnel | missing (only `grinalda` in Rua do Souto) | new kind `festao`; the tunnel is six X pairs of `festao` (Rev. 3 of the spec: no `tunel-luz` kind) |
 | Ferris wheel at the east end | `roda-gigante` (dx 12, dz 40) | check the place against the photos; night colours |
 | Presépio in the north garden | missing | new kind `presepio` (stable, figures, sheep) |
 | Casa do Pai Natal with reindeer | `casa-pai-natal` (dx 0, dz -30) | move beside the presépio; add reindeer and fence |
 | Ice rink | moved to Praça do Município (rules 16-18) | not in the photos; keep until the owner says where |
-| Searchlights, artificial snow, drone show | `sky` exists | check `sky` against the drone shapes |
+| Searchlights, artificial snow, drone show | `sky` is `[]` and nothing draws it | out of v2 (Rev. 3 of the spec: Future Improvements) |
 
-Every new or moved prop must pass dressing-check rules 16-18 and the walk budget (desktop ≤ 329, phone ≤ 191 calls).
+Every new or moved prop must pass dressing-check rules 16-19 and the walk budget (desktop ≤ 329, phone ≤ 191 calls). The spec's Baselines table has the measured numbers.
+
+## Photo to feature map
+
+Added in Rev. 3 of the spec. The photos are local; the numbers are committed. **Read** means a resolver looked at the image on 2026-12-02; **Rev. 2** means the number comes from Rev. 2 and was not re-read.
+
+| Photo | Shows | Status |
+|---|---|---|
+| 41 | The market gate seen from the praça; the wheel far down the axis; planters at the gate | Read |
+| 47 | The carousel on paved ground with barriers and the red ticket kiosk; the Turismo building behind | Read |
+| 50 | The nativity railing with garland and red bows on the north side; the chalet row on the south; strings overhead; the wheel | Read |
+| 51 | The Pai Natal house front, white and brown reindeer, picket fence, red skirt | Read |
+| 58 | The municipal night aerial: the tree on a red stage with steps, the lit carousel, a ladder of crossed strings to the wheel | Read |
+| 36, 39 | The Turismo building (entrance and tower). Not the promenade (Rev. 2 listed 36 there) | Read |
+| 42, 48, 52, 62 | Nativity scene (42, 52), carousel (48), tree stage (62) | Rev. 2 |
+
+The Turismo building is not a landmark in `data/landmarks.json`. No placement uses its corner.
 
 ## Next
 
