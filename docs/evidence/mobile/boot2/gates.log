@@ -1,0 +1,258 @@
+## teleport
+praca-republica: early ok=true lift=0 inside=false blocked=false | late ok=true lift=0 inside=false blocked=false
+avenida-central: early ok=true lift=0.4 inside=false blocked=false | late ok=true lift=0.4 inside=false blocked=false
+arco-porta-nova: early ok=true lift=0.5 inside=false blocked=false | late ok=true lift=0.5 inside=false blocked=false
+OK
+exit 0
+## walk budget
+ok   budget desktop: calls p50 293 p95 293 max 293 (limit 329, 89 %); triangles p50 3.03 M p95 3.03 M max 3.03 M (limit 3.36 M, 90 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+ok   budget phone: calls p50 139 p95 139 max 139 (limit 191, 73 %); triangles p50 1.22 M p95 1.22 M max 1.22 M (limit 1.59 M, 77 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+
+all passed
+exit 0
+## hud
+ok   map phone-p en: the HUD is on, mode map, html[data-hud=phone-p]
+ok   map phone-p en (map): [1] targets 44x44 or more
+ok   map phone-p en (map): [2] no overlapping targets
+ok   map phone-p en (map): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   map phone-p en (map): [4] targets inside the viewport minus insets
+ok   map phone-p en: [F18] 15 Menu tools ≥ 44 px (min 44), close 44 px
+ok   map phone-p en: [F18] group titles ≥ 12 px (min 12)
+ok   map phone-p en: no page error
+ok   walk phone-p en: the HUD is on, mode walk
+ok   walk phone-p en: layout class phone-p
+ok   walk phone-p en: [1] targets 44x44 or more
+ok   walk phone-p en: [2] no overlapping targets
+ok   walk phone-p en: [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   walk phone-p en: [4] targets inside the viewport minus insets
+ok   walk phone-p en: [8] no key letter on touch
+ok   walk phone-p en: [5] coverage 17.5 % ≤ 21 %
+ok   walk phone-p en: [6] the walker (195,422) is under no panel
+ok   walk phone-p en: [9] no opaque HUD element in the centre third
+ok   walk phone-p en: [F16] the walk exit reads "Map" (Map)
+ok   walk phone-p en: [7] the banner meets no slot
+ok   walk phone-p en: [7] opening a sheet ends the banner; the toast holds "Mission accepted · The cake for Dona Rosa"
+ok   walk phone-p en: a different sheet resets the body scrollTop; a same-id redraw keeps it ({"set":120,"same":120,"other":0})
+ok   walk phone-p en: [8] a heading with 7 m free ahead
+ok   walk phone-p en: [8] half the ring walks at 0.7 m/s (0.7 ± 0.1)
+ok   walk phone-p en: [8] the ring walks at 1.39 m/s (1.4 ± 0.1)
+ok   walk phone-p en: [8] 1.5 radii runs at 4.2 m/s (≥ 3.36), border gold: true
+ok   walk phone-p en: [11] Escape with nothing open ends the walk; mode map
+ok   walk phone-p en: no page error
+ok   walk-menu phone-p en: the HUD is on, mode walk
+ok   walk-menu phone-p en: layout class phone-p
+ok   walk-menu phone-p en: the calendar is mounted (its tool and menu item)
+ok   walk-menu phone-p en: the menu opens with the first item focused (In the city, Left-handed)
+ok   walk-menu phone-p en: no Report item without ?report=1
+ok   walk-menu phone-p en: Left-handed is a menuitemcheckbox, off
+ok   walk-menu phone-p en: [F5] menu groups and items ["title:City","item:calendar","title:Settings","item:hand"]
+ok   walk-menu phone-p en: [F8] 0 .hud-menu-note
+ok   walk-menu phone-p en: [F8] the tr box is 48 px wide (≤ 104)
+ok   walk-menu phone-p en: [1] menu items 186x48 px or more (≥ 44)
+ok   walk-menu phone-p en: [F14] the menu 125..296 lies inside the viewport (844); the last item is reachable by scroll (true, overflow-y auto)
+ok   walk-menu phone-p en: [F14] the open menu takes the tap over 0 HUD target(s) under it
+ok   walk-menu phone-p en (menu open): [1] targets 44x44 or more
+ok   walk-menu phone-p en (menu open): [2] no overlapping targets
+ok   walk-menu phone-p en (menu open): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   walk-menu phone-p en (menu open): [4] targets inside the viewport minus insets
+ok   walk-menu phone-p en (menu open): [8] no key letter on touch
+ok   walk-menu phone-p en: [11] Escape closes the menu, focus back on "⋯", walk.active stays true
+ok   walk-menu phone-p en: Left-handed moves br to the left and saves braga-hud-v1
+ok   walk-menu phone-p en: a press outside closes the menu
+ok   walk-menu phone-p en: no page error
+ok   talk phone-p en: the HUD is on, mode walk
+ok   talk phone-p en: layout class phone-p
+ok   talk phone-p en: the walker stands by Dona Rosa
+ok   talk phone-p en: the Talk action is registered
+ok   talk phone-p en: the context button reads "Talk" (Talk: Dona Rosa)
+ok   talk phone-p en: no .sm-prompt is built under the flag
+ok   talk phone-p en (talk-prompt): [1] targets 44x44 or more
+ok   talk phone-p en (talk-prompt): [2] no overlapping targets
+ok   talk phone-p en (talk-prompt): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk phone-p en (talk-prompt): [4] targets inside the viewport minus insets
+ok   talk phone-p en (talk-prompt): [8] no key letter on touch
+ok   talk phone-p en: [5] coverage 8.9 % ≤ 21 %
+ok   talk phone-p en: [6] the walker (195,422) is under no panel
+ok   talk phone-p en: [9] no opaque HUD element in the centre third
+ok   talk phone-p en: the context button opens the mission sheet
+ok   talk phone-p en: the sheet title is the speaker "Dona Rosa"
+ok   talk phone-p en (talk sheet peek): [1] targets 44x44 or more
+ok   talk phone-p en (talk sheet peek): [2] no overlapping targets
+ok   talk phone-p en (talk sheet peek): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk phone-p en (talk sheet peek): [4] targets inside the viewport minus insets
+ok   talk phone-p en (talk sheet peek): [8] no key letter on touch
+ok   talk phone-p en: [5] coverage with the talk sheet peek 31.8 % ≤ 45 %
+ok   talk phone-p en: [6] the walker (195,221) stays visible with the talk sheet peek
+ok   talk phone-p en: the handle snaps to full
+ok   talk phone-p en (talk sheet full): [1] targets 44x44 or more
+ok   talk phone-p en (talk sheet full): [2] no overlapping targets
+ok   talk phone-p en (talk sheet full): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk phone-p en (talk sheet full): [4] targets inside the viewport minus insets
+ok   talk phone-p en (talk sheet full): [8] no key letter on touch
+ok   talk phone-p en: [12] a second say() keeps the sheet and its text, no page error
+ok   talk phone-p en: [3.9] the sheet focuses its first action
+ok   talk phone-p en: [11] L with the mission sheet open does nothing
+ok   talk phone-p en: [11] Escape closes the mission sheet; walk.active stays true ({"open":null,"talking":null,"active":true})
+ok   talk phone-p en: [11] with the sheet and the report open, Escape closes the report and the sheet stays
+ok   talk phone-p en: [11] Enter on the focused Accept presses it and opens no chat ({"open":null,"run":"pasteis","chat":null})
+ok   talk phone-p en: [12] after a walk exit and re-entry the mission objective is back in 103 ms (≤ 500)
+ok   talk phone-p en: the walker stands 8 m from the coder window
+ok   talk phone-p en: the coder-chat action is registered
+ok   talk phone-p en: no .bc-prompt is built under the flag
+ok   talk phone-p en: [11] one T opens the coder sheet once ({"open":"coder","coder":true,"panels":1,"h":"full"})
+ok   talk phone-p en (coder sheet): [1] targets 44x44 or more
+ok   talk phone-p en (coder sheet): [2] no overlapping targets
+ok   talk phone-p en (coder sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk phone-p en (coder sheet): [4] targets inside the viewport minus insets
+ok   talk phone-p en (coder sheet): [8] no key letter on touch
+ok   talk phone-p en: [12] Escape on coder leaves no bc-open class, openId null, the walk goes on
+ok   talk phone-p en: no page error
+ok   mission phone-p en: the HUD is on, mode walk
+ok   mission phone-p en: layout class phone-p
+ok   mission phone-p en: [7] the start banner "Hot pastéis · Take the pastéis to Sr. Joaquim" meets no slot
+ok   mission phone-p en: the mission bar is the objective in tc; no sheet open
+ok   mission phone-p en: the banner has ended after 2.2 s
+ok   mission phone-p en (mission): [1] targets 44x44 or more
+ok   mission phone-p en (mission): [2] no overlapping targets
+ok   mission phone-p en (mission): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mission phone-p en (mission): [4] targets inside the viewport minus insets
+ok   mission phone-p en (mission): [8] no key letter on touch
+ok   mission phone-p en: [5] coverage 15.3 % ≤ 21 %
+ok   mission phone-p en: [6] the walker (195,422) is under no panel
+ok   mission phone-p en: [9] no opaque HUD element in the centre third
+ok   mission phone-p en: [3.9] the hurry clock adds "!" (0:10 !)
+ok   mission phone-p en: no page error
+ok   ride phone-p en: the HUD is on, mode walk
+ok   ride phone-p en: layout class phone-p
+ok   ride phone-p en: the walker stands by a scooter, out of talk range
+ok   ride phone-p en: the Ride action is registered
+ok   ride phone-p en: the context button mounts the scooter; the action is Off
+ok   ride phone-p en: the speed "0 km/h" is the status line; no prompt
+ok   ride phone-p en: the context button reads "Off"
+ok   ride phone-p en (ride): [1] targets 44x44 or more
+ok   ride phone-p en (ride): [2] no overlapping targets
+ok   ride phone-p en (ride): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   ride phone-p en (ride): [4] targets inside the viewport minus insets
+ok   ride phone-p en (ride): [8] no key letter on touch
+ok   ride phone-p en: [5] coverage 9.8 % ≤ 21 %
+ok   ride phone-p en: [6] the walker (195,8594) is under no panel
+ok   ride phone-p en: [9] no opaque HUD element in the centre third
+ok   ride phone-p en: Off gets off the scooter
+ok   ride phone-p en: no page error
+ok   map desktop en: the HUD is on, mode map, html[data-hud=desktop]
+ok   map desktop en (map): [1] targets 44x44 or more
+ok   map desktop en (map): [2] no overlapping targets
+ok   map desktop en (map): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   map desktop en (map): [4] targets inside the viewport minus insets
+ok   map desktop en: no page error
+ok   walk desktop en: the HUD is on, mode walk
+ok   walk desktop en: layout class desktop
+ok   walk desktop en: [1] targets 44x44 or more
+ok   walk desktop en: [2] no overlapping targets
+ok   walk desktop en: [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   walk desktop en: [4] targets inside the viewport minus insets
+ok   walk desktop en: [5] coverage 3 % ≤ 5 %
+ok   walk desktop en: [6] the walker (720,450) is under no panel
+ok   walk desktop en: [9] no opaque HUD element in the centre third
+ok   walk desktop en: [F16] the walk exit reads "Map" (Map)
+ok   walk desktop en: [7] the banner meets no slot
+ok   walk desktop en: [7] opening a sheet ends the banner; the toast holds "Mission accepted · The cake for Dona Rosa"
+ok   walk desktop en: a different sheet resets the body scrollTop; a same-id redraw keeps it ({"set":120,"same":120,"other":0})
+ok   walk desktop en: [11] Escape with nothing open ends the walk; mode map
+ok   walk desktop en: no page error
+ok   walk-menu desktop en: the HUD is on, mode walk
+ok   walk-menu desktop en: layout class desktop
+ok   walk-menu desktop en: the calendar is mounted (its tool and menu item)
+ok   walk-menu desktop en: the menu opens with the first item focused (In the city, Left-handed)
+ok   walk-menu desktop en: no Report item without ?report=1
+ok   walk-menu desktop en: Left-handed is a menuitemcheckbox, off
+ok   walk-menu desktop en: [F5] menu groups and items ["title:City","item:calendar","title:Settings","item:hand"]
+ok   walk-menu desktop en: [F8] 0 .hud-menu-note
+ok   walk-menu desktop en: [F8] the tr box is 40 px wide (≤ 104)
+ok   walk-menu desktop en: [F14] the menu 58..213 lies inside the viewport (900); the last item is reachable by scroll (true, overflow-y auto)
+ok   walk-menu desktop en: [F14] the open menu takes the tap over 0 HUD target(s) under it
+ok   walk-menu desktop en (menu open): [1] targets 44x44 or more
+ok   walk-menu desktop en (menu open): [2] no overlapping targets
+ok   walk-menu desktop en (menu open): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   walk-menu desktop en (menu open): [4] targets inside the viewport minus insets
+ok   walk-menu desktop en: [11] Escape closes the menu, focus back on "⋯", walk.active stays true
+ok   walk-menu desktop en: Left-handed is set (no br on a mouse-only desktop) and saves braga-hud-v1
+ok   walk-menu desktop en: a press outside closes the menu
+ok   walk-menu desktop en: no page error
+ok   talk desktop en: the HUD is on, mode walk
+ok   talk desktop en: layout class desktop
+ok   talk desktop en: the walker stands by Dona Rosa
+ok   talk desktop en: the Talk action is registered
+ok   talk desktop en: the key chip reads "E · Talk"
+ok   talk desktop en: no .sm-prompt is built under the flag
+ok   talk desktop en (talk-prompt): [1] targets 44x44 or more
+ok   talk desktop en (talk-prompt): [2] no overlapping targets
+ok   talk desktop en (talk-prompt): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk desktop en (talk-prompt): [4] targets inside the viewport minus insets
+ok   talk desktop en: [5] coverage 0.6 % ≤ 5 %
+ok   talk desktop en: [6] the walker (720,450) is under no panel
+ok   talk desktop en: [9] no opaque HUD element in the centre third
+ok   talk desktop en: the context button opens the mission sheet
+ok   talk desktop en: the sheet title is the speaker "Dona Rosa"
+ok   talk desktop en (talk sheet panel): [1] targets 44x44 or more
+ok   talk desktop en (talk sheet panel): [2] no overlapping targets
+ok   talk desktop en (talk sheet panel): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk desktop en (talk sheet panel): [4] targets inside the viewport minus insets
+ok   talk desktop en: [6] the walker (550,450) stays visible with the talk sheet panel
+ok   talk desktop en: [12] a second say() keeps the sheet and its text, no page error
+ok   talk desktop en: [3.9] the sheet focuses its first action
+ok   talk desktop en: [11] L with the mission sheet open does nothing
+ok   talk desktop en: [11] Escape closes the mission sheet; walk.active stays true ({"open":null,"talking":null,"active":true})
+ok   talk desktop en: [11] with the sheet and the report open, Escape closes the report and the sheet stays
+ok   talk desktop en: [11] Enter on the focused Accept presses it and opens no chat ({"open":null,"run":"pasteis","chat":null})
+ok   talk desktop en: [12] after a walk exit and re-entry the mission objective is back in 315 ms (≤ 500)
+ok   talk desktop en: the walker stands 8 m from the coder window
+ok   talk desktop en: the coder-chat action is registered
+ok   talk desktop en: no .bc-prompt is built under the flag
+ok   talk desktop en: [11] one T opens the coder sheet once ({"open":"coder","coder":true,"panels":1,"h":"full"})
+ok   talk desktop en (coder sheet): [1] targets 44x44 or more
+ok   talk desktop en (coder sheet): [2] no overlapping targets
+ok   talk desktop en (coder sheet): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   talk desktop en (coder sheet): [4] targets inside the viewport minus insets
+ok   talk desktop en: [12] Escape on coder leaves no bc-open class, openId null, the walk goes on
+ok   talk desktop en: no page error
+ok   mission desktop en: the HUD is on, mode walk
+ok   mission desktop en: layout class desktop
+ok   mission desktop en: [7] the start banner "Hot pastéis · Take the pastéis to Sr. Joaquim" meets no slot
+ok   mission desktop en: the mission bar is the objective in tc; no sheet open
+ok   mission desktop en: the banner has ended after 2.2 s
+ok   mission desktop en (mission): [1] targets 44x44 or more
+ok   mission desktop en (mission): [2] no overlapping targets
+ok   mission desktop en (mission): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   mission desktop en (mission): [4] targets inside the viewport minus insets
+ok   mission desktop en: [5] coverage 3 % ≤ 5 %
+ok   mission desktop en: [6] the walker (720,450) is under no panel
+ok   mission desktop en: [9] no opaque HUD element in the centre third
+ok   mission desktop en: [3.9] the hurry clock adds "!" (0:10 !)
+ok   mission desktop en: no page error
+ok   ride desktop en: the HUD is on, mode walk
+ok   ride desktop en: layout class desktop
+ok   ride desktop en: the walker stands by a scooter, out of talk range
+ok   ride desktop en: the Ride action is registered
+ok   ride desktop en: the context button mounts the scooter; the action is Off
+ok   ride desktop en: the speed "0 km/h" is the status line; no prompt
+ok   ride desktop en (ride): [1] targets 44x44 or more
+ok   ride desktop en (ride): [2] no overlapping targets
+ok   ride desktop en (ride): [3] text 12 px+, sheet body 14 px+, no nested dialog
+ok   ride desktop en (ride): [4] targets inside the viewport minus insets
+ok   ride desktop en: [5] coverage 0.8 % ≤ 5 %
+ok   ride desktop en: [6] the walker (720,9037) is under no panel
+ok   ride desktop en: [9] no opaque HUD element in the centre third
+ok   ride desktop en: Off gets off the scooter
+ok   ride desktop en: no page error
+check-hud: OK (234 assertions)
+exit 0
+## play3
+ok  dressing.json: 0 warning(s); 1 set(s), 5 sites, 28 props, 0 cortejos, 1 sources
+note: item fartura: set sao-joao is not in dressing.json yet (planned)
+note: icons: 2 of 34 files missing in assets/mochila (first five: cat, dog)
+ok  mochila.json: 0 warning(s); 12 items, 10 finds, 10 badges, 34 icons, 5 sources, 6 sights
+note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)
+ok  pets.json: 0 warning(s); 20 residents, 11 breeds
+ok  play3: 3 file(s), 0 warning(s) (today 2026-12-02, strict)
+exit 0

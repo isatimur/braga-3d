@@ -241,3 +241,40 @@ Cost and risk:
 - Phone GPU stays 194 to 227 MB (the CPU copy of a late buffer is freed before its first draw).
 
 Next to reach 8 s: roads (`buildNetwork`, `planCuts`: 1.1 s) by a near and far split of the network; the stone textures (0.5 s, a pure function of nothing: a worker or a baked file); the ground grid (1.8 s before the first frame).
+
+## Stage 2 (branch perf/boot-8s): boot to 8 s
+
+Target: interactive at most 8 s at 4x CPU (phone profile, Fast 4G, auto class S). Result: 7.9 to 8.4 s, median 8.2 s, against 10.1 to 10.2 s on main ad3030f. The target is missed by about 0.2 s. At 6x: 11.0 to 11.5 s against 13.8 to 14.2 s.
+
+What changed:
+
+1. `planCuts` rejects samples outside the approach box before the nearest-point scan, and keeps only the samples within reach of a portal (same cuts; `scripts/network-cuts-pin.test.mjs` pins a digest of the network from main).
+2. Stone textures are a pure pixel function (`src/stone-data.js`), built in a worker from the start (same bytes; `scripts/stone-data.test.mjs`).
+3. Ground AO within 1 km of a phone walk start is done before the first frame, the rest in 20 ms slices after the first full frame (same colours; `scripts/ground-ao.test.mjs`).
+4. Lane markings, sidewalks and roundabout islands beyond 300 m of the start are built after the first full frame (`roadLayer.finishDetail`). The roundabout count comes from the network, so the stats do not change.
+5. `scripts/probe-boot-teleport.mjs`: a "Go there" teleport at interactive and again at ready, for the Praça, the Avenida Central and the Arco. Late pieces join the collision and the surface index through `walk.addSolids` and `finishDetail`. All three targets succeed, never inside a solid, and the lift under the feet is equal early and late (0, 0.4, 0.5 m).
+
+Boot marks, seconds, 4x CPU (two runs each; the Mac load average was 15 to 200 during these runs, caused by other jobs, so read the order, not the decimals):
+
+| mark | main run 1 | main run 2 | branch run 1 | branch run 2 | after the last change, run 1 | run 2 |
+| --- | --- | --- | --- | --- | --- | --- |
+| data | 2.7 | 2.6 | 2.7 | 2.8 | 2.9 | 2.7 |
+| ground | 4.7 | 4.6 | 3.9 | 4.0 | 4.1 | 3.9 |
+| first frame | 4.8 | 4.7 | 4.0 | 4.1 | 4.2 | 4.0 |
+| pads | 5.2 | 5.2 | 4.5 | 4.6 | 4.7 | 4.5 |
+| near fits | 6.0 | 5.9 | 5.3 | 5.4 | 5.5 | 5.1 |
+| network | - | - | 6.1 | 6.2 | 6.3 | 5.8 |
+| roads | 8.4 | 8.3 | 6.8 | 6.9 | 7.0 | 6.5 |
+| buildings | 8.6 | 8.6 | 7.1 | 7.2 | 7.3 | 6.9 |
+| landmarks | 9.8 | 9.8 | 7.8 | 7.9 | 8.0 | 7.6 |
+| interactive | 10.2 | 10.1 | 8.2 | 8.2 | 8.4 | 7.9 |
+| far city done | 17.9 | 18.0 | 17.0 | 17.0 | 17.5 | 16.9 |
+| ready | 20.2 | 20.2 | 19.3 | 19.4 | 19.9 | 19.3 |
+
+Interactive at 6x: main 14.2 and 13.8 s; branch 11.5 and 11.5 s; after the last change 11.2 and 11.0 s. Load average (1 min) at the start of each run: 31, 31, 75, 58 (first set); 163, 209 (second set). Logs and screenshots: `docs/evidence/mobile/boot2/`.
+
+What each change bought at 4x (from the marks): ground AO near first and the stone textures in a worker about 0.8 s (ground 4.7 to 3.9 s); roads beyond 300 m after the first frame and the first planCuts reject about 0.6 s (near fits to roads 2.4 s down to 1.5 s). The last planCuts change took 0.1 s on the desktop CPU profile (network 520 ms, from 700 ms), too small to read through the load noise.
+
+Gates: `npm test` 579 pass; `npm run verify` OK; `check-walk --budget only` desktop 293 calls (limit 329), phone 139 (limit 191); `check-hud --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride` 234 assertions OK; `check-play3 --strict` OK; the boot teleport probe OK. The screenshots of the phone start, the Praça and the Arco, and the desktop start, match main (`branch-*.png`, `main-*.png`).
+
+Next to reach 8 s with margin: the road network (`buildNetwork` 0.7 s at 4x; precompute it at build time with a content hash, a fallback and an equality test), or a cheaper ground grid before the first frame (1.0 s).
