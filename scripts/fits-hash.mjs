@@ -19,7 +19,8 @@ const FILES = [
   'src/models.js',
   'src/geo.js',
   'src/terrain.js',
-  'package.json',
+  // not package.json: its scripts change often and do not affect a fit; the
+  // installed three.js version is hashed below
 ];
 const DIRS = ['src/models'];
 
