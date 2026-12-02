@@ -49,8 +49,21 @@ const snapshot = (page) =>
       calls: b.calls,
       panelText: (view?.innerText || '').trim().length,
       panelKids: view?.childElementCount || 0,
+      street: b.streetscape?.stats?.status,
+      calcada: b.streetscape?.stats?.calcadaTriangles || 0,
     };
   });
+// The walker re-enters the walk and must stand on paving (the street lanes are
+// built): a start on bare grass (lift 0) means no street level. A cold #walk
+// link starts at the map origin before the lanes exist, so it is not a test.
+const repave = async (page) => {
+  await page.evaluate(() => window.__braga.walk.stop());
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { location.hash = 'walk'; });
+  await page.waitForFunction(() => window.__braga.walk?.active === true, null, { timeout: 20000 });
+  await page.waitForTimeout(1500);
+  return page.evaluate(() => ({ lift: window.__braga.walk.state.liftM }));
+};
 
 const browser = await chromium.launch({ args: GL });
 try {
@@ -88,6 +101,10 @@ try {
     console.log('     caches', JSON.stringify(sizes));
     ok(on.built >= MIN_BUILDINGS, `${mode} online: ${on.built} buildings built (>= ${MIN_BUILDINGS})`);
     if (mode === 'map') ok(on.panelText > 40, `${mode} online: panel filled (${on.panelText} chars)`);
+    if (mode === 'walk') {
+      const p = await repave(page);
+      ok(p.lift > 0.2, `${mode} online: a walk start stands on paving (${p.lift} m above terrain)`);
+    }
 
     await context.setOffline(true);
     const errs0 = errors.length;
@@ -103,6 +120,12 @@ try {
       ok(off.built >= MIN_BUILDINGS && off.built === on.built, `${mode} offline reload: ${off.built} buildings built (online ${on.built})`);
       ok(off.tris > 0 && off.calls > 0, `${mode} offline reload: ${off.tris} scene triangles, ${off.calls} draw calls`);
       if (mode === 'map') ok(off.panelText > 40 && off.panelKids > 0, `${mode} offline reload: panel filled (${off.panelText} chars)`);
+      // street level (paving, lanes, furniture) came from the cache
+      ok(off.street === 'ready' && off.calcada >= on.calcada * 0.9, `${mode} offline reload: street level ${off.street}, ${off.calcada} paving triangles (online ${on.calcada})`);
+      if (mode === 'walk') {
+        const p = await repave(page).catch(() => null);
+        ok(!!p && p.lift > 0.2, `${mode} offline reload: a walk start stands on paving (${p?.lift} m above terrain)`);
+      }
     } else ok(false, `${mode} offline reload: no snapshot`);
     ok(errors.length === errs0, `${mode} offline reload: no page error${errors.length > errs0 ? ` (${errors.slice(errs0).join(' | ')})` : ''}`);
     if (OUT) {
