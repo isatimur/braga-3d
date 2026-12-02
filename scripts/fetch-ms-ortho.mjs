@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Imagery cache for the roof gate (docs/specs/ms-gates-v2.md, 6.1): DGT Ortofotos 2021, open WMS, CC BY 4.0.
 //
-//   node scripts/fetch-ms-ortho.mjs (--cells <file> | --ids <file>) [--limit N] [--cache <dir>] [--dry-run]
+//   node scripts/fetch-ms-ortho.mjs (--cells <file> | --ids <file>) [--limit N] [--delay MS] [--cache <dir>] [--dry-run]
 //
 //   --cells  the file written by `fetch-ms-buildings.mjs --build --roof-cells <file>` ({ cells: [{ key, n }] })
 //   --ids    a sample file ({ rows: [{ ring }] }): the cells of its in-scope rows
@@ -65,6 +65,10 @@ if (limit !== undefined) {
   if (!(+limit > 0)) die('--limit takes a number above 0');
   cells = cells.slice(0, +limit);
 }
+// --delay MS: a pause after each fetched cell (the DGT WMS refused us after
+// about 100 cells sent back to back)
+const delayMs = val('--delay') === undefined ? 0 : +val('--delay');
+if (!(delayMs >= 0)) die('--delay takes milliseconds, 0 or more');
 const dir = orthoCacheDir(val('--cache'));
 const freeBytes = () => {
   mkdirSync(dir, { recursive: true });
@@ -158,6 +162,7 @@ for (const c of cells) {
     rowFails = 0;
     console.log(`cell ${c.key} n ${c.n} ${buf.length} (${done}/${cells.length})`);
     if (++sinceSave >= 25) save();
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
   } catch (e) {
     failed.push({ key: c.key, why: e.message });
     rowFails++;
