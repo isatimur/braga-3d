@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### MS roof gate, PR A (2026-12-02, worktree braga-3d-wt-roof, branch feat/ms-roof-shadow)
+- Built from docs/specs/ms-gates-v2.md Rev. 3: png-lib, ms-roof-lib, ms-ortho-cache, fetch-ms-ortho, ms-roof-fit, ms-roof-replay, `--roof off|shadow|on` and `--roof-cells` in fetch-ms-buildings, `--tag` in ms-overlay-score, `--exclude` in ms-label-sample.
+- Verified: `npm test` 634/634; `npm run verify` OK; check-roads and check-coverage exit 0; `--roof off` build leaves `data/` and `counts` equal to main; `--roof-cells` runs with no cache and no model (82 739 outlines, 1 370 cells).
+- Blocked: the DGT WMS host did not accept connections. No cell is cached. Next: `MS_ORTHO_CACHE=<dir> node scripts/fetch-ms-ortho.mjs --ids docs/evidence/osm-buildings/sample.json`, then `--features`, `--fit`, the replay (PASS or STOP), `--cells output/ms-roof-cells.json`, shadow build and report.
+
 ### Session 001
 
 - Date: 2026-10-03

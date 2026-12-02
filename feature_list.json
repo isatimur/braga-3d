@@ -1558,6 +1558,18 @@
         "audit-osm: gaps 86 to 83, byClass {outsideGrid 13, wayside 7, schoolRoof 40, tooSmall 23, real 3} to real 0; MS files byte-identical; rebuild twice byte-identical; S4 and S2 not built"
       ],
       "notes": "Branch feat/ms-gates. S4 (labelled sample) and S2 (crown gate) are later stages. Not pushed."
+    },
+    {
+      "id": "ms-roof-gate",
+      "priority": 77,
+      "area": "data",
+      "title": "MS roof gate R1 ground-only (docs/specs/ms-gates-v2.md Rev. 3, PR A: cache, fit, shadow)",
+      "user_visible_behavior": "None in PR A. With --roof on (PR B, after the holdout passes) about 12 700 MS outlines that cover no roof are no longer drawn.",
+      "status": "in_progress",
+      "evidence": [
+        "2026-12-02: npm test 634/634; npm run verify OK; --roof off build equal to main (data and counts); --roof-cells 82 739 outlines in 1 370 cells; imagery fetch blocked (DGT WMS unreachable), fit and shadow report open"
+      ],
+      "notes": "Branch feat/ms-roof-shadow. Status stays in_progress until the holdout passes."
     }
   ]
 }

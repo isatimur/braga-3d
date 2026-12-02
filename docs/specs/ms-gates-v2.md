@@ -380,6 +380,8 @@ Data files: `git diff --exit-code -- data/buildings.json data/footprints.json da
 
 ## 13. Done
 
+PR A progress note (2026-12-02, branch feat/ms-roof-shadow): code, tests, `--roof off|shadow|on`, `--roof-cells`, fetch tool, fit and replay are built; `npm test` 634/634, `--roof off` leaves data and counts equal to main. `--roof-cells` found 82 739 in-scope outlines in 1 370 cells (about 1.5 GB). The imagery fetch is blocked: cartografia.dgterritorio.gov.pt timed out on connect from this machine (first calls failed, one curl worked, then none). The fit, the replay, the shadow report and the PASS or STOP call are open until the cache holds the 197 cells of `--ids` and the 1 370 cells of `--cells`.
+
 PR A (cache, features, fit, frozen model, shadow):
 - `npm test` passes. The `--ids` fetch of the 250 labels ran (at most 218 cells) and the mean size and the cell count of the full set are stated. `--roof-cells` ran on a clone with no cache and no model.
 - The replay matches Section 8 within the margins (out-of-fold matrix, one decimal, defined in 6.4). If the out-of-fold false recall is under 45 %, or the replay is outside the margins, the PR says so and stops (the gate stays report-only).
