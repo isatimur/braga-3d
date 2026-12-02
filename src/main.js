@@ -9,7 +9,7 @@ import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
 import { setWaterLite, setWaterLiteLive, seekWater, resumeWater } from './water.js';
 import { initPerf, showNotice } from './perf.js';
-import { netProfile } from './net-adapt.js';
+import { netProfile, loadPhoto } from './net-adapt.js';
 import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
@@ -2316,8 +2316,8 @@ async function start() {
           img.alt = '';
           img.decoding = 'async';
           img.loading = 'lazy';
-          img.src = assetUrl(o.it.data.image);
           th.append(img);
+          loadPhoto(img, assetUrl(o.it.data.image), { host: th, quiet: true });
         }
       }
       el.classList.toggle('has-thumb', want);

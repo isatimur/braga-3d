@@ -60,7 +60,7 @@ export async function netFetch(url, init = {}, { prof = null, fetchFn = globalTh
 // A photo with no variant name, or whose variant fails to load, keeps the old
 // rule: tap to load. `label` is the old button text, `fullLabel` the swap button.
 // Returns true when the picture itself waits (no image shown yet).
-export function loadPhoto(img, url, { host = img.parentElement, label = 'Load photo', fullLabel = 'Tap for full photo', force = false, prof = null } = {}) {
+export function loadPhoto(img, url, { host = img.parentElement, label = 'Load photo', fullLabel = 'Tap for full photo', force = false, prof = null, quiet = false } = {}) {
   host?.querySelector?.(':scope > .net-photo-btn')?.remove();
   const plan = force ? { mode: 'full', src: url, full: url } : photoPlan(url, prof || netProfile());
   if (plan.mode === 'full') {
@@ -85,6 +85,10 @@ export function loadPhoto(img, url, { host = img.parentElement, label = 'Load ph
       b.classList.remove('is-corner');
     }, { once: true });
     img.src = plan.src;
+    if (quiet) { // a small picture on screen keeps the small file: no swap button
+      b.remove();
+      return false;
+    }
   } else {
     b.textContent = label;
     img.removeAttribute('src');

@@ -29,7 +29,8 @@
 // clear daylight while the route runs; the visitor's light comes back on
 // exit (see «light» below).
 import * as THREE from 'three';
-import { language } from './i18n.js';
+import { language, t } from './i18n.js';
+import { loadPhoto } from './net-adapt.js';
 import { flightCurve, easeInOut } from './tour.js';
 import { S } from './geo.js';
 import { assetUrl } from './data.js';
@@ -281,9 +282,11 @@ export function createQuest(ctx) {
     if (l.image) {
       photo = el('figure', 'quest-photo');
       const img = el('img');
-      Object.assign(img, { alt: l.name, loading: 'lazy', decoding: 'async', src: assetUrl(l.image) });
-      img.addEventListener('error', () => photo.remove());
+      Object.assign(img, { alt: l.name, loading: 'lazy', decoding: 'async' });
       photo.append(img);
+      loadPhoto(img, assetUrl(l.image), { host: photo, label: t('Загрузить фото'), fullLabel: t('Полное фото') });
+      // after loadPhoto: a missing small file clears src first and keeps the figure
+      img.addEventListener('error', () => { if (img.getAttribute('src')) photo.remove(); });
       const credit = creditNode(l.image_credit, s('photo'));
       if (credit) {
         const cap = el('figcaption', 'quest-credit');

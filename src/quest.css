@@ -176,6 +176,7 @@ body.is-quest-picking .map-label.is-quest-hint { color: #fff; background: var(--
 
 .quest-photo { position: relative; margin: 0 0 12px; border-radius: 8px; overflow: hidden; background: var(--cob-l); }
 .quest-photo img { display: block; width: 100%; height: 170px; object-fit: cover; }
+.quest-photo .net-photo-btn.is-corner { top: 8px; bottom: auto; }
 .quest-credit {
   position: absolute;
   right: 0;

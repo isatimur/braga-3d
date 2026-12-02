@@ -33,3 +33,61 @@ test('every committed original has a variant within the size cap', () => {
     assert.ok(statSync(sm).size <= SMALL_MAX_BYTES, `${sm} over the cap`);
   }
 });
+
+// loadPhoto: the one helper every landmark-photo consumer calls
+import { readFileSync } from 'node:fs';
+import { loadPhoto } from '../src/net-adapt.js';
+
+function fakeDom() {
+  const mk = () => {
+    const n = { children: [], cls: new Set(), listeners: {}, attrs: {} };
+    n.classList = { add: (c) => n.cls.add(c), remove: (c) => n.cls.delete(c) };
+    n.addEventListener = (e, f) => { n.listeners[e] = f; };
+    n.append = (c) => { n.children.push(c); c.parent = n; };
+    n.remove = () => { if (n.parent) n.parent.children = n.parent.children.filter((x) => x !== n); };
+    n.querySelector = () => null;
+    n.removeAttribute = (a) => { delete n.attrs[a]; };
+    n.getAttribute = (a) => n.attrs[a] ?? null;
+    return n;
+  };
+  const img = mk();
+  Object.defineProperty(img, 'src', { get: () => img.attrs.src, set: (v) => { img.attrs.src = v; } });
+  globalThis.document = { createElement: mk };
+  return { img, host: mk() };
+}
+
+test('loadPhoto: slow loads the small file and offers the original', () => {
+  const { img, host } = fakeDom();
+  const waits = loadPhoto(img, '/assets/img/a.jpg', { host, prof: PROFILES.slow });
+  assert.equal(waits, false);
+  assert.equal(img.src, '/assets/img/a.sm.webp');
+  assert.equal(host.children.length, 1);
+  host.children[0].listeners.click({ stopPropagation() {} });
+  assert.equal(img.src, '/assets/img/a.jpg');
+});
+
+test('loadPhoto: quiet keeps the small file with no button', () => {
+  const { img, host } = fakeDom();
+  loadPhoto(img, '/assets/img/a.jpg', { host, prof: PROFILES.slow, quiet: true });
+  assert.equal(img.src, '/assets/img/a.sm.webp');
+  assert.equal(host.children.length, 0);
+});
+
+test('loadPhoto: medium and fast keep the original', () => {
+  for (const cls of ['medium', 'fast']) {
+    const { img, host } = fakeDom();
+    loadPhoto(img, '/assets/img/a.jpg', { host, prof: PROFILES[cls], quiet: true });
+    assert.equal(img.src, '/assets/img/a.jpg', cls);
+    assert.equal(host.children.length, 0);
+  }
+});
+
+test('landmark photo consumers go through loadPhoto', () => {
+  const read = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  for (const f of ['ui.js', 'discovery.js', 'quest.js', 'mochila.js', 'tour.js', 'walk.js', 'main.js']) {
+    assert.match(read(f), /loadPhoto\(/, `${f} must call loadPhoto`);
+  }
+  assert.doesNotMatch(read('discovery.js'), /img\.src\s*=/);
+  assert.doesNotMatch(read('mochila.js'), /img\.src = assetUrl\(lm\.image\)/);
+  assert.doesNotMatch(read('tour.js'), /photoImg\.src\s*=/);
+});

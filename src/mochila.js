@@ -2,6 +2,7 @@
 // every collection and an empty slot for each thing still to find. A lazy chunk,
 // loaded only under ?play3=mochila. It reads the saves and writes none.
 import { t, language, locale } from './i18n.js';
+import { loadPhoto } from './net-adapt.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { mochilaModel } from './mochila-core.js';
 import { store, setVisitGuard } from './mochila-store.js';
@@ -222,10 +223,10 @@ export function installMochila({
             if (!lm) { sourceLink(d, doc.sources, sight(p.id)?.source); return; }
             if (!lm.image) return;
             const fig = el('figure', 'mo-photo'), img = el('img'), cap = el('figcaption'), c = lm.image_credit || {};
-            img.src = assetUrl(lm.image);
             img.alt = '';
             img.width = 240;
             img.loading = 'lazy';
+            loadPhoto(img, assetUrl(lm.image), { host: fig, quiet: true, label: t('Загрузить фото') });
             cap.append(document.createTextNode(c.author ? `${c.author} · ` : ''));
             if (secure(c.source_url)) { const a = el('a', 'mo-src', c.license); a.href = c.source_url; a.target = '_blank'; a.rel = 'noopener'; cap.append(a); } else cap.append(document.createTextNode(c.license || ''));
             fig.append(img, cap);

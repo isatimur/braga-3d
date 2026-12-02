@@ -20,6 +20,8 @@ import * as THREE from 'three';
 import { S } from './geo.js';
 import { t } from './i18n.js';
 import { assetUrl } from './data.js';
+import { loadPhoto, netProfile } from './net-adapt.js';
+import { photoPlan } from './photo-variant.js';
 import { placesWord } from './ui.js';
 import { cityT } from './city.js';
 
@@ -410,8 +412,8 @@ export function createCinema(ctx) {
     counter.textContent = `${i + 1} / ${shotsMeta.length}`;
     photo.classList.remove('is-missing');
     if (l.image) {
-      photoImg.src = assetUrl(l.image);
       photoImg.alt = l.name;
+      loadPhoto(photoImg, assetUrl(l.image), { host: photo, label: t('Загрузить фото'), fullLabel: t('Полное фото') });
     } else {
       photo.classList.add('is-missing');
     }
@@ -419,7 +421,10 @@ export function createCinema(ctx) {
     photoCap.textContent = c && (c.author || c.license) ? `${t('Фото')}: ${[c.author, c.license].filter(Boolean).join(', ')}` : '';
     // preload the next photo while this shot plays
     const next = shotsMeta[i + 1]?.it.data.image;
-    if (next) new Image().src = assetUrl(next);
+    if (next) {
+      const pre = photoPlan(assetUrl(next), netProfile()).src; // null on slow without a variant
+      if (pre) new Image().src = pre;
+    }
   }
 
   // card: in 0.8 s after the shot starts, out 1.2 s before it ends;

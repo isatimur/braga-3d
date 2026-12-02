@@ -1,4 +1,5 @@
-import { language, locale } from './i18n.js';
+import { language, locale, t } from './i18n.js';
+import { loadPhoto } from './net-adapt.js';
 import { CITY } from './city.js';
 import { assetUrl } from './data.js';
 import { dailyPlace, readSaved, osmLink, walkingLink } from './discovery-state.js';
@@ -81,8 +82,9 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
   root.append(el('p', 'discover-intro', c.intro));
   const hero = el('section', 'discover-hero');
   if (daily.image) {
-    const img = el('img', 'discover-photo'); img.src = assetUrl(daily.image); img.alt = ''; img.loading = 'lazy';
+    const img = el('img', 'discover-photo'); img.alt = ''; img.loading = 'lazy';
     img.addEventListener('error', () => { img.hidden = true; }); hero.append(img);
+    loadPhoto(img, assetUrl(daily.image), { host: hero, label: t('Загрузить фото'), fullLabel: t('Полное фото') });
   }
   const heroBody = el('div', 'discover-hero-body');
   heroBody.append(el('p', 'discover-eyebrow', c.daily), el('h2', 'discover-title', daily.name), el('p', 'discover-description', daily.short));
