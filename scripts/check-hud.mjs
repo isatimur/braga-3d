@@ -3837,6 +3837,11 @@ async function gateDressNatal(sizeId, lang, tag) {
     }, [id, dx, dz, tdx, tdz, pitch]);
     // the tunnel of crossed strings (natal-v2.md, Gate edits step 6): 8 m before the first X pair (site dx 0, dz -56), looking east
     shots.push(['tunnel', 'natal/mercado', { x: -38.627, z: -29.399, yaw: 1.4312, pitch: 0.3 }]);
+    // the north garden (natal-v2.md, Gate edits step 6, v2c): on the promenade (site dx -4, dz 0), looking at the middle of the garden (dx -21, dz 15)
+    shots.push(['garden', 'natal/mercado', await sitePose('natal/mercado', -4, 0, -21, 15, 0.1)]);
+    // close views for the ship-look: the nativity scene from 9 m on the promenade side, the house and reindeer from 9 m
+    shots.push(['presepio', 'natal/mercado', await sitePose('natal/mercado', -10, 4, -21, 8, 0.12)]);
+    shots.push(['casa', 'natal/mercado', await sitePose('natal/mercado', -9, 14, -21, 22, 0.12)]);
     if (!treeWaived) {
       // a 28 m tree is taller than the level view at 75 m: the screenshot looks up a little (pitch 0.3)
       shots.unshift(['tree', 'natal/republica', { ...poses['praca-republica'], pitch: 0.3 }]);

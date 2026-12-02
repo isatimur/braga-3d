@@ -423,7 +423,12 @@ test('data/dressing.json: the Natal table of the spec', () => {
   // the market: 14 stalls, 12 tunnel strings (six X pairs), 2 festoons; the avenida keeps its 8 stalls and gains 6 festoons
   const count = (s, kind) => sites[s].props.filter((p) => p.kind === kind).length;
   assert.deepEqual(['banca', 'festao'].map((k) => count('natal/mercado', k)), [14, 14]);
-  assert.deepEqual(['banca', 'festao', 'roda-gigante'].map((k) => count('natal/avenida', k)), [8, 6, 1]);
+  assert.deepEqual(['banca', 'festao', 'roda-gigante', 'casa-pai-natal'].map((k) => count('natal/avenida', k)), [8, 6, 1, 0], 'the house moved out of the avenida');
+  // v2c: the nativity scene, the house and four reindeer stand in the north garden (dx < 0), claim:false with a green_ok reason
+  assert.deepEqual(['presepio', 'casa-pai-natal', 'rena'].map((k) => count('natal/mercado', k)), [1, 1, 4]);
+  const garden = sites['natal/mercado'].props.filter((p) => ['presepio', 'casa-pai-natal', 'rena'].includes(p.kind));
+  for (const p of garden) assert.ok(p.dx < 0 && p.claim === false && p.green_ok.length > 20 && p.ry === 90, `${p.kind} in the garden with its reason`);
+  assert.deepEqual(garden.filter((p) => p.kind === 'rena').map((p) => p.coat), ['white', 'brown', 'white', 'brown']);
   const tunnel = sites['natal/mercado'].props.filter((p) => p.kind === 'festao' && p.dz2 !== p.dz);
   assert.equal(tunnel.length, 12);
   for (const p of tunnel) assert.ok(Math.abs(Math.hypot(p.dx2 - p.dx, p.dz2 - p.dz) - 18.39) < 0.01, 'a tunnel row is 18.39 m');
@@ -454,6 +459,7 @@ const TABLE = {
   'arvore-natal': [2300, 1200, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
   'palco-arvore': [230, 130, 24, 12], 'portico-mercado': [420, 280, 16, 8], festao: [170, 100, 22, 11],
+  presepio: [800, 480, 12, 6], rena: [110, 84, 0, 0],
 };
 const tris = (k) => {
   if (!k.parts.length) return { n: 0, minY: Infinity };
@@ -482,7 +488,7 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 16, 22, 24, 48, 64, 536, 1200]);
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 0, 8, 12, 12, 16, 16, 22, 24, 48, 64, 536, 1200]);
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {
@@ -589,7 +595,7 @@ test('levelBase: the highest ground is the base, the spread is the extra skirt',
 });
 
 test('the kit: a prop on a slope reaches down to the lowest ground and keeps its top', () => {
-  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante', 'palco-arvore', 'portico-mercado', 'festao']) {
+  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante', 'palco-arvore', 'portico-mercado', 'festao', 'presepio', 'rena']) {
     const at = (drop) => {
       const body = new Kit(7), bulbs = new Kit(8);
       BUILD[kind](body, bulbs, { kind, size: { w_m: 8 } }, { lite: false, drop });
@@ -639,11 +645,11 @@ test('festao: n = 2 * round(len / 1.6) bulbs on a 0.6 m sag, half on lite, 8 (4)
 test('the kit: below 2.5 m every vertex of a solid kind lies within solid_r of its nearest anchor', () => {
   const SPAN = { len: 18, dy: 0, dropB: 0 };
   const radius = Object.fromEntries(DOC.sets.flatMap((s) => s.sites.flatMap((x) => x.props.map((p) => [p.kind, p.solid_r]))));
-  for (const kind of ['palco-arvore', 'portico-mercado', 'festao']) {
+  for (const kind of ['palco-arvore', 'portico-mercado', 'festao', 'presepio', 'rena']) {
     for (const lite of [false, true]) {
       const body = new Kit(7), bulbs = new Kit(8);
       BUILD[kind](body, bulbs, { kind }, { lite, span: SPAN });
-      const two = kind !== 'palco-arvore';
+      const two = kind === 'portico-mercado' || kind === 'festao';
       for (const g of [...body.parts, ...bulbs.parts]) {
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) {
@@ -667,6 +673,42 @@ test('dressingErrors rule 19: dx2 and dz2 on festao and portico-mercado only, ry
   has(errorsOf((d, s) => { gate(s).dx2 = gate(s).dx + 21; }), /^\[19\] .*the span A-B is 21\.0 m \(want 4 to 20 m\)/);
   has(errorsOf((d, s) => { delete gate(s).dz2; }), /^\[19\] .*dx2 and dz2 must both be numbers/);
   has(errorsOf((d, s) => { delete gate(s).dx2; s.sites[0].props[3].dz2 = 49; }), /^\[19\] .*dx2 and dz2 must both be numbers/);
+});
+
+test('dressingErrors rule 19 (v2c): coat is white or brown, on rena only', () => {
+  const mercado = (s) => s.sites.find((x) => x.id === 'natal/mercado');
+  const rena = (s) => mercado(s).props.find((p) => p.kind === 'rena');
+  assert.deepEqual(errorsOf(() => {}), []);
+  assert.deepEqual(errorsOf((d, s) => { rena(s).coat = 'white'; }), []);
+  assert.deepEqual(errorsOf((d, s) => { rena(s).coat = 'brown'; }), []);
+  assert.deepEqual(errorsOf((d, s) => { delete rena(s).coat; }), [], 'no coat is the default (white)');
+  has(errorsOf((d, s) => { rena(s).coat = 'red'; }), /^\[19\] site natal\/mercado prop \d+ \(rena\): coat is "white" or "brown" and only on rena/);
+  has(errorsOf((d, s) => { mercado(s).props[0].coat = 'white'; }), /^\[19\] site natal\/mercado prop 0 \(banca\): coat is "white" or "brown" and only on rena/);
+});
+
+test('the kit: a rena reads both coats, and a presepio has 8 figures, 6 sheep and 4 red bows (half on lite)', () => {
+  const colours = (prop) => {
+    const body = new Kit(7), bulbs = new Kit(8);
+    BUILD.rena(body, bulbs, { kind: 'rena', ...prop }, { lite: false });
+    return [...new Set(body.parts.map((g) => { const c = g.attributes.color; return [c.getX(0), c.getY(0), c.getZ(0)].map((v) => v.toFixed(1)).join(); }))].sort();
+  };
+  assert.notDeepEqual(colours({ coat: 'white' }), colours({ coat: 'brown' }), 'the two coats differ');
+  assert.deepEqual(colours({}), colours({ coat: 'white' }), 'white is the default');
+  const heads = (lite) => {
+    const body = new Kit(7), bulbs = new Kit(8);
+    BUILD.presepio(body, bulbs, { kind: 'presepio' }, { lite });
+    return body.parts.filter((g) => g.attributes.position.count === 60).length; // an icosahedron of detail 0: 20 triangles
+  };
+  assert.equal(heads(false), 14, '8 heads and 6 sheep heads');
+  assert.equal(heads(true), 7, '4 heads and 3 sheep heads');
+});
+
+test('rule 20 (v2c): the nativity scene and the reindeer take green_ok on claim:false; a banca does not', () => {
+  const mercado = (s) => s.sites.find((x) => x.id === 'natal/mercado');
+  assert.deepEqual(errorsOf((d, s) => { mercado(s).props.find((p) => p.kind === 'presepio').green_ok = 'the garden'; }), []);
+  assert.deepEqual(errorsOf((d, s) => { mercado(s).props.find((p) => p.kind === 'rena').green_ok = 'the garden'; }), []);
+  has(errorsOf((d, s) => { mercado(s).props.find((p) => p.kind === 'presepio').green_ok = ''; }), /^\[20\] site natal\/mercado prop \d+ \(presepio\): green_ok is a reason string/);
+  has(errorsOf((d, s) => { mercado(s).props[0].green_ok = 'the garden'; }), /^\[20\] site natal\/mercado prop 0 \(banca\): green_ok is a reason string/);
 });
 
 test('rule 19 and the stage: the second anchor is a solid for rules 13 and 14, and the stage keeps 11.4 m', () => {
@@ -779,6 +821,20 @@ test('rule 20: green_ok is for a claim:true row of a large kind, with a reason',
   has(dressingErrors(doc(row({ claim: false, green_ok: 'x' })), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string on a claim:true row/);
   has(dressingErrors(doc(row({ green_ok: '' })), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
   has(dressingErrors(doc({ kind: 'banca', solid_r: 1.8, claim: true, green_ok: 'x' }), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
+});
+
+test('rule 20 (v2c): green_ok also waives a claim:false row of casa-pai-natal, and nothing else that is claim:false', () => {
+  const lawn = { area: 1, id: 'w1', kind: 'grass', xy: [[-30, -30], [30, -30], [30, 30], [-30, 30]] };
+  const house = (over) => ({ kind: 'casa-pai-natal', solid_r: 2.5, claim: false, ...over });
+  assert.equal(placeOf(house(), worldOf({ green: [lawn] }))[0].rule, 20, 'no reason, no waiver');
+  assert.deepEqual(placeOf(house({ green_ok: 'the real house stands in the garden' }), worldOf({ green: [lawn] })), []);
+  assert.equal(placeOf(house({ green_ok: '  ' }), worldOf({ green: [lawn] }))[0].rule, 20, 'a blank reason is no reason');
+  assert.equal(placeOf({ kind: 'carrossel', solid_r: 4.5, claim: false, green_ok: 'x' }, worldOf({ green: [lawn] }))[0].rule, 20, 'a claim:false carousel has no waiver');
+  const doc = (p) => ({ v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ dx: 0, dz: 0, ry: 0, source: 'x', ...p }] }] }] });
+  assert.ok(!dressingErrors(doc(house({ green_ok: 'the real house stands in the garden' })), { lat0: 41.5503 }).some((m) => m.startsWith('[20]')));
+  has(dressingErrors(doc(house({ green_ok: '' })), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
+  has(dressingErrors(doc({ kind: 'banca', solid_r: 1.8, claim: false, green_ok: 'x' }), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
+  has(dressingErrors(doc({ kind: 'carrossel', solid_r: 4.5, claim: false, green_ok: 'x' }), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
 });
 
 test('placement rule 20: a large solid prop keeps 10 % or less of its footprint on OSM grass, garden or park', () => {
