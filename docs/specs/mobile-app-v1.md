@@ -42,7 +42,7 @@ Not done, and why: the boot is CPU-bound in terrain, landmark fits, roads, build
 
 ### d. Service worker with three caches
 
-`public/sw.js`: `braga-shell-v4` (page, manifest, icons; network first with a 4 s fallback to the cached shell), `braga-static-v1` (hashed bundles, cache first), `braga-data-v1` (`?v=` data and `/assets` cache first; unversioned data stale-while-revalidate; a new `?v=` replaces older copies of the same path). Activation deletes only old shell caches and the old `braga-v3`; a shell bump never wipes data. Checked in a browser: the three caches exist, no data entry lacks `?v=`, and an offline reload reaches the first frame with no page error.
+`public/sw.js`: `braga-shell-v5` (page, manifest, icons; network first with a 4 s fallback to the cached shell), `braga-static-v1` (hashed bundles, cache first), `braga-data-v1` (`?v=` data and `/assets` cache first; unversioned data stale-while-revalidate; a new `?v=` replaces older copies of the same path). Activation deletes only old shell caches and the old `braga-v3`; a shell bump never wipes data. Checked in a browser: the three caches exist, no data entry lacks `?v=`, and an offline reload reaches the first frame with no page error.
 
 ### e. ?perf=1 overlay
 

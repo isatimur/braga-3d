@@ -1168,3 +1168,73 @@ A loop over five open items for the walking-height look. One item per iteration;
 - Proof: npm test 541/541; verify OK; check-coverage and check-roads OK; check-walk --budget only desktop 282 of 329, phone 167 of 191.
 - Seen, not touched: `bom-jesus` part 51 (stale 67 m2 shape beside the new 270 m2 ring).
 
+### 2026-12-01 — OSM audit and the open-ground rule for small MS outlines (branch feat/osm-audit, issue #3)
+
+- Added `scripts/audit-osm.mjs`. It measures the drawn map against OSM in four tests: open ground, OSM coverage, heights and carriageways. It writes `docs/evidence/osm-audit/audit.json`; `audit-before.json` holds the run before the rule. It measures only and never fails on the numbers.
+- Added `scripts/open-space.mjs`, the open-ground rule shared by the MS build and the audit. An MS outline of up to 200 m2 goes when half of it lies on an OSM park, garden, grass, water or pedestrian area. An outline of up to 150 m2 goes when a footway runs through it. Larger outlines stay. Traced outlines are only reported.
+- The rule removes 198 drawn buildings (104 core, 94 ring), among them the 9 m octagon on the grass footway by Rua Orfeao de Braga. Before and after: `docs/evidence/osm-audit/issue3-before.png`, `issue3-after.png`.
+- Commits on main: `f0ae3a6` (audit), `da92593` (rule, "Fixes #3").
+
+### 2026-12-01 — osm-buildings v1: S4 labelled sample and S2 crown gate (branch fix/buildings-s2s4, braga-076)
+
+- S4: label tooling in `scripts/ms-label-sample.mjs` and `scripts/ms-label-lib.mjs` (draw the sample, fetch the crops, review sheet, score). Three label passes; passes 2 and 3 are resolved. Pooled false rate 18.2 %. Evidence: `docs/evidence/osm-buildings/sample.json`, `labels*.json`, `resolved.json`, `score.json`, `sheet.html`.
+- S2: the crown census is labelled, 26 of 28 real buildings. The crown gate runs in shadow. Decision: report-only. Evidence: `crown-shadow.json`, `*-crown.json`, `crown-decision.json`, `sheet-crown.html`.
+- Commits on main: `05b6a51`, `b49c27a`, `f579619`.
+
+### 2026-12-01 — osm-buildings v1: overlay re-measure, Bom Jesus part 51, terrain mask (branch fix/ms-label-overlay, braga-076)
+
+- Overlay re-measure: outlines drawn on the crops (`scripts/ms-overlay.mjs`, `ms-overlay-lib.mjs`, `ms-overlay-score.mjs`). MS false rate 21.6 %, offset 10.4 %. Evidence: `docs/evidence/osm-buildings/overlay-score.json`, `overlay/`. Commit `71d03aa`.
+- Bom Jesus: the stale Casa dos Capelaes part 51 (67 m2) is dropped, so the OSM ring (270 m2) is the only one drawn. This closes the item left open in the S3 entry above. Commit `a7b0da9`.
+- Terrain: the GLO-30 building mask is rebuilt from the current buildings (S3 rings and tile refreshes since 2026-11-28); landmark fits are refreshed. Commit `862da38`.
+
+### 2026-12-02 — ms-gates-v2 Rev. 3 accepted; roof gate PR A on main with no outline dropped (branch feat/ms-roof-shadow, ms-roof-gate)
+
+- Spec `docs/specs/ms-gates-v2.md` Rev. 3 is accepted (answers EGM round 2). Commit `b3f60f4`, merged as `c169d02`.
+- PR A is on main: `d2c0a60` (PNG decoder and roof gate library), `a08b0df` (imagery cache tool; `--roof off|shadow|on`, `--roof-cells`, `--tag`, `--exclude`), `9fa8f5e` (roof fit and replay scripts), `57f433c` (`--fit` with its own `--features` file), `0739734` (overlay labels file). No build drops an outline by the roof gate yet. PR B is open.
+- Imagery is blocked on the branch. Commit `a602638` (feat/ms-roof-shadow, not on main) adds `--delay` to `fetch-ms-ortho`, because the DGT WMS refused back-to-back requests. The run cached 101 of 197 cells (105 MB) and failed 3 more; the run log stopped at cell 104 of 197. The top entry of this file (no cell cached) is older and stale.
+- Next: resume the fetch with `--delay`, then `--features`, `--fit`, the replay (PASS or STOP), the cell list and the shadow build with report.
+
+### 2026-12-01 — Mobile app v1, stages 0-3: phones in class S, memory, boot, precomputed fits and cuts (docs/specs/mobile-app-v1.md)
+
+- Stage 0 (feat/mobile-app): phones start in class S (no MSAA, no shadows at S, anisotropy by class), lazy mission models and 16 m walls on phone budgets, the `?perf=1` overlay with Copy JSON, data caches with a content-hash `?v=`, three service worker caches. Result: 2.0 MB on the wire before the first frame (target 30 MB: met); visible frame 5.4 s at 4x CPU (met); interactive 16.7 s (not met); GPU 289 MB (target 250 MB: not met).
+- Stage 1 (feat/mobile-perf-2): compact vertex formats on phones, CPU copies freed after upload, build arrays freed. GPU 203 to 212 MB at four poses (met). JS heap 171 to 304 MB (was 358 to 510 MB). Interactive stays at 16.9 s; the boot work moved to stage 2.
+- Stage 1 part 2 and stage 2 (perf/boot-8s): boot-time work (near-first ground AO, stone textures in a worker, roads beyond 300 m after the first frame, `planCuts` reject before the scan). Interactive 7.9 to 8.4 s, median 8.2 s, against 10.1 to 10.2 s on main at 4x CPU. The 8 s target is missed by about 0.2 s. At 6x: 11.0 to 11.5 s against 13.8 to 14.2 s.
+- Landmark fits precomputed (`fbf4178`): `src/fit-pre.js`, `scripts/precompute-fits.mjs`, `scripts/fits-hash.mjs`, `data/landmark-fits.json`, read only when the hash matches. The walker is interactive once the ground, the houses and the models within 300 m of the start exist.
+- Stage 3 (perf/boot-net-pre): precomputed tunnel cuttings (`src/network-pre.js`, `scripts/precompute-network.mjs`, `scripts/network-hash.mjs`, `data/network-pre.json`) and a coarse far ground on a phone walk start. Median 8.3 s against 8.85 s on main, measured under a load average of 360 to 430. The 8 s target is not met. At 6x: 10.95 s against 11.55 s.
+- Next, from the spec: the rest of `buildNetwork` (about 0.5 s at 4x; needs a typed-array network model) and `nearFits` (0.8 s).
+- Evidence: `docs/evidence/mobile/` (base1, f1, a1 logs; `perf-phone-*.json`; `boot`, `boot2`, `boot3` folders), `docs/evidence/mobile/stage1-*.png`.
+
+### 2026-12-01 — Network adaptation: estimator and loader rules (branch feat/net-adapt)
+
+- `src/net-quality.js` estimates the line from `navigator.connection`, else from Resource Timing of our own requests. EWMA weight 0.3. Classes: offline, slow, medium, fast. `?net=offline|slow|medium|fast` forces a class.
+- `src/net-adapt.js` holds the rules the loaders read: tiles, models, photos, extras, retries and the offline note. Three failures in a row count as offline.
+- Commits: `066f925`, `38b5fd5`, `805096a`, `c8444cb`, `6ff6b74`, `7191b53`, `1eee5f3`, `a95f9e5` (fast class allows RTT up to 250 ms).
+- Tests: `scripts/net-quality.test.mjs`, `scripts/net-adapt.test.mjs`. Spec section "Network adaptation" in `docs/specs/mobile-app-v1.md`. Evidence: `docs/evidence/net/phone-3g-walk.png`, `phone-3g-walk-perf-overlay.png`, `offline-note.png`.
+
+### 2026-12-01 — Offline after the first visit (branches fix/offline-tiles, fix/offline-walk)
+
+- Service worker (`public/sw.js`, rules in `public/sw-core.js`): shell cache `braga-shell-v5` (network first, cached shell after 4 s), `braga-static-v1` (hashed bundles, cache first), `braga-data-v1` (`?v=` data cache first; unversioned data stale-while-revalidate), `braga-photos-v1` (newest 60 kept).
+- First-visit precache with a second pass; core data first; a tile cap; old static files pruned; the `?v=` immutable rule moved last. Commits `1a9982f`, `8ce5e3e`, `97537b5`, `828f33d`, `d00317a`, `79e53b9`.
+- `scripts/check-offline.mjs` reloads offline in map mode and in `#walk`. It requires the same city (core buildings drawn, side panel filled in map mode, no page error). Commit `418fc3c`.
+- Tests: `scripts/sw-core.test.mjs`.
+
+### 2026-12-01 — Small photo variants in every view; walk start waits for the street (branches perf/photo-small, fix/photo-slow-all)
+
+- `scripts/make-photo-variants.mjs` writes `assets/img/<name>.sm.webp` for every JPEG: 480 px wide, quality 70 and lower until 60 KB. A source hash in `assets/img/sm-manifest.json` marks what is stale. `npm run prebuild` runs it. Commit `dc1a9c9`.
+- On a slow line or `saveData`, every view loads the small variant (`src/net-adapt.js` `loadPhoto`). Tap-for-full-photo button in `src/photo-variant.js`. `scripts/check-photo-slow.mjs` fails on any full JPEG request under `?net=slow`. Commit `d7c2a9e`.
+- Walk start: a start with no chosen place waits for the street level (8 s at most), for the origin start only. A walk district start (`/play`) stays at its authored point. Commits `4240194`, `14b65d7`.
+
+### 2026-12-01 — Natal dressing: level bases, placement rules 16-18, rink and carousel moved (branches fix/floating-deck, feat/play3-dress, braga-070)
+
+- Props stand on a level base: the base sits at the highest ground under the footprint, the skirt reaches the lowest. The rink gets a granite plinth. Commit `758675d`; `1669513` regenerates the landmark fits.
+- Placement rules 16-18 in `src/dressing-check.js`: 16 no part of the footprint on a carriageway; 17 no street tree trunk within the footprint plus `TREE_GAP_M`; 18 the footprint overlaps no building or landmark outline. `scripts/dressing-world.mjs` loads the world the rules test against. Props that broke a rule moved. Commit `66f6860`.
+- The rink moves from the Campo da Vinha carriageway to the Praça do Município (`natal/municipal`). The carousel and the wheel step off the avenue road and a lime trunk. Specs: `872de8a`.
+- `check-hud` dress-natal checks the level-base contract; the wheel moves to flatter ground. Commit `40b6197`.
+- braga-070 stays in-progress. `play3_default` stays unset.
+
+### 2026-12-01 — CI: walk budget stays on macOS; manual SwiftShader job; fits-hash scope (branch fix/ci-sw-docs)
+
+- `walk-budget` stays on `macos-15` with a 30 minute timeout. A manual job `walk-budget-software` (workflow_dispatch only, Ubuntu, `WALK_GL=swiftshader`, 45 minutes) runs `check-walk` on software GL. Commit `134b4be`.
+- `scripts/fits-hash.mjs` no longer reads `package.json`; script edits made the fits stale. The three.js version is hashed already. Commit `52e70d4`.
+- `scripts/fits-hash.mjs` skips other cities' `index.<city>.js`, so the hash matches CI. Commit `6f992e0`.
+

@@ -1,6 +1,6 @@
 {
   "project": "braga-3d",
-  "last_updated": "2026-12-01",
+  "last_updated": "2026-12-02",
   "rules": {
     "single_active_feature": true,
     "passing_requires_evidence": true,
@@ -1446,7 +1446,7 @@
         "2026-11-30 Rev. 5.1 delta (preview :5641): npm test green; npm run verify OK; check-play3 OK (--strict OK); check-hud play3-off + dress-natal at phone-p and desktop 242 ok (ground gap, bounding sphere, step-out, rebuild test); mutation check fails the rebuild test; check-walk --budget only --expect-play3 at p-natal (262 / 166 calls), praca-republica (209 / 110) and avenida-central (197 / 103) beside reference runs; full check-walk 91 ok (282 / 167 calls); dressing chunk 4 680 B gzip; docs/evidence/play-mobile-v3/phase-1.json",
         "2026-11-30 (Rev. 3 build, superseded): npm test 416/416; npm run verify OK; check-play3 OK (--strict OK); check-hud play3-off + dress-natal at phone-p and desktop 158 ok; check-walk --budget only with play3=dress at the Natal pair (night 262 calls desktop / 166 phone) and the triples praca-republica (213 / 110) and avenida-central (198 / 104), each beside a reference run, all inside the absolute limits 329 / 191; full check-walk 91 ok (desktop 282, phone 167 calls); dressing chunk 6 166 B gzip; evidence in docs/evidence/play-mobile-v3/"
       ],
-      "notes": "Branch feat/play3-dress. Phase 0 = the probe options of check-walk (--date, --time, --site, probeFor in frame-budget.mjs) and the poses in perf/budgets.json walk.sites. Phase 1 = dressing-core.js, dressing-kit.js, dressing.js, data/dressing.json, walk.addBlocker. play3_default stays off. Evidence in docs/evidence/play-mobile-v3/."
+      "notes": "Branch feat/play3-dress. Phase 0 = the probe options of check-walk (--date, --time, --site, probeFor in frame-budget.mjs) and the poses in perf/budgets.json walk.sites. Phase 1 = dressing-core.js, dressing-kit.js, dressing.js, data/dressing.json, walk.addBlocker. play3_default stays off. Evidence in docs/evidence/play-mobile-v3/. 2026-12-01 (main): props stand on a level base (758675d); placement rules 16-18 (66f6860); rink moves to natal/municipal, carousel and wheel move (872de8a, 40b6197). play3_default stays unset."
     },
     {
       "id": "braga-071",
@@ -1555,9 +1555,10 @@
       "status": "in-progress",
       "evidence": [
         "npm test 541/541; npm run verify OK; check-coverage, check-roads OK; check-walk --budget only desktop 282 of 329, phone 167 of 191",
-        "audit-osm: gaps 86 to 83, byClass {outsideGrid 13, wayside 7, schoolRoof 40, tooSmall 23, real 3} to real 0; MS files byte-identical; rebuild twice byte-identical; S4 and S2 not built"
+        "audit-osm: gaps 86 to 83, byClass {outsideGrid 13, wayside 7, schoolRoof 40, tooSmall 23, real 3} to real 0; MS files byte-identical; rebuild twice byte-identical",
+        "2026-12-01 (main): S4 pooled false rate 18.2 %; S2 crown census 26 of 28 real buildings, gate report-only; overlay re-measure MS false 21.6 %, offset 10.4 %; Bom Jesus part 51 dropped; GLO-30 building mask rebuilt; open-ground rule (issue #3) drops 198 drawn buildings"
       ],
-      "notes": "Branch feat/ms-gates. S4 (labelled sample) and S2 (crown gate) are later stages. Not pushed."
+      "notes": "Branch feat/ms-gates. S1, S3, S4 and S2 (report-only crown gate) are in. Not pushed."
     },
     {
       "id": "ms-roof-gate",
@@ -1567,9 +1568,35 @@
       "user_visible_behavior": "None in PR A. With --roof on (PR B, after the holdout passes) about 12 700 MS outlines that cover no roof are no longer drawn.",
       "status": "in_progress",
       "evidence": [
-        "2026-12-02: npm test 634/634; npm run verify OK; --roof off build equal to main (data and counts); --roof-cells 82 739 outlines in 1 370 cells; imagery fetch blocked (DGT WMS unreachable), fit and shadow report open"
+        "2026-12-02: npm test 634/634; npm run verify OK; --roof off build equal to main (data and counts); --roof-cells 82 739 outlines in 1 370 cells; imagery fetch blocked (DGT WMS unreachable), fit and shadow report open",
+        "2026-12-02 (feat/ms-roof-shadow, a602638, not on main): fetch-ms-ortho --delay; 101 of 197 cells cached (105 MB), 3 failed (DGT WMS refused back-to-back requests after about 100 cells); fit, replay and shadow report open"
       ],
-      "notes": "Branch feat/ms-roof-shadow. Status stays in_progress until the holdout passes."
+      "notes": "Branch feat/ms-roof-shadow. PR A is on main with the gate off; a602638 (--delay) is on the branch only. Status stays in_progress until the holdout passes."
+    },
+    {
+      "id": "mobile-app-v1",
+      "priority": 78,
+      "area": "perf",
+      "title": "Mobile app v1: phones in class S, memory, boot to 8 s, precomputed fits and cuts, network classes, offline after the first visit, small photos (docs/specs/mobile-app-v1.md)",
+      "user_visible_behavior": "On a phone the city loads sooner and uses less memory. On a slow line the photos are small and extras wait. After one visit the map and the walk open offline.",
+      "status": "in-progress",
+      "verification": [
+        "npm test",
+        "npm run verify",
+        "node scripts/check-walk.mjs --budget only",
+        "node scripts/check-hud.mjs --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride",
+        "node scripts/perf-phone.mjs --base <url> --cpu 4,6",
+        "node scripts/check-offline.mjs --base <url> --modes map,walk",
+        "node scripts/check-photo-slow.mjs --base <url> --query 'net=slow'"
+      ],
+      "evidence": [
+        "Stage 0 (spec): 2.0 MB on the wire before the first frame (met); visible frame 5.4 s at 4x CPU (met); interactive 16.7 s (not met); GPU 289 MB (not met)",
+        "Stage 1 (spec): GPU 203 to 212 MB at four poses (met); JS heap 171 to 304 MB; interactive unchanged at 16.9 s",
+        "Stage 2 (spec): interactive median 8.2 s at 4x (7.9 to 8.4) against 10.1 to 10.2 s on main; 8 s target missed by about 0.2 s; npm test 579 pass; verify OK",
+        "Stage 3 (spec): interactive median 8.3 s against 8.85 s on main under load; 8 s target not met; npm test 613 pass; verify OK",
+        "Network adaptation (spec): npm test 542 pass; check-hud 168 assertions OK (en, pt)"
+      ],
+      "notes": "Stage 0 branch feat/mobile-app; stage 1 feat/mobile-perf-2; stage 2 perf/boot-8s; stage 3 perf/boot-net-pre; network feat/net-adapt. Status stays in-progress until the 8 s interactive target is met or the owner accepts it. Next steps are in the spec."
     }
   ]
 }
