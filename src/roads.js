@@ -1076,7 +1076,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   counts.portals = net.portals.length;
   counts.embankments = embankments;
   counts.portalsDrawn = cutPolys.length;
-  counts.roundabouts = rings.length;
+  counts.roundabouts = roundaboutRings(net).length;
   counts.tunnelHint = hintArr.length / 6;
   counts.calcadaWays = calcadaWays;
 
@@ -1205,7 +1205,6 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
       const d = makeDetail(2);
       counts.detailTriangles += d.tris;
       counts.zebras += d.zebraCount;
-      counts.roundabouts = rings.length;
       prep?.(d.meshes);
       for (const m of d.meshes) culler.add(m, { cell: 250, maxRuns: 3, pad: 0, geometry: m.geometry });
       return d.meshes;
