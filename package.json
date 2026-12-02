@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/precompute-fits.mjs",
+    "photos:small": "node scripts/make-photo-variants.mjs",
+    "prebuild": "node scripts/make-photo-variants.mjs && node scripts/precompute-fits.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "verify": "node scripts/verify.mjs",

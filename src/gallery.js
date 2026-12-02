@@ -5,6 +5,7 @@ import { t, language, locale } from './i18n.js';
 // thumbnail that opened it.
 import { assetUrl } from './data.js';
 import { netProfile } from './net-adapt.js';
+import { photoPlan } from './photo-variant.js';
 
 export const KIND_RU = { interior: t('интерьер'), exterior: t('фасад'), detail: t('деталь') };
 
@@ -113,9 +114,11 @@ export function renderGallery(host, gallery, lightbox) {
     b.className = 'thumb';
     b.setAttribute('aria-label', `${t('Открыть фото')} ${i + 1} ${t('из')} ${gallery.length}${g.caption ? `: ${g.caption}` : ''}`);
     const im = document.createElement('img');
-    // slow network: the thumbnail waits; a tap opens the lightbox, which loads the photo
-    if (netProfile().photos === 'tap') b.classList.add('is-deferred');
-    else im.src = assetUrl(g.src);
+    // slow network: the thumbnail is the small variant; a tap opens the lightbox, which loads the photo.
+    // No variant name: the thumbnail waits.
+    const plan = photoPlan(assetUrl(g.src), netProfile());
+    if (plan.mode === 'tap') b.classList.add('is-deferred');
+    else im.src = plan.src;
     im.alt = '';
     im.loading = 'lazy';
     im.decoding = 'async';

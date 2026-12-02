@@ -40,6 +40,10 @@ The five main photos added on 2026-09-29 (populo to forum-braga) are 1600 px Com
 
 `leonardo-da-vinci` has no photo (`no_free_photos: true`, `image: null`, empty `gallery`). On 2026-09-30 we searched Wikimedia Commons by name and by geosearch around the school and found no free photo of the building. The only nearby files are the "Fórum Socialismo 2021 em Braga" set; their descriptions do not say the event took place in the school, so we did not use them. `dmaria-ii` has one gallery photo: Commons holds only two free photos of that school. Re-checked on 2026-10-05 through the Commons API (name searches, the school categories, and geosearch within 300 m of both sets of coordinates): no new free photo of either building. The 22 "Fórum Socialismo 2021 em Braga" files (CC BY-SA 2.0, Tiago Teixeira) lie 40-100 m from D. Maria II, but their descriptions do not name the school, so we still do not use them.
 
+## Small photo variants
+
+Every `assets/img/<name>.jpg` has a `<name>.sm.webp` next to it: the same photo scaled to 480 px wide and re-encoded as WebP (`scripts/make-photo-variants.mjs`). The app loads it on a slow line or with data saver on. We did not crop or edit the photo. The author, licence and source in the tables apply unchanged to the variant, and the card shows the same credit line.
+
 ## Gallery photos
 
 The `gallery` photos in `data/landmarks.json` also come from Wikimedia Commons. We fetched the 1600 px thumbnail through the Commons API and re-encoded it as a JPEG under 600 KB. We did not crop or edit it. Every file keeps its original free licence.
