@@ -657,11 +657,11 @@ test('placement: propShapes returns two circles for a gate row, and an anchor B 
   assert.equal(propShapes(SITE, { kind: 'banca', dx: 0, dz: 0, solid_r: 1.8 }, 41.5503, toPlane).length, 1);
   assert.equal(propShapes(SITE, { kind: 'grinalda', dx: 0, dz: 0 }, 41.5503, toPlane).length, 0);
   // heading 0: +x is east. A pole on a road (y 12..16), on a tree, in a building: once per anchor
-  const row = (o) => ({ ...gateRow, dx: 0, dz: 0, dx2: 0, dz2: 12, ...o });
+  const row = (o) => ({ ...gateRow, dx: 0, dz: 0, dx2: 0, dz2: 8, ...o });
   const at = (prop, world) => placeOf(prop, world);
   const road = at(row({ dz: -5, dz2: 13 }), worldOf());
   assert.deepEqual(road.map((v) => [v.rule, v.id.endsWith('anchor B')]), [[16, true]], 'only B reaches the carriageway');
-  const tree = at(row(), worldOf({ trees: [[0, 12.5]] }));
+  const tree = at(row(), worldOf({ trees: [[0, 8.5]] }));
   assert.deepEqual(tree.map((v) => [v.rule, v.id.endsWith('anchor B')]), [[17, true]]);
   const bld = at(row(), worldOf({ polys: [{ id: 'osm#9', xy: [[-1, -1], [1, -1], [1, 1], [-1, 1]] }] }));
   assert.deepEqual(bld.map((v) => [v.rule, v.id.endsWith('anchor B')]), [[18, false]], 'A stands in the building');
