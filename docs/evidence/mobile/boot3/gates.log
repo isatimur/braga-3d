@@ -1,0 +1,30 @@
+## npm test
+# tests 613
+# pass 613
+# fail 0
+## verify
+ok  sao-vicente      monument       8841 tris
+ok  total 536608 tris (536466 opaque, 142 glass), budget 600000, per model 4000..40000
+PASS  models
+
+verify: OK — 1 check(s) skipped, data not produced yet
+## teleport
+praca-republica: early ok=true lift=0 inside=false blocked=false | late ok=true lift=0 inside=false blocked=false
+avenida-central: early ok=true lift=0.4 inside=false blocked=false | late ok=true lift=0.4 inside=false blocked=false
+arco-porta-nova: early ok=true lift=0.5 inside=false blocked=false | late ok=true lift=0.5 inside=false blocked=false
+OK
+## walk budget
+ok   budget desktop: calls p50 293 p95 293 max 293 (limit 329, 89 %); triangles p50 3.03 M p95 3.03 M max 3.03 M (limit 3.36 M, 90 %); class XL, governor 0, drift 0.0 m, tiles on, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+ok   budget phone: calls p50 139 p95 139 max 139 (limit 191, 73 %); triangles p50 1.22 M p95 1.22 M max 1.22 M (limit 1.59 M, 77 %); class S, governor 0, drift 0.0 m, tiles none, ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)
+
+all passed
+## hud
+ok   ride desktop en: [9] no opaque HUD element in the centre third
+ok   ride desktop en: Off gets off the scooter
+ok   ride desktop en: no page error
+check-hud: OK (234 assertions)
+## play3
+ok  mochila.json: 0 warning(s); 12 items, 10 finds, 10 badges, 34 icons, 5 sources, 6 sights
+note: pets words: 17 of 17 ids missing in data/learn.json (Phase 5 is not merged)
+ok  pets.json: 0 warning(s); 20 residents, 11 breeds
+ok  play3: 3 file(s), 0 warning(s) (today 2026-12-02, strict)

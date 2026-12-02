@@ -22,6 +22,7 @@
 // of travel, anticlockwise in Portugal, so following `ow` turns them right.
 
 import { planCuts } from './tunnel-cuts.js';
+import { applyCuts } from './network-pre.js';
 
 // ------------------------------------------------------------ classes
 // laneM: lane width; lanes: default lanes both ways (oneWay: default on a
@@ -557,7 +558,9 @@ function build(roads, project, heightAt) {
   });
   // the tunnels go under the ground; cuttings where the approach allows
   // (src/tunnel-cuts.js)
-  const { cuts, Y0, CW } = planCuts({ S, ways, X: PX, Z: PZ, G, Y, HID, nodeWays, endNode, portals });
+  // roads.netPre: the precomputed answer (network-pre.js), set by main.js
+  // when its hash is this build's
+  const { cuts, Y0, CW } = applyCuts(roads.netPre, { Y, HID, portals, ways }) || planCuts({ S, ways, X: PX, Z: PZ, G, Y, HID, nodeWays, endNode, portals });
   const hiddenFeature = new Uint8Array(feats.length);
   feats.forEach((f, i) => {
     if (f.kind === 'water' && f.t?.tu) hiddenFeature[i] = 1; // culverts, the covered Rio Este
