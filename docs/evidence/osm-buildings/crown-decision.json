@@ -1,0 +1,21 @@
+{
+ "labelled": 28,
+ "building": 26,
+ "false": 2,
+ "unclear": 0,
+ "realShedRate": 0.9286,
+ "perStratum": {
+  "core": {
+   "building": 7,
+   "false": 0,
+   "unclear": 0
+  },
+  "ring": {
+   "building": 19,
+   "false": 2,
+   "unclear": 0
+  }
+ },
+ "decision": "report-only",
+ "date": "2026-12-02"
+}

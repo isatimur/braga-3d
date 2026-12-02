@@ -1,0 +1,47 @@
+{
+ "n": 28,
+ "building": 26,
+ "false": 2,
+ "unclear": 0,
+ "strata": {
+  "core": {
+   "n": 7,
+   "building": 7,
+   "false": 0,
+   "unclear": 0
+  },
+  "ring": {
+   "n": 21,
+   "building": 19,
+   "false": 2,
+   "unclear": 0
+  }
+ },
+ "kinds": {
+  "false/paving": 1,
+  "false/other": 1
+ },
+ "agreement": 1,
+ "review": [
+  {
+   "id": "414e4a34a77a",
+   "n": 10,
+   "area_m2": 83.93,
+   "labels": [
+    "false",
+    "false"
+   ]
+  },
+  {
+   "id": "629d3916fa8a",
+   "n": 16,
+   "area_m2": 66.77,
+   "labels": [
+    "false",
+    "false"
+   ]
+  }
+ ],
+ "gone": [],
+ "census": true
+}
