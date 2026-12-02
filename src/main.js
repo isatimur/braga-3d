@@ -1923,8 +1923,19 @@ async function start() {
       cinema.stop();
       story?.stop();
       game?.stop();
-      return ensureWalk().then((instance) => {
+      return ensureWalk().then(async (instance) => {
         if (request !== modeRequest) return false; // a newer mode request: no toast
+        // A start with no chosen place (a cold #walk link) snaps to the nearest
+        // street lane; the lanes come with the street level, built lazily after
+        // boot. Without them the walker stood on bare grass at the origin. Wait
+        // for the street level, 8 s at most, then start.
+        if (!arg?.at && layers.on('street')) {
+          const until = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 8000))]);
+          const t0 = performance.now();
+          while (!life && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
+          if (life?.street?.ready) await until(life.street.ready).catch(() => {});
+          if (request !== modeRequest) return false;
+        }
         modeLoading = null;
         let at, heading;
         if (arg?.at) {
