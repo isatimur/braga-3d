@@ -121,7 +121,15 @@ const state = (page) => page.evaluate(() => ({
   orbit: window.__braga.rig.controls.enabled,
   hash: location.hash,
 }));
-const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'] });
+// WALK_GL picks the GL backend: metal (default, macOS) or swiftshader (software,
+// any OS). SwiftShader is too slow to settle the scene (measured 2026-12-02), so
+// the numbers are only comparable on metal.
+const GL_BACKEND = process.env.WALK_GL || 'metal';
+if (!['metal', 'swiftshader'].includes(GL_BACKEND)) { console.log(`WALK_GL must be metal or swiftshader (got ${GL_BACKEND})`); process.exit(2); }
+const GL_ARGS = GL_BACKEND === 'swiftshader'
+  ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+  : ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist'];
+const launch = () => chromium.launch({ args: GL_ARGS });
 const watch = (page, errors) => {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   // a shader that does not compile throws nothing: three.js logs it and the

@@ -20,9 +20,11 @@ jobs:
 
   # The walk budget (perf/budgets.json): draw calls and triangles at the
   # /play start, desktop and phone, in headless Chromium on ANGLE Metal, as
-  # the limits were recorded. macOS, not Linux: SwiftShader draws this scene
-  # at about 0.4 frames/s (measured 2026-11-27), so the probe cannot settle.
-  # A miss, a fault or a skip (exit 77) fails the job.
+  # the limits were recorded. macOS, not Linux: SwiftShader cannot settle this
+  # scene (measured 2026-12-02: desktop "ms not begun" after 272 s, phone still
+  # loading geometries after 138 s), so the job cannot prove the numbers match
+  # Metal. timeout-minutes bounds the run, not the wait for a runner. A miss,
+  # a fault or a skip (exit 77) fails the job.
   walk-budget:
     runs-on: macos-15
     timeout-minutes: 30
@@ -50,3 +52,34 @@ jobs:
         run: node scripts/check-walk.mjs --base "http://localhost:$PORT/" --budget only
       - if: failure()
         run: cat preview.log || true
+
+  # Fallback for when no macOS arm64 runner is free: run it by hand
+  # (workflow_dispatch). Software GL (WALK_GL=swiftshader) is too slow to settle
+  # the scene today, so it is advisory (continue-on-error), not a gate.
+  walk-budget-software:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    env:
+      PLAYWRIGHT_CORE_VERSION: 1.65.1
+      PORT: 5491
+      WALK_GL: swiftshader
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright-core@${PLAYWRIGHT_CORE_VERSION}
+      - run: npx playwright-core install --with-deps chromium
+      - name: serve the build
+        run: |
+          nohup npx vite preview --port "$PORT" --strictPort > preview.log 2>&1 &
+          curl -sf -o /dev/null --retry 30 --retry-connrefused --retry-delay 1 "http://localhost:$PORT/"
+      - name: walk budget
+        env:
+          PLAYWRIGHT_CORE: ${{ github.workspace }}/node_modules/playwright-core/index.mjs
+        run: node scripts/check-walk.mjs --base "http://localhost:$PORT/" --budget only
