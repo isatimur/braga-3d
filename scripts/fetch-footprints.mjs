@@ -63,6 +63,8 @@ const BRAGA_CFG = {
     main: 'w146373021', name: /Bom Jesus/, site: { area: 'w1539525894', buffer: 5 },
     cats: ['building', 'stairs', 'funicular', 'water', 'square'],
     // All funicular track ways (the lower half leaves the sanctuary area) + the entrance portico.
+    // Casa dos Capelães: the OSM ring is drawn as an ordinary building (the old 67 m2 part stood beside it).
+    exclude: ['w823903849'],
     include: ['w26307689', 'w1386644706', 'w772942622', 'w1386644707', 'w772942621', 'w1386644708', 'w1386644709', 'w1386644710', 'w824194596', 'w1539539849'],
   },
   sameiro: {
