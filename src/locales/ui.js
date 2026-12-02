@@ -4,6 +4,7 @@ export const messages = {
   'Нет сети — показан сохранённый город': ['Sem ligação – a mostrar a cidade guardada', 'Offline – showing saved city'],
   'Сеть снова есть': ['Ligação restabelecida', 'Back online'],
   'Загрузить фото': ['Carregar foto', 'Load photo'],
+  'Полное фото': ['Toque para a foto completa', 'Tap for full photo'],
   // festas and the Caderneta (festas.js, caderneta.js; docs/specs/play-mobile-v2.md 10.2;
   // the footer and 'Маршруты' are shared). pt-PT, not yet reviewed by a native speaker.
   'Взять': ['Apanhar', 'Pick up'],

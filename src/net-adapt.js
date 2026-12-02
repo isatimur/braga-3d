@@ -2,6 +2,7 @@
 // adaptation"). One table, read by the loaders. Desktop on fast Wi-Fi gets the
 // "fast" row, which is the engine's old behaviour.
 import { getNet } from './net-quality.js';
+import { photoPlan } from './photo-variant.js';
 
 export const PROFILES = {
   // tileScale: multiplies the streamed ring radius. tiles: concurrent tile requests
@@ -54,27 +55,42 @@ export async function netFetch(url, init = {}, { prof = null, fetchFn = globalTh
   }
 }
 
-// Photos: on slow the <img> waits for a tap. `label` is the button text.
-// Returns true when the load was deferred.
-export function loadPhoto(img, url, { host = img.parentElement, label = 'Load photo', force = false } = {}) {
+// Photos. fast and medium: the original at once. slow (and saveData): the small
+// variant (photo.sm.webp) at once, plus a button that swaps in the original.
+// A photo with no variant name, or whose variant fails to load, keeps the old
+// rule: tap to load. `label` is the old button text, `fullLabel` the swap button.
+// Returns true when the picture itself waits (no image shown yet).
+export function loadPhoto(img, url, { host = img.parentElement, label = 'Load photo', fullLabel = 'Tap for full photo', force = false, prof = null } = {}) {
   host?.querySelector?.(':scope > .net-photo-btn')?.remove();
-  if (force || netProfile().photos !== 'tap') {
+  const plan = force ? { mode: 'full', src: url, full: url } : photoPlan(url, prof || netProfile());
+  if (plan.mode === 'full') {
     img.src = url;
     return false;
   }
-  img.removeAttribute('src');
-  if (!host) return true;
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'net-photo-btn';
-  b.textContent = label;
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     b.remove();
-    img.src = url;
+    img.src = plan.full;
   });
-  host.append(b);
-  return true;
+  if (plan.mode === 'small') {
+    b.textContent = fullLabel;
+    b.classList.add('is-corner');
+    img.addEventListener('error', () => {
+      if (img.getAttribute('src') !== plan.src) return;
+      img.removeAttribute('src'); // no variant on the server: tap to load the original
+      b.textContent = label;
+      b.classList.remove('is-corner');
+    }, { once: true });
+    img.src = plan.src;
+  } else {
+    b.textContent = label;
+    img.removeAttribute('src');
+  }
+  host?.append(b);
+  return plan.mode === 'tap';
 }
 
 // Hook for the later offline pack (a stage of its own). Never starts by itself:

@@ -270,7 +270,7 @@ export function createUI(landmarks, routes, h) {
     img.alt = l.name;
     if (l.image) {
       // slow network: a tap loads the photo (net-adapt.js)
-      if (loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото') })) fig.classList.remove('is-loading');
+      if (loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото'), fullLabel: t('Полное фото') })) fig.classList.remove('is-loading');
     } else fig.classList.add('is-missing');
     $('#detail-short').textContent = l.short || '';
     $('#detail-long').textContent = l.long || '';
@@ -823,7 +823,7 @@ export function createCallout({ onMore, onClose, onPano }) {
     shown = l;
     if (!same) {
       fig.classList.remove('is-missing');
-      if (l.image) loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото') });
+      if (l.image) loadPhoto(img, assetUrl(l.image), { host: fig, label: t('Загрузить фото'), fullLabel: t('Полное фото') });
       else {
         img.removeAttribute('src');
         fig.classList.add('is-missing');
