@@ -22,6 +22,7 @@ import { createProjection } from '../src/geo.js';
 import { fitLandmark, setDims } from '../src/fit.js';
 import { loadCityModels, buildMonument } from '../src/models.js';
 import { Kit } from '../src/models/kit.js';
+import { GREEN_KINDS } from '../src/dressing-check.js';
 
 const TREE_ROW_STEP_M = 7;
 const SOLID_PARTS = new Set(['church', 'building', 'tower', 'gate', 'ruins', 'stand', 'monument', 'funicular', 'water']);
@@ -114,5 +115,15 @@ export async function loadDressingWorld() {
       }
     });
   }
-  return { toXY: toPlane, overlap: (ring) => overlapOf(mask, ring.map((p) => toRoadXY(fromPlane(p))), 1, { vehicleOnly: true }), trees, polys, mask };
+  // rule 20: the OSM grass, garden, park and flowerbed areas of data/nature.json (one polygon per ring, `area` its id)
+  const green = [];
+  (read('nature.json')?.areas || []).forEach((a, ai) => {
+    if (!GREEN_KINDS.includes(a.k)) return;
+    for (const ring of a.r || []) {
+      const xy = ring.map(toPlane);
+      const xs = xy.map((p) => p[0]), ys = xy.map((p) => p[1]);
+      green.push({ area: ai, id: a.id, kind: a.k, xy, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+    }
+  });
+  return { toXY: toPlane, green, overlap: (ring) => overlapOf(mask, ring.map((p) => toRoadXY(fromPlane(p))), 1, { vehicleOnly: true }), trees, polys, mask };
 }

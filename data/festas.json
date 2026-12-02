@@ -31,7 +31,7 @@
           "word": { "pt": "o alho-porro", "en": "leek", "ru": "лук-порей", "reviewed": false },
           "sentence": { "pt": "Na noite de São João, milhares de pessoas enchem as ruas com martelinhos e alho-porro.", "en": "On São João night, thousands of people fill the streets with little hammers and leeks.", "ru": "В ночь Сан-Жуана тысячи людей заполняют улицы с молоточками и луком-пореем.", "reviewed": false },
           "source": "wiki-sao-joao" },
-        { "id": "martelinho", "anchor": "praca-republica", "at": [41.55124, -8.42299],
+        { "id": "martelinho", "anchor": "praca-republica", "at": [41.551229, -8.423026],
           "word": { "pt": "o martelinho", "en": "little hammer", "ru": "молоточек", "reviewed": false },
           "sentence": { "pt": "Milhares de pessoas saem à rua com martelinhos.", "en": "Thousands of people go out into the streets with little hammers.", "ru": "Тысячи людей выходят на улицы с молоточками.", "reviewed": false },
           "source": "wiki-sao-joao" },

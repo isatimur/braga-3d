@@ -1,5 +1,5 @@
 // The content rules of data/dressing.json (docs/specs/play-mobile-v3.md, Part
-// `dress`, rules 1-19), the one warn rule (D19) and the hours_basis notice.
+// `dress`, rules 1-20), the one warn rule (D19) and the hours_basis notice.
 // Node only: scripts/check-play3.mjs and scripts/dressing.test.mjs import this
 // file; the browser never requests it, so festas-core stays out of the
 // dressing chunk (Chunk budgets).
@@ -110,6 +110,35 @@ export function polyHitsShape(s, xy) {
   return false;
 }
 
+// Rule 20: a large solid prop does not stand on an OSM grass, garden, park or
+// flowerbed area (data/nature.json areas). The real carousel, wheel, rink and
+// stage stand on paving. world.green: [{ id, xy: [[x, y]] }] (one polygon per
+// ring; a ring of an area with holes counts by even-odd, so a hole is open).
+export const GREEN_KINDS = ['grass', 'garden', 'park', 'flowerbed'];
+export const LARGE_KINDS = ['carrossel', 'roda-gigante', 'pista-gelo', 'palco-arvore', 'bolo-rei-gigante', 'casa-pai-natal', 'portico-mercado'];
+export const GREEN_MAX = 0.1; // the footprint share on green ground
+const GREEN_STEP_M = 0.5;
+// the share (0 to 1) of a footprint lying on green ground, by a 0.5 m lattice
+export function greenShare(shape, green) {
+  const ring = shapeRing(shape);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const near = (green || []).filter((g) => g.box ? !(g.box[2] < x0 || g.box[0] > x1 || g.box[3] < y0 || g.box[1] > y1) : true);
+  if (!near.length) return 0;
+  let n = 0, hit = 0;
+  for (let x = x0 + GREEN_STEP_M / 2; x < x1; x += GREEN_STEP_M) {
+    for (let y = y0 + GREEN_STEP_M / 2; y < y1; y += GREEN_STEP_M) {
+      if (distToShape(shape, [x, y]) > 0) continue;
+      n++;
+      // even-odd over the rings of one area (a ring with no `area` is its own area)
+      const byArea = new Map();
+      near.forEach((g, k) => { if (inRing([x, y], g.xy)) { const a = g.area ?? `r${k}`; byArea.set(a, !byArea.get(a)); } });
+      if ([...byArea.values()].some(Boolean)) hit++;
+    }
+  }
+  return n ? hit / n : 0;
+}
+
 // the placement violations of every solid prop: [{ id, rule, reason }]
 export function placementViolations(doc, world, lat0) {
   const out = [];
@@ -126,6 +155,11 @@ export function placementViolations(doc, world, lat0) {
           if (t) out.push({ id, rule: 17, reason: `${t} tree trunk(s) within the footprint plus ${TREE_GAP_M} m` });
           const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
           if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
+          // a claim:true row names a real thing at a real place; a non-empty green_ok says why it stays on green ground
+          if (LARGE_KINDS.includes(prop.kind) && world.green?.length && !(prop.claim === true && typeof prop.green_ok === 'string' && prop.green_ok.trim())) {
+            const g = greenShare(shape, world.green);
+            if (g > GREEN_MAX) out.push({ id, rule: 20, reason: `${Math.round(g * 100)} % of the footprint on an OSM grass, garden or park area (limit ${GREEN_MAX * 100} %)` });
+          }
         });
       });
     }
@@ -252,6 +286,8 @@ export function dressingErrors(doc, ctx = {}) {
             if (!(len >= 4 && len <= 20)) err(`[19] ${pw}: the span A-B is ${len.toFixed(1)} m (want 4 to 20 m)`);
           }
         }
+        // rule 20: green_ok (a reason) is for a claim:true row of a large kind only
+        if (prop.green_ok != null && !(prop.claim === true && LARGE_KINDS.includes(prop.kind) && typeof prop.green_ok === 'string' && prop.green_ok.trim())) err(`[20] ${pw}: green_ok is a reason string on a claim:true row of ${LARGE_KINDS.join(', ')}`);
         // rule 5
         if (prop.claim === true) {
           if (!vSource(prop.source)) err(`[5] ${pw}: claim needs a source with status V, read on or before today`);

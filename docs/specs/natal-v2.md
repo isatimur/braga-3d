@@ -381,6 +381,11 @@ Rejected. A textured board needs a new material and a call per site; glyph geome
 ### Rule 19 (schema of two-anchor props)
 `dx2` and `dz2` are numbers on a row of kind `festao` or `portico-mercado`, and on no other kind. `ry` is 0. The distance A-B is 4 to 20 m. Each anchor of a row with `solid_r` is a solid for rules 13, 14, 16, 17 and 18 and for P5. `coat`, when present, is `white` or `brown` and only on `rena` (v2c).
 
+### Rule 20 (large props stand on paving; added after the v2a screenshots)
+The reviewer saw the carousel on a garden bed among trees. A prop of kind `carrossel`, `roda-gigante`, `pista-gelo`, `palco-arvore`, `bolo-rei-gigante`, `casa-pai-natal` or `portico-mercado` (each gate end) keeps at most 10 % of its footprint on an OSM `grass`, `garden`, `park` or `flowerbed` area of `data/nature.json` (a 0.5 m lattice over the footprint; `scripts/dressing-world.mjs` loads the rings as `world.green`). A `claim: true` row names a real thing at a real place, so it may stay on green ground with a non-empty `green_ok` reason (the wheel and the old house spot do). `green_ok` on any other row is an error. Before the fix five rows hit the rule: the carousel, both gate anchors, the house and the wheel.
+
+Moves that followed: the carousel from (14, 39) to (17, 61), the gate from dz 49 to dz 61 (A at dx -7, B at dx 5), both the nearest open paving that passes rules 13, 14 and 16-20. The stage passed. The stage grew from solid_r 8.2 to 11.4 (drum 11.0 m) after the festas find `martelinho` moved 3.3 m (from 10.9 to 14.2 m from the tree), which rule 14 needs (2.5 + 11.4 = 13.9 m). The check-hud walk-into-the-tree step now starts 14 m out and accepts 11 to 12.5 m.
+
 ### Test edits (`scripts/dressing.test.mjs`), per phase
 Each phase ends with `npm test` green. A phase adds only the kinds, rows and sites it ships.
 
