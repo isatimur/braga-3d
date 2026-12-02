@@ -12,15 +12,26 @@
 //                          data as <file>?v=<content hash of data/> (src/version.js):
 //                          that URL never changes its content, so cache first.
 //                          A data file without ?v= is stale-while-revalidate.
-//                          Photos and models (/assets) are cache first too.
+//                          Models and icons (/assets, /icons) are cache first too.
+//   braga-photos-v1        /assets/img photos, cache first, newest 60 kept.
+//
+// First visit: the worker installs after the page began to load, so it missed
+// those requests. When the worker takes control, the page posts the URLs it
+// loaded (performance resource entries) and the worker stores them: an offline
+// reload after one visit works. A new build's post also drops the static files
+// of older builds. Pure helpers: sw-core.js (tested in scripts/sw-core.test.mjs).
 //
 // Pages are network first, with a short timeout when a copy exists, so a poor
 // link opens the cached shell instead of waiting. Same origin only: fonts,
 // Wikimedia and YouTube go straight to the network.
-const SHELL_V = 'v4';
+importScripts('./sw-core.js');
+const { PHOTO_MAX, precacheTargets, staleStatic, buildKey, overflow } = self.swCore;
+const SHELL_V = 'v5';
 const SHELL_CACHE = `braga-shell-${SHELL_V}`;
 const STATIC_CACHE = 'braga-static-v1';
 const DATA_CACHE = 'braga-data-v1';
+const PHOTO_CACHE = 'braga-photos-v1';
+const BUILD_KEY_URL = './__build';
 const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const NAV_TIMEOUT_MS = 4000;
 
@@ -40,9 +51,63 @@ self.addEventListener('activate', (event) => {
       .keys()
       // drop old shell caches and the single-cache layout of earlier releases
       // (braga-v3); keep the static and data caches
-      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== STATIC_CACHE && k !== DATA_CACHE && /^braga-(v\d+|shell-)/.test(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== STATIC_CACHE && k !== DATA_CACHE && k !== PHOTO_CACHE && /^braga-(v\d+|shell-)/.test(k)).map((k) => caches.delete(k))))
+      // photos left the data cache in v5: drop the old copies
+      .then(() => caches.open(DATA_CACHE))
+      .then(async (c) => {
+        const ks = await c.keys();
+        await Promise.all(ks.filter((k) => /^\/assets\/img\//.test(new URL(k.url).pathname)).map((k) => c.delete(k)));
+      })
       .then(() => self.clients.claim()),
   );
+});
+
+async function trimPhotos() {
+  const cache = await caches.open(PHOTO_CACHE);
+  const drop = overflow(await cache.keys(), PHOTO_MAX);
+  await Promise.all(drop.map((k) => cache.delete(k)));
+}
+
+// The page posts what it loaded; store it, and drop static files of old builds.
+async function precacheLoaded({ urls, entries }) {
+  const t = precacheTargets(urls, self.location.origin);
+  const fill = async (cacheName, list) => {
+    const cache = await caches.open(cacheName);
+    for (let i = 0; i < list.length; i += 6) {
+      await Promise.all(
+        list.slice(i, i + 6).map(async (u) => {
+          try {
+            if (await cache.match(u)) return;
+            const res = await fetch(u);
+            await put(cache, u, res);
+          } catch {
+            // one miss must not stop the rest
+          }
+        }),
+      );
+    }
+  };
+  await fill(STATIC_CACHE, t.static);
+  await fill(DATA_CACHE, t.data);
+  await fill(PHOTO_CACHE, t.photos.slice(-PHOTO_MAX));
+  await trimPhotos();
+  // a different entry script means a new build: keep only its static files
+  const shell = await caches.open(SHELL_CACHE);
+  const key = buildKey(precacheTargets(entries, self.location.origin).static);
+  const old = await shell.match(BUILD_KEY_URL);
+  if (key && (!old || (await old.text()) !== key)) {
+    const st = await caches.open(STATIC_CACHE);
+    const cached = (await st.keys()).map((k) => k.url);
+    await Promise.all(staleStatic(cached, t.static).map((u) => st.delete(u)));
+    await shell.put(BUILD_KEY_URL, new Response(key));
+  }
+}
+
+self.addEventListener('message', (event) => {
+  const d = event.data;
+  if (!d || d.type !== 'braga-precache' || !Array.isArray(d.urls)) return;
+  if (event.source && event.source.url && new URL(event.source.url).origin !== self.location.origin) return;
+  event.waitUntil(precacheLoaded({ urls: d.urls, entries: Array.isArray(d.entries) ? d.entries : [] }).catch(() => {}));
 });
 
 const put = async (cache, request, res) => {
@@ -59,19 +124,22 @@ async function pruneOldVersions(cache, request) {
 
 async function cacheFirst(cacheName, request) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(request);
+  // ignoreVary: a stored copy has "Vary: Origin" on some hosts; a module script
+  // (cors mode) sends Origin, the worker's own fetch does not, so a plain match misses
+  const hit = await cache.match(request, { ignoreVary: true });
   if (hit) return hit;
   const res = await fetch(request);
   if (res.ok && res.type === 'basic') {
     await cache.put(request, res.clone());
     pruneOldVersions(cache, request).catch(() => {});
+    if (cacheName === PHOTO_CACHE) trimPhotos().catch(() => {});
   }
   return res;
 }
 
 async function staleWhileRevalidate(cacheName, request) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(request);
+  const hit = await cache.match(request, { ignoreVary: true });
   const refresh = fetch(request).then(async (res) => {
     await put(cache, request, res);
     return res;
@@ -118,6 +186,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(STATIC_CACHE, request));
   } else if (/^\/(data|cities)\//.test(url.pathname)) {
     event.respondWith(url.searchParams.has('v') ? cacheFirst(DATA_CACHE, request) : staleWhileRevalidate(DATA_CACHE, request));
+  } else if (/^\/assets\/img\//.test(url.pathname)) {
+    event.respondWith(cacheFirst(PHOTO_CACHE, request));
   } else if (/^\/(assets|icons)\//.test(url.pathname)) {
     event.respondWith(cacheFirst(DATA_CACHE, request));
   } else {

@@ -112,8 +112,22 @@ function applySocialTags() {
 
 // ------------------------------------------------------------ service worker
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !uiOff) {
+  // The worker installs after the page began to load, so it missed those
+  // requests. Once it is ready, tell it what the page loaded; it stores the
+  // files, and an offline reload after one visit works (public/sw.js).
+  const sendLoaded = (reg) => {
+    const target = reg.active || navigator.serviceWorker.controller;
+    if (!target) return;
+    const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin));
+    const entries = [...document.querySelectorAll('script[type=module][src]')].map((s) => s.src);
+    target.postMessage({ type: 'braga-precache', urls, entries });
+  };
   const register = () =>
-    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[braga] service worker not registered', err));
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(sendLoaded)
+      .catch((err) => console.warn('[braga] service worker not registered', err));
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });
 }
