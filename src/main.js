@@ -14,6 +14,7 @@ import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
 import { buildLandmarks } from './landmarks.js';
+import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
@@ -208,6 +209,7 @@ async function start() {
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
   mark('start');
+  const stoneWarm = warmStoneTextures(); // 0.5 s of pure arithmetic: off the main thread
   // The optional layers (layer-defs.js, from lisboa-3d): ?layers= > the
   // saved choice > the device class default. A layer that is off is never
   // fetched; the Layers panel (layers-ui.js) switches them later without a
@@ -474,6 +476,7 @@ async function start() {
   mark('buildings');
 
   // during a history route a label click is a find-on-map pick (quest.js)
+  await stoneWarm; // the stone pixels, built in a worker since the start
   const marks = buildLandmarks(landmarks, fits, heightAt, outlines, (i) => (quest?.active ? quest.mapPick(i) : select(i)));
   scene.add(marks.group);
   // small models that are not landmarks (the Fonte do Pelicano): the walker
