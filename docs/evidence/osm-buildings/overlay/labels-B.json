@@ -1,0 +1,1502 @@
+[
+ {
+  "id": "9805462d9aac",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof and adjoining grey roof"
+ },
+ {
+  "id": "263266db5ace",
+  "label": "building",
+  "kind": "",
+  "note": "covers large roof"
+ },
+ {
+  "id": "c84fdcf123b2",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "9871643b544b",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof of house extension"
+ },
+ {
+  "id": "589ecf46be4e",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof"
+ },
+ {
+  "id": "583897ba813b",
+  "label": "offset",
+  "kind": "",
+  "note": "half on tan roof, half on yard; shifted from roof"
+ },
+ {
+  "id": "ef123033240c",
+  "label": "building",
+  "kind": "",
+  "note": "covers part of roof of house"
+ },
+ {
+  "id": "20dd0ac17b17",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, slight shift"
+ },
+ {
+  "id": "653c98d4625f",
+  "label": "false",
+  "kind": "other",
+  "note": "mostly pool and lawn"
+ },
+ {
+  "id": "d9896bb7fdcd",
+  "label": "false",
+  "kind": "paving",
+  "note": "car park surface"
+ },
+ {
+  "id": "c6f97c361c81",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "364bd3d11b6c",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof of shed"
+ },
+ {
+  "id": "66f59fc273bc",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof of house, partly yard"
+ },
+ {
+  "id": "c5867c02f23f",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof"
+ },
+ {
+  "id": "8db134dceb54",
+  "label": "building",
+  "kind": "",
+  "note": "covers small greenhouse-like roof"
+ },
+ {
+  "id": "e65660640956",
+  "label": "unclear",
+  "kind": "",
+  "note": "small pale object in trees, cannot tell"
+ },
+ {
+  "id": "1b28a6d30b7f",
+  "label": "false",
+  "kind": "tree",
+  "note": "mostly tree canopy with little roof"
+ },
+ {
+  "id": "28d9ee020e37",
+  "label": "false",
+  "kind": "tree",
+  "note": "covers trees between houses"
+ },
+ {
+  "id": "5c5be7c2c2d2",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof of house"
+ },
+ {
+  "id": "253655126569",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, part yard"
+ },
+ {
+  "id": "39767e490904",
+  "label": "offset",
+  "kind": "",
+  "note": "white roof lies left of outline; outline on trees"
+ },
+ {
+  "id": "95978f6cb27a",
+  "label": "building",
+  "kind": "",
+  "note": "narrow strip on orange roof"
+ },
+ {
+  "id": "116f572915a3",
+  "label": "false",
+  "kind": "other",
+  "note": "strip over yard and bare ground"
+ },
+ {
+  "id": "db2d9f281285",
+  "label": "building",
+  "kind": "",
+  "note": "covers part of orange roof"
+ },
+ {
+  "id": "a579c2a12403",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof, plus paved yard"
+ },
+ {
+  "id": "a6ceff8cffea",
+  "label": "offset",
+  "kind": "",
+  "note": "strip on grass; white roof just below"
+ },
+ {
+  "id": "4278120e0dbf",
+  "label": "false",
+  "kind": "other",
+  "note": "bare soil and shadow strip"
+ },
+ {
+  "id": "57ffd66cbeac",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, half lawn"
+ },
+ {
+  "id": "2068b94a19b7",
+  "label": "offset",
+  "kind": "",
+  "note": "bright roof left of outline, outline mostly yard"
+ },
+ {
+  "id": "551909747af2",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof"
+ },
+ {
+  "id": "1417b26f1e08",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof and dark panel roof"
+ },
+ {
+  "id": "0c7c4cd05c20",
+  "label": "building",
+  "kind": "",
+  "note": "covers hipped orange roof"
+ },
+ {
+  "id": "85a9abdbb701",
+  "label": "unclear",
+  "kind": "",
+  "note": "small shed under trees, partial overlap"
+ },
+ {
+  "id": "3322d5ed1f7c",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown tiled roof"
+ },
+ {
+  "id": "760b999fdb64",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, part yard"
+ },
+ {
+  "id": "369c17c01613",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roofs"
+ },
+ {
+  "id": "d6b8dd3a1c4f",
+  "label": "building",
+  "kind": "",
+  "note": "covers small red roof"
+ },
+ {
+  "id": "beca0e7e5602",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof of house"
+ },
+ {
+  "id": "ed5974cdf59d",
+  "label": "false",
+  "kind": "paving",
+  "note": "car on driveway"
+ },
+ {
+  "id": "112f3e367a1e",
+  "label": "building",
+  "kind": "",
+  "note": "covers white flat roof"
+ },
+ {
+  "id": "5a957c0299ef",
+  "label": "building",
+  "kind": "",
+  "note": "L outline on flat roof of house"
+ },
+ {
+  "id": "9a784530d9a8",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof, plus paved yard"
+ },
+ {
+  "id": "756c5505ec83",
+  "label": "offset",
+  "kind": "",
+  "note": "red roof upper left of outline; outline half on ground"
+ },
+ {
+  "id": "e74f247fb3c8",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof of house"
+ },
+ {
+  "id": "531a6171bf9d",
+  "label": "offset",
+  "kind": "",
+  "note": "strip on roof edge and path; roof lies upslope"
+ },
+ {
+  "id": "03f162d5194d",
+  "label": "building",
+  "kind": "",
+  "note": "covers red hipped roof"
+ },
+ {
+  "id": "2b4e104a3fe6",
+  "label": "offset",
+  "kind": "",
+  "note": "small white roof above outline; outline on trees"
+ },
+ {
+  "id": "ad2bc649535b",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "441776a4181c",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "bf3643ab5de2",
+  "label": "building",
+  "kind": "",
+  "note": "covers small white and red roof"
+ },
+ {
+  "id": "6bf3177d4b67",
+  "label": "building",
+  "kind": "",
+  "note": "covers red tile roof"
+ },
+ {
+  "id": "c83bd877a02a",
+  "label": "unclear",
+  "kind": "",
+  "note": "pale flat slab, roof or paving unclear"
+ },
+ {
+  "id": "a46fd51d27fe",
+  "label": "false",
+  "kind": "tree",
+  "note": "covers trees/ground beside barn"
+ },
+ {
+  "id": "d3222eb56d49",
+  "label": "building",
+  "kind": "",
+  "note": "covers part of pitched roof"
+ },
+ {
+  "id": "32886ddf18ae",
+  "label": "false",
+  "kind": "tree",
+  "note": "small box under trees, no roof"
+ },
+ {
+  "id": "560c639c8864",
+  "label": "unclear",
+  "kind": "",
+  "note": "grey strip between two roofs, flat roof or paving"
+ },
+ {
+  "id": "837cf46ca990",
+  "label": "false",
+  "kind": "other",
+  "note": "bare soil patch"
+ },
+ {
+  "id": "d86e284e0b90",
+  "label": "building",
+  "kind": "",
+  "note": "covers small orange roof"
+ },
+ {
+  "id": "f427734b7e70",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof, top edge spills on path"
+ },
+ {
+  "id": "3ea735364d1d",
+  "label": "building",
+  "kind": "",
+  "note": "covers hip roof"
+ },
+ {
+  "id": "e78118120a8d",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof"
+ },
+ {
+  "id": "ee89ae20a8cf",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof and annex"
+ },
+ {
+  "id": "71f930fb833d",
+  "label": "building",
+  "kind": "",
+  "note": "covers main roof, spills onto shadow/yard"
+ },
+ {
+  "id": "0d78d284c4dd",
+  "label": "building",
+  "kind": "",
+  "note": "covers small tile roof"
+ },
+ {
+  "id": "bdbee9ee053c",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey-brown roof"
+ },
+ {
+  "id": "31dbc2275cf2",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof"
+ },
+ {
+  "id": "3b618af12a1e",
+  "label": "false",
+  "kind": "paving",
+  "note": "road, cars and shadow beside cyan building"
+ },
+ {
+  "id": "f4222915d762",
+  "label": "unclear",
+  "kind": "",
+  "note": "tiny box at roof edge, cannot tell"
+ },
+ {
+  "id": "54bc19e62164",
+  "label": "false",
+  "kind": "paving",
+  "note": "tiny box on path/yard"
+ },
+ {
+  "id": "5f0731434a0d",
+  "label": "offset",
+  "kind": "",
+  "note": "roof lies west of outline by about 6 m"
+ },
+ {
+  "id": "4abb29cf2e6c",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof"
+ },
+ {
+  "id": "bd9a990b339b",
+  "label": "unclear",
+  "kind": "",
+  "note": "small box on dark shed edge, cannot tell"
+ },
+ {
+  "id": "0cef09c9f269",
+  "label": "building",
+  "kind": "",
+  "note": "covers small tile roof"
+ },
+ {
+  "id": "d894f58ad706",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey and red roofs"
+ },
+ {
+  "id": "7a2a7aeb630c",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "7d58935d12de",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof"
+ },
+ {
+  "id": "c63c1c2d0c81",
+  "label": "offset",
+  "kind": "",
+  "note": "roof lies up-left of outline, outline mostly on trees"
+ },
+ {
+  "id": "c43da71518d5",
+  "label": "false",
+  "kind": "tree",
+  "note": "covers vegetation beside grey roof"
+ },
+ {
+  "id": "108c2060e2ad",
+  "label": "false",
+  "kind": "shadow",
+  "note": "dark shadow strip behind terrace"
+ },
+ {
+  "id": "68838e15e634",
+  "label": "false",
+  "kind": "other",
+  "note": "yard storage items beside cyan building"
+ },
+ {
+  "id": "25bb20d73bc3",
+  "label": "false",
+  "kind": "field",
+  "note": "covers grass beside small roof edge"
+ },
+ {
+  "id": "8c64fc85ecec",
+  "label": "building",
+  "kind": "",
+  "note": "covers long tile roof"
+ },
+ {
+  "id": "e62d50e573c8",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof"
+ },
+ {
+  "id": "f2419eb103a8",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof"
+ },
+ {
+  "id": "0cfe53b0dd93",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roof"
+ },
+ {
+  "id": "a48c758b6425",
+  "label": "false",
+  "kind": "tree",
+  "note": "covers vegetation beside old roof"
+ },
+ {
+  "id": "c5deeb6d0288",
+  "label": "building",
+  "kind": "",
+  "note": "covers hip roof, small spill on paving"
+ },
+ {
+  "id": "95c692283138",
+  "label": "offset",
+  "kind": "",
+  "note": "roof is up-left of outline, about half on grass"
+ },
+ {
+  "id": "6cbd68518156",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof"
+ },
+ {
+  "id": "4898a3d47c3f",
+  "label": "building",
+  "kind": "",
+  "note": "covers red and white roofs"
+ },
+ {
+  "id": "6811edfc753f",
+  "label": "building",
+  "kind": "",
+  "note": "covers white and orange roof corner"
+ },
+ {
+  "id": "0b0d855525ae",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey lean-to roof"
+ },
+ {
+  "id": "0ae8043a6c63",
+  "label": "building",
+  "kind": "",
+  "note": "covers tile roofs, bottom edge on road verge"
+ },
+ {
+  "id": "a1d1898b3d2a",
+  "label": "building",
+  "kind": "",
+  "note": "covers hip roof, slight shift"
+ },
+ {
+  "id": "4142fb117ca6",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey flat roof"
+ },
+ {
+  "id": "aae28519b9b6",
+  "label": "false",
+  "kind": "other",
+  "note": "dark strip on grass, no roof"
+ },
+ {
+  "id": "ab9baaaa939a",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof"
+ },
+ {
+  "id": "b10b7c87ea3d",
+  "label": "building",
+  "kind": "",
+  "note": "covers part of grey roof"
+ },
+ {
+  "id": "94789bfc5cd2",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof, some spill on yard"
+ },
+ {
+  "id": "a45f8f5d2e6e",
+  "label": "false",
+  "kind": "shadow",
+  "note": "shadow and trees east of cyan building"
+ },
+ {
+  "id": "e2ea50411d24",
+  "label": "offset",
+  "kind": "",
+  "note": "white roof lies just left of outline, outline on grass"
+ },
+ {
+  "id": "e57039cefdc8",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof and adjoining shed"
+ },
+ {
+  "id": "0b5ad20ed3de",
+  "label": "false",
+  "kind": "paving",
+  "note": "small box on yard and paving"
+ },
+ {
+  "id": "99e8be1f261a",
+  "label": "building",
+  "kind": "",
+  "note": "outline sits on tiled roof"
+ },
+ {
+  "id": "fcd8b7d48f00",
+  "label": "building",
+  "kind": "",
+  "note": "covers parts of two roofs"
+ },
+ {
+  "id": "00b6803f8964",
+  "label": "offset",
+  "kind": "",
+  "note": "white roof is beside outline, shifted left"
+ },
+ {
+  "id": "8c5a5d5459c2",
+  "label": "building",
+  "kind": "",
+  "note": "covers dark-tile roof"
+ },
+ {
+  "id": "4872a8f6dba1",
+  "label": "unclear",
+  "kind": "",
+  "note": "half-built walls, roof status unclear"
+ },
+ {
+  "id": "e7387b56ca56",
+  "label": "false",
+  "kind": "tree",
+  "note": "bare ground and trees, no roof"
+ },
+ {
+  "id": "c09a981a195b",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on ground by cyan-area strip, no roof"
+ },
+ {
+  "id": "1b3e7d5355b1",
+  "label": "false",
+  "kind": "other",
+  "note": "overgrown yard beside road, no roof"
+ },
+ {
+  "id": "f1364ff454fc",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof of small house"
+ },
+ {
+  "id": "32deea6de224",
+  "label": "building",
+  "kind": "",
+  "note": "large industrial roof fills outline"
+ },
+ {
+  "id": "bf117cf15450",
+  "label": "false",
+  "kind": "paving",
+  "note": "flat concrete pad, no roof"
+ },
+ {
+  "id": "3058b6031d3c",
+  "label": "building",
+  "kind": "",
+  "note": "covers several tiled roofs"
+ },
+ {
+  "id": "1f1fd88a1fb3",
+  "label": "building",
+  "kind": "",
+  "note": "covers long tiled roof"
+ },
+ {
+  "id": "0009b95b459f",
+  "label": "false",
+  "kind": "tree",
+  "note": "dense forest canopy"
+ },
+ {
+  "id": "eeb421a34047",
+  "label": "building",
+  "kind": "",
+  "note": "outline matches red roof"
+ },
+ {
+  "id": "7153b40cf443",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, minor lag"
+ },
+ {
+  "id": "d67da0525299",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "e036483cef6e",
+  "label": "building",
+  "kind": "",
+  "note": "outline sits on orange hip roof"
+ },
+ {
+  "id": "ce1b5a35cef0",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roof lies left of outline, outline mostly on grass"
+ },
+ {
+  "id": "8eb8e2ddab6d",
+  "label": "building",
+  "kind": "",
+  "note": "covers covered stand beside pitch"
+ },
+ {
+  "id": "ae0a32a03fcf",
+  "label": "building",
+  "kind": "",
+  "note": "L outline on roof wing, part on courtyard"
+ },
+ {
+  "id": "4b51cac67839",
+  "label": "offset",
+  "kind": "",
+  "note": "red roof is left of outline, outline on grass"
+ },
+ {
+  "id": "58049dbe7c2e",
+  "label": "false",
+  "kind": "paving",
+  "note": "tiny box on paving beside house"
+ },
+ {
+  "id": "01e556096745",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown-tile roof"
+ },
+ {
+  "id": "019a9251a9ff",
+  "label": "false",
+  "kind": "paving",
+  "note": "box on road edge and pad"
+ },
+ {
+  "id": "c92f429079f1",
+  "label": "false",
+  "kind": "paving",
+  "note": "small box on paving between roofs"
+ },
+ {
+  "id": "f6ad6f829b80",
+  "label": "building",
+  "kind": "",
+  "note": "covers small roofed annex"
+ },
+ {
+  "id": "f9b959042ecf",
+  "label": "false",
+  "kind": "other",
+  "note": "garden grass, only a roof corner touched"
+ },
+ {
+  "id": "fd1fd8f8648c",
+  "label": "offset",
+  "kind": "",
+  "note": "roof is left of outline, outline half on trees"
+ },
+ {
+  "id": "e44427521541",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat and tiled roofs of villa"
+ },
+ {
+  "id": "e5d4a22c453b",
+  "label": "building",
+  "kind": "",
+  "note": "covers tiled roofs in terrace row"
+ },
+ {
+  "id": "59d69a6c2dc2",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof and grey annex"
+ },
+ {
+  "id": "c8d4ba95fd40",
+  "label": "false",
+  "kind": "other",
+  "note": "covers greenhouse tunnels, not a roof"
+ },
+ {
+  "id": "f923e42da9bd",
+  "label": "unclear",
+  "kind": "",
+  "note": "concrete construction site, no finished roof"
+ },
+ {
+  "id": "825932e2a940",
+  "label": "building",
+  "kind": "",
+  "note": "outline matches brown roof"
+ },
+ {
+  "id": "30393d8c9dcb",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roof is left of outline, outline on trees"
+ },
+ {
+  "id": "acbdfa0bb890",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof"
+ },
+ {
+  "id": "a3b8a60a31e6",
+  "label": "false",
+  "kind": "tree",
+  "note": "small box on scrub and bare ground"
+ },
+ {
+  "id": "2a8c89899052",
+  "label": "building",
+  "kind": "",
+  "note": "covers dark-grey roof"
+ },
+ {
+  "id": "48043a4ac79c",
+  "label": "building",
+  "kind": "",
+  "note": "matches red roof"
+ },
+ {
+  "id": "8a9a1402638d",
+  "label": "building",
+  "kind": "",
+  "note": "covers small house roof and part of paving"
+ },
+ {
+  "id": "6a9ca478d429",
+  "label": "offset",
+  "kind": "",
+  "note": "covers part of white shed roof and yard; roof shifted left"
+ },
+ {
+  "id": "16a7126d29c5",
+  "label": "building",
+  "kind": "",
+  "note": "on brown terrace roofs"
+ },
+ {
+  "id": "e0fedd49e366",
+  "label": "false",
+  "kind": "other",
+  "note": "covers greenhouse tunnel, not a roof"
+ },
+ {
+  "id": "f5e3842eb9a5",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange and brown roofs"
+ },
+ {
+  "id": "2ed234ba6657",
+  "label": "building",
+  "kind": "",
+  "note": "large outline over industrial roofs"
+ },
+ {
+  "id": "18275d138a85",
+  "label": "building",
+  "kind": "",
+  "note": "covers white and grey roof parts"
+ },
+ {
+  "id": "1779441e8bb6",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey flat roof"
+ },
+ {
+  "id": "84f97b0a1ab6",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof"
+ },
+ {
+  "id": "1b6a3d6183a0",
+  "label": "offset",
+  "kind": "",
+  "note": "green roof shed, outline shifted down-right off roof"
+ },
+ {
+  "id": "6b74e511d25b",
+  "label": "offset",
+  "kind": "",
+  "note": "half on roof, half on white paving to the left"
+ },
+ {
+  "id": "64a27cb39e6b",
+  "label": "building",
+  "kind": "",
+  "note": "narrow roof covered"
+ },
+ {
+  "id": "8839444853ee",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof, slight shift"
+ },
+ {
+  "id": "9147b03c8a64",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof of house"
+ },
+ {
+  "id": "2e0b11858c01",
+  "label": "false",
+  "kind": "other",
+  "note": "tiny box on yard/shed edge, no clear roof"
+ },
+ {
+  "id": "16947954bfe5",
+  "label": "offset",
+  "kind": "",
+  "note": "roof lies up-left, outline over lower roof edge and yard"
+ },
+ {
+  "id": "dcdf0388d85a",
+  "label": "building",
+  "kind": "",
+  "note": "covers narrow orange roof"
+ },
+ {
+  "id": "3f7948b89bef",
+  "label": "false",
+  "kind": "other",
+  "note": "small box in courtyard, no roof"
+ },
+ {
+  "id": "ba47712ed38c",
+  "label": "false",
+  "kind": "other",
+  "note": "box on ground below a roof strip"
+ },
+ {
+  "id": "7bef83b16408",
+  "label": "false",
+  "kind": "other",
+  "note": "narrow box on grass and shed edge"
+ },
+ {
+  "id": "5909065ff202",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roof half covered, rest on paving"
+ },
+ {
+  "id": "7ef4a660cb5e",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof under trees"
+ },
+ {
+  "id": "b7f317c8a0c2",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on hedge and ground"
+ },
+ {
+  "id": "f8b85fe830df",
+  "label": "building",
+  "kind": "",
+  "note": "covers part of roof, rest paving, about half"
+ },
+ {
+  "id": "37d28770152c",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof strip"
+ },
+ {
+  "id": "26469114b8c7",
+  "label": "false",
+  "kind": "paving",
+  "note": "white concrete paving"
+ },
+ {
+  "id": "437b3de6021a",
+  "label": "building",
+  "kind": "",
+  "note": "covers white flat roof strip"
+ },
+ {
+  "id": "f73692b1a25b",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange hip roof, small shift"
+ },
+ {
+  "id": "71f8e5664b5d",
+  "label": "building",
+  "kind": "",
+  "note": "covers narrow roof and roof shadow"
+ },
+ {
+  "id": "8629afbe3ece",
+  "label": "offset",
+  "kind": "",
+  "note": "narrow box partly on roof, partly on paving beside it"
+ },
+ {
+  "id": "f80ac955b495",
+  "label": "false",
+  "kind": "paving",
+  "note": "thin box on road edge and parking strip"
+ },
+ {
+  "id": "e789300a43e5",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roof"
+ },
+ {
+  "id": "697732b02191",
+  "label": "building",
+  "kind": "",
+  "note": "covers shed roofs"
+ },
+ {
+  "id": "199f13861189",
+  "label": "building",
+  "kind": "",
+  "note": "covers small roof"
+ },
+ {
+  "id": "3a0365a93b2f",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey shed roof, slight shift"
+ },
+ {
+  "id": "ecb9c1d975fe",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, rest on grass"
+ },
+ {
+  "id": "1aa0a2d9bb14",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roofs, outline shifted down-right by several metres"
+ },
+ {
+  "id": "398e8e641978",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof of house"
+ },
+ {
+  "id": "e812cd3df4b0",
+  "label": "building",
+  "kind": "",
+  "note": "covers red roof"
+ },
+ {
+  "id": "90f56fde252e",
+  "label": "building",
+  "kind": "",
+  "note": "covers large brown roof plus white roofs and parking"
+ },
+ {
+  "id": "526653eb349b",
+  "label": "false",
+  "kind": "other",
+  "note": "box on yard with ruins and bare ground"
+ },
+ {
+  "id": "1fe201f0f751",
+  "label": "false",
+  "kind": "other",
+  "note": "narrow box on bare ground, no roof"
+ },
+ {
+  "id": "157228d95d1b",
+  "label": "false",
+  "kind": "other",
+  "note": "box on garden strip between roofs"
+ },
+ {
+  "id": "e2da1107ad46",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on yard behind roof"
+ },
+ {
+  "id": "a9466b99b868",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange hip roof"
+ },
+ {
+  "id": "4dd22dc916e8",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, plus small roof above"
+ },
+ {
+  "id": "2f01549c4517",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roof, some paving"
+ },
+ {
+  "id": "efd99bc0b7b0",
+  "label": "false",
+  "kind": "other",
+  "note": "mostly bare soil beside a flat-roof house"
+ },
+ {
+  "id": "64f0490e0ec0",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on paving and lawn, cyan house is below"
+ },
+ {
+  "id": "6e55f7908e17",
+  "label": "false",
+  "kind": "other",
+  "note": "box on garden between buildings"
+ },
+ {
+  "id": "98c2fdbfe956",
+  "label": "unclear",
+  "kind": "",
+  "note": "grey curved slab, roof or paving not clear"
+ },
+ {
+  "id": "879fdea41d83",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roofs, outline shifted right of roof"
+ },
+ {
+  "id": "0b6dfceca3d1",
+  "label": "building",
+  "kind": "",
+  "note": "covers long red roof"
+ },
+ {
+  "id": "4b59d232c5b4",
+  "label": "false",
+  "kind": "tree",
+  "note": "small box on tree and bare ground"
+ },
+ {
+  "id": "0b92f0f9037a",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, extra ground above"
+ },
+ {
+  "id": "42634f71d812",
+  "label": "building",
+  "kind": "",
+  "note": "covers glass and solar-panel roofs"
+ },
+ {
+  "id": "0e98ca3e8117",
+  "label": "offset",
+  "kind": "",
+  "note": "grey slab roof partly covered, box shifted right onto grass"
+ },
+ {
+  "id": "8b572442fced",
+  "label": "offset",
+  "kind": "",
+  "note": "grey roof is up-left; outline half on yard"
+ },
+ {
+  "id": "8f3493b1b392",
+  "label": "offset",
+  "kind": "",
+  "note": "roof up-left of outline; half on garden"
+ },
+ {
+  "id": "46515af757f2",
+  "label": "building",
+  "kind": "",
+  "note": "long barn roofs covered"
+ },
+ {
+  "id": "a95fca5bd005",
+  "label": "building",
+  "kind": "",
+  "note": "covers roofs of row house"
+ },
+ {
+  "id": "dd583cf79a14",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof, some paving"
+ },
+ {
+  "id": "3dc72fa15aa0",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof"
+ },
+ {
+  "id": "0826ef76749c",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof of narrow house"
+ },
+ {
+  "id": "79ff007e5ae8",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey shed roof"
+ },
+ {
+  "id": "0de79f94ce02",
+  "label": "building",
+  "kind": "",
+  "note": "covers long white roof"
+ },
+ {
+  "id": "11df16a58bd3",
+  "label": "building",
+  "kind": "",
+  "note": "covers house roof"
+ },
+ {
+  "id": "942a65767e4b",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roofs"
+ },
+ {
+  "id": "ac0f7a566a0b",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat grey roof strip"
+ },
+ {
+  "id": "0bce2da24d04",
+  "label": "false",
+  "kind": "paving",
+  "note": "small box on road and path"
+ },
+ {
+  "id": "e33e85ecacba",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown and orange roofs"
+ },
+ {
+  "id": "bf29fab5b60c",
+  "label": "false",
+  "kind": "field",
+  "note": "grass and yard, no roof"
+ },
+ {
+  "id": "85b549737de3",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof next to house"
+ },
+ {
+  "id": "1ab3978758db",
+  "label": "building",
+  "kind": "",
+  "note": "covers house and shed roofs"
+ },
+ {
+  "id": "908fb5c09d62",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof of old house"
+ },
+ {
+  "id": "e5f6b59d1b78",
+  "label": "false",
+  "kind": "field",
+  "note": "grass and scrub below house"
+ },
+ {
+  "id": "cc826dd02425",
+  "label": "building",
+  "kind": "",
+  "note": "covers narrow roof and white strip"
+ },
+ {
+  "id": "4c9cf0ba8730",
+  "label": "building",
+  "kind": "",
+  "note": "L shape covers two roofs"
+ },
+ {
+  "id": "e69c9aedcfd5",
+  "label": "building",
+  "kind": "",
+  "note": "covers roof edges of house"
+ },
+ {
+  "id": "23e49ce367ac",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on yard by sheds"
+ },
+ {
+  "id": "5050cfd28f18",
+  "label": "offset",
+  "kind": "",
+  "note": "roof is up-left; outline half on garden"
+ },
+ {
+  "id": "4c662b796f5f",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat grey and orange roof"
+ },
+ {
+  "id": "0dc3028a2608",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown and orange roofs"
+ },
+ {
+  "id": "277242c4bdc4",
+  "label": "false",
+  "kind": "paving",
+  "note": "tiny box on yard and wall"
+ },
+ {
+  "id": "3bb77dbbf08d",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roof"
+ },
+ {
+  "id": "5fa56053f4ff",
+  "label": "building",
+  "kind": "",
+  "note": "thin box mostly on roof"
+ },
+ {
+  "id": "c1bb9294d6f8",
+  "label": "building",
+  "kind": "",
+  "note": "covers hip roof"
+ },
+ {
+  "id": "d4309720d267",
+  "label": "false",
+  "kind": "tree",
+  "note": "small box in scrub and trees"
+ },
+ {
+  "id": "e7b3e798e2ba",
+  "label": "false",
+  "kind": "other",
+  "note": "small box on yard corner"
+ },
+ {
+  "id": "c91826f2299e",
+  "label": "building",
+  "kind": "",
+  "note": "covers grey roof"
+ },
+ {
+  "id": "735da8de3fb4",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roofs, some yard"
+ },
+ {
+  "id": "8cbd00230a67",
+  "label": "false",
+  "kind": "tree",
+  "note": "small box in dark trees"
+ },
+ {
+  "id": "d7b49a18638b",
+  "label": "building",
+  "kind": "",
+  "note": "covers long orange roof"
+ },
+ {
+  "id": "c79d19c19ce9",
+  "label": "building",
+  "kind": "",
+  "note": "covers flat roof strip"
+ },
+ {
+  "id": "1a5abdba3847",
+  "label": "false",
+  "kind": "other",
+  "note": "box on bare soil beside tiny hut"
+ },
+ {
+  "id": "111925e31dba",
+  "label": "false",
+  "kind": "shadow",
+  "note": "box in shadow gap between roofs"
+ },
+ {
+  "id": "486bb8ae75e8",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roof, some paving"
+ },
+ {
+  "id": "0bf03a793305",
+  "label": "false",
+  "kind": "tree",
+  "note": "mostly trees beside paving"
+ },
+ {
+  "id": "0051b147bb10",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown and orange roofs"
+ },
+ {
+  "id": "c29c26b15287",
+  "label": "building",
+  "kind": "",
+  "note": "covers orange roof of house"
+ },
+ {
+  "id": "477faae3dd4e",
+  "label": "false",
+  "kind": "tree",
+  "note": "mostly trees; thin roof strip only"
+ },
+ {
+  "id": "32511d181161",
+  "label": "building",
+  "kind": "",
+  "note": "covers dark roof"
+ },
+ {
+  "id": "c95a195d82e7",
+  "label": "building",
+  "kind": "",
+  "note": "covers teal and orange roofs"
+ },
+ {
+  "id": "bee9ec66f33b",
+  "label": "building",
+  "kind": "",
+  "note": "small box on grey shed roof"
+ },
+ {
+  "id": "bc046beeb999",
+  "label": "unclear",
+  "kind": "",
+  "note": "about half roof, half trees"
+ },
+ {
+  "id": "e1c704b9bc34",
+  "label": "false",
+  "kind": "paving",
+  "note": "small box on grey yard patch"
+ },
+ {
+  "id": "0f0fe90d27b2",
+  "label": "building",
+  "kind": "",
+  "note": "covers brown roofs of house"
+ }
+]
