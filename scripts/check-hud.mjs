@@ -3637,14 +3637,14 @@ async function gateDressNatal(sizeId, lang, tag) {
     await play3SiteAsserts(page, st, [site1], (w) => step(1, w), gapLog);
     console.log(`note ${tag}: buildMs ${st.buildMs} (evidence, not gated); site tris ${JSON.stringify(st.siteTris)}`);
     if (!treeWaived) {
-      // step 2: the tree is solid. A teleport into it is refused; from 10 m along compass 262 (the pose-rule bearing),
-      // 3 s of walking at SPEED 1.4 m/s (4.2 m, more than the 2.6 m needed) stops at r + GROW = 7.4 m
+      // step 2: the tree is solid. A teleport into it is refused; from 14 m along compass 262 (the pose-rule bearing),
+      // 3 s of walking at SPEED 1.4 m/s (4.2 m, more than the 2.2 m needed) stops at the stage, 11.4 + GROW 0.4 m
       const solid = await page.evaluate(() => {
         const B = window.__braga, S = 0.25;
         const tree = B.play3.dressing.state.props.find((p) => p.kind === 'arvore-natal');
         const b = (262 * Math.PI) / 180;
         const into = B.walk.teleport(tree.x, tree.z);
-        const q = { x: tree.x + 10 * S * Math.sin(b), z: tree.z - 10 * S * Math.cos(b) };
+        const q = { x: tree.x + 14 * S * Math.sin(b), z: tree.z - 14 * S * Math.cos(b) };
         const p = B.walk.freeNear(q.x, q.z, 3);
         if (!p) return { into, start: null, tree };
         B.walk.teleport(p.x, p.z);
@@ -3653,11 +3653,11 @@ async function gateDressNatal(sizeId, lang, tag) {
         return { into, start: p, tree };
       });
       ok(solid.into === false, step(2, 'walk.teleport into the tree returns false'));
-      if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 10 m from the tree on compass 262'))) {
+      if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 14 m from the tree on compass 262'))) {
         await page.waitForTimeout(3000);
         const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
-        // the stage (solid_r 8.2) stops the walker with the body edge on its circle: 8.2 + GROW 0.4 = 8.6 m
-        ok(d >= 8 && d <= 9, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (8 to 9 m, the stage)`));
+        // the stage (solid_r 11.4) stops the walker with the body edge on its circle: 11.4 + GROW 0.4 = 11.8 m
+        ok(d >= 11 && d <= 12.5, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (11 to 12.5 m, the stage)`));
       }
     }
     ok(P.errors.length === 0, step(1, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
@@ -3828,12 +3828,25 @@ async function gateDressNatal(sizeId, lang, tag) {
   try {
     const { page } = P;
     const shots = [['market', 'natal/avenida', poses['avenida-central']]];
+    // a pose in the frame of a site (+z along its heading, +x to its right, metres), looking at (tdx, tdz); free ground within 10 m
+    const sitePose = (id, dx, dz, tdx, tdz, pitch) => page.evaluate(([id, dx, dz, tdx, tdz, pitch]) => {
+      const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt[id], h = (82 * Math.PI) / 180;
+      const at = (a, b) => ({ x: t.x + (Math.sin(h) * b + Math.cos(h) * a) * S, z: t.z + (-Math.cos(h) * b + Math.sin(h) * a) * S });
+      const p = at(dx, dz), q = at(tdx, tdz), f = B.walk.freeNear(p.x, p.z, 10) || p;
+      return { x: f.x, z: f.z, yaw: Math.atan2(q.x - f.x, -(q.z - f.z)), pitch };
+    }, [id, dx, dz, tdx, tdz, pitch]);
+    // the tunnel of crossed strings (natal-v2.md, Gate edits step 6): 8 m before the first X pair (site dx 0, dz -56), looking east
+    shots.push(['tunnel', 'natal/mercado', { x: -38.627, z: -29.399, yaw: 1.4312, pitch: 0.3 }]);
     if (!treeWaived) {
       // a 28 m tree is taller than the level view at 75 m: the screenshot looks up a little (pitch 0.3)
       shots.unshift(['tree', 'natal/republica', { ...poses['praca-republica'], pitch: 0.3 }]);
-      // the market gate (natal-v2.md, Gate edits step 6): 22 m west of it (site dx 3, dz 27), looking east along the axis;
-      // the carousel (dx 14, dz 39) stands on the right of the view
-      shots.push(['gate', 'natal/republica', { x: -53.027, z: -27.37, yaw: 1.4312, pitch: 0.15 }]);
+      // the market gate (natal-v2.md, Gate edits step 6): 22 m west of it (site dx -1, dz 39), looking east along the axis;
+      // the carousel (dx 17, dz 61) stands on the right of the view
+      shots.push(['gate', 'natal/republica', { x: -50.195, z: -28.778, yaw: 1.4312, pitch: 0.15 }]);
+      // the carousel (photos 47 and 48): from the south-west, 22 m off, looking at it with the gate on the left
+      shots.push(['carousel', 'natal/republica', await sitePose('natal/republica', 24, 46, 17, 61, 0.1)]);
+      // the red stage under the tree (photos 58 and 62): 26 m out on the promenade side, looking at the foot of the tree
+      shots.push(['stage', 'natal/republica', await sitePose('natal/republica', 4, 26, 0, 0, 0.08)]);
       // from the edge of the square, for the proportion of a 28 m tree (TREE_H, a look choice) to the square
       shots.push(['tree-square', 'natal/republica', await page.evaluate(() => {
         const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt['natal/republica'];
@@ -3854,6 +3867,19 @@ async function gateDressNatal(sizeId, lang, tag) {
       await page.screenshot({ path: join(SHOTS, `play3-${name}-night.${sizeId}.png`) });
     }
     ok(P.errors.length === 0, step(6, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
+    // the same views by day (the evidence of natal-v2.md compares both), on the day clock of step 3
+    const D = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-3');
+    try {
+      for (const [name, id, pose] of shots) {
+        await play3Stand(D.page, pose);
+        ok(await play3Shown(D.page, id, 8000), step(6, `${id} is shown for the ${name} day screenshot`));
+        await D.page.waitForTimeout(1200);
+        await D.page.screenshot({ path: join(SHOTS, `play3-${name}-day.${sizeId}.png`) });
+      }
+      ok(D.errors.length === 0, step(6, `no page error by day${D.errors.length ? ' — ' + D.errors[0] : ''}`));
+    } finally {
+      await D.ctx.close();
+    }
   } finally {
     await P.ctx.close();
   }

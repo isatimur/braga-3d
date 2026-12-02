@@ -226,6 +226,10 @@ function banca(k, b, prop, { lite, drop = 0 }) {
     k.box(0.4, 0.3, 0.4, 'gold', 0, 1.1, 0.75, NO);
     k.box(0.4, 0.3, 0.4, 'cream', 0.9, 1.1, 0.75);
   }
+  // the festive ridge (Natal v2): a red name board with no text, a red bow, a garland; all over 3.0 m
+  k.box(3.4, 0.12, 0.12, 'foliageDark', 0, 2.98, 0);
+  k.box(1.6, 0.4, 0.06, 'flowerRed', 0, 3.05, 0.1);
+  if (!lite) for (const rz of [0.5, -0.5]) k.box(0.35, 0.2, 0.06, 'flowerRed', 0, 3.15, 0.16, { rz });
   for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -1.5 + j * (3 / 11), 2.4, 1.38, bulbR(lite)); // on the eave, above the valance
   glow(b, 2.8, 1.0, 0.05, 0, 1.2, -0.9); // the lit inside, on the back wall
   glow(b, 2.9, 0.05, 1.8, 0, 2.2, 0); // the lit ceiling
@@ -335,20 +339,22 @@ function boloReiGigante(k, b, prop, { lite, drop = 0 }) {
   }
 }
 
-// ---- palco-arvore: circle 8.2. The red stage under the tree (municipal photos
-// of Braga é Natal): a drum of radius 7.8 m whose top is 0.4 m over the base,
+// ---- palco-arvore: circle 11.4. The red stage under the tree (municipal photos
+// of Braga é Natal): a drum of radius 11.0 m whose top is 0.4 m over the base,
 // a white band on its rim, two low steps on the +z side, 24 bulbs (12 on
 // lite) on the rim. The tree stands 0.4 m into the drum. No text on the band.
+const STAGE_R = 11.0; // the drum is far wider than the tree (photos 58 and 62); circle 11.4
 function palcoArvore(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24;
-  k.cyl(7.8, 7.8, 1.0 + drop, seg, 'flowerRed', 0, -SKIRT - drop, 0);
-  k.cyl(7.82, 7.82, 0.16, seg, 'white', 0, 0.26, 0); // the rim band, y 0.26 to 0.42
-  k.box(3.0, 0.15 + SKIRT + drop, 0.35, 'flowerRed', 0, -SKIRT - drop, 7.875); // step 1: top 0.15, z 7.7 to 8.05
-  k.box(3.0, 0.28 + SKIRT + drop, 0.3, 'flowerRed', 0, -SKIRT - drop, 7.55); // step 2: top 0.28, z 7.4 to 7.7
+  k.cyl(STAGE_R, STAGE_R, 1.0 + drop, seg, 'flowerRed', 0, -SKIRT - drop, 0);
+  // the rim band, y 0.26 to 0.42; open at both ends, so the drum top stays red (a capped band hid it: the stage read as a thin ring)
+  k.cyl(STAGE_R + 0.02, STAGE_R + 0.02, 0.16, seg, 'white', 0, 0.26, 0, { open: true });
+  k.box(3.0, 0.15 + SKIRT + drop, 0.35, 'flowerRed', 0, -SKIRT - drop, STAGE_R + 0.075); // step 1: top 0.15, z 11.0 to 11.35
+  k.box(3.0, 0.28 + SKIRT + drop, 0.3, 'flowerRed', 0, -SKIRT - drop, STAGE_R - 0.25); // step 2: top 0.28, z 10.6 to 10.9
   for (let j = 0; j < 24; j++) {
     if (!keep(j, lite)) continue;
     const a = (j / 24) * TAU;
-    bulb(b, Math.cos(a) * 7.6, 0.6, Math.sin(a) * 7.6, bulbR(lite), Math.cos(a), Math.sin(a));
+    bulb(b, Math.cos(a) * (STAGE_R - 0.2), 0.6, Math.sin(a) * (STAGE_R - 0.2), bulbR(lite), Math.cos(a), Math.sin(a));
   }
 }
 
@@ -399,6 +405,24 @@ function porticoMercado(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
   garland.forEach(([x, y, z, f], j) => { if (keep(j, lite)) bulb(b, x, y, z, bulbR(lite), 0, f); });
 }
 
+// ---- festao: two anchors, 4 to 20 m apart (circle 0.35 at each pole). A string
+// of bulbs on a wire between two steel poles 6.0 m over their own bases: the
+// municipal strings over the promenade. Wire sag 0.6 m on a parabola from the
+// top of A to the top of B (dy higher); n = 2 * round(len / 1.6) bulbs, 0.1 m
+// under the wire (half on lite). Poles reach 0.6 m under their own base.
+function festao(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
+  const { len, dy, dropB } = span, sides = lite ? 6 : 8;
+  for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) k.cyl(0.12, 0.16, 6.0 + SKIRT + skirt, sides, 'steel', x, base - SKIRT - skirt, 0);
+  const wy = (u) => 6 + dy * u - 4 * 0.6 * u * (1 - u);
+  const nw = lite ? 4 : 8;
+  for (let i = 0; i < nw; i++) k.segment([(len * i) / nw, wy(i / nw), 0], [(len * (i + 1)) / nw, wy((i + 1) / nw), 0], 0.04, 0.04, 'iron');
+  const n = 2 * Math.round(len / 1.6);
+  for (let j = 0; j < n; j++) {
+    const u = (j + 0.5) / n;
+    if (keep(j, lite)) bulb(b, len * u, wy(u) - 0.1, 0, bulbR(lite));
+  }
+}
+
 export const BUILD = {
   'arvore-natal': arvoreNatal,
   'contorno-porta-nova': contornoPortaNova,
@@ -411,4 +435,5 @@ export const BUILD = {
   'bolo-rei-gigante': boloReiGigante,
   'palco-arvore': palcoArvore,
   'portico-mercado': porticoMercado,
+  festao,
 };

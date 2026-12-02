@@ -390,19 +390,19 @@ test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every sol
   // the tree is at the natal/republica origin; a pose 2 m from it is inside 7 + 1 m
   const tree = project(DOC.sets[0].sites[0].at);
   has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 2, z: tree.z } } })), /^\[13\] pose bad is 2\.0 m from natal\/republica arvore-natal/);
-  // the stage (solid_r 8.2) needs 8.2 + 1 = 9.2 m
-  has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 9, z: tree.z } } })), /^\[13\] pose bad is 9\.0 m from natal\/republica palco-arvore \(needs 9\.2 m\)/);
-  assert.deepEqual(dressingErrors(DOC, ctxOf({ poses: { ok: { x: tree.x + 10, z: tree.z } } })), []);
+  // the stage (solid_r 11.4) needs 11.4 + 1 = 12.4 m
+  has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 12, z: tree.z } } })), /^\[13\] pose bad is 12\.0 m from natal\/republica palco-arvore \(needs 12\.4 m\)/);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ poses: { ok: { x: tree.x + 13, z: tree.z } } })), []);
 });
 
 test('dressingErrors rule 14: a solid prop keeps PICK_M + extent from a find and 12 m from a person', () => {
   const [lat, lon] = DOC.sets[0].sites[0].at;
   has(dressingErrors(DOC, ctxOf({ finds: [[lat + 5 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: 5\.0 m from a festas find \(needs 9\.5 m\)/);
-  // the stage needs 2.5 + 8.2 = 10.7 m; the nearest real find is 10.9 m away
-  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 10 / 110574, lon]] })), /^\[14\] natal\/republica palco-arvore: 10\.0 m from a festas find \(needs 10\.7 m\)/);
-  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 10.6 / 110574, lon]] })), /^\[14\] natal\/republica palco-arvore: 10\.6 m from a festas find \(needs 10\.7 m\)/);
-  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 10.9 / 110574, lon]] })), []);
-  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 11 / 110574, lon]] })), []);
+  // the stage needs 2.5 + 11.4 = 13.9 m; the martelinho find moved to 14.2 m for it (data/festas.json)
+  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 10 / 110574, lon]] })), /^\[14\] natal\/republica palco-arvore: 10\.0 m from a festas find \(needs 13\.9 m\)/);
+  has(dressingErrors(DOC, ctxOf({ finds: [[lat + 13.6 / 110574, lon]] })), /^\[14\] natal\/republica palco-arvore: 13\.6 m from a festas find \(needs 13\.9 m\)/);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 14 / 110574, lon]] })), []);
+  assert.deepEqual(dressingErrors(DOC, ctxOf({ finds: [[lat + 14.2 / 110574, lon]] })), []);
   has(dressingErrors(DOC, ctxOf({ people: [[lat + 11 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: .* from a mission person \(needs 12 m\)/);
 });
 
@@ -416,9 +416,22 @@ test('dressingErrors rule 15: at most one of solid_r and solid_wd', () => {
 test('data/dressing.json: the Natal table of the spec', () => {
   const sites = Object.fromEntries(DOC.sets[0].sites.map((s) => [s.id, s]));
   // the rink of natal/vinha moved to natal/municipal (the Praça do Município): two sites 13 m apart never both show on a phone
-  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/municipal', 'natal/souto', 'natal/porta-nova']);
+  // natal/mercado is appended, so the indices of the older sites stay valid (Natal v2)
+  assert.deepEqual(Object.keys(sites), ['natal/republica', 'natal/avenida', 'natal/municipal', 'natal/souto', 'natal/porta-nova', 'natal/mercado']);
   assert.deepEqual(sites['natal/municipal'].props.map((p) => p.kind), ['bolo-rei-gigante', 'pista-gelo']);
   assert.ok(sites['natal/avenida'].props.every((p) => p.year === 2026 && p.when.day.from === 'start' && p.when.day.to === '2027-01-06'));
+  // the market: 14 stalls, 12 tunnel strings (six X pairs), 2 festoons; the avenida keeps its 8 stalls and gains 6 festoons
+  const count = (s, kind) => sites[s].props.filter((p) => p.kind === kind).length;
+  assert.deepEqual(['banca', 'festao'].map((k) => count('natal/mercado', k)), [14, 14]);
+  assert.deepEqual(['banca', 'festao', 'roda-gigante'].map((k) => count('natal/avenida', k)), [8, 6, 1]);
+  const tunnel = sites['natal/mercado'].props.filter((p) => p.kind === 'festao' && p.dz2 !== p.dz);
+  assert.equal(tunnel.length, 12);
+  for (const p of tunnel) assert.ok(Math.abs(Math.hypot(p.dx2 - p.dx, p.dz2 - p.dz) - 18.39) < 0.01, 'a tunnel row is 18.39 m');
+  assert.deepEqual([...new Set(tunnel.map((p) => Math.min(p.dz, p.dz2)))], [-48, -34, -20, -6, 8, 22]);
+  // every new row: claim:false on the festival source, with the market window
+  for (const p of [...sites['natal/mercado'].props, ...sites['natal/avenida'].props.filter((q) => q.kind === 'festao')]) {
+    assert.deepEqual([p.claim, p.source, p.year, p.when.day.to], [false, 'natal-braga', 2026, '2027-01-06']);
+  }
   assert.deepEqual(sites['natal/municipal'].props[0].when, { day: '2026-12-12' });
   assert.equal(sites['natal/municipal'].props[0].year, 2026);
   // the bolo-rei stands 8 m east of the municipal origin (the Kit and the table agree)
@@ -438,9 +451,9 @@ function project([lat, lon]) {
 // the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
 // [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
-  'arvore-natal': [2300, 1200, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [300, 200, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  'arvore-natal': [2300, 1200, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
-  'palco-arvore': [230, 130, 24, 12], 'portico-mercado': [420, 280, 16, 8],
+  'palco-arvore': [230, 130, 24, 12], 'portico-mercado': [420, 280, 16, 8], festao: [170, 100, 22, 11],
 };
 const tris = (k) => {
   if (!k.parts.length) return { n: 0, minY: Infinity };
@@ -469,7 +482,7 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 16, 24, 48, 64, 536, 1200]);
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 8, 12, 16, 16, 22, 24, 48, 64, 536, 1200]);
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {
@@ -576,7 +589,7 @@ test('levelBase: the highest ground is the base, the spread is the extra skirt',
 });
 
 test('the kit: a prop on a slope reaches down to the lowest ground and keeps its top', () => {
-  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante', 'palco-arvore', 'portico-mercado']) {
+  for (const kind of ['pista-gelo', 'banca', 'casa-pai-natal', 'carrossel', 'roda-gigante', 'arvore-natal', 'bolo-rei-gigante', 'palco-arvore', 'portico-mercado', 'festao']) {
     const at = (drop) => {
       const body = new Kit(7), bulbs = new Kit(8);
       BUILD[kind](body, bulbs, { kind, size: { w_m: 8 } }, { lite: false, drop });
@@ -590,29 +603,47 @@ test('the kit: a prop on a slope reaches down to the lowest ground and keeps its
 });
 
 test('the kit: a two-anchor prop drops B by its own skirt and keeps its top', () => {
-  const at = (dropB) => {
-    const body = new Kit(7), bulbs = new Kit(8);
-    BUILD['portico-mercado'](body, bulbs, { kind: 'portico-mercado' }, { lite: false, span: { len: 12, dy: 0, dropB } });
-    const g = body.build();
-    return { minY: g.boundingBox.min.y, maxY: g.boundingBox.max.y };
-  };
-  const flat = at(0), slope = at(1.5);
-  assert.ok(Math.abs(slope.minY - (flat.minY - 1.5)) < 1e-6, 'the posts of B go 1.5 m lower');
-  assert.ok(Math.abs(slope.maxY - flat.maxY) < 1e-6, 'the top stays');
-  // B on higher ground: its posts are shorter, the truss stays level
+  for (const kind of ['portico-mercado', 'festao']) {
+    const at = (dropB, dy = 0) => {
+      const body = new Kit(7), bulbs = new Kit(8);
+      BUILD[kind](body, bulbs, { kind }, { lite: false, span: { len: 12, dy, dropB } });
+      const g = body.build();
+      return { minY: g.boundingBox.min.y, maxY: g.boundingBox.max.y };
+    };
+    const flat = at(0), slope = at(1.5);
+    assert.ok(Math.abs(slope.minY - (flat.minY - 1.5)) < 1e-6, `${kind}: the pole or posts of B go 1.5 m lower`);
+    assert.ok(Math.abs(slope.maxY - flat.maxY) < 1e-6, `${kind}: the top stays`);
+    // B on higher ground: the gate truss stays level; a festao pole top rises with B
+    if (kind === 'portico-mercado') assert.ok(Math.abs(at(0, 1).maxY - flat.maxY) < 1e-6);
+    else assert.ok(Math.abs(at(0, 1).maxY - (flat.maxY + 1)) < 0.05, `festao: ${at(0, 1).maxY} vs ${flat.maxY} + 1`);
+  }
+});
+
+test('festao: n = 2 * round(len / 1.6) bulbs on a 0.6 m sag, half on lite, 8 (4) wire boxes', () => {
+  for (const len of [4, 12, 17, 18.39, 20]) {
+    const n = 2 * Math.round(len / 1.6);
+    for (const lite of [false, true]) {
+      const body = new Kit(7), bulbs = new Kit(8);
+      let octa = 0;
+      const add = bulbs.add.bind(bulbs);
+      bulbs.add = (geo, ...rest) => { if (geo.type === 'OctahedronGeometry') octa++; return add(geo, ...rest); };
+      BUILD.festao(body, bulbs, { kind: 'festao' }, { lite, span: { len, dy: 0, dropB: 0 } });
+      assert.equal(octa, lite ? n / 2 : n, `${len} m${lite ? ' lite' : ''}`);
+    }
+  }
   const body = new Kit(7), bulbs = new Kit(8);
-  BUILD['portico-mercado'](body, bulbs, { kind: 'portico-mercado' }, { lite: false, span: { len: 12, dy: 1, dropB: 0 } });
-  assert.ok(Math.abs(body.build().boundingBox.max.y - flat.maxY) < 1e-6);
+  BUILD.festao(body, bulbs, { kind: 'festao' }, { lite: false, span: { len: 18.39, dy: 0, dropB: 0 } });
+  assert.ok(Math.abs(body.build().boundingBox.max.y - 6.0) < 0.05, 'the pole tops are at 6.0 m');
 });
 
 test('the kit: below 2.5 m every vertex of a solid kind lies within solid_r of its nearest anchor', () => {
   const SPAN = { len: 18, dy: 0, dropB: 0 };
   const radius = Object.fromEntries(DOC.sets.flatMap((s) => s.sites.flatMap((x) => x.props.map((p) => [p.kind, p.solid_r]))));
-  for (const kind of ['palco-arvore', 'portico-mercado']) {
+  for (const kind of ['palco-arvore', 'portico-mercado', 'festao']) {
     for (const lite of [false, true]) {
       const body = new Kit(7), bulbs = new Kit(8);
       BUILD[kind](body, bulbs, { kind }, { lite, span: SPAN });
-      const two = kind === 'portico-mercado';
+      const two = kind !== 'palco-arvore';
       for (const g of [...body.parts, ...bulbs.parts]) {
         const p = g.attributes.position;
         for (let i = 0; i < p.count; i++) {
@@ -638,14 +669,14 @@ test('dressingErrors rule 19: dx2 and dz2 on festao and portico-mercado only, ry
   has(errorsOf((d, s) => { delete gate(s).dx2; s.sites[0].props[3].dz2 = 49; }), /^\[19\] .*dx2 and dz2 must both be numbers/);
 });
 
-test('rule 19 and the stage: the second anchor is a solid for rules 13 and 14, and the stage keeps 8.2 m', () => {
+test('rule 19 and the stage: the second anchor is a solid for rules 13 and 14, and the stage keeps 11.4 m', () => {
   const gate = DOC.sets[0].sites[0].props[3];
   const [lat, lon] = DOC.sets[0].sites[0].at;
   const b = propAt(DOC.sets[0].sites[0], { dx: gate.dx2, dz: gate.dz2 }, LAT0);
   const m = project(b);
   has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: m.x + 1, z: m.z } } })), /^\[13\] pose bad is 1\.0 m from natal\/republica portico-mercado anchor B \(needs 2\.6 m\)/);
   has(dressingErrors(DOC, ctxOf({ finds: [[b[0] + 1 / 110574, b[1]]] })), /^\[14\] natal\/republica portico-mercado anchor B: 1\.0 m from a festas find/);
-  assert.equal(DOC.sets[0].sites[0].props[1].solid_r, 8.2);
+  assert.equal(DOC.sets[0].sites[0].props[1].solid_r, 11.4);
   assert.ok(lat && lon);
 });
 
@@ -667,7 +698,7 @@ test('placement: propShapes returns two circles for a gate row, and an anchor B 
   assert.deepEqual(bld.map((v) => [v.rule, v.id.endsWith('anchor B')]), [[18, false]], 'A stands in the building');
 });
 
-test('the real data/dressing.json passes rules 1-19 (the world, finds, people and poses)', async () => {
+test('the real data/dressing.json passes rules 1-20 (the world, finds, people and poses)', async () => {
   const world = await loadDressingWorld();
   assert.deepEqual(dressingErrors(DOC, ctxOf({ world })), []);
 });
@@ -727,6 +758,66 @@ test('placement rule 18: a footprint over a building or landmark outline', () =>
   assert.deepEqual(hit(box(7, -5, 12, 5)), [], 'next to the rink, not over it');
 });
 
+test('sitesNear on the real data: which natal sites show at the two probe poses (Natal v2 spec, Budgets)', () => {
+  const list = DOC.sets[0].sites.map((s) => { const m = project(s.at); return { site: s, xm: m.x, zm: m.z }; });
+  const budget = read('perf/budgets.json').walk.sites;
+  const at = (id) => ({ x: budget[id].x * METRES_PER_UNIT, z: budget[id].z * METRES_PER_UNIT });
+  const ids = (id, max) => sitesNear(list, at(id), [], { max }).map((s) => s.id);
+  assert.deepEqual(ids('praca-republica', 2), ['natal/republica', 'natal/mercado']);
+  assert.deepEqual(ids('avenida-central', 2), ['natal/avenida', 'natal/mercado']);
+  assert.deepEqual(ids('praca-republica', 1), ['natal/republica']);
+  assert.deepEqual(ids('avenida-central', 1), ['natal/avenida']);
+});
+
+test('rule 20: green_ok is for a claim:true row of a large kind, with a reason', () => {
+  const lawn = { area: 1, id: 'w1', kind: 'grass', xy: [[-30, -30], [30, -30], [30, 30], [-30, 30]] };
+  const row = (over) => ({ kind: 'roda-gigante', solid_r: 6, claim: true, ...over });
+  assert.equal(placeOf(row(), worldOf({ green: [lawn] }))[0].rule, 20, 'no reason, no waiver');
+  assert.deepEqual(placeOf(row({ green_ok: 'the source puts it here' }), worldOf({ green: [lawn] })), []);
+  assert.equal(placeOf(row({ claim: false, green_ok: 'a look choice' }), worldOf({ green: [lawn] }))[0].rule, 20, 'a claim:false row has no waiver');
+  const doc = (p) => ({ v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ dx: 0, dz: 0, ry: 0, source: 'x', ...p }] }] }] });
+  has(dressingErrors(doc(row({ claim: false, green_ok: 'x' })), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string on a claim:true row/);
+  has(dressingErrors(doc(row({ green_ok: '' })), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
+  has(dressingErrors(doc({ kind: 'banca', solid_r: 1.8, claim: true, green_ok: 'x' }), { lat0: 41.5503 }), /^\[20\] .*green_ok is a reason string/);
+});
+
+test('placement rule 20: a large solid prop keeps 10 % or less of its footprint on OSM grass, garden or park', () => {
+  const lawn = (x0, y0, x1, y1, area = 1) => ({ area, id: 'w1', kind: 'grass', xy: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] });
+  const hit = (g, prop = rink) => placeOf(prop, worldOf({ green: g }));
+  assert.equal(hit([lawn(-30, -30, 30, 30)])[0].rule, 20, 'the rink on a lawn');
+  assert.match(hit([lawn(-30, -30, 30, 30)])[0].reason, /100 % of the footprint on an OSM grass/);
+  assert.equal(hit([lawn(-30, -30, 30, 0)])[0].rule, 20, 'half on a lawn');
+  assert.deepEqual(hit([lawn(7, -30, 30, 30)]), [], 'next to the lawn, not on it');
+  // the rink spans y -10..10 (20 m): a strip 1.5 m deep is 7.5 %, a strip 3 m deep is 15 %
+  assert.deepEqual(hit([lawn(-30, 8.5, 30, 30)]), [], '7.5 % passes');
+  assert.equal(hit([lawn(-30, 7, 30, 30)])[0].rule, 20, '15 % fails');
+  // a hole in the area (a second ring of the same area) is open ground
+  assert.deepEqual(hit([lawn(-30, -30, 30, 30, 1), lawn(-8, -12, 8, 12, 1)]), [], 'the rink stands in the hole');
+  // two separate areas do not cancel each other
+  assert.equal(hit([lawn(-30, -30, 30, 30, 1), lawn(-8, -12, 8, 12, 2)])[0].rule, 20);
+  // a prop that is not a large kind is not tested
+  assert.deepEqual(hit([lawn(-30, -30, 30, 30)], { kind: 'banca', solid_r: 1.8 }), []);
+  // each anchor of the gate is tested: only B on the lawn names anchor B
+  const gate = { kind: 'portico-mercado', solid_r: 1.6, dx: 0, dz: 0, dx2: 12, dz2: 0 };
+  const v = hit([lawn(8, -5, 30, 5)], gate);
+  assert.deepEqual(v.map((x) => [x.rule, x.id.endsWith('anchor B')]), [[20, true]]);
+  assert.deepEqual(hit([], rink), [], 'no green, no hit');
+  const doc = { v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ kind: 'carrossel', dx: 0, dz: 0, ry: 0, solid_r: 4.5, claim: false }] }] }] };
+  assert.ok(dressingErrors(doc, { world: worldOf({ green: [lawn(-30, -30, 30, 30)] }), lat0: 41.5503 }).some((e) => /^\[20\] t\/site prop 0 \(carrossel\): 100 %/.test(e)));
+});
+
+test('rule 20 on the real data: the carousel, the gate, the stage and the wheel stand on paving', async () => {
+  const world = await loadDressingWorld();
+  assert.ok(world.green.length > 500, 'the OSM green areas loaded');
+  const bad = placementViolations(DOC, world, LAT0).filter((v) => v.rule === 20);
+  assert.deepEqual(bad, []);
+  // the old carousel spot (dx 14, dz 39) stood on a garden bed
+  const old = clone(DOC);
+  const car = old.sets[0].sites[0].props.find((p) => p.kind === 'carrossel');
+  [car.dx, car.dz] = [14, 39];
+  assert.deepEqual(placementViolations(old, world, LAT0).filter((v) => v.rule === 20).map((v) => v.id), ['natal/republica prop 2 (carrossel)']);
+});
+
 test('placement: dressingErrors reports each violation as [rule] with the prop id', () => {
   const doc = { v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ kind: 'pista-gelo', dx: 0, dz: 14, ry: 0, solid_wd: [12, 20], claim: false }] }] }] };
   const errs = dressingErrors(doc, { world: worldOf({ trees: [[0, 14]] }), lat0: 41.5503 });
@@ -746,7 +837,7 @@ test('placement: the real data/dressing.json has 0 violations against the real w
   site.props[1].dz = (41.55178 - 41.551108) * M_LAT;
   site.props[1].ry = 0;
   const v = placementViolations(old, world, LAT0).filter((x) => /pista-gelo/.test(x.id));
-  assert.deepEqual(v.map((x) => x.rule).sort(), [16, 17]);
+  assert.deepEqual(v.map((x) => x.rule).sort(), [16, 17, 20]); // the old spot is also on an OSM lawn (rule 20)
 });
 
 test('constants of the spec', () => {
