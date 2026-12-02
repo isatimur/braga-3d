@@ -13,7 +13,9 @@ import { netProfile } from './net-adapt.js';
 import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
+import { buildNetwork } from './road-network.js';
 import { buildLandmarks } from './landmarks.js';
+import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
 import { buildWalls } from './walls.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
@@ -208,6 +210,7 @@ async function start() {
   const festasNow = () => new Date(); // the wall clock, never the scene clock (6.6)
 
   mark('start');
+  const stoneWarm = warmStoneTextures(); // 0.5 s of pure arithmetic: off the main thread
   // The optional layers (layer-defs.js, from lisboa-3d): ?layers= > the
   // saved choice > the device class default. A layer that is off is never
   // fetched; the Layers panel (layers-ui.js) switches them later without a
@@ -276,7 +279,14 @@ async function start() {
   // __braga.ready still means "fully built and interactive".
   loader.set(0.45, t('Строим рельеф'));
   const tb = terrain.bounds;
-  const ground = createGround(terrain);
+  // where the walker starts, and how far "near" reaches (see nearFirst below)
+  const NEAR_M = 300;
+  const startD = PLAY ? CITY.walk_districts?.[0] : null;
+  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
+  // a phone walk start: the ground AO is done within 1 km of the start now
+  // and the rest after the first full frame (refineAo, below)
+  const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
+  const ground = createGround(terrain, aoLate ? { aoNear: { x: startAt.x, z: startAt.z, r: 1000 * proj.S } } : {});
   scene.add(ground);
   // light mode: only the landmarks cast shadows; the hill-shadow proxy goes
   const groundShadow = ground.getObjectByName('ground-shadow');
@@ -350,10 +360,7 @@ async function start() {
   // radius within which houses and models are built before the first full
   // frame. A landmark whose box reaches into the circle is built now (it
   // masks houses there); the others are built, nearest first, after it.
-  const NEAR_M = 300;
   const nearU = NEAR_M * proj.S;
-  const startD = PLAY ? CITY.walk_districts?.[0] : null;
-  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
   const boxDist = (b) => Math.hypot(Math.max(b.min.x - startAt.x, 0, startAt.x - b.max.x), Math.max(b.min.z - startAt.z, 0, startAt.z - b.max.z));
   const lateFits = []; // landmark indices still lite, nearest first
   if (nearFirst) {
@@ -378,7 +385,12 @@ async function start() {
 
   loader.set(0.6, t('Прокладываем улицы'));
   await nextFrame();
-  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE });
+  buildNetwork(roads, project, heightAt); // memoized: buildRoads reads the same network
+  mark('network');
+  // a phone walk start: markings, sidewalks and islands beyond 300 m of the
+  // start come after the first full frame (roadLayer.finishDetail, finishCity)
+  const detailLate = nearFirst && perf.caps.mobile;
+  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE, detailNear: detailLate ? { x: startAt.x, z: startAt.z, r: nearU } : null });
   scene.add(roadLayer.group);
   if (perf.caps.mobile) compactGeometry(roadLayer.group); // phones: smaller vertex formats
   // The glowing road lines and the gold outlines of the places belong to
@@ -474,6 +486,7 @@ async function start() {
   mark('buildings');
 
   // during a history route a label click is a find-on-map pick (quest.js)
+  await stoneWarm; // the stone pixels, built in a worker since the start
   const marks = buildLandmarks(landmarks, fits, heightAt, outlines, (i) => (quest?.active ? quest.mapPick(i) : select(i)));
   scene.add(marks.group);
   // small models that are not landmarks (the Fonte do Pelicano): the walker
@@ -579,6 +592,11 @@ async function start() {
         r0 = m * proj.S;
       }
       mark('lateBuildings');
+      if (detailLate) {
+        await idle();
+        roadLayer.finishDetail((ms) => ms.forEach((m) => compactGeometry(m)));
+        mark('lateRoadDetail');
+      }
       await idle();
       makeSchools();
       lightenForPhone();
@@ -2785,6 +2803,11 @@ async function start() {
   stopBoot = null;
   frame();
   if (nearFirst) farDone = finishCity();
+  if (aoLate) {
+    // the far ground AO, in 20 ms slices between frames
+    const refine = () => (ground.userData.refineAo(20) ? setTimeout(refine, 0) : mark('groundAo'));
+    setTimeout(refine, 0);
+  }
   deferLayers();
 
   applyHash();

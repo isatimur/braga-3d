@@ -77,12 +77,33 @@ export function planCuts(net) {
     pcell.get(k).push(p);
   }
   const PAD = 4; // world units: longer than a network segment (12 m)
+  // the cells with a portal in their 3 x 3 neighbourhood: any other cell is
+  // far from every portal (a cheap, exact reject for most of the city)
+  const hot = new Set();
+  for (const k of pcell.keys()) {
+    const cx = Math.round(k / 65536);
+    const cz = k - cx * 65536;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) hot.add(key(cx + a, cz + b));
+  }
   const nearAny = (x, z) => {
     const cx = Math.floor(x / R);
     const cz = Math.floor(z / R);
+    if (!hot.has(key(cx, cz))) return false;
     for (let a = -1; a <= 1; a++) {
       for (let b = -1; b <= 1; b++) {
-        for (const p of pcell.get(key(cx + a, cz + b)) || []) if ((x - p.x) ** 2 + (z - p.z) ** 2 < (R + PAD) ** 2) return true;
+        const list = pcell.get(key(cx + a, cz + b));
+        if (list) for (const p of list) if ((x - p.x) ** 2 + (z - p.z) ** 2 < (R + PAD) ** 2) return true;
+      }
+    }
+    return false;
+  };
+  // a sample farther than R from every portal is read by no portal below
+  const withinR = (x, z, cx, cz) => {
+    if (!hot.has(key(cx, cz))) return false;
+    for (let a = -1; a <= 1; a++) {
+      for (let b = -1; b <= 1; b++) {
+        const list = pcell.get(key(cx + a, cz + b));
+        if (list) for (const p of list) if ((x - p.x) ** 2 + (z - p.z) ** 2 <= R * R) return true;
       }
     }
     return false;
@@ -101,7 +122,10 @@ export function planCuts(net) {
       for (let k = 0; k <= n; k++) {
         const x = X[i] + ((X[i + 1] - X[i]) * k) / n;
         const z = Z[i] + ((Z[i + 1] - Z[i]) * k) / n;
-        const c = key(Math.floor(x / R), Math.floor(z / R));
+        const cx = Math.floor(x / R);
+        const cz = Math.floor(z / R);
+        if (!withinR(x, z, cx, cz)) continue; // no portal's own pass reads it
+        const c = key(cx, cz);
         if (!scell.has(c)) scell.set(c, []);
         scell.get(c).push(x, z, wi, (w.widthM / 2) * S);
       }
@@ -152,6 +176,18 @@ export function planCuts(net) {
     let sEnd = len;
     const NEAR = NEAR_M * S;
     const samples = [];
+    // the box of the approach: a sample farther from it than its reach
+    // (below) is not near any segment (a cheap, exact reject)
+    let bx0 = Infinity;
+    let bx1 = -Infinity;
+    let bz0 = Infinity;
+    let bz1 = -Infinity;
+    for (const q of pts) {
+      bx0 = Math.min(bx0, X[q.i]);
+      bx1 = Math.max(bx1, X[q.i]);
+      bz0 = Math.min(bz0, Z[q.i]);
+      bz1 = Math.max(bz1, Z[q.i]);
+    }
     const pcx = Math.floor(p.x / R);
     const pcz = Math.floor(p.z / R);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) samples.push(...(scell.get(key(pcx + a, pcz + b)) || []));
@@ -162,6 +198,9 @@ export function planCuts(net) {
       const z = samples[k + 1];
       if ((x - p.x) ** 2 + (z - p.z) ** 2 > R * R) continue;
       const oh = samples[k + 3];
+      // a footway or sidewalk may run along the parapet, not over the opening
+      const reach = ways[wi].car ? wall + (CUT_PARAPET_M + 0.4) * S + oh : wall;
+      if (x < bx0 - reach || x > bx1 + reach || z < bz0 - reach || z > bz1 + reach) continue;
       // nearest point on the approach (the first segment runs on past the mouth)
       let bestD = Infinity;
       let bestS = 0;
@@ -180,8 +219,7 @@ export function planCuts(net) {
           bestS = pts[j].s + t * (pts[j + 1].s - pts[j].s);
         }
       }
-      // a footway or sidewalk may run along the parapet, not over the opening
-      if (bestD > (ways[wi].car ? wall + (CUT_PARAPET_M + 0.4) * S + oh : wall)) continue;
+      if (bestD > reach) continue;
       if (bestS + oh < 0) continue; // over the tunnel, past the mouth
       if (bestS < NEAR) {
         if (bestS + oh + 0.5 * S > s0) [s0, p.over] = [bestS + oh + 0.5 * S, wi];

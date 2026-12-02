@@ -526,7 +526,7 @@ function dashes(T, net, w, off, halfM, dashM, gapM, lift, col) {
 // lite (light mode, main.js): the markings, sidewalks and islands only
 // within 450 units instead of 900. (The main-street glow stays: one draw,
 // and the golden streets are the look.)
-export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite = false } = {}) {
+export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite = false, detailNear = null } = {}) {
   const DETAIL_U = lite ? 450 : 900;
   const group = new THREE.Group();
   group.name = 'roads';
@@ -883,6 +883,13 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   const detail = new THREE.Group();
   detail.name = 'road-detail';
   group.add(detail);
+  // detailNear { x, z, r }: markings, sidewalks and islands within r of (x, z)
+  // are built now, the others by api.finishDetail() after the first full
+  // frame (a phone boot: 0.4 s at 4x). A way belongs to the place of its
+  // middle point. The same meshes in the end, in two pieces per kind.
+  const phaseOf = (x, z) => (!detailNear ? 0 : (x - detailNear.x) ** 2 + (z - detailNear.z) ** 2 <= detailNear.r ** 2 ? 1 : 2);
+  function makeDetail(phase) {
+  const inPhase = (x, z) => phase === 0 || phaseOf(x, z) === phase;
   const MT = newT();
   const mk = lin(MARK);
   const MARK_LIFT = RIBBON_LIFT + 0.004;
@@ -890,6 +897,8 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   const SETT = new Set(['sett', 'cobblestone', 'unhewn_cobblestone', 'paving_stones', 'stone', 'gravel', 'unpaved', 'ground', 'dirt', 'compacted', 'grass']);
   for (const w of net.ways) {
     if (!w.car || !PAINTED.has(w.hw) || SETT.has(w.t.sf) || w.t.jn) continue;
+    const mid = w.start + (w.n >> 1);
+    if (!inPhase(X[mid], Z[mid])) continue;
     const lw = w.laneW;
     const fast = w.hw === 'motorway' || w.hw === 'trunk';
     const half = (w.widthM / 2) * S;
@@ -909,7 +918,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
       dashes(MT, net, w, -e, 0.08, 0, 0, MARK_LIFT, mk);
     }
   }
-  const zebraCount = zebras(MT, net, MARK_LIFT + 0.001, mk, (x, z) => x * x + z * z < SIDEWALK_R * SIDEWALK_R, (w) => !SETT.has(w.t.sf)); // no paint on setts
+  const zebraCount = zebras(MT, net, MARK_LIFT + 0.001, mk, (x, z) => x * x + z * z < SIDEWALK_R * SIDEWALK_R && inPhase(x, z), (w) => !SETT.has(w.t.sf)); // no paint on setts
   // sidewalks in the city: calçada both sides of the streets (plain white
   // limestone; the kerbs keep their granite colour)
   const SW = newT(true);
@@ -920,6 +929,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     if (!WALKED.has(w.hw) || w.tunnel || w.bridge) continue;
     const m = w.start + (w.n >> 1);
     if (X[m] * X[m] + Z[m] * Z[m] > SIDEWALK_R * SIDEWALK_R) continue;
+    if (!inPhase(X[m], Z[m])) continue;
     const half = (w.widthM / 2) * S;
     const sw = sidewalkM(w.hw) * S;
     for (const sgn of [1, -1]) sidewalk(SW, net, heightAt, w, sgn, half, sw, swc, kerb, crossing);
@@ -941,6 +951,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     cx /= pts.length;
     cz /= pts.length;
     cy /= pts.length;
+    if (!inPhase(cx, cz)) continue;
     const inset = (ring.halfM + 0.8) * S;
     const v0 = IT.pos.length / 3;
     IT.pos.push(cx, heightAt(cx, cz) + RIBBON_LIFT + 0.05, cz);
@@ -982,6 +993,13 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   const swTris = addDetail(SW, 'sidewalks', -1.5, false);
   const mTris = addDetail(MT, 'lane-markings', -12, true);
   const iTris = addDetail(IT, 'roundabout-islands', -10, false);
+  return { tris: swTris + mTris + iTris, zebraCount, meshes: detailMeshes, rings: rings.length };
+  }
+  const first = makeDetail(detailNear ? 1 : 0);
+  const swTris = first.tris;
+  const mTris = 0;
+  const iTris = 0;
+  const zebraCount = first.zebraCount;
 
   for (const [kind, st] of Object.entries(STYLE)) {
     const arr = buckets[kind];
@@ -1058,7 +1076,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   counts.portals = net.portals.length;
   counts.embankments = embankments;
   counts.portalsDrawn = cutPolys.length;
-  counts.roundabouts = rings.length;
+  counts.roundabouts = roundaboutRings(net).length;
   counts.tunnelHint = hintArr.length / 6;
   counts.calcadaWays = calcadaWays;
 
@@ -1095,6 +1113,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   });
 
   let detailOn = true;
+  let detailFinished = false;
   const api = {
     group,
     counts,
@@ -1176,6 +1195,19 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     },
     get cellStats() {
       return culler.stats;
+    },
+    // detailNear: the markings, sidewalks and islands beyond the near circle.
+    // `prep(meshes)` runs before the meshes are sorted into cells (main.js:
+    // compact vertex formats). Returns the new meshes; a second call does nothing.
+    finishDetail(prep) {
+      if (!detailNear || detailFinished) return [];
+      detailFinished = true;
+      const d = makeDetail(2);
+      counts.detailTriangles += d.tris;
+      counts.zebras += d.zebraCount;
+      prep?.(d.meshes);
+      for (const m of d.meshes) culler.add(m, { cell: 250, maxRuns: 3, pad: 0, geometry: m.geometry });
+      return d.meshes;
     },
   };
   return api;

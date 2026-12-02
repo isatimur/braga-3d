@@ -1243,7 +1243,11 @@ function shadowProxy(terrain) {
 // cell over the DEM (so draped lines and buildings match it), coarser out
 // to the fogged edge. Vertex colour: an ambient-occlusion term from the
 // local concavity (folds darker, ridges a touch lighter).
-export function createGround(terrain) {
+// opts.aoNear { x, z, r }: the ground AO (the vertex colour, 8 height reads a
+// vertex) is computed now only within r of (x, z); the rest is neutral until
+// mesh.userData.refineAo(ms) has done it (a phone boot: the first frame does
+// not wait for ground nobody sees yet). The result is the same colours.
+export function createGround(terrain, opts = {}) {
   const { heightAt, groundMeshAt, bounds: b } = terrain;
   const { xs, zs } = groundAxes(terrain);
   const nx = xs.length;
@@ -1280,7 +1284,9 @@ export function createGround(terrain) {
   geo.computeVertexNormals();
   const col = new Float32Array(nx * nz * 3);
   const R = 16; // 64 m
+  const aoDone = new Uint8Array(nx * nz);
   const aoAt = (k) => {
+    aoDone[k] = 1;
     const x = pos[k * 3];
     const z = pos[k * 3 + 2];
     const h = pos[k * 3 + 1];
@@ -1290,7 +1296,16 @@ export function createGround(terrain) {
     const ao = THREE.MathUtils.clamp(1 - concave * 0.09, 0.6, 1.1);
     col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = ao;
   };
-  for (let k = 0; k < nx * nz; k++) aoAt(k);
+  const near = opts.aoNear;
+  let aoNext = 0; // refineAo resumes here
+  if (near) {
+    col.fill(1);
+    const r2 = near.r * near.r;
+    for (let k = 0; k < nx * nz; k++) if ((pos[k * 3] - near.x) ** 2 + (pos[k * 3 + 2] - near.z) ** 2 <= r2) aoAt(k);
+  } else {
+    for (let k = 0; k < nx * nz; k++) aoAt(k);
+    aoNext = nx * nz;
+  }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeBoundingSphere();
 
@@ -1351,6 +1366,21 @@ export function createGround(terrain) {
       else hi = mid;
     }
     return lo;
+  };
+  // the AO of the vertices not done yet, for about `ms`; true while some remain
+  mesh.userData.refineAo = (ms = 20) => {
+    const t0 = performance.now();
+    let n = 0;
+    while (aoNext < nx * nz) {
+      if (!aoDone[aoNext]) {
+        aoAt(aoNext);
+        n++;
+      }
+      aoNext++;
+      if ((aoNext & 63) === 0 && performance.now() - t0 > ms) break;
+    }
+    if (n) geo.attributes.color.needsUpdate = true;
+    return aoNext < nx * nz;
   };
   mesh.userData.applyPads = (pads = terrain.pads) => {
     if (!pads.length) return 0;
