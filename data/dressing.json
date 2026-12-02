@@ -1,5 +1,5 @@
 {
-  "_about": "Seasonal dressing of the city (docs/specs/play-mobile-v3.md, Part dress): props that stand at real places while a calendar window is open. Hand-written content, not generated geodata. A claim:true prop puts a named real thing at a real place and names a source with status V; a claim:false prop is plain decoration and rests on its set's sources_for_streets, which backs that the festival and its dates exist and never the look of a street (the garlands of natal/souto are a look rule; the owner checks the street at ship-look). The pista-gelo of natal/municipal stands on the Praça do Município, not at Campo da Vinha where the source puts it: no paved 12 x 20 m spot is free there (the Campo da Vinha strip is lawn with a carriageway beside it, the Largo do Pópulo is a lawn with a 9 m paved ring), and a solid prop must stand off carriageways, tree trunks and buildings (src/dressing-check.js rules 16-18). Model sizes are look choices, not claims. scripts/check-play3.mjs checks the rules (src/dressing-check.js dressingErrors). Quotes and read dates: docs/evidence/play-mobile-v3/sources.md.",
+  "_about": "Seasonal dressing of the city (docs/specs/play-mobile-v3.md, Part dress): props that stand at real places while a calendar window is open. Hand-written content, not generated geodata. A claim:true prop puts a named real thing at a real place and names a source with status V; a claim:false prop is plain decoration and rests on its set's sources_for_streets, which backs that the festival and its dates exist and never the look of a street (the garlands of natal/souto are a look rule; the owner checks the street at ship-look). The pista-gelo of natal/municipal stands on the Praça do Município, not at Campo da Vinha where the source puts it: no paved 12 x 20 m spot is free there (the Campo da Vinha strip is lawn with a carriageway beside it, the Largo do Pópulo is a lawn with a 9 m paved ring), and a solid prop must stand off carriageways, tree trunks and buildings (src/dressing-check.js rules 16-19; rule 19 lets a festao or portico-mercado row stand on two ground points, dx2 and dz2). Natal v2 (docs/specs/natal-v2.md): the stage, the carousel and the market gate stand where the owner's photos of 2026-12-02 show them, so they are claim:false rows on the festival source; the carousel moved from natal/avenida to natal/republica. Model sizes are look choices, not claims. scripts/check-play3.mjs checks the rules (src/dressing-check.js dressingErrors). Quotes and read dates: docs/evidence/play-mobile-v3/sources.md.",
   "v": 1,
   "sources": [
     {
@@ -30,7 +30,10 @@
           "at": [41.551283, -8.422872],
           "heading_deg": 82,
           "props": [
-            { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 7, "claim": true, "source": "natal-braga" }
+            { "kind": "arvore-natal", "dx": 0, "dz": 0, "ry": 0, "solid_r": 7, "claim": true, "source": "natal-braga" },
+            { "kind": "palco-arvore", "dx": 0, "dz": 0, "ry": 0, "solid_r": 8.2, "claim": false, "source": "natal-braga" },
+            { "kind": "carrossel", "dx": 14, "dz": 39, "ry": 0, "solid_r": 4.5, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "portico-mercado", "dx": -3, "dz": 49, "dx2": 9, "dz2": 49, "ry": 0, "solid_r": 1.6, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } }
           ]
         },
         {
@@ -48,7 +51,6 @@
             { "kind": "banca", "dx": 6, "dz": 10, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": 6, "dz": 20, "ry": -90, "solid_r": 1.8, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "casa-pai-natal", "dx": 0, "dz": -30, "ry": 180, "solid_r": 2.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
-            { "kind": "carrossel", "dx": 4, "dz": 28, "ry": 0, "solid_r": 4.5, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "roda-gigante", "dx": 12, "dz": 40, "ry": 0, "solid_r": 6, "claim": true, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } }
           ]
         },

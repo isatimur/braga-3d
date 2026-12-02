@@ -127,6 +127,14 @@ export function propAt(site, prop, lat0) {
   return [site.at[0] + north / M_LAT, site.at[1] + east / (Math.cos((lat0 * Math.PI) / 180) * M_LON)];
 }
 
+// The ground points of a prop in the site frame: A, and B when the row has dx2
+// (a two-anchor prop, rule 19). Each is { dx, dz }.
+export function anchorsOf(prop) {
+  const out = [{ dx: prop.dx || 0, dz: prop.dz || 0 }];
+  if (prop.dx2 != null) out.push({ dx: prop.dx2, dz: prop.dz2 || 0 });
+  return out;
+}
+
 // The points where a prop's base meets the ground: its centre and eight round
 // its blocker outline. shape: { x, z, r } or { x, z, w, d, ry } as walk.addBlocker
 // reads it (the walk-collide.js frame: local x along w, local z along d, ry the

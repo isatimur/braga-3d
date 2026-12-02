@@ -335,6 +335,70 @@ function boloReiGigante(k, b, prop, { lite, drop = 0 }) {
   }
 }
 
+// ---- palco-arvore: circle 8.2. The red stage under the tree (municipal photos
+// of Braga é Natal): a drum of radius 7.8 m whose top is 0.4 m over the base,
+// a white band on its rim, two low steps on the +z side, 24 bulbs (12 on
+// lite) on the rim. The tree stands 0.4 m into the drum. No text on the band.
+function palcoArvore(k, b, prop, { lite, drop = 0 }) {
+  const seg = lite ? 12 : 24;
+  k.cyl(7.8, 7.8, 1.0 + drop, seg, 'flowerRed', 0, -SKIRT - drop, 0);
+  k.cyl(7.82, 7.82, 0.16, seg, 'white', 0, 0.26, 0); // the rim band, y 0.26 to 0.42
+  k.box(3.0, 0.15 + SKIRT + drop, 0.35, 'flowerRed', 0, -SKIRT - drop, 7.875); // step 1: top 0.15, z 7.7 to 8.05
+  k.box(3.0, 0.28 + SKIRT + drop, 0.3, 'flowerRed', 0, -SKIRT - drop, 7.55); // step 2: top 0.28, z 7.4 to 7.7
+  for (let j = 0; j < 24; j++) {
+    if (!keep(j, lite)) continue;
+    const a = (j / 24) * TAU;
+    bulb(b, Math.cos(a) * 7.6, 0.6, Math.sin(a) * 7.6, bulbR(lite), Math.cos(a), Math.sin(a));
+  }
+}
+
+// ---- portico-mercado: two anchors, 12 m apart across the promenade (circle
+// 1.6 at each). The timber gate of the Christmas market: a post pair at each
+// end, a level tie beam 4.2 m over the base of A, two rafters to a ridge, a
+// garland on each rafter with bulbs, a red name board (no text) with a white
+// band, a bow, and a potted pine at each end (desktop). The front is +z.
+// span = { len, dy, dropB }: B stands at local x = len, dy higher, with its own skirt.
+const SPAN18 = { len: 18, dy: 0, dropB: 0 };
+function porticoMercado(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
+  const { len, dy, dropB } = span, TOP = 4.2, mid = len / 2;
+  // the posts and the end beams; the truss stays level, B's posts run from B's own base up to the same height
+  for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) {
+    for (const z of [-1.2, 1.2]) k.box(0.4, TOP - base + SKIRT + skirt, 0.4, 'earth', x, base - SKIRT - skirt, z);
+    k.box(0.4, 0.3, 2.8, 'earth', x, TOP, 0);
+    if (!lite) {
+      k.cyl(0.45, 0.45, 0.5, 6, 'terracotta', x, base, 0);
+      k.cone(0.75, 1.9, 12, 'foliageDark', x, base + 0.5, 0);
+    }
+  }
+  const garland = [];
+  for (const f of [1, -1]) {
+    const z = f * 1.2;
+    k.box(len + 0.8, 0.3, 0.2, 'earth', mid, TOP, z); // the tie beam
+    const ridge = [mid, 7.0, z];
+    k.segment([-0.4, TOP, z], ridge, 0.2, 0.2, 'earth');
+    k.segment(ridge, [len + 0.4, TOP, z], 0.2, 0.2, 'earth');
+    k.box(0.2, 2.8, 0.2, 'earth', mid, TOP, z); // the king post
+    // the garland on each rafter, a little outside the face
+    const gz = f * 1.35;
+    const ends = [[[-0.4, TOP + 0.2], [mid, 6.8]], [[mid, 6.8], [len + 0.4, TOP + 0.2]]];
+    for (const [p, q] of ends) {
+      k.segment([p[0], p[1], gz], [q[0], q[1], gz], 0.3, 0.3, 'foliageDark');
+      for (let j = 0; j < 4; j++) {
+        const u = (j + 0.5) / 4;
+        garland.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u - 0.15, f * 1.6, f]);
+      }
+    }
+    // the bow at the ridge: two ribbons turned the two ways (one on lite)
+    k.box(0.35, 0.2, 0.06, 'flowerRed', mid, 6.6, f * 1.52, { rz: 0.5 });
+    if (!lite) k.box(0.35, 0.2, 0.06, 'flowerRed', mid, 6.6, f * 1.52, { rz: -0.5 });
+    // the name board, red with a white band, no text
+    k.box(2.0, 0.55, 0.06, 'flowerRed', mid, 5.0, f * 1.3);
+    if (!lite) k.box(2.0, 0.1, 0.07, 'white', mid, 5.2, f * 1.3);
+  }
+  k.box(0.2, 0.2, 2.6, 'earth', mid, 6.9, 0); // the ridge purlin
+  garland.forEach(([x, y, z, f], j) => { if (keep(j, lite)) bulb(b, x, y, z, bulbR(lite), 0, f); });
+}
+
 export const BUILD = {
   'arvore-natal': arvoreNatal,
   'contorno-porta-nova': contornoPortaNova,
@@ -345,4 +409,6 @@ export const BUILD = {
   'roda-gigante': rodaGigante,
   'pista-gelo': pistaGelo,
   'bolo-rei-gigante': boloReiGigante,
+  'palco-arvore': palcoArvore,
+  'portico-mercado': porticoMercado,
 };

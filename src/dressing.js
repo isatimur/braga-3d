@@ -1,6 +1,8 @@
 // Seasonal dressing in the scene (docs/specs/play-mobile-v3.md, Part `dress`):
 // the city wears the festival of the scene date. A lazy chunk behind
-// ?play3=dress; it shows no text and needs no HUD. Once a second it reads the
+// ?play3=dress; it shows no text and needs no HUD. A two-anchor prop (dx2,
+// dz2: the market gate) stands on two ground points, each with its own level
+// base, blocker and state entry. Once a second it reads the
 // scene clock, takes the sets that are on (setsAt), the props that are on
 // (onProps) and the sites near the walker (sitesNear: one on `lite`, two
 // else). At most one site builds per tick, nearest first, synchronously. A
@@ -17,7 +19,7 @@ import * as THREE from 'three';
 import { S } from './geo.js';
 import { Kit } from './models/kit.js';
 import { assetUrl } from './data.js';
-import { setsAt, onProps, lightsOn, propAt, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
+import { setsAt, onProps, lightsOn, propAt, anchorsOf, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
 import { BUILD } from './dressing-kit.js';
 
 const TICK_S = 1;
@@ -92,14 +94,30 @@ export async function createDressing({ scene, project, walk, material, entries, 
       // one point: a level base at the highest ground, a skirt to the lowest
       const shape = shapeOf(prop, at);
       const { top: y, dropM } = levelBase(footprintPoints(shape, at).map(([x, z]) => walk.standAt(x, z).y), S);
-      const o = { x: at.x / S, y: y / S, z: at.z / S, ry: at.ry };
+      let o = { x: at.x / S, y: y / S, z: at.z / S, ry: at.ry };
+      const opts = { lite, drop: dropM };
+      let b = null; // the second anchor of a two-anchor prop (rule 19): its own ground and skirt
+      if (prop.dx2 != null) {
+        const c = project(...propAt(p.site, { dx: prop.dx2, dz: prop.dz2 }, LAT0));
+        const bAt = { x: c.x, z: c.z, ry: at.ry };
+        const bShape = shapeOf(prop, bAt);
+        const lb = levelBase(footprintPoints(bShape, bAt).map(([x, z]) => walk.standAt(x, z).y), S);
+        b = { at: bAt, shape: bShape, y: lb.top, dropM: lb.dropM };
+        // the Kit frame: origin at A, local +x runs A to B, local +z is the front
+        o = { x: at.x / S, y: y / S, z: at.z / S, ry: Math.atan2(-(c.z - at.z), c.x - at.x) };
+        opts.span = { len: Math.hypot(c.x - at.x, c.z - at.z) / S, dy: (lb.top - y) / S, dropB: lb.dropM };
+      }
       body.push(o);
       bulbs.push(o);
-      BUILD[prop.kind](body, bulbs, prop, { lite, drop: dropM });
+      BUILD[prop.kind](body, bulbs, prop, opts);
       body.pop();
       bulbs.pop();
       props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM });
       if (shape) offs.push(walk.addBlocker(shape));
+      if (b) {
+        props.push({ site: p.site.id, kind: prop.kind, x: b.at.x, z: b.at.z, y: b.y, dropM: b.dropM });
+        if (b.shape) offs.push(walk.addBlocker(b.shape));
+      }
     }
     shown.set(p.site.id, { key, set: p.set, entry, offs, props, body: mesh(body, `dress-${p.site.id}`), lights: mesh(bulbs, `dress-${p.site.id}-lights`) });
     state.buildMs = +(performance.now() - t0).toFixed(1);
@@ -193,10 +211,12 @@ export async function createDressing({ scene, project, walk, material, entries, 
       for (const set of doc.sets || []) {
         for (const site of set.sites || []) {
           for (const prop of site.props || []) {
-            const at = put(site, prop);
-            const shape = shapeOf(prop, at);
-            if (!shape) continue;
-            out.push({ site: site.id, kind: prop.kind, x: shape.x, z: shape.z, r: shape.r ?? null, w: shape.w ?? null, d: shape.d ?? null, ry: at.ry });
+            for (const a of anchorsOf(prop)) {
+              const at = put(site, { ...prop, dx: a.dx, dz: a.dz });
+              const shape = shapeOf(prop, at);
+              if (!shape) continue;
+              out.push({ site: site.id, kind: prop.kind, x: shape.x, z: shape.z, r: shape.r ?? null, w: shape.w ?? null, d: shape.d ?? null, ry: at.ry });
+            }
           }
         }
       }

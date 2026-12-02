@@ -275,6 +275,8 @@ export function loadWorld() {
       for (const p of site.props || []) {
         const ext = p.solid_r > 0 ? p.solid_r : Array.isArray(p.solid_wd) ? Math.hypot(p.solid_wd[0], p.solid_wd[1]) / 2 : 0;
         if (ext > 0) props.push({ id: `${site.id} ${p.kind}`, at: toM(...propAt(site, p, LAT0)), ext });
+        // a two-anchor row (rule 19) is a second solid at B
+        if (ext > 0 && p.dx2 != null) props.push({ id: `${site.id} ${p.kind} anchor B`, at: toM(...propAt(site, { dx: p.dx2, dz: p.dz2 }, LAT0)), ext });
       }
     }
   }

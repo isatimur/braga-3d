@@ -1,12 +1,12 @@
 // The content rules of data/dressing.json (docs/specs/play-mobile-v3.md, Part
-// `dress`, rules 1-15), the one warn rule (D19) and the hours_basis notice.
+// `dress`, rules 1-19), the one warn rule (D19) and the hours_basis notice.
 // Node only: scripts/check-play3.mjs and scripts/dressing.test.mjs import this
 // file; the browser never requests it, so festas-core stays out of the
 // dressing chunk (Chunk budgets).
 import { dateNum } from './calendar-core.js';
 import { SACRED_M, PICK_M, PERSON_M, planeM } from './festas-core.js'; // 60 m, the religious rule
-import { KINDS } from './dressing-kit-kinds.js';
-import { POOL, POOL_LITE, M_LAT, M_LON, propAt, dayParses, dayHasFullDate, hourOf, utcOf } from './dressing-core.js';
+import { KINDS, TWO_ANCHOR } from './dressing-kit-kinds.js';
+import { POOL, POOL_LITE, M_LAT, M_LON, propAt, anchorsOf, dayParses, dayHasFullDate, hourOf, utcOf } from './dressing-core.js';
 
 const ANCHOR_M = 200; // rule 4: a site stands within 200 m of its anchor
 const ROUTE_STEP_M = 5, ROUTE_MIN_M = 60, ROUTE_MAX_M = 400;
@@ -61,12 +61,16 @@ const ROAD_MIN_M2 = 1; // one sampled cell of the 1 m lattice
 
 // A prop shape on the plane in metres: a circle { cx, cy, r } or a rectangle
 // { cx, cy, hw, hd, ux, uy, vx, vy } (u the local x, v the local z, both unit)
-export function propShape(site, prop, lat0, toXY) {
-  const [cx, cy] = toXY(propAt(site, prop, lat0));
+export function propShape(site, prop, lat0, toXY, anchor = prop) {
+  const [cx, cy] = toXY(propAt(site, anchor, lat0));
   if (prop.solid_r > 0) return { cx, cy, r: prop.solid_r };
   if (!Array.isArray(prop.solid_wd)) return null;
   const b = (((site.heading_deg || 0) + (prop.ry || 0)) * Math.PI) / 180;
   return { cx, cy, hw: prop.solid_wd[0] / 2, hd: prop.solid_wd[1] / 2, ux: Math.cos(b), uy: -Math.sin(b), vx: Math.sin(b), vy: Math.cos(b) };
+}
+// one shape per anchor: A, then B for a two-anchor row (rule 19); [] for a prop with no solid shape
+export function propShapes(site, prop, lat0, toXY) {
+  return anchorsOf(prop).map((a) => propShape(site, prop, lat0, toXY, a)).filter(Boolean);
 }
 // the outline as a ring of points (metres)
 export function shapeRing(s) {
@@ -114,15 +118,15 @@ export function placementViolations(doc, world, lat0) {
       if (!isLL(site?.at)) continue;
       (site.props || []).forEach((prop, i) => {
         if (!isObj(prop) || typeof prop.dx !== 'number' || typeof prop.dz !== 'number') return;
-        const shape = propShape(site, prop, lat0, world.toXY);
-        if (!shape) return;
-        const id = `${site.id} prop ${i} (${prop.kind})`;
-        const o = world.overlap(shapeRing(shape));
-        if (o.road >= ROAD_MIN_M2) out.push({ id, rule: 16, reason: `${Math.round(o.road)} m2 of the footprint on a carriageway${o.street ? ` (${o.street})` : ''}` });
-        const t = (world.trees || []).filter((p) => distToShape(shape, p) <= TREE_GAP_M).length;
-        if (t) out.push({ id, rule: 17, reason: `${t} tree trunk(s) within the footprint plus ${TREE_GAP_M} m` });
-        const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
-        if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
+        propShapes(site, prop, lat0, world.toXY).forEach((shape, n) => {
+          const id = `${site.id} prop ${i} (${prop.kind})${n ? ' anchor B' : ''}`;
+          const o = world.overlap(shapeRing(shape));
+          if (o.road >= ROAD_MIN_M2) out.push({ id, rule: 16, reason: `${Math.round(o.road)} m2 of the footprint on a carriageway${o.street ? ` (${o.street})` : ''}` });
+          const t = (world.trees || []).filter((p) => distToShape(shape, p) <= TREE_GAP_M).length;
+          if (t) out.push({ id, rule: 17, reason: `${t} tree trunk(s) within the footprint plus ${TREE_GAP_M} m` });
+          const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
+          if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
+        });
       });
     }
   }
@@ -233,7 +237,21 @@ export function dressingErrors(doc, ctx = {}) {
           else if (ll && distToLine(ll, way, lat0) > WAY_M) err(`[12] ${pw}: centre is ${distToLine(ll, way, lat0).toFixed(1)} m from way ${prop.on_way} (limit ${WAY_M} m)`);
         }
         const extent = prop.solid_r > 0 ? prop.solid_r : Array.isArray(prop.solid_wd) ? Math.hypot(prop.solid_wd[0], prop.solid_wd[1]) / 2 : 0;
-        if (extent > 0 && ll) solids.push({ id: `${site.id} ${prop.kind}`, ll, extent });
+        if (extent > 0 && ll) {
+          solids.push({ id: `${site.id} ${prop.kind}`, ll, extent });
+          // a second anchor is a second solid (rules 13 and 14; 16-18 read propShapes)
+          if (typeof prop.dx2 === 'number' && typeof prop.dz2 === 'number') solids.push({ id: `${site.id} ${prop.kind} anchor B`, ll: propAt(site, { dx: prop.dx2, dz: prop.dz2 }, lat0), extent });
+        }
+        // rule 19: dx2 and dz2 stand on festao and portico-mercado only; ry is 0; A to B is 4 to 20 m
+        if (prop.dx2 != null || prop.dz2 != null) {
+          if (!TWO_ANCHOR.includes(prop.kind)) err(`[19] ${pw}: dx2 and dz2 are for ${TWO_ANCHOR.join(' and ')} only`);
+          else if (!Number.isFinite(prop.dx2) || !Number.isFinite(prop.dz2)) err(`[19] ${pw}: dx2 and dz2 must both be numbers`);
+          else {
+            if (prop.ry !== 0) err(`[19] ${pw}: a two-anchor prop has ry 0`);
+            const len = Math.hypot(prop.dx2 - prop.dx, prop.dz2 - prop.dz);
+            if (!(len >= 4 && len <= 20)) err(`[19] ${pw}: the span A-B is ${len.toFixed(1)} m (want 4 to 20 m)`);
+          }
+        }
         // rule 5
         if (prop.claim === true) {
           if (!vSource(prop.source)) err(`[5] ${pw}: claim needs a source with status V, read on or before today`);

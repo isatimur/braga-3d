@@ -12,4 +12,8 @@ export const KINDS = [
   'roda-gigante',
   'pista-gelo',
   'bolo-rei-gigante',
+  'palco-arvore',
+  'portico-mercado',
 ];
+// kinds that stand on two ground points (dx2, dz2): rule 19. `festao` joins in v2b.
+export const TWO_ANCHOR = ['festao', 'portico-mercado'];
