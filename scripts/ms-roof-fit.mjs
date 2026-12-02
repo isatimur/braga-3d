@@ -155,6 +155,6 @@ function fit() {
   console.log(`model -> ${opt('model', 'scripts/ms-roof-model.json')}`);
 }
 
-if (argv.includes('--features')) features();
-else if (argv.includes('--fit')) fit();
+if (argv.includes('--fit')) fit(); // --fit may carry its own --features <file>
+else if (argv.includes('--features')) features();
 else die('use --features or --fit');
