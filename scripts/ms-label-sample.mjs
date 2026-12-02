@@ -3,6 +3,7 @@
 //
 //   node scripts/ms-label-sample.mjs [--city braga] [--seed N] [--n 250] [--tag name] [--from file]
 //       draws the sample, writes sample[-tag].json and sheet[-tag].html
+//       --exclude <sample.json> drops the ids of that sample from the population before the draw
 //   node scripts/ms-label-sample.mjs --score [--tag name] [--present]
 //       reads the label files, prints the false rate and writes score[-tag].json
 //       (--tag crown also writes crown-decision.json)
@@ -165,6 +166,12 @@ async function main() {
     sample = { v: 1, from: from.split('/').pop(), n: rows.length, built: head.built, git: head.git, rows };
   } else {
     const pop = loadPopulation();
+    const exclude = opt('exclude');
+    if (exclude) {
+      const gone = new Set(read(exclude).rows.map((r) => r.id));
+      for (const s of Object.keys(pop)) pop[s] = pop[s].filter((r) => !gone.has(r.id));
+      console.log(`excluded ${gone.size} ids of ${exclude}`);
+    }
     const rows = drawSample(pop, n, seed).map((r, i) => ({ n: i + 1, id: r.id, stratum: r.stratum, lat: r.lat, lon: r.lon, area_m2: r.area_m2, ring: r.ring, ortho: orthoUrl(r.lat, r.lon) }));
     sample = { v: 1, seed, n: rows.length, built: head.built, git: head.git, pop: { core: pop.core.length, ring: pop.ring.length }, rows };
     console.log(`population core ${pop.core.length}, ring ${pop.ring.length}; allocation`, JSON.stringify(allocate({ core: pop.core.length, ring: pop.ring.length }, n)));

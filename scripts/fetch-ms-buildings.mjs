@@ -25,6 +25,13 @@
 //          outline of <= 150 m² that is a round blob (C, R, E, D, V) 20 m or
 //          more from any OSM, landmark or traced outline. --crown-report <file>
 //          (shadow) writes the flagged outlines for the labelling step.
+//          Roof gate "ground-only" (docs/specs/ms-gates-v2.md, scripts/ms-roof-lib.mjs): --roof
+//          off|shadow|on, default CITY.ms_roof, else off. An outline of <= 300 m² and <= 50 m that the
+//          DGT orthophoto (gitignored cache, scripts/fetch-ms-ortho.mjs; --roof-cache <dir> or
+//          MS_ORTHO_CACHE) shows with no roof under it drops, before every duplicate test. shadow
+//          counts c.roofShadow and writes --roof-report <file>; off reads nothing. Without the cache
+//          a config-chosen mode logs "roof gate skipped" and builds as off; an explicit --roof fails.
+//          --roof-cells <file> writes the list of imagery cells to fetch and exits 0 before any write.
 //          Re-run --build after buildings.json, the tiles or footprints change.
 //          Buildings already in these files keep their index (their facade
 //          seed); new ones go last.
@@ -40,13 +47,15 @@ import { createGunzip, gzipSync } from 'node:zlib';
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { cityArg } from './city-lib.mjs';
 import { CITY, ORIGIN, CORE_BBOX, WIDE_BBOX, TILE_GRID, USER_AGENT, simplifyRing, toXY, toLL, dataPath, cachePath, dataRel } from './geo-lib.mjs';
 import { remainderRings } from './remainder.mjs';
 import { loadRoadMask, clipOutOfStreets } from './road-overlap.mjs';
 import { stableOrder } from './stable-order.mjs';
 import { outlineKey, outlineId, decodeTile, checkExclusions, makeExclusions, placeViolations, CROWN, crownCheck } from './ms-gates.mjs';
+import { cellOf, cellKey, inScope, roofVerdict, checkRoofModel, CELL_M, MARGIN_M, RES_M, parseCellKey } from './ms-roof-lib.mjs';
+import { orthoCacheDir, readIndex, makeCellLoader } from './ms-ortho-cache.mjs';
 import { loadOpenSpace, groundVerdict, OPEN_GROUND_SHARE, OPEN_GROUND_MAX_M2, FOOT_CROSS_MAX_M2, FOOT_MIN_M } from './open-space.mjs';
 
 const RAW = cachePath('ms-raw');
@@ -69,6 +78,17 @@ if (!['off', 'shadow', 'on'].includes(CROWN_MODE)) {
   process.exit(1);
 }
 const CROWN_REPORT = argVal('--crown-report');
+// roof gate (docs/specs/ms-gates-v2.md, 6.5): --roof off|shadow|on, default CITY.ms_roof, else off
+const ROOF_FLAG = argVal('--roof');
+let ROOF_MODE = ROOF_FLAG ?? CITY.ms_roof ?? 'off';
+if (!['off', 'shadow', 'on'].includes(ROOF_MODE)) {
+  console.error(`--roof takes off, shadow or on, not "${ROOF_MODE}"`);
+  process.exit(1);
+}
+const ROOF_CELLS = argVal('--roof-cells');
+const ROOF_REPORT = argVal('--roof-report');
+const ROOF_MODEL = argVal('--roof-model') ?? new URL('./ms-roof-model.json', import.meta.url).pathname;
+const ROOF_CACHE = orthoCacheDir(argVal('--roof-cache'));
 
 if (args.includes('--dry-run')) {
   console.log(`city ${CITY.id}; data dir ${dataRel()}; country ${COUNTRY}`);
@@ -701,6 +721,101 @@ function build() {
     cand.push(...pieces);
   }
 
+  // ---- roof gate, pre-pass (docs/specs/ms-gates-v2.md, 6.5). Every cand outline gets P.roof from
+  // roofVerdict, cell by cell (one decoded cell in memory), before any duplicate test. The verdict
+  // depends on the outline and the model only. --roof-cells runs the grouping only: no model, no
+  // cache, writes the cell list and exits 0 before any data write.
+  if (ROOF_CELLS) {
+    const n = new Map();
+    let outlines = 0;
+    for (const P of cand) {
+      if (!inScope(P.xy)) continue;
+      outlines++;
+      const { i, j } = cellOf(P.xy);
+      n.set(cellKey(i, j), (n.get(cellKey(i, j)) ?? 0) + 1);
+    }
+    const cells = [...n.entries()]
+      .map(([key, k]) => ({ key, n: k }))
+      .sort((a, b) => b.n - a.n || parseCellKey(a.key).i - parseCellKey(b.key).i || parseCellKey(a.key).j - parseCellKey(b.key).j);
+    mkdirSync(dirname(ROOF_CELLS), { recursive: true });
+    writeFileSync(ROOF_CELLS, JSON.stringify({ v: 1, cell: CELL_M, margin: MARGIN_M, res: RES_M, outlines, cells }) + '\n');
+    console.log(`roof cells: ${outlines} in-scope outlines in ${cells.length} cells -> ${ROOF_CELLS}`);
+    process.exit(0);
+  }
+  let roofModel = null;
+  const roofList = [];
+  if (ROOF_MODE !== 'off') {
+    const idx = readIndex(ROOF_CACHE);
+    if (!idx) {
+      const msg = `roof gate skipped: no imagery cache at ${ROOF_CACHE}; this build equals --roof off`;
+      if (ROOF_FLAG !== undefined) {
+        console.error(msg.replace('roof gate skipped', `--roof ${ROOF_MODE}: no imagery cache`).replace('; this build equals --roof off', '; run --roof-cells and fetch-ms-ortho.mjs'));
+        process.exit(1);
+      }
+      console.log(msg);
+      ROOF_MODE = 'off';
+    } else {
+      roofModel = checkRoofModel(JSON.parse(readFileSync(ROOF_MODEL, 'utf8')));
+      c.roofShadow = 0;
+      c.roof = 0;
+      c.roofOutOfScope = 0;
+      c.roofEmpty = 0;
+      c.roofNoImage = 0;
+      const load = makeCellLoader(ROOF_CACHE, idx);
+      const groups = new Map();
+      for (const P of cand) {
+        if (!inScope(P.xy)) {
+          P.roof = { status: 'skip', reason: 'scope' };
+          continue;
+        }
+        const { i, j } = cellOf(P.xy);
+        const key = cellKey(i, j);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(P);
+      }
+      const keys = [...groups.keys()].sort((a, b) => parseCellKey(a).i - parseCellKey(b).i || parseCellKey(a).j - parseCellKey(b).j);
+      const missing = [];
+      let curKey = null;
+      let curCell = null;
+      const getCell = (k) => {
+        if (k !== curKey) throw new Error(`roof pre-pass asked for cell ${k} while ${curKey} was loaded`);
+        return curCell;
+      };
+      for (const key of keys) {
+        curKey = key;
+        curCell = load(key);
+        if (!curCell) missing.push(key);
+        for (const P of groups.get(key)) {
+          P.roof = roofVerdict(P, roofModel, getCell);
+          if (P.roof.status === 'noimage') c.roofNoImage++;
+        }
+      }
+      curCell = null;
+      if (ROOF_MODE === 'on' && missing.length) {
+        throw new Error(`--roof on: ${missing.length} imagery cells are missing in ${ROOF_CACHE}, first ${missing.slice(0, 20).join(' ')}. Nothing written. Run: node scripts/fetch-ms-buildings.mjs --build --roof-cells output/ms-roof-cells.json, then node scripts/fetch-ms-ortho.mjs --cells output/ms-roof-cells.json`);
+      }
+      console.log(`roof gate ${ROOF_MODE}: ${keys.length} cells read, ${missing.length} missing`);
+    }
+  }
+  // main loop call site: counts, --why and the report; true only in `on` for a drop
+  const roofDrop = (P) => {
+    if (ROOF_MODE === 'off' || !P.roof) return false;
+    const v = P.roof;
+    if (v.status === 'skip') {
+      if (v.reason === 'scope') c.roofOutOfScope++;
+      else if (v.reason === 'empty') c.roofEmpty++;
+      return false;
+    }
+    if (v.status !== 'drop') return false;
+    const id = outlineId(P.ll);
+    if (ROOF_MODE === 'shadow') {
+      c.roofShadow++;
+      roofList.push({ id, stratum: inCore(P.cLL) ? 'core' : 'ring', lat: P.cLL[0], lon: P.cLL[1], area_m2: Math.round(P.area * 10) / 10, ring: P.ll, score: Math.round(v.score * 1e4) / 1e4 });
+    } else c.roof++;
+    if (args.includes('--why')) console.log(`roof ${P.cLL.map((x) => x.toFixed(5)).join(',')} ${P.area.toFixed(0)} m2 score ${v.score.toFixed(3)} ${id} ms`);
+    return ROOF_MODE === 'on';
+  };
+
   // ---- S2 tree-crown gate: a round, isolated blob of <= 150 m². In shadow
   // mode the outline stays and is listed; in `on` mode it drops.
   c.crownShadow = 0;
@@ -739,6 +854,7 @@ function build() {
       continue;
     }
     if (onGround(P, 'ms')) continue;
+    if (roofDrop(P)) continue; // before every duplicate test, like the exclusion filter: build 2 equals build 1
     if (overlaps(P, markIdx.query(P.box))) {
       c.dupLandmark++;
       dups.push(P);
@@ -887,6 +1003,7 @@ function build() {
     ...tilePlans.flatMap((p) => placeViolations(p.prevKeys, p.nextKeys, p.so.order).map((i) => `tile ${p.T.x}_${p.T.y} place ${i}`)),
   ];
   if (violations.length) throw new Error(`stable order broken, nothing written: ${violations.slice(0, 10).join(', ')}${violations.length > 10 ? ` (+${violations.length - 10})` : ''}`);
+  console.log(`stable order: no violations (core ${coreNext.length}, tiles ${tilePlans.length})`);
   const coreList = coreSo.order.map((j) => coreP[j]).map((P) => {
     if (!prevCore.has(outlineKey(P.ll))) c.newCore++;
     return { p: P.ll, h: P.hOut, k: P.traced ? 'dgt' : 'ms' };
@@ -950,6 +1067,13 @@ function build() {
     crownList.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     writeFileSync(CROWN_REPORT, JSON.stringify({ rule: CROWN, flagged: crownList }, null, 1) + '\n');
     console.log(`crown report: ${crownList.length} flagged -> ${CROWN_REPORT}`);
+  }
+  if (ROOF_REPORT && ROOF_MODE === 'shadow') {
+    roofList.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const head = JSON.stringify({ rule: roofModel.rule, threshold: roofModel.threshold });
+    mkdirSync(dirname(ROOF_REPORT), { recursive: true });
+    writeFileSync(ROOF_REPORT, `{"model":${head},"flagged":[\n${roofList.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`);
+    console.log(`roof report: ${roofList.length} flagged -> ${ROOF_REPORT}`);
   }
   console.log('counts', c);
   console.log('heights (m: count)', hist);
