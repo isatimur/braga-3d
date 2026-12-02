@@ -17,8 +17,8 @@ export function assetUrl(path) {
 
 // The Vite dev server answers a missing file with index.html and status 200,
 // so a 200 alone proves nothing. Require JSON content and a clean parse.
-async function fetchJSON(path) {
-  const res = await netFetch(assetUrl(path)); // first-byte timeout, retries with backoff (net-adapt.js)
+async function fetchJSON(path, init) {
+  const res = await netFetch(assetUrl(path), init); // first-byte timeout, retries with backoff (net-adapt.js)
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const type = res.headers.get('content-type') || '';
   if (!type.includes('json')) throw new Error(`content-type "${type}" is not JSON`);
@@ -179,9 +179,9 @@ export async function loadStory() {
 
 // Small per-city tables the modules used to import statically. Optional:
 // a city without them gets an empty object.
-async function fetchTable(file, key, status) {
+async function fetchTable(file, key, status, init) {
   try {
-    const v = await fetchJSON(dataPath(file));
+    const v = await fetchJSON(dataPath(file), init);
     status[key] = 'real';
     return v;
   } catch (e) {
@@ -197,10 +197,10 @@ async function fetchTable(file, key, status) {
 // it, and for a city that has no packed file. A dev server (or a host) that
 // sends the .gz with Content-Encoding: gzip has unpacked it already: the first
 // bytes tell (1f 8b = still gzip). Ported from porto-3d.
-async function fetchBuildings() {
+async function fetchBuildings(init) {
   if (typeof DecompressionStream !== 'undefined' && new URLSearchParams(location.search).get('packed') !== '0') {
     try {
-      const res = await netFetch(assetUrl(dataPath('buildings.bin.gz')));
+      const res = await netFetch(assetUrl(dataPath('buildings.bin.gz')), init);
       const type = res.headers.get('content-type') || '';
       if (res.ok && !/html|json/.test(type)) {
         const raw = await res.arrayBuffer();
@@ -214,10 +214,15 @@ async function fetchBuildings() {
       console.warn(`[braga] ${dataPath('buildings.bin.gz')} unavailable (${e.message}); falling back to buildings.json`);
     }
   }
-  return fetchJSON(dataPath('buildings.json'));
+  return fetchJSON(dataPath('buildings.json'), init);
 }
 
-export async function loadData(onStep = () => {}) {
+// Two stages (Stage 4). `core` is what the ground, the landmark fits and the
+// pads need: landmarks, terrain, footprints, dimensions, translations, fits.
+// `all` adds the rest (roads, buildings, nature, tables) and holds the core's
+// fields too. The rest is fetched at low priority, so the core arrives first
+// and the boot builds the ground while the big files still download.
+export function startData(onStep = () => {}) {
   const status = { landmarks: 'real', roads: 'real', routes: 'real', enriched: [] };
   const force = new URLSearchParams(location.search).has('demo');
   const D = CITY.data_dir;
@@ -232,29 +237,35 @@ export async function loadData(onStep = () => {}) {
     ? fetchJSON(dataPath('network-pre.json')).catch(() => null)
     : Promise.resolve(null);
 
-  const [lmRes, rdRes, rtRes, trRes, fpRes, bdRes, locRes, ntRes, dims, life, axes, walls, schools, churches, passages, structures] = await Promise.allSettled([
+  // priority:'low' keeps the big files behind the core on a shared line
+  const LOW = new URLSearchParams(location.search).get('early') === '0' ? undefined : { priority: 'low' };
+  const corePromise = Promise.allSettled([
     fetchJSON(CITY.landmarks_file).then(cleanLandmarks),
-    fetchJSON(dataPath('roads.json')).then(cleanRoads),
-    fetchJSON(dataPath('routes.json')),
     fetchJSON(dataPath('terrain.json')),
     fetchJSON(dataPath('footprints.json')),
-    fetchBuildings(),
     loadTranslations(language, CITY.id),
-    fetchJSON(dataPath('nature.json')),
     fetchTable('dimensions.json', 'dimensions', status),
-    fetchTable('life.json', 'life', status),
-    fetchTable('traffic-axes.json', 'trafficAxes', status),
-    // the free-standing walls (scripts/fetch-walls.mjs, src/walls.js)
-    fetchTable('walls.json', 'walls', status),
-    // the school grounds (scripts/fetch-schools.mjs, src/schools.js)
-    fetchTable('schools.json', 'schools', status),
-    // the wayside crosses and shrines (scripts/fetch-churches.mjs, src/wayside.js)
-    fetchTable('churches.json', 'churches', status),
-    // the passages through houses (scripts/fetch-passages.mjs, src/passages.js)
-    fetchTable('passages.json', 'passages', status),
-    // towers, masts, chimneys, tanks, memorials (scripts/fetch-structures.mjs, src/structures.js)
-    fetchTable('structures.json', 'structures', status),
   ]);
+  const restPromise = Promise.allSettled([
+    fetchJSON(dataPath('roads.json'), LOW).then(cleanRoads),
+    fetchJSON(dataPath('routes.json'), LOW),
+    fetchBuildings(LOW),
+    fetchJSON(dataPath('nature.json'), LOW),
+    fetchTable('life.json', 'life', status, LOW),
+    fetchTable('traffic-axes.json', 'trafficAxes', status, LOW),
+    // the free-standing walls (scripts/fetch-walls.mjs, src/walls.js)
+    fetchTable('walls.json', 'walls', status, LOW),
+    // the school grounds (scripts/fetch-schools.mjs, src/schools.js)
+    fetchTable('schools.json', 'schools', status, LOW),
+    // the wayside crosses and shrines (scripts/fetch-churches.mjs, src/wayside.js)
+    fetchTable('churches.json', 'churches', status, LOW),
+    // the passages through houses (scripts/fetch-passages.mjs, src/passages.js)
+    fetchTable('passages.json', 'passages', status, LOW),
+    // towers, masts, chimneys, tanks, memorials (scripts/fetch-structures.mjs, src/structures.js)
+    fetchTable('structures.json', 'structures', status, LOW),
+  ]);
+  const core = (async () => {
+  const [lmRes, trRes, fpRes, locRes, dims] = await corePromise;
   onStep();
   setDims(dims.value || {});
 
@@ -262,7 +273,7 @@ export async function loadData(onStep = () => {}) {
   // scene degrades (flat ground, no city mass, model-sized landmarks) and
   // says so in the console.
   const geo = {};
-  for (const [key, res, file] of [['terrain', trRes, 'terrain.json'], ['footprints', fpRes, 'footprints.json'], ['buildings', bdRes, 'buildings.json'], ['nature', ntRes, 'nature.json']]) {
+  for (const [key, res, file] of [['terrain', trRes, 'terrain.json'], ['footprints', fpRes, 'footprints.json']]) {
     if (res.status === 'fulfilled') {
       geo[key] = res.value;
       status[key] = 'real';
@@ -288,6 +299,32 @@ export async function loadData(onStep = () => {}) {
     status.landmarks = 'none';
   }
 
+  status.enriched = enrich(landmarks, force);
+  if (status.enriched.length) {
+    const why = force ? '?demo: empty rich fields filled' : 'no rich fields in landmarks.json';
+    console.warn(`[braga] ${why}. Placeholder values used for: ${status.enriched.join(', ')}`);
+  }
+  for (const l of landmarks) cleanRich(l);
+  const tr = locRes.status === 'fulfilled' ? locRes.value : null;
+  const localized = landmarks.map((l) => localizeLandmark(l, tr?.landmarks?.[l.id]));
+  return { landmarks: localized, plain: landmarks, tr, status, fits: await fitsLoad, ...geo };
+  })();
+
+  const all = (async () => {
+  const c = await core;
+  const { landmarks, plain, tr } = c; // `landmarks`: the localized list the core returned
+  const [rdRes, rtRes, bdRes, ntRes, life, axes, walls, schools, churches, passages, structures] = await restPromise;
+  const geo = {};
+  for (const [key, res, file] of [['buildings', bdRes, 'buildings.json'], ['nature', ntRes, 'nature.json']]) {
+    if (res.status === 'fulfilled') {
+      geo[key] = res.value;
+      status[key] = 'real';
+    } else {
+      console.warn(`[braga] ${D}/${file} unavailable (${res.reason?.message}). ${key} layer disabled.`);
+      geo[key] = null;
+      status[key] = 'missing';
+    }
+  }
   let roads;
   if (rdRes.status === 'fulfilled') {
     roads = rdRes.value;
@@ -298,18 +335,11 @@ export async function loadData(onStep = () => {}) {
     status.roads = 'placeholder';
   }
 
-  status.enriched = enrich(landmarks, force);
-  if (status.enriched.length) {
-    const why = force ? '?demo: empty rich fields filled' : 'no rich fields in landmarks.json';
-    console.warn(`[braga] ${why}. Placeholder values used for: ${status.enriched.join(', ')}`);
-  }
-  for (const l of landmarks) cleanRich(l);
-
   let routes = [];
   let routeErr = rtRes.status === 'rejected' ? rtRes.reason : null;
   if (!routeErr) {
     try {
-      routes = cleanRoutes(rtRes.value, landmarks);
+      routes = cleanRoutes(rtRes.value, plain);
     } catch (e) {
       routeErr = e;
     }
@@ -317,7 +347,7 @@ export async function loadData(onStep = () => {}) {
   if (routeErr || force) {
     if (routeErr) console.warn(`[braga] ${D}/routes.json unavailable (${routeErr.message}). ${braga ? 'Using placeholder routes.' : 'No routes.'}`);
     if ((routeErr || !routes.length) && braga) {
-      routes = cleanRoutes(PLACEHOLDER_ROUTES, landmarks);
+      routes = cleanRoutes(PLACEHOLDER_ROUTES, plain);
       status.routes = 'placeholder';
     } else if (routeErr) {
       routes = [];
@@ -325,10 +355,13 @@ export async function loadData(onStep = () => {}) {
     }
   }
 
-  const tr = locRes.status === 'fulfilled' ? locRes.value : null;
-  landmarks = landmarks.map((l) => localizeLandmark(l, tr?.landmarks?.[l.id]));
   routes = routes.map((r) => localizeRoute(r, tr?.routes?.[r.id]));
 
-  return { landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, passages: passages.value || {}, structures: structures.value || {}, fits: await fitsLoad, netPre: await netLoad, ...geo };
+  const { plain: _p, tr: _t, ...coreFields } = c;
+  return { ...coreFields, landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, passages: passages.value || {}, structures: structures.value || {}, netPre: await netLoad, ...geo };
+  })();
+  return { core, all };
 }
+
+export const loadData = (onStep) => startData(onStep).all;
 

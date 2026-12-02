@@ -2,7 +2,7 @@ import { t, language, locale, initLanguage } from './i18n.js';
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import './style.css';
-import { loadData, loadStory } from './data.js';
+import { startData, loadStory } from './data.js';
 import { emit } from './events.js';
 import { attachAnalytics } from './analytics.js';
 import { createProjection, METRES_PER_UNIT } from './geo.js';
@@ -238,23 +238,13 @@ async function start() {
   // __braga.pois (pois.js): the POI list with opening hours, for the search
   // and the Discovery panel (core in Braga, whatever the layer choice)
   installPois(debug);
-  const loaded = await loadData(() => loader.set(0.35, t('Данные получены')));
-  mark('data');
-  // data.js returns landmarks and routes already localized
-  const { landmarks, routes, roads, status, terrain: terrainData, footprints, buildings } = loaded;
-  debug.dataStatus = status;
-  setLifeData(loaded.life);
-  setTrafficAxes(loaded.trafficAxes);
-  if (!landmarks.length) loader.set(0.4, `${CITY.name[language] || CITY.name.en}: ${t('пока без достопримечательностей')}`);
-  await nextFrame();
-
-  // walk districts (cities/<id>.json): a fine ground grid under their streets (terrain.js)
-  const proj = createProjection(roads.origin, roads.bbox, landmarks, terrainData && { ...terrainData, walkDistricts: CITY.walk_districts || [] });
-  const { project, heightAt, terrain } = proj;
-  debug.projection = { S: proj.S, metresPerUnit: METRES_PER_UNIT, terrain: terrain.source, datum: +terrain.datum.toFixed(1) };
-  debug.heightAt = heightAt;
-  debug.project = project;
-
+  // Stage 4: the ground, the fits and the pads need the core files only; the
+  // roads and the rest download while they are built (data.js startData).
+  // ?early=0 waits for everything first, as before.
+  const earlyData = new URLSearchParams(location.search).get('early') !== '0' && !!CITY.origin;
+  const dataLoad = startData(() => loader.set(0.35, t('Данные получены')));
+  // The renderer and the sky need no data: they are made while the core
+  // downloads (the CPU is idle then).
   // the shared height fog replaces the stock chunks before any shader exists
   installAtmosphereFog();
   const canvas = document.getElementById('scene');
@@ -271,6 +261,19 @@ async function start() {
   debug.atmosphere = atmosphere;
 
   mark('atmosphere');
+  let loaded = await (earlyData ? dataLoad.core : dataLoad.all);
+  mark('data');
+  // data.js returns landmarks and routes already localized
+  const { landmarks, terrain: terrainData, footprints } = loaded;
+  if (!landmarks.length) loader.set(0.4, `${CITY.name[language] || CITY.name.en}: ${t('пока без достопримечательностей')}`);
+  await nextFrame();
+
+  // walk districts (cities/<id>.json): a fine ground grid under their streets (terrain.js)
+  const proj = createProjection(earlyData ? CITY.origin : loaded.roads.origin, earlyData ? CITY.core_bbox : loaded.roads.bbox, landmarks, terrainData && { ...terrainData, walkDistricts: CITY.walk_districts || [] });
+  const { project, heightAt, terrain } = proj;
+  debug.projection = { S: proj.S, metresPerUnit: METRES_PER_UNIT, terrain: terrain.source, datum: +terrain.datum.toFixed(1) };
+  debug.heightAt = heightAt;
+  debug.project = project;
 
   // ------------------------------------------------------------ boot view
   // Progressive start: the sky, the terrain and one gold pin per landmark
@@ -384,6 +387,20 @@ async function start() {
   });
   const planned = (f) => !f.lite && !f.fallback && footprints?.[f.id]?.exclude_outline !== false;
 
+  // the rest of the data (roads, buildings, nature, tables)
+  if (earlyData) loaded = await dataLoad.all;
+  mark('dataAll');
+  const { routes, roads, status, buildings } = loaded;
+  debug.dataStatus = status;
+  setLifeData(loaded.life);
+  setTrafficAxes(loaded.trafficAxes);
+  if (earlyData && (roads.origin.lat !== CITY.origin.lat || roads.origin.lon !== CITY.origin.lon)) {
+    // the early projection used the city file's origin: it must be the roads' own
+    const u = new URL(location.href);
+    u.searchParams.set('early', '0');
+    location.replace(u.href);
+    throw new Error('roads.json origin differs from the city origin; reloading without ?early');
+  }
   loader.set(0.6, t('Прокладываем улицы'));
   await nextFrame();
   roads.netPre = usableNetPre(loaded.netPre, typeof __NET_V__ === 'string' ? __NET_V__ : '');
@@ -742,7 +759,7 @@ async function start() {
   // (a city without landmarks yet frames its core bbox instead)
   // pts: [{ x, z, id | data.id }] (boot positions or marks.items)
   function homeFrom(pts) {
-    const coreBox = roads.bbox || CITY.core_bbox;
+    const coreBox = loaded.roads?.bbox || CITY.core_bbox; // the roads arrive after the boot view's first call
     const coreSW = project(coreBox.s, coreBox.w);
     const coreNE = project(coreBox.n, coreBox.e);
     const xs = pts.length ? pts.map((it) => it.x) : [coreSW.x, coreNE.x];
