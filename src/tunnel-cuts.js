@@ -152,6 +152,18 @@ export function planCuts(net) {
     let sEnd = len;
     const NEAR = NEAR_M * S;
     const samples = [];
+    // the box of the approach: a sample farther from it than its reach
+    // (below) is not near any segment (a cheap, exact reject)
+    let bx0 = Infinity;
+    let bx1 = -Infinity;
+    let bz0 = Infinity;
+    let bz1 = -Infinity;
+    for (const q of pts) {
+      bx0 = Math.min(bx0, X[q.i]);
+      bx1 = Math.max(bx1, X[q.i]);
+      bz0 = Math.min(bz0, Z[q.i]);
+      bz1 = Math.max(bz1, Z[q.i]);
+    }
     const pcx = Math.floor(p.x / R);
     const pcz = Math.floor(p.z / R);
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) samples.push(...(scell.get(key(pcx + a, pcz + b)) || []));
@@ -162,6 +174,9 @@ export function planCuts(net) {
       const z = samples[k + 1];
       if ((x - p.x) ** 2 + (z - p.z) ** 2 > R * R) continue;
       const oh = samples[k + 3];
+      // a footway or sidewalk may run along the parapet, not over the opening
+      const reach = ways[wi].car ? wall + (CUT_PARAPET_M + 0.4) * S + oh : wall;
+      if (x < bx0 - reach || x > bx1 + reach || z < bz0 - reach || z > bz1 + reach) continue;
       // nearest point on the approach (the first segment runs on past the mouth)
       let bestD = Infinity;
       let bestS = 0;
@@ -180,8 +195,7 @@ export function planCuts(net) {
           bestS = pts[j].s + t * (pts[j + 1].s - pts[j].s);
         }
       }
-      // a footway or sidewalk may run along the parapet, not over the opening
-      if (bestD > (ways[wi].car ? wall + (CUT_PARAPET_M + 0.4) * S + oh : wall)) continue;
+      if (bestD > reach) continue;
       if (bestS + oh < 0) continue; // over the tunnel, past the mouth
       if (bestS < NEAR) {
         if (bestS + oh + 0.5 * S > s0) [s0, p.over] = [bestS + oh + 0.5 * S, wi];
