@@ -2927,7 +2927,10 @@ const play3Read = (page) => page.evaluate(() => {
     const ground = st.props.filter((p) => p.site === id && p.kind !== 'grinalda');
     if (ground.length) kitY[id] = Math.abs(g.boundingBox.min.y - (Math.min(...ground.map((p) => lowOf.get(p))) - 0.15)) * 4;
   }
-  return { sets: st.sets, sites: st.sites, siteAt: st.siteAt, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, worst, poke, skirt, meshes, spheres, kitY };
+  // the shown props by site and kind (a two-anchor row counts twice: one entry per anchor)
+  const kinds = {};
+  for (const p of st.props) { const k = (kinds[p.site] ??= {}); k[p.kind] = (k[p.kind] || 0) + 1; }
+  return { sets: st.sets, sites: st.sites, siteAt: st.siteAt, draw: st.draw, sum: B.play3.draw, siteTris: st.siteTris, buildMs: st.buildMs, blockers: st.blockers, walkBlockers: B.walk.state.blockers, props: st.props.length, kinds, worst, poke, skirt, meshes, spheres, kitY };
 });
 // gap and hgap (Placement rule step 6), metres: for each solid prop of a site, the largest spread of walk.standAt (gap)
 // and of heightAt (hgap) over its centre and 8 outline points; keys are "<site id>/<kind>/<index among the site's solids>"
@@ -3599,6 +3602,9 @@ async function gateDressNatal(sizeId, lang, tag) {
   const row = PLAY3_SITES_ROW[kind], siteCap = PLAY3_SITE_TRIS[kind];
   const doc = JSON.parse(readFileSync(join(ROOT, 'data/dressing.json'), 'utf8'));
   const sites = doc.sets.find((s) => s.id === 'natal').sites;
+  const { onProps: dressOnProps } = await import(pathToFileURL(join(ROOT, 'src/dressing-core.js')).href);
+  const dressEntry = JSON.parse(readFileSync(join(ROOT, 'data/calendar.json'), 'utf8')).entries.find((e) => e.id === 'braga-e-natal' && e.year === 2026);
+  const BUILD_MS_MAX = 40;
   const step = (n, what) => `${tag} step ${n}: ${what}`;
 
   // ---- 1 and 2: night at the praca-republica pose; the tree is solid
@@ -3650,7 +3656,8 @@ async function gateDressNatal(sizeId, lang, tag) {
       if (ok(solid.start !== null, step(2, 'walk.freeNear finds a start 10 m from the tree on compass 262'))) {
         await page.waitForTimeout(3000);
         const d = await page.evaluate((t) => { const B = window.__braga; B.walk.setInput(0, 0); const p = B.walk.position; return Math.hypot(p.x - t.x, p.z - t.z) * 4; }, solid.tree);
-        ok(d >= 7 && d <= 8, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (7 to 8 m)`));
+        // the stage (solid_r 8.2) stops the walker with the body edge on its circle: 8.2 + GROW 0.4 = 8.6 m
+        ok(d >= 8 && d <= 9, step(2, `3 s of walking into the tree ends ${d.toFixed(2)} m from its centre (8 to 9 m, the stage)`));
       }
     }
     ok(P.errors.length === 0, step(1, `no page error${P.errors.length ? ' — ' + P.errors[0] : ''}`));
@@ -3688,8 +3695,16 @@ async function gateDressNatal(sizeId, lang, tag) {
       }, site.id);
       ok(moved, step(4, `${site.id}: a free cell within 40 m of the site origin`));
       if (!ok(await play3Shown(page, site.id, 8000), step(4, `${site.id} is shown after a teleport`))) continue;
+      // buildMs holds the latest build: read it before anything else builds (on a phone one site shows, so it is this site's)
+      const buildMs = await page.evaluate(() => window.__braga.play3.dressing.state.buildMs);
+      if (kind === 'phone') ok(buildMs <= BUILD_MS_MAX, step(4, `${site.id} buildMs ${buildMs} (limit ${BUILD_MS_MAX}; a host tripwire, not a phone measure)`));
+      else console.log(`note ${tag}: ${site.id} buildMs ${buildMs} (desktop: logged, not gated)`);
       await page.waitForTimeout(1500); // the drawn surface around the walker settles before gap and hgap are read
       const st = await play3Read(page);
+      // the shown props by kind: the data's rows that are on at the scene clock (12 December, 23.5 h); a two-anchor row counts twice
+      const want = {};
+      for (const i of dressOnProps(site, dressEntry, 20261212, 23.5)) { const p = site.props[i]; want[p.kind] = (want[p.kind] || 0) + 1 + (p.dx2 != null ? 1 : 0); }
+      ok(JSON.stringify(Object.entries(st.kinds[site.id] || {}).sort()) === JSON.stringify(Object.entries(want).sort()), step(4, `${site.id} shows ${JSON.stringify(st.kinds[site.id] || {})}, the data wants ${JSON.stringify(want)}`));
       const lights = st.meshes.find((m) => m.name === `dress-${site.id}-lights`);
       // natal/municipal holds the rink (it has bulbs) since the rink left Campo da Vinha; the bolo-rei table has none
       ok(!!lights?.visible, step(4, `${site.id} has a visible lights mesh at night`));
@@ -3759,10 +3774,12 @@ async function gateDressNatal(sizeId, lang, tag) {
         const c = Math.cos(s.ry), n = Math.sin(s.ry);
         return Math.abs(a * c - b * n) <= s.w / 2 + GROW && Math.abs(a * n + b * c) <= s.d / 2 + GROW;
       };
-      const out = [];
+      const out = [], seen = new Set();
       for (const p of B.play3.dressing.placement()) {
         const extent = p.r != null ? p.r / 0.25 : Math.hypot(p.w, p.d) / 2 / 0.25;
-        if (extent < 3) continue;
+        // every solid of 3 m or more, and the first entry of every other kind (a gate end, a pole, a chalet)
+        if (extent < 3 && seen.has(p.kind)) continue;
+        seen.add(p.kind);
         const shape = p.r != null ? { x: p.x, z: p.z, r: p.r } : { x: p.x, z: p.z, w: p.w, d: p.d, ry: p.ry };
         const moved = B.walk.teleport(p.x, p.z);
         const off = B.walk.addBlocker(shape);
@@ -3775,7 +3792,7 @@ async function gateDressNatal(sizeId, lang, tag) {
       }
       return out;
     });
-    ok(stepOut.length >= 4, step(5, `the step-out test covers ${stepOut.length} solid props of 3 m or more (${stepOut.map((r) => r.kind).join(', ')})`));
+    ok(stepOut.length >= 4, step(5, `the step-out test covers ${stepOut.length} solids (every one of 3 m or more, and the first of each other kind:${stepOut.map((r) => r.kind).join(', ')})`));
     for (const r of stepOut) ok(r.moved !== false && r.outside && r.free && r.blockersOut === 0, step(5, `step-out ${r.site} ${r.kind}: the walker ends ${r.dist} m from the centre, outside the grown shape, on a free point, blockers ${r.blockersIn} then ${r.blockersOut}`));
     // the blocker survives a street rebuild: a teleport never rebuilds the collider, so walk.rebuildStreet() forces one.
     // The test fails if `also` was baked into the first createCollider only (the mutation check: inBlocker removed from the second call)
@@ -3814,6 +3831,9 @@ async function gateDressNatal(sizeId, lang, tag) {
     if (!treeWaived) {
       // a 28 m tree is taller than the level view at 75 m: the screenshot looks up a little (pitch 0.3)
       shots.unshift(['tree', 'natal/republica', { ...poses['praca-republica'], pitch: 0.3 }]);
+      // the market gate (natal-v2.md, Gate edits step 6): 22 m west of it (site dx 3, dz 27), looking east along the axis;
+      // the carousel (dx 14, dz 39) stands on the right of the view
+      shots.push(['gate', 'natal/republica', { x: -53.027, z: -27.37, yaw: 1.4312, pitch: 0.15 }]);
       // from the edge of the square, for the proportion of a 28 m tree (TREE_H, a look choice) to the square
       shots.push(['tree-square', 'natal/republica', await page.evaluate(() => {
         const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt['natal/republica'];
