@@ -1,0 +1,17 @@
+LOAD 400.08 273.59 149.26
+
+== branch1 cpu 4x, net fast4g, quality auto
+before first frame: 2.0 MB, 41 requests
+cold: first frame 8.5 s, walk 9.7 s, ready 20.8 s, street 23.3 s; 4.8 MB in 57 requests (0 failed); by type MB {".html":0.02,".js":0.69,".css":0.02,".json":1.53,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.8, models 1.8, start 1.9, data 3.3, atmosphere 3.5, ground 4.4, firstFrame 4.5, fits 4.6, pads 5.2, nearFits 6.0, network 6.6, roads 7.4, buildings 7.7, landmarks 8.4, ui 8.5, preFrame 8.6, interactive 8.7, lateFits 15.2, lateBuildings 17.0, lateRoadDetail 17.8, farDone 18.5, nature 20.5, life 20.9, ready 20.9
+pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls
+start              60.6    16    22   224  1/222/222                   141 1282675 191.9(44) 175 24 240 S
+network class at ready: fast [connection] measured null Mbps null ms
+
+== branch1 cpu 6x, net fast4g, quality auto
+before first frame: 2.0 MB, 41 requests
+cold: first frame 10.9 s, walk 12.6 s, ready 28.9 s, street 32.5 s; 4.8 MB in 57 requests (0 failed); by type MB {".html":0.02,".js":0.69,".css":0.02,".json":1.53,".gz":0.16,".webmanifest":0,".png":0.11,".glb":2.25}
+marks (s): city 1.5, models 1.5, start 1.5, data 3.0, atmosphere 3.3, ground 4.4, firstFrame 4.6, fits 4.6, pads 5.4, nearFits 6.6, network 7.6, roads 8.8, buildings 9.2, landmarks 10.3, ui 10.5, preFrame 10.7, interactive 10.9, lateFits 20.3, lateBuildings 22.8, lateRoadDetail 24.0, farDone 24.9, nature 28.1, life 28.7, ready 28.7
+pose              fps   p50   p95   max  long(n/ms/worst) calls    tris  gpuMB(tex) heapMB texN geoN cls
+start              41.1    24    34    64  3/179/62                    135 1258246 185.3(44) 298 24 218 S
+network class at ready: fast [connection] measured null Mbps null ms

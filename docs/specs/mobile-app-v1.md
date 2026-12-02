@@ -278,3 +278,38 @@ What each change bought at 4x (from the marks): ground AO near first and the sto
 Gates: `npm test` 579 pass; `npm run verify` OK; `check-walk --budget only` desktop 293 calls (limit 329), phone 139 (limit 191); `check-hud --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride` 234 assertions OK; `check-play3 --strict` OK; the boot teleport probe OK. The screenshots of the phone start, the Praça and the Arco, and the desktop start, match main (`branch-*.png`, `main-*.png`).
 
 Next to reach 8 s with margin: the road network (`buildNetwork` 0.7 s at 4x; precompute it at build time with a content hash, a fallback and an equality test), or a cheaper ground grid before the first frame (1.0 s).
+
+## Stage 3 (branch perf/boot-net-pre): network and ground
+
+Target: interactive at most 8 s at 4x CPU, aim 7 s. Result: median 8.3 s (8.7 and 7.9) against 8.85 s on main 2af7737 (9.3 and 8.4). At 6x: 10.95 s (10.9, 11.0) against 11.55 s (11.8, 11.3). Not met: the gain is about 0.5 s, and this session's Mac ran at load average 360 to 430, so every run is slower than the Stage 2 runs (main was 8.2 s there, 8.4 to 9.3 s here). Read the difference between main and branch, not the absolute numbers.
+
+What changed:
+
+1. Precomputed tunnel cuttings (`src/network-pre.js`, `scripts/precompute-network.mjs`, `scripts/network-hash.mjs`, `data/network-pre.json`). A whole-network file is not possible: `buildNetwork` returns 14,000 ways that point into the roads object, closures and the traffic graph. The part that fits is `planCuts` (40 to 45 percent of the build): its answer is the height, hidden flag and cutting width of 421 points, 12 cuts and a few fields on portals and ways. The file holds that answer under a content hash (the fit inputs: roads, terrain, landmarks, footprints, dimensions, `cities/braga.json`, terrain, fit and model code, three version; plus `road-network.js`, `tunnel-cuts.js`, `network-pre.js`), computed on the ground the boot sees (every pad laid). `usableNetPre` rejects a stale file; `applyCuts` rejects a file that does not fit the point or portal count; both fall back to `planCuts`. `?netpre=0` turns it off. Size: 23.4 KB, 8.6 KB gzip, fetched in parallel with the other data. Tests: `scripts/network-pre.test.mjs` (the file is fresh; a network built from it has the same digest of heights, hidden flags, widths, cuts, portals and way flags as the runtime one; an unfit file is ignored).
+2. Coarse far ground (`createGround` option `coarse`, phone walk start only). Heights are exact within 2.5 km of the start and on every 4th grid line; the rest is a bilinear fill. `refineAo` reads the true heights in 20 ms slices after the first full frame, then lights the whole grid once, then does the AO as before. Test: `scripts/ground-ao.test.mjs` (after refine, positions, normals and colours equal the full ground). The slice reads the axes, not the float32 positions: the ground is steep enough at some cells that a float32 x gave 8 mm of height error.
+
+Boot marks, seconds, 4x CPU, Fast 4G, iPhone profile, auto class S (two runs each):
+
+| mark | main run 1 | main run 2 | branch run 1 | branch run 2 |
+| --- | --- | --- | --- | --- |
+| data | 3.0 | 2.8 | 3.3 | 2.8 |
+| ground | 4.4 | 4.0 | 4.4 | 3.8 |
+| first frame | 4.6 | 4.1 | 4.5 | 3.9 |
+| pads | 5.1 | 4.7 | 5.2 | 4.4 |
+| near fits | 6.1 | 5.4 | 6.0 | 5.2 |
+| network | 7.0 | 6.3 | 6.6 | 5.7 |
+| roads | 7.8 | 7.1 | 7.4 | 6.4 |
+| landmarks | 8.9 | 8.1 | 8.4 | 7.5 |
+| interactive | 9.3 | 8.4 | 8.7 | 7.9 |
+| far city done | 18.7 | 17.4 | 18.5 | 17.2 |
+| ready | 21.1 | 19.8 | 20.9 | 19.7 |
+
+Interactive at 6x: main 11.8 and 11.3 s; branch 10.9 and 11.0 s. Load average (1 min) at the start of each run: 361 (main 1), 400 (branch 1), 427 (main 2), 398 (branch 2). Logs: `docs/evidence/mobile/boot3/`.
+
+What each change bought at 4x: the network step (near fits to network) took 0.9 s on main and 0.5 to 0.6 s on the branch, so the precomputed cuttings bought about 0.3 s. The ground step (atmosphere to ground) took 1.0 to 1.1 s on main and 0.8 to 0.9 s on the branch, so the coarse ground bought about 0.2 s (all ground heights cost 270 ms on the desktop CPU; a quiet Mac may show more). Together about 0.5 s, as the medians show.
+
+Cost and risk: for the first seconds after interactive the ground beyond 2.5 km of the start is a smoothed stand-in; the walk surface reads the mesh, so a teleport beyond 2.5 km before `groundAo` stands on the stand-in (the three probe targets are inside 2.5 km). One task relights the whole grid after the height slices (about 100 ms on the desktop CPU).
+
+Gates: `npm test` 613 pass; `npm run verify` OK; boot teleport probe OK (Praça lift 0, Avenida 0.4, Arco 0.5, early and late equal, never inside a solid); `check-walk --budget only` desktop 293 calls (limit 329), phone 139 (limit 191); `check-hud --sizes phone-p,desktop --langs en --states map,walk,walk-menu,talk,mission,ride` 234 assertions OK; `check-play3 --strict` OK. Screenshots: `docs/evidence/mobile/boot3/{main,branch}-{phone-start,phone-praca,desktop-start}.png`.
+
+Next to reach 8 s with margin: the rest of `buildNetwork` (densify, heights, junction graph: about 0.5 s at 4x; it needs a typed-array network model that does not point into the roads object), and the `nearFits` step (0.8 s).
