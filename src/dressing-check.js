@@ -116,6 +116,12 @@ export function polyHitsShape(s, xy) {
 // ring; a ring of an area with holes counts by even-odd, so a hole is open).
 export const GREEN_KINDS = ['grass', 'garden', 'park', 'flowerbed'];
 export const LARGE_KINDS = ['carrossel', 'roda-gigante', 'pista-gelo', 'palco-arvore', 'bolo-rei-gigante', 'casa-pai-natal', 'portico-mercado'];
+// green_ok (a reason) waives the rule on a claim:true row of a large kind, and on a
+// claim:false row of these three kinds only: the real nativity scene, Pai Natal
+// house and reindeer stand in the garden (Natal v2c, owner default).
+export const GREEN_OK_FALSE_KINDS = ['presepio', 'casa-pai-natal', 'rena'];
+export const greenWaived = (prop) => typeof prop.green_ok === 'string' && !!prop.green_ok.trim()
+  && (prop.claim === true ? LARGE_KINDS.includes(prop.kind) : prop.claim === false && GREEN_OK_FALSE_KINDS.includes(prop.kind));
 export const GREEN_MAX = 0.1; // the footprint share on green ground
 const GREEN_STEP_M = 0.5;
 // the share (0 to 1) of a footprint lying on green ground, by a 0.5 m lattice
@@ -156,7 +162,7 @@ export function placementViolations(doc, world, lat0) {
           const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
           if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
           // a claim:true row names a real thing at a real place; a non-empty green_ok says why it stays on green ground
-          if (LARGE_KINDS.includes(prop.kind) && world.green?.length && !(prop.claim === true && typeof prop.green_ok === 'string' && prop.green_ok.trim())) {
+          if (LARGE_KINDS.includes(prop.kind) && world.green?.length && !greenWaived(prop)) {
             const g = greenShare(shape, world.green);
             if (g > GREEN_MAX) out.push({ id, rule: 20, reason: `${Math.round(g * 100)} % of the footprint on an OSM grass, garden or park area (limit ${GREEN_MAX * 100} %)` });
           }
@@ -286,8 +292,10 @@ export function dressingErrors(doc, ctx = {}) {
             if (!(len >= 4 && len <= 20)) err(`[19] ${pw}: the span A-B is ${len.toFixed(1)} m (want 4 to 20 m)`);
           }
         }
-        // rule 20: green_ok (a reason) is for a claim:true row of a large kind only
-        if (prop.green_ok != null && !(prop.claim === true && LARGE_KINDS.includes(prop.kind) && typeof prop.green_ok === 'string' && prop.green_ok.trim())) err(`[20] ${pw}: green_ok is a reason string on a claim:true row of ${LARGE_KINDS.join(', ')}`);
+        // rule 19: coat is "white" or "brown", on rena only
+        if (prop.coat != null && (prop.kind !== 'rena' || !['white', 'brown'].includes(prop.coat))) err(`[19] ${pw}: coat is "white" or "brown" and only on rena`);
+        // rule 20: green_ok (a reason) is for a claim:true row of a large kind, or a claim:false row of GREEN_OK_FALSE_KINDS
+        if (prop.green_ok != null && !greenWaived(prop)) err(`[20] ${pw}: green_ok is a reason string on a claim:true row of ${LARGE_KINDS.join(', ')}, or on a claim:false row of ${GREEN_OK_FALSE_KINDS.join(', ')}`);
         // rule 5
         if (prop.claim === true) {
           if (!vSource(prop.source)) err(`[5] ${pw}: claim needs a source with status V, read on or before today`);
