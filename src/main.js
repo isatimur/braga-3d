@@ -1931,7 +1931,10 @@ async function start() {
         // street lane; the lanes come with the street level, built lazily after
         // boot. Without them the walker stood on bare grass at the origin. Wait
         // for the street level, 8 s at most, then start.
-        if (!arg?.at && layers.on('street')) {
+        // Only the origin start: a walk district start (the /play page) is an
+        // authored point and stays where it is.
+        const originStart = !arg?.at && !(PLAY && CITY.walk_districts?.[0]?.start);
+        if (originStart && layers.on('street')) {
           const until = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 8000))]);
           const t0 = performance.now();
           while (!life && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
