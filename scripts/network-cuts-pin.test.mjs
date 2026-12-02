@@ -21,5 +21,7 @@ test('the road network digest is the one from before the planCuts early reject',
   for (const a of [net.Y, net.Y0, net.CW, net.HID]) h.update(Buffer.from(new Float64Array(Array.from(a)).buffer));
   h.update(JSON.stringify(net.cuts));
   h.update(JSON.stringify(net.portals.map((p) => p.cut)));
-  assert.equal(h.digest('hex'), '8010c5df8da7f95d5aeb4c3acbafc95a9c1933e7');
+  // re-pinned 2026-12-02 after the terrain mask rebuild (862da38); the code
+  // before and after the planCuts change gives this same digest on that data
+  assert.equal(h.digest('hex'), '2c6a3a2bcf2170e2d83cae74cd992540b044dc63');
 });
