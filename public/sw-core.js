@@ -48,5 +48,30 @@
     return keys.length > max ? keys.slice(0, keys.length - max) : [];
   }
 
-  root.swCore = { PHOTO_MAX, routeOf, precacheTargets, staleStatic, buildKey, overflow };
+  // Map tiles (/data/tiles/N.json, /data/tiles-ms/N.json) depend on where the
+  // visitor looked, so they grow with every pan. The cache keeps the newest
+  // TILE_MAX of them (about 16 KB each: ~11 MB at the cap). The index files and
+  // every other data file are never counted here.
+  const TILE_MAX = 700;
+  const isTile = (pathname) => /^\/data\/tiles(-ms)?\/(?!index\.json$)[^/]+$/.test(pathname);
+
+  // Tile keys to delete so that at most max stay (keys oldest first).
+  function tileOverflow(keys, max = TILE_MAX) {
+    const tiles = keys.filter((k) => isTile(new URL(typeof k === 'string' ? k : k.url, 'https://x').pathname));
+    return overflow(tiles, max);
+  }
+
+  // Order a data download so a reload that comes early still has what the city
+  // needs: the small core files first (buildings, roads, landmarks, panel
+  // data), then the tile indexes, then the tiles. Stable inside each group.
+  function orderData(urls) {
+    const rank = (raw) => {
+      const p = new URL(raw, 'https://x').pathname;
+      if (isTile(p)) return 2;
+      return /\/index\.json$/.test(p) ? 1 : 0;
+    };
+    return urls.map((u, i) => [rank(u), i, u]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  }
+
+  root.swCore = { PHOTO_MAX, TILE_MAX, routeOf, precacheTargets, staleStatic, buildKey, overflow, isTile, tileOverflow, orderData };
 })(typeof self !== 'undefined' ? self : globalThis);

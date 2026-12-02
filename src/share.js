@@ -122,11 +122,23 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !uiOff) {
     const entries = [...document.querySelectorAll('script[type=module][src]')].map((s) => s.src);
     target.postMessage({ type: 'braga-precache', urls, entries });
   };
+  // the default buffer holds 250 entries; a city loads hundreds of tiles
+  performance.setResourceTimingBufferSize?.(2000);
+  // the worker answers each pass; tests wait for window.__bragaSwPasses
+  window.__bragaSwPasses = 0;
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'braga-precached') window.__bragaSwPasses++;
+  });
   const register = () =>
     navigator.serviceWorker
       .register('./sw.js')
       .then(() => navigator.serviceWorker.ready)
-      .then(sendLoaded)
+      .then((reg) => {
+        sendLoaded(reg);
+        // a second pass once the city settled: files fetched before the worker
+        // took control, or while the first pass ran, are stored now
+        setTimeout(() => sendLoaded(reg), 12000);
+      })
       .catch((err) => console.warn('[braga] service worker not registered', err));
   if (document.readyState === 'complete') register();
   else window.addEventListener('load', register, { once: true });

@@ -25,7 +25,7 @@
 // link opens the cached shell instead of waiting. Same origin only: fonts,
 // Wikimedia and YouTube go straight to the network.
 importScripts('./sw-core.js');
-const { PHOTO_MAX, precacheTargets, staleStatic, buildKey, overflow } = self.swCore;
+const { PHOTO_MAX, precacheTargets, staleStatic, buildKey, overflow, tileOverflow, orderData } = self.swCore;
 const SHELL_V = 'v5';
 const SHELL_CACHE = `braga-shell-${SHELL_V}`;
 const STATIC_CACHE = 'braga-static-v1';
@@ -68,6 +68,14 @@ async function trimPhotos() {
   await Promise.all(drop.map((k) => cache.delete(k)));
 }
 
+// Map tiles grow with every pan: keep the newest TILE_MAX (sw-core.js).
+let tilePuts = 0;
+async function trimTiles() {
+  const cache = await caches.open(DATA_CACHE);
+  const drop = tileOverflow(await cache.keys());
+  await Promise.all(drop.map((k) => cache.delete(k)));
+}
+
 // The page posts what it loaded; store it, and drop static files of old builds.
 async function precacheLoaded({ urls, entries }) {
   const t = precacheTargets(urls, self.location.origin);
@@ -88,9 +96,10 @@ async function precacheLoaded({ urls, entries }) {
     }
   };
   await fill(STATIC_CACHE, t.static);
-  await fill(DATA_CACHE, t.data);
+  await fill(DATA_CACHE, orderData(t.data)); // core files first, tiles last
   await fill(PHOTO_CACHE, t.photos.slice(-PHOTO_MAX));
   await trimPhotos();
+  await trimTiles();
   // a different entry script means a new build: keep only its static files
   const shell = await caches.open(SHELL_CACHE);
   const key = buildKey(precacheTargets(entries, self.location.origin).static);
@@ -107,7 +116,13 @@ self.addEventListener('message', (event) => {
   const d = event.data;
   if (!d || d.type !== 'braga-precache' || !Array.isArray(d.urls)) return;
   if (event.source && event.source.url && new URL(event.source.url).origin !== self.location.origin) return;
-  event.waitUntil(precacheLoaded({ urls: d.urls, entries: Array.isArray(d.entries) ? d.entries : [] }).catch(() => {}));
+  const src = event.source;
+  event.waitUntil(
+    precacheLoaded({ urls: d.urls, entries: Array.isArray(d.entries) ? d.entries : [] })
+      .catch(() => {})
+      // tell the page the pass ended (tests wait for it)
+      .then(() => src && src.postMessage({ type: 'braga-precached' })),
+  );
 });
 
 const put = async (cache, request, res) => {
@@ -132,6 +147,7 @@ async function cacheFirst(cacheName, request) {
   if (res.ok && res.type === 'basic') {
     await cache.put(request, res.clone());
     pruneOldVersions(cache, request).catch(() => {});
+    if (cacheName === DATA_CACHE && ++tilePuts % 50 === 0) trimTiles().catch(() => {});
     if (cacheName === PHOTO_CACHE) trimPhotos().catch(() => {});
   }
   return res;

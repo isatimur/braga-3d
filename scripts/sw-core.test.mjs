@@ -45,6 +45,25 @@ test('overflow drops the oldest keys beyond the cap', () => {
   assert.equal(PHOTO_MAX, 60);
 });
 
+test('orderData puts core files before tile indexes before tiles, stably', () => {
+  const { orderData } = globalThis.swCore;
+  const u = [`${O}/data/tiles/3.json?v=1`, `${O}/data/tiles/index.json?v=1`, `${O}/data/roads.json?v=1`, `${O}/data/tiles-ms/9.json?v=1`, `${O}/data/buildings.bin.gz?v=1`, `${O}/data/tiles-ms/index.json?v=1`];
+  assert.deepEqual(orderData(u), [u[2], u[4], u[1], u[5], u[0], u[3]]);
+  assert.deepEqual(orderData([]), []);
+});
+
+test('isTile and tileOverflow count only tile files, oldest out', () => {
+  const { isTile, tileOverflow } = globalThis.swCore;
+  assert.equal(isTile('/data/tiles/12.json'), true);
+  assert.equal(isTile('/data/tiles-ms/12.json'), true);
+  assert.equal(isTile('/data/tiles/index.json'), false);
+  assert.equal(isTile('/data/roads.json'), false);
+  const keys = [`${O}/data/roads.json`, `${O}/data/tiles/1.json?v=1`, `${O}/data/tiles/index.json`, `${O}/data/tiles/2.json?v=1`, `${O}/data/tiles-ms/3.json?v=1`];
+  assert.deepEqual(tileOverflow(keys, 2), [`${O}/data/tiles/1.json?v=1`]);
+  assert.deepEqual(tileOverflow(keys, 5), []);
+  assert.equal(tileOverflow(keys.map((k) => ({ url: k })), 1).length, 2);
+});
+
 // Vercel applies every matching header rule; the last one wins per header name.
 test('vercel.json: an immutable ?v= data URL is not overridden by a later rule', () => {
   const rules = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers;
