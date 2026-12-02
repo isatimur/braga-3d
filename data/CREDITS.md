@@ -276,6 +276,8 @@ Fountains drawn inside landmark models: the Fonte dos Castelos (`santabarbara.js
 
 Where a Microsoft outline covers a whole row and OSM maps only some of its houses, we keep the part of the outline that stands clear of every drawn building (`scripts/remainder.mjs`). These pieces are still Microsoft data under the ODbL.
 
+At build time the DGT Ortofotos 2021 (Direção-Geral do Território, CC BY 4.0, open WMS) classify the Microsoft outlines (`scripts/ms-roof-lib.mjs`, `scripts/fetch-ms-ortho.mjs`); the imagery stays in a gitignored cache and no imagery is published.
+
 ## Buildings traced over the DGT orthophotos
 
 `data/traced/*.json` and `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.

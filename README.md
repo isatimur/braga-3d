@@ -524,6 +524,8 @@ mountTool(btn, 'sky'); // на компьютере — в строке шапк
 
 В OpenStreetMap нарисованы не все дома Браги. Пробелы заполняют контуры из [Microsoft Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints): их нашла нейросеть на спутниковых снимках. Лицензия ODbL 1.0, как у OSM.
 
+Ворота «крыша» (`--roof off|shadow|on`, по умолчанию ключ `ms_roof` города, иначе `off`) убирают контур, под которым на ортофото DGT нет крыши. Снимки лежат в кэше вне git: `node scripts/fetch-ms-ortho.mjs --cells <файл>` скачивает их, `MS_ORTHO_CACHE` или `--roof-cache` задаёт папку. Без кэша сборка идёт как `--roof off` (спека `docs/specs/ms-gates-v2.md`).
+
 **Данные.** `node scripts/fetch-ms-buildings.mjs` скачивает файлы Португалии (квадраты zoom 9, около 125 МБ в `data/.cache/ms-raw/`) и оставляет контуры в широкой области. Потом скрипт упрощает контуры до 1 м, выбрасывает обрезки меньше 12 м² и дубли на стыках квадратов. Контур тоже выпадает, если он на 15 % и больше перекрывает дом OSM (ядро и плитки) или контур и части достопримечательности (`data/footprints.json`). Контуры Microsoft часто сдвинуты от контура OSM того же дома на 1–3 м, поэтому порог низкий. Выходят два набора:
 
 - `data/buildings-ms.json` — ядро, формат `buildings.json`, 16 003 дома, 1,9 МБ (0,4 МБ в gzip);
