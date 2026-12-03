@@ -650,7 +650,7 @@ export function toolsSheet() {
   });
   // a control appended straight to .topbar would land in the header row:
   // move it into the menu (the documented path is mountTool)
-  const keep = (n) => n === root || n === toggle || n.matches?.('.brand, .search, .modes, .life-break, .life-badge, .ph-col');
+  const keep = (n) => n === root || n === toggle || n.matches?.('.brand, .search, .modes, .life-break, .life-badge, .ph-col, .atmo-btn');
   new MutationObserver((recs) => {
     for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.parentNode === bar && !keep(n)) mountTool(n, 'display');
   }).observe(bar, { childList: true });
