@@ -17,3 +17,4 @@ src/models/index.guimaraes.js
 # the social Worker's local state and local-only vars (docs/specs/social-v1.md 2f)
 worker/.wrangler/
 worker/.dev.vars
+.dream-loop/
