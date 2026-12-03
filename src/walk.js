@@ -18,6 +18,7 @@ import { METRES_PER_UNIT } from './geo.js';
 import { createCollider, shapeHit } from './walk-collide.js';
 import { createFigure } from './walk-figure.js';
 import { loadCharacter } from './character-model.js';
+import { onVoices, pickVoice, speak } from './speech.js';
 
 // the walker: a textured model with idle, walk and run (assets/characters/3d/)
 const HERO = {
@@ -512,6 +513,13 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   const knob = root.querySelector('.walk-stick-knob');
   // HUD v2: the same nodes move into the slots (docs/specs/play-mobile-v1.md 3.2)
   let placeBody = null;
+  let sayBtn = null;
+  let ptVoice = null;
+  const syncSay = () => {
+    if (!sayBtn) return;
+    const show = !!ptVoice && !!near && !!placeInfo?.(near.i)?.namePt;
+    if (sayBtn.hidden === show) sayBtn.hidden = !show;
+  };
   if (hud) {
     for (const p of root.querySelectorAll('.walk-hint')) p.remove();
     const mount = (slot, sel) => {
@@ -524,6 +532,21 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     mount('br', '.walk-view');
     mount('bc', '.walk-place');
     mount('bl', '.walk-stick');
+    // a speaker beside the place chip says the Portuguese name (Web Speech, pt-PT). It shows only
+    // while a place is in reach and the device has a pt-PT voice.
+    sayBtn = document.createElement('button');
+    sayBtn.type = 'button';
+    sayBtn.className = 'walk-place-say';
+    sayBtn.hidden = true;
+    sayBtn.dataset.hudMode = 'walk';
+    sayBtn.setAttribute('aria-label', t('Услышать название'));
+    sayBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    placeBtn.before(sayBtn);
+    sayBtn.addEventListener('click', () => {
+      const pt = near && placeInfo?.(near.i)?.namePt;
+      if (pt && ptVoice) speak(pt, ptVoice, 'pt-PT');
+    });
+    onVoices((vs) => { ptVoice = pickVoice(vs, 'pt-PT'); syncSay(); });
     viewBtn.setAttribute('aria-label', t('От первого лица'));
     viewBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>';
     if (onReport) hud.menu.add({ id: 'report', label: t('Исправить карту'), group: 'settings', order: 30, modes: ['walk'], onPress: () => onReport() });
@@ -716,6 +739,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     near = null;
     nearClock = 0;
     placeBtn.hidden = true;
+    syncSay();
     setView(view);
     onEnter?.();
     place(0);
@@ -983,6 +1007,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         near = best;
         placeBtn.hidden = !near;
         if (near) placeBtn.textContent = placeBody ? `ⓘ ${near.name}` : `${near.name} ›`;
+        syncSay();
       }
     }
     place(dt);

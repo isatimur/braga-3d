@@ -1756,7 +1756,8 @@ async function start() {
           hud,
           placeInfo: hud ? (i) => {
             const l = landmarks[i];
-            return l ? { name: l.name, short: l.short || '', image: l.image ? assetUrl(l.image) : null, fallback: !!l.textFallback } : null;
+            // namePt: the Portuguese name the speaker button says (empty when the data has none)
+            return l ? { name: l.name, namePt: l.name_pt || (language === 'pt' ? l.name : ''), short: l.short || '', image: l.image ? assetUrl(l.image) : null, fallback: !!l.textFallback } : null;
           } : null,
           reducedMotion,
           bounds: terrain.bounds,
