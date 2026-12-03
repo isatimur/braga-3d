@@ -33,6 +33,7 @@ import { fitToHeight } from './character-model.js';
 import { createReplier } from './balcony-coder-replies.js';
 import { t, language } from './i18n.js';
 import { S } from './geo.js';
+import { apiFetch } from './api-origin.js';
 import './balcony-coder.css';
 
 const MODEL = 'assets/characters/3d/crowd/passante-5.glb';
@@ -870,7 +871,7 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
     }
   }
   async function api(query = '', init = {}) {
-    const r = await fetch(API + query, { ...init, signal: AbortSignal.timeout(8000) });
+    const r = await apiFetch(API + query, { ...init, signal: AbortSignal.timeout(8000) });
     return r.json();
   }
   function probe() {

@@ -1,5 +1,32 @@
 // Source-language keys keep the original Russian edition intact.
 export const messages = {
+  // offline pack (src/offline-ui.js, src/pack-client.js; docs/specs/mobile-app-v1.md). pt-PT:
+  // descarregar (not "baixar"), a + infinitive, tu form like the rest of the app.
+  'Скачать Брагу для офлайна': ['Descarregar Braga para usar offline', 'Download Braga for offline'],
+  'Брага без сети': ['Braga sem ligação', 'Braga offline'],
+  'Скачайте город, и он откроется без интернета.': ['Descarrega a cidade e abre-a sem ligação à internet.', 'Download the city and it opens without the internet.'],
+  'Хорошая связь: самое время скачать.': ['A ligação está boa: bom momento para descarregar.', 'The connection is good: a good time to download.'],
+  'Город: здания, улицы, модели': ['Cidade: edifícios, ruas e modelos', 'City: buildings, streets and models'],
+  'Окрестности: плитки карты': ['Arredores: blocos do mapa', 'Surroundings: map tiles'],
+  'Фото: малые': ['Fotografias: pequenas', 'Photos: small'],
+  'Фото: полный размер': ['Fotografias: tamanho original', 'Photos: full size'],
+  'скачано': ['descarregado', 'downloaded'],
+  'Размер загрузки: {size}': ['Tamanho do descarregamento: {size}', 'Download size: {size}'],
+  'Скачать': ['Descarregar', 'Download'],
+  'Приостановить': ['Pausar', 'Pause'],
+  'Удалить офлайн-данные': ['Remover dados offline', 'Remove offline data'],
+  'Обновить': ['Atualizar', 'Update'],
+  'Есть обновление: {size}': ['Há uma atualização: {size}', 'Update available: {size}'],
+  'Проверяем': ['A verificar', 'Checking'],
+  'Скачано {done} из {total}': ['{done} de {total} descarregados', '{done} of {total} downloaded'],
+  'Готово: город откроется без сети.': ['Pronto: a cidade abre sem ligação.', 'Done: the city opens without a network.'],
+  'Пауза: скачивание остановлено.': ['Em pausa: o descarregamento parou.', 'Paused: the download stopped.'],
+  'Нет связи. Скачивание остановлено; продолжите, когда сеть вернётся.': ['Sem ligação. O descarregamento parou; continua quando a rede voltar.', 'No connection. The download stopped; resume when the network is back.'],
+  'Не удалось скачать: {e}': ['Não foi possível descarregar: {e}', 'Download failed: {e}'],
+  'Скачивание недоступно в этой сборке.': ['O descarregamento não está disponível nesta versão.', 'Download is not available in this build.'],
+  'Память: занято {used} из {total}': ['Armazenamento: {used} de {total} em uso', 'Storage: {used} of {total} used'],
+  'Хранение закреплено': ['Armazenamento protegido', 'Storage protected'],
+  'Хранение не закреплено: систему можно очистить': ['Armazenamento não protegido: o sistema pode limpá-lo', 'Storage not protected: the system may clear it'],
   // network adaptation (src/net-adapt.js, src/net-quality.js; docs/specs/mobile-app-v1.md)
   'Нет сети — показан сохранённый город': ['Sem ligação – a mostrar a cidade guardada', 'Offline – showing saved city'],
   'Сеть снова есть': ['Ligação restabelecida', 'Back online'],

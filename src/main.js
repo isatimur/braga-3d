@@ -2736,6 +2736,8 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    // "Download Braga for offline" (src/offline-ui.js): an entry in the menu; it never downloads by itself
+    import('./offline-ui.js').then((m) => { debug.offline = m.installOffline({ hud, mountTool }); }).catch((e) => console.warn('[braga] offline panel off', e));
     // network (net-quality.js): the note goes out as a toast, which the HUD shows
     // in walk mode; when nothing is known yet, one small request measures the RTT
     debug.net = perf.net;

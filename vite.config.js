@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fitsHash } from './scripts/fits-hash.mjs';
 import { networkHash } from './scripts/network-hash.mjs';
+import { writePackManifest, classify, mb } from './scripts/pack-manifest.mjs';
 
 // One content hash of data/ and cities/ (paths and bytes, never mtimes). The app
 // adds it to every data URL as ?v=<hash> (src/version.js), so a data file is
@@ -65,7 +66,7 @@ function knownCities(mode) {
   return ['braga'];
 }
 
-function copyRuntimeData(known) {
+function copyRuntimeData(known, phone = false) {
   let outDir = 'dist';
   return {
     name: 'copy-runtime-data',
@@ -86,6 +87,9 @@ function copyRuntimeData(known) {
           // cities/ ships only the configs of the cities in this deploy.
           filter: (p) => {
             if (p.includes('/.cache')) return false;
+            // the phone build (dist-phone/, the iOS app) carries the core pack only;
+            // the ring tiles and the photos download in the app
+            if (phone && statSync(p).isFile() && classify(`${dir}/${p.slice(src.length + 1)}`) !== 'core') return false;
             if (dir !== 'cities' || p === src) return true;
             return known.some((id) => p === resolve(src, `${id}.json`));
           },
@@ -96,7 +100,25 @@ function copyRuntimeData(known) {
   };
 }
 
+// After the copy: list what the city needs offline, with sizes and content
+// hashes (scripts/pack-manifest.mjs). The page and the service worker read it.
+function packManifest(dataV) {
+  let outDir = 'dist';
+  return {
+    name: 'pack-manifest',
+    apply: 'build',
+    configResolved(cfg) {
+      outDir = cfg.build.outDir;
+    },
+    closeBundle() {
+      const m = writePackManifest(resolve(ROOT, outDir), { dataV });
+      console.log(`[pack-manifest] ${m.version}: ` + Object.entries(m.packs).map(([n, p]) => `${n} ${mb(p.bytes)} MB`).join(', '));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
+  const phone = mode === 'phone'; // npm run build:phone -> dist-phone/ for the native shell (braga-3d-app)
   const known = knownCities(mode);
   return {
     base: './',
@@ -105,8 +127,12 @@ export default defineConfig(({ mode }) => {
     define: { __KNOWN_CITIES__: JSON.stringify(known), __DATA_V__: JSON.stringify(mode === 'development' ? '' : dataVersion(ROOT)), __FITS_V__: JSON.stringify(fitsHash(ROOT)), __NET_V__: JSON.stringify(networkHash(ROOT)) },
     build: {
       assetsDir: 'static',
+      outDir: phone ? 'dist-phone' : 'dist',
       chunkSizeWarningLimit: 1200,
     },
-    plugins: [copyRuntimeData(known), localNews()],
+    plugins: [
+      // the native shell draws the page under the status bar: ask for the insets (env(safe-area-inset-*))
+      phone && { name: 'phone-viewport', transformIndexHtml: (html) => html.replace('initial-scale=1.0"', 'initial-scale=1.0, viewport-fit=cover"') },
+      copyRuntimeData(known, phone), packManifest(mode === 'development' ? '' : dataVersion(ROOT)), localNews()],
   };
 });

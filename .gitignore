@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-phone/
 .vercel/
 data/.cache/
 data/*/.cache/

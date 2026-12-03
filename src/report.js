@@ -10,6 +10,7 @@
 // controller, owner decision 1); without it installReport() returns null and
 // mounts nothing.
 import { t } from './i18n.js';
+import { apiFetch } from './api-origin.js';
 import { mountTool } from './ui.js';
 import { CATEGORIES, OSM_CATEGORIES, LIMITS, cleanReportText, osmNoteUrl, githubIssueUrl } from '../api/_report-core.js';
 import './report.css';
@@ -176,7 +177,7 @@ export function installReport({ cityId, proj, getTarget, getWalk, language }) {
     let code = 0;
     let reply = null;
     try {
-      const r = await fetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+      const r = await apiFetch('/api/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
       code = r.status;
       reply = await r.json().catch(() => null);
     } catch {

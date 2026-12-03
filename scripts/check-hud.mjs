@@ -792,8 +792,8 @@ const GROUP_TITLE = { play: { en: 'Play', pt: 'Jogar', ru: 'Играть' }, cit
 // Phase 4: "In the city" (city 10) joins both, with no flag (the calendar
 // mounts when data/calendar.json has entries)
 const MENU_GROUPS_OF = {
-  'walk-menu': [['city', ['calendar']], ['settings', ['hand']]],
-  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand']]],
+  'walk-menu': [['city', ['calendar']], ['settings', ['hand', 'offline']]],
+  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
 };
 const menuSeq = (state, lang) => {
   const groups = MENU_GROUPS_OF[state];
