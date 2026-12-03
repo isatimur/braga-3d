@@ -31,6 +31,8 @@ const HOT = new THREE.Color(PALETTE.window).multiplyScalar(1.9);
 // the bulb itself: a warm gold-white. The landmarks' material clamps colour * emit * 0.5 at 0.8 per channel
 // and triples a full-emit light, so (2.2, 1.35, 0.5) reaches about (2.6, 2.2, 0.8): over the bloom threshold, warm, not white
 const WARM = new THREE.Color(2.2, 1.35, 0.5);
+// the tree's many small bulbs: dimmer than the spheres and the star, so they read as points on a dark tree
+const PIN = new THREE.Color(0.9, 0.48, 0.14);
 // the night skin of the tree: warm white with a touch of gold, dimmer than the
 // bulbs (emit 0.55 against 1), so the bulbs read as points on a lit net
 const SKIN = new THREE.Color(PALETTE.foliageDark).lerp(new THREE.Color(PALETTE.gold), 0.12).multiplyScalar(1.2);
@@ -50,10 +52,10 @@ function glow(k, w, h, d, x, y, z) {
 const FACE = new THREE.Vector3(1, 1, 1).normalize();
 const _q = new THREE.Quaternion();
 const _d = new THREE.Vector3();
-function bulb(k, x, y, z, r, dx = 0, dz = 1) {
+function bulb(k, x, y, z, r, dx = 0, dz = 1, col = WARM) {
   const g = new THREE.OctahedronGeometry(r, 0);
   g.applyQuaternion(_q.setFromUnitVectors(FACE, _d.set(dx, 0, dz).normalize()));
-  k.add(g, WARM, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
+  k.add(g, col, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
 }
 // the j-th bulb of n is kept: all on desktop, every second one on lite
 const keep = (j, lite) => !lite || j % 2 === 0;
@@ -94,7 +96,7 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
     const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
     k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
     // the night skin: the same frustum 0.08 m wider, open at both ends, in the lights mesh
-    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.4, mat: MAT.flat, jit: 0.03 });
+    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.1, mat: MAT.flat, jit: 0.03 });
   }
   // 12 dark vertical strings (6 on lite) on the cone by day, and 24 lit ones (12) in the lights mesh
   const strings = lite ? 6 : 12;
@@ -105,7 +107,7 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
   const lit = lite ? 12 : 24;
   for (let i = 0; i < lit; i++) {
     const a = (i / lit) * TAU, r0 = coneR(5.0) + 0.2, r1 = coneR(26.5) + 0.2;
-    b.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.5, Math.sin(a) * r1], 0.16, 0.16, HOT, { emit: 0.9, mat: MAT.flat, jit: 0 });
+    b.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.5, Math.sin(a) * r1], 0.16, 0.16, PIN, { emit: 0.8, mat: MAT.flat, jit: 0 });
   }
   k.ico(0.7, 0, 'gold', 0, 27.4, 0, NO); // the star: top 28.1 (TREE_H, a look choice)
   // the star by night: a hub and five tapered spikes in each of two crossed planes, so it reads as a star from every side
@@ -117,7 +119,7 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
   const r = bulbR(lite) * 1.5;
   // 1 180 bulbs (590 on lite) on a helix of 26 turns, equally spaced along it
   helix(1180, 26, 0.6, 26.5, 0.12).forEach((p, j) => {
-    if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a));
+    if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a), PIN);
   });
   // the glowing wire spheres of the municipal tree (photos 58-62): 10 (5 on lite), r 1.5 m low to 0.8 m high,
   // set on the cone along a golden-angle spiral. By day a gold ball at the centre; by night three open
@@ -298,7 +300,7 @@ function carrossel(k, b, prop, { lite, drop = 0 }) {
 // ---- roda-gigante: circle 6. The ring plane is the local x-y plane; hub at
 // (0, 13, 0), ring radius 11.5 (top 24.5 m), 16 spokes, an A-frame, 16 cabins.
 function rodaGigante(k, b, prop, { lite, drop = 0 }) {
-  const cy = 16.0, R = 14.5, br = bulbR(lite) * 1.5; // a taller wheel (R 11.5 before), so it shows over the stalls from the praça
+  const cy = 22.0, R = 19.0, br = bulbR(lite) * 1.5; // a taller wheel (R 11.5 before), so it shows over the stalls from the praça
   k.cyl(0.6, 0.6, 1.2, 12, 'gold', 0, cy - 0.6, 0, { ...NO, rx: Math.PI / 2 });
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * TAU;
@@ -306,7 +308,9 @@ function rodaGigante(k, b, prop, { lite, drop = 0 }) {
     if (keep(i, lite)) bulb(b, Math.cos(a) * (R + 0.05), cy + Math.sin(a) * (R + 0.05), 0, br);
   }
   // the lit rim by night: two open rings, so the wheel reads as a glowing circle from the praça
-  for (const z of [-0.25, 0.25]) b.cyl(R + 0.2, R + 0.2, 0.4, lite ? 24 : 40, WARM, 0, cy - 0.2, z, { open: true, emit: 1, mat: MAT.flat, jit: 0, rx: Math.PI / 2 });
+  // (a flat cone band 0.7 m wide, so it shows face-on and not as a line; seen from both sides)
+  b.cyl(R + 0.35, R - 0.35, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, 0.15, { open: true, emit: 1, mat: MAT.flat, jit: 0, rx: Math.PI / 2 });
+  b.cyl(R - 0.35, R + 0.35, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, -0.15, { open: true, emit: 1, mat: MAT.flat, jit: 0, rx: Math.PI / 2 });
   for (let s = 0; s < 16; s++) {
     if (lite && s % 2) continue;
     const a = (s / 16) * TAU, ex = Math.cos(a) * R, ey = cy + Math.sin(a) * R;

@@ -2562,9 +2562,9 @@ async function start() {
       for (const l of dressing.state.lit) dm = Math.min(dm, Math.hypot(wp.x - l.x, wp.z - l.z) * METRES_PER_UNIT);
       natalK = Math.min(1, Math.max(0, (160 - dm) / 100)) * Math.min(1, night * 1.5);
     }
-    warmFill.intensity = 1.1 * natalK; // ambient irradiance is times albedo / pi: 1.1 adds about a third of the albedo, warm
+    warmFill.intensity = 0.35 * natalK; // ambient irradiance is times albedo / pi: 1.1 adds about a third of the albedo, warm
     if (fx.enabled) {
-      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 - 0.6 * natalK : 0);
+      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 - 0.8 * natalK : 0);
       fx.render();
     } else {
       renderer.render(scene, camera);
