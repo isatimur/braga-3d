@@ -295,7 +295,7 @@
   html[data-hud] #hud .walk-place:hover,
   html[data-hud] #hud .walk-place-say:hover { border-color: var(--braga-red-press); background: rgba(26, 26, 26, 0.9); }
   html[data-hud] #hud .walk-exit, html[data-hud] #hud .walk-place-say, html[data-hud] #hud .walk-place { min-height: 48px; }
-  html[data-hud] #hud button:focus-visible { outline-color: #fff; }
+  html[data-hud] #hud button:focus-visible, html[data-hud] .hud-menu button:focus-visible, html[data-hud] #hud-sheets button:focus-visible { outline-color: #fff; }
   html[data-hud] #hud .walk-exit { display: inline-flex; align-items: center; gap: 8px; max-width: 128px; padding: 0 16px 0 12px; }
   html[data-hud] #hud .walk-exit::before { content: ''; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ph-map-ico) center / contain no-repeat; mask: var(--ph-map-ico) center / contain no-repeat; }
   html[data-hud] #hud .walk-view[aria-pressed='true'] { color: #fff; background: var(--braga-red); border-color: #fff; }
