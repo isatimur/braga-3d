@@ -1,14 +1,18 @@
-// Phone map screen v2 (docs/specs/phone-app-v2.md, stage 1). At 600 px and under, the map
-// screen has two homes for its controls: one bottom sheet (search, an action row, the
-// Discover / Places / Routes switch) and one slim column of round buttons on the right.
-// This module moves the real elements there, so every handler and id keeps working, and
-// puts them back above 600 px, where desktop and tablet stay as they were. The look lives
-// in src/phone-v2.css, under body.ph2.
+// Phone map screen v2 (docs/specs/phone-app-v2.md, stage 1b: tab bar and Braga red). At 600 px
+// and under the map screen has three homes for its controls: a top row (the brand tile, the real
+// search field, the weather chip), a slim column of round buttons on the right (cinema, layers,
+// compass) and a tab bar at the bottom (Map, Walk, Today, Learn, Offline). Above the tab bar
+// floats the "different place every day" card. The Places and Routes lists, the old bottom sheet
+// (.side), open as a sheet from the search panel's two chips. The tile opens the Menu.
+// This module moves the real elements, so every handler and id keeps working, and puts them
+// back above 600 px, where desktop and tablet stay as they were. The look lives in
+// src/phone-v2.css, under body.ph2.
 import { t } from './i18n.js';
 
 const MQ = '(max-width: 600px)';
-const DETENTS = ['peek', 'half', 'full'];
-const PEEK_PX = 182; // grabber, search, action row, switch; the home-indicator inset comes on top
+const DETENTS = ['closed', 'half', 'full'];
+const HALF_MIN = 300; // px: a half sheet never gets shorter than this, plus the home-indicator inset
+const DRAG_MIN = 120; // px: a sheet dragged below this closes
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, cls, attrs = {}) => {
   const n = document.createElement(tag);
@@ -26,11 +30,12 @@ const svg = (cls, d) => {
 };
 const ICONS = {
   sun: '<circle cx="10" cy="10" r="3.6" /><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4" />',
+  map: '<path d="M3 5.4 7.2 3.6l5.6 2L17 3.8v10.8l-4.2 1.8-5.6-2L3 16.2z" /><path d="M7.2 3.6v10.8M12.8 5.6v10.8" />',
   walk: '<circle cx="11.2" cy="3.8" r="1.7" /><path d="M10.6 7 8.3 11.6l2.4 2 .8 4.2M8.3 11.6 6.4 17.4M10.6 7l3 2.4 2 .4M9.8 8.4 7 9.5l-.8 2.4" />',
   today: '<rect x="3" y="4.5" width="14" height="12.5" rx="2.2" /><path d="M3 8.6h14M7 2.8v3M13 2.8v3" />',
+  learn: '<path d="M10 5.4C8.6 4.2 6.2 3.8 3 4v10.8c3.2-.2 5.6.2 7 1.4 1.4-1.2 3.8-1.6 7-1.4V4c-3.2-.2-5.6.2-7 1.4zM10 5.4v10.8" />',
   offline: '<path d="M10 3.2v9.2M6.4 9l3.6 3.7L13.6 9M4 16.6h12" />',
   saved: '<path d="M4.2 10.4l4 4 7.6-8.4" />',
-  more: '<circle cx="4.6" cy="10" r="1.3" /><circle cx="10" cy="10" r="1.3" /><circle cx="15.4" cy="10" r="1.3" />',
   layers: '<path d="M10 3 17 7l-7 4-7-4zM3.6 10.4 10 14l6.4-3.6M3.6 13.6 10 17.2l6.4-3.6" />',
   info: '<circle cx="10" cy="10" r="7.4" /><path d="M10 9v5M10 6.1v.1" />',
   star: '<path d="M10 2.6l2.2 4.6 5 .6-3.7 3.4 1 5L10 13.7 5.5 16.2l1-5L2.8 7.8l5-.6z" />',
@@ -48,8 +53,8 @@ export function installPhoneV2() {
   const moved = []; // { node, marker } in the order they moved
   const parts = {}; // the elements this module makes
   let active = false;
-  let detent = 'peek';
-  let beforeSearch = 'peek';
+  let detent = 'closed';
+  let tabState = '';
   let offlineState = '';
   let observers = [];
 
@@ -65,52 +70,100 @@ export function installPhoneV2() {
     return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
   };
 
+  // a control that presses a real one (a tool in the Menu, which stays in the page). A toggle that
+  // is open closed itself on the pointerdown outside it: do not reopen it.
+  function proxy(b, target) {
+    let wasOpen = false;
+    b.addEventListener('pointerdown', () => { wasOpen = target()?.getAttribute('aria-expanded') === 'true'; }, true);
+    b.addEventListener('click', () => {
+      const tg = target();
+      if (!tg || wasOpen) { wasOpen = false; return; }
+      tg.click();
+    });
+  }
+
   // ------------------------------------------------------------ elements it makes
   function build() {
     parts.col = el('div', 'ph-col', { role: 'group', 'aria-label': t('Карта') });
     parts.grab = el('div', 'ph-grab', { 'aria-hidden': 'true' });
-    parts.actions = el('div', 'ph-actions', { role: 'group', 'aria-label': t('Режимы') });
-    const action = (id, label, icon, targetId) => {
-      const b = el('button', 'ph-act', { type: 'button', id });
-      b.append(svg('ph-act-ico', icon), el('span', 'ph-act-label'));
+    parts.sheetX = el('button', 'ph-sheet-x', { type: 'button', 'aria-label': t('Закрыть') });
+    parts.sheetX.textContent = '×';
+    // the tab bar
+    parts.tabs = el('nav', 'ph-tabs', { 'aria-label': t('Навигация') });
+    const tab = (key, id, label, icon, targetId) => {
+      const b = el('button', 'ph-tab', { type: 'button', id });
+      b.append(svg('ph-tab-ico', icon), el('span', 'ph-tab-label'));
       b.lastChild.textContent = label;
-      b.dataset.target = targetId;
+      b.dataset.tab = key;
+      if (targetId) b.dataset.target = targetId;
       return b;
     };
-    parts.walk = action('ph-walk', t('Пешком'), ICONS.walk, 'walk-toggle');
-    parts.walk.classList.add('is-main');
-    parts.today = action('ph-today', t('Сегодня'), ICONS.today, 'calendar-toggle');
-    parts.offline = action('ph-offline', t('Офлайн'), ICONS.offline, 'offline-open');
-    parts.offlineIcon = parts.offline.querySelector('.ph-act-ico');
-    parts.offlineLabel = parts.offline.querySelector('.ph-act-label');
-    parts.actions.append(parts.walk, parts.today, parts.offline);
+    parts.tabMap = tab('map', 'ph-tab-map', t('Карта'), ICONS.map);
+    parts.walk = tab('walk', 'ph-walk', t('Пешком'), ICONS.walk, 'walk-toggle');
+    parts.today = tab('today', 'ph-today', t('Сегодня'), ICONS.today, 'calendar-toggle');
+    parts.learn = tab('learn', 'ph-learn', t('Учить'), ICONS.learn, 'caderneta-toggle');
+    parts.offline = tab('offline', 'ph-offline', t('Офлайн'), ICONS.offline, 'offline-open');
+    parts.offlineIcon = parts.offline.querySelector('.ph-tab-ico');
+    parts.offlineLabel = parts.offline.querySelector('.ph-tab-label');
+    parts.tabs.append(parts.tabMap, parts.walk, parts.today, parts.learn, parts.offline);
+    // the Menu opens from the brand tile
+    parts.tile = $('.brand-tile');
+    // the credit, the scrim
     parts.info = el('button', 'ph-info', { type: 'button', id: 'ph-info', 'aria-controls': 'attribution', 'aria-expanded': 'false', 'aria-label': t('Источники данных и лицензии') });
     parts.info.append(svg('ph-info-ico', ICONS.info));
     parts.scrim = el('div', 'ph-scrim', { id: 'ph-scrim', 'aria-hidden': 'true' });
+    // the weather chip
     parts.sun = svg('ph-sun', ICONS.sun);
     parts.temp = el('span', 'ph-temp');
     parts.layersIco = svg('ph-layers-ico', ICONS.layers);
-    parts.moreIco = svg('ph-more-ico', ICONS.more);
-    parts.moreLabel = el('span', 'ph-act-label');
-    parts.moreLabel.textContent = t('Ещё');
     parts.atmoLive = el('p', 'ph-atmo-live');
     parts.atmoLive.hidden = true;
+    // the search panel's two chips open the lists
+    parts.chipPlaces = el('button', 'search-chip ph-chip', { type: 'button', id: 'ph-chip-places' });
+    parts.chipPlaces.textContent = t('Места');
+    parts.chipRoutes = el('button', 'search-chip ph-chip', { type: 'button', id: 'ph-chip-routes' });
+    parts.chipRoutes.textContent = t('Маршруты');
     parts.questLink = el('button', 'ph-quest-link', { type: 'button', id: 'ph-quest' });
     parts.questLink.append(svg('ph-act-ico', ICONS.star), el('span', 'ph-act-label'));
     parts.questLink.lastChild.textContent = t('Исторические маршруты');
-    // an action button presses the real control (a tool in the Menu, which stays in the
-    // page). A toggle that is open closed itself on the pointerdown outside it: do not
-    // reopen it.
-    for (const b of [parts.walk, parts.today, parts.offline, parts.questLink]) {
-      const target = () => document.getElementById(b === parts.questLink ? 'quest-toggle' : b.dataset.target);
-      let wasOpen = false;
-      b.addEventListener('pointerdown', () => { wasOpen = target()?.getAttribute('aria-expanded') === 'true'; }, true);
-      b.addEventListener('click', () => {
-        const tg = target();
-        if (!tg || wasOpen) { wasOpen = false; return; }
-        tg.click();
-      });
-    }
+    // the daily place, floating above the tab bar, fed from the Discover card
+    parts.daily = el('section', 'ph-daily');
+    parts.daily.hidden = true;
+    parts.dailyImg = el('img', 'ph-daily-img', { alt: '', decoding: 'async' });
+    parts.dailyBody = el('div', 'ph-daily-body');
+    parts.dailyEyebrow = el('p', 'ph-daily-eyebrow');
+    parts.dailyName = el('button', 'ph-daily-name', { type: 'button' });
+    parts.dailyGo = el('a', 'ph-daily-go', { target: '_blank', rel: 'noopener noreferrer' });
+    parts.dailyBody.append(parts.dailyEyebrow, parts.dailyName, parts.dailyGo);
+    parts.daily.append(parts.dailyImg, parts.dailyBody);
+
+    for (const b of [parts.walk, parts.today, parts.learn, parts.offline]) proxy(b, () => document.getElementById(b.dataset.target));
+    proxy(parts.questLink, () => document.getElementById('quest-toggle'));
+    proxy(parts.tile, () => $('#tools-toggle'));
+    parts.tile.addEventListener('keydown', (e) => {
+      if (active && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#tools-toggle')?.click(); }
+    });
+    parts.tabMap.addEventListener('click', goMap);
+    parts.sheetX.addEventListener('click', () => setDetent('closed'));
+    const openList = (tabId) => {
+      $('#search-close')?.click();
+      $(tabId)?.click();
+      setDetent('half');
+    };
+    parts.chipPlaces.addEventListener('click', () => openList('#tab-places'));
+    parts.chipRoutes.addEventListener('click', () => openList('#tab-routes'));
+    // a tap on the card opens the place card, as the Discover button does; the link keeps its own job
+    const explore = () => $('#view-discover .discover-button.is-primary')?.click();
+    parts.dailyName.addEventListener('click', explore);
+    parts.dailyImg.addEventListener('click', explore);
+  }
+
+  // the Map tab: nothing open, the map on its own
+  function goMap() {
+    closeAll();
+    for (const c of Object.values(cards)) if (c.open()) c.close();
+    if (hudSheet()) $('#hud-sheets .hud-sheet-close')?.click();
+    setDetent('closed');
   }
 
   // ------------------------------------------------------------ moves
@@ -121,25 +174,19 @@ export function installPhoneV2() {
     moved.push({ node, marker });
     dest.append(node);
   }
-  const COL_ORDER = ['#atmo-btn', '#cinema-toggle', '.ls-open', '#compass'];
+  const COL_ORDER = ['#cinema-toggle', '.ls-open', '#compass'];
   function tryMoves() {
     if (!active) return;
-    const search = $('#search');
-    if (search && !moved.some((m) => m.node === search)) {
-      const marker = document.createComment('ph2');
-      search.before(marker);
-      moved.push({ node: search, marker });
-      parts.actions.before(search);
-    }
     for (const sel of COL_ORDER) move($(sel), parts.col);
-    move($('#tools-toggle'), parts.actions);
+    move($('#atmo-btn'), topbar);
     const grp = $('#tools-sheet .tools-group[data-group="offline"]');
     if (grp) move($('#offline-open'), grp);
-    // the order of the column: time and weather, cinema, layers, compass
+    // the order of the column: cinema, layers, compass
     const have = COL_ORDER.map((s) => $(s, parts.col)).filter(Boolean);
     if (have.some((n, i) => parts.col.children[i] !== n)) for (const n of have) parts.col.append(n);
     decorate();
-    syncActions();
+    syncTabs();
+    syncDaily();
   }
   function restore() {
     while (moved.length) {
@@ -148,7 +195,7 @@ export function installPhoneV2() {
     }
   }
 
-  // sun and temperature in the time button, "More" in the menu toggle, a layers icon
+  // sun and temperature in the weather chip, a layers icon, the tile as a button, the search chips
   function decorate() {
     const atmo = $('#atmo-btn');
     if (atmo && !atmo.contains(parts.sun)) atmo.prepend(parts.sun, parts.temp);
@@ -158,19 +205,22 @@ export function installPhoneV2() {
       ls.textContent = '';
       ls.append(parts.layersIco);
     }
-    const tools = $('#tools-toggle');
-    if (tools && !tools.contains(parts.moreIco)) {
-      tools.append(parts.moreIco, parts.moreLabel);
-      tools.classList.add('ph-act');
-    }
     const cin = $('#cinema-toggle');
     if (cin && !cin.getAttribute('aria-label')) cin.setAttribute('aria-label', t('Кино'));
     if (!parts.atmoLive.isConnected) $('#atmo .atmo-head')?.after(parts.atmoLive);
     if (!parts.questLink.isConnected) $('#view-routes')?.prepend(parts.questLink);
+    const filters = $('.search-filters');
+    if (filters && !parts.chipPlaces.isConnected) filters.prepend(parts.chipPlaces, parts.chipRoutes);
+    const tile = parts.tile;
+    if (tile && tile.getAttribute('role') !== 'button') {
+      tile.removeAttribute('aria-hidden');
+      tile.setAttribute('role', 'button');
+      tile.setAttribute('tabindex', '0');
+      tile.setAttribute('aria-label', t('Меню'));
+    }
   }
   function undecorate() {
-    for (const n of [parts.sun, parts.temp, parts.moreIco, parts.moreLabel, parts.atmoLive, parts.questLink]) n.remove();
-    $('#tools-toggle')?.classList.remove('ph-act');
+    for (const n of [parts.sun, parts.temp, parts.atmoLive, parts.questLink, parts.chipPlaces, parts.chipRoutes]) n.remove();
     $('#atmo-btn')?.classList.remove('has-temp');
     const ls = $('.ls-open');
     if (ls && ls.contains(parts.layersIco)) {
@@ -178,18 +228,39 @@ export function installPhoneV2() {
       ls.textContent = t('Слои');
       ls.removeAttribute('aria-label');
     }
+    const tile = parts.tile;
+    if (tile) {
+      tile.setAttribute('aria-hidden', 'true');
+      tile.removeAttribute('role');
+      tile.removeAttribute('tabindex');
+      tile.removeAttribute('aria-label');
+    }
     offlineState = '';
+    tabState = '';
   }
 
   // ------------------------------------------------------------ live state of the controls
-  function syncActions() {
+  const offlineOpen = () => { const p = $('#offline-panel'); return !!p && !p.hidden; };
+  // under HUD One the calendar and the Caderneta are HUD sheets (#hud[data-sheet-id]); the old calendar panel stays for ?hud=1
+  const hudSheet = () => $('#hud')?.dataset.sheetId || '';
+  const calendarOpen = () => { const p = $('#calendar'); return (!!p && !p.hidden) || hudSheet() === 'calendar'; };
+  const learnOpen = () => hudSheet() === 'caderneta';
+  function syncTabs() {
     if (!active) return;
     const ready = window.__braga?.ready === true;
-    for (const b of [parts.walk, parts.today, parts.offline]) {
+    for (const b of [parts.walk, parts.today, parts.learn, parts.offline]) {
       const exists = !!document.getElementById(b.dataset.target);
       if (b.disabled === exists) b.disabled = !exists;
       const hide = !exists && ready;
       if (b.hidden !== hide) b.hidden = hide;
+    }
+    // the selected tab: what is open, else the map
+    const sel = offlineOpen() ? 'offline' : calendarOpen() ? 'today' : learnOpen() ? 'learn' : 'map';
+    if (sel !== tabState) {
+      tabState = sel;
+      for (const b of parts.tabs.children) {
+        if (b.dataset.tab === sel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      }
     }
     // the pack: a tick when it is saved, a ring while it downloads
     const o = $('#offline-open');
@@ -221,18 +292,44 @@ export function installPhoneV2() {
     if (parts.atmoLive.hidden !== !text) parts.atmoLive.hidden = !text;
   }
 
+  // the daily card copies the Discover hero: the photo, the line, the name and the walking link
+  function syncDaily() {
+    if (!active) return;
+    const hero = $('#view-discover .discover-hero');
+    if (!hero) { if (!parts.daily.hidden) parts.daily.hidden = true; return; }
+    const name = hero.querySelector('.discover-title')?.textContent || '';
+    const eyebrow = hero.querySelector('.discover-eyebrow')?.textContent || '';
+    const walk = hero.querySelector('.discover-link.is-walk');
+    const img = hero.querySelector('.discover-photo');
+    const src = img && !img.hidden ? img.currentSrc || img.getAttribute('src') || '' : '';
+    setText(parts.dailyName, name);
+    setText(parts.dailyEyebrow, eyebrow);
+    if (src && parts.dailyImg.getAttribute('src') !== src) parts.dailyImg.src = src;
+    parts.dailyImg.hidden = !src;
+    if (walk) {
+      setText(parts.dailyGo, walk.textContent.replace(/\s*[↗→]\s*$/, ''));
+      if (parts.dailyGo.getAttribute('href') !== walk.href) parts.dailyGo.href = walk.href;
+    }
+    parts.dailyGo.hidden = !walk;
+    parts.daily.setAttribute('aria-label', eyebrow);
+    const show = !!name;
+    if (parts.daily.hidden === show) parts.daily.hidden = !show;
+  }
+
   // ------------------------------------------------------------ sheet detents
   const heights = () => {
     const { top, bottom } = insets();
     const vh = window.innerHeight;
-    return { peek: PEEK_PX + bottom, half: Math.max(Math.round(vh * 0.5), PEEK_PX + bottom + 124), full: vh - top - 8 };
+    return { closed: DRAG_MIN, half: Math.max(Math.round(vh * 0.5), HALF_MIN + bottom), full: vh - top - 8 };
   };
   function setDetent(d) {
     if (!DETENTS.includes(d)) return;
     detent = d;
     side.dataset.detent = d;
     side.style.height = '';
+    side.toggleAttribute('inert', d === 'closed');
     measure();
+    panelsChanged();
   }
   function wireDrag() {
     const g = parts.grab;
@@ -249,20 +346,20 @@ export function installPhoneV2() {
       const dy = e.clientY - start.y;
       if (Math.abs(dy) > 4) start.moved = true;
       const hs = heights();
-      side.style.height = `${Math.round(Math.max(hs.peek, Math.min(hs.full, start.h - dy)))}px`;
+      side.style.height = `${Math.round(Math.max(hs.closed, Math.min(hs.full, start.h - dy)))}px`;
     });
     const end = () => {
       if (!start) return;
       const s = start;
       start = null;
       side.classList.remove('is-dragging');
-      if (!s.moved) return setDetent(detent === 'peek' ? 'half' : 'peek');
+      if (!s.moved) return setDetent(detent === 'half' ? 'full' : 'half');
       const hs = heights();
       const h = side.getBoundingClientRect().height;
       const fast = Math.abs(h - s.h) / Math.max(1, performance.now() - s.t) > 0.4; // px per ms
-      let pick = DETENTS.reduce((a, d) => (Math.abs(hs[d] - h) < Math.abs(hs[a] - h) ? d : a), 'peek');
+      let pick = DETENTS.reduce((a, d) => (Math.abs(hs[d] - h) < Math.abs(hs[a] - h) ? d : a), 'half');
       if (fast) {
-        // a flick goes on to the next stop in its direction: up to the first one at or above, down to the first at or below
+        // a flick goes on to the next stop in its direction
         const up = h > s.h;
         const stops = up ? DETENTS.filter((d) => hs[d] >= h - 1) : [...DETENTS].reverse().filter((d) => hs[d] <= h + 1);
         pick = stops[0] ?? pick;
@@ -274,16 +371,21 @@ export function installPhoneV2() {
     g.addEventListener('pointercancel', end);
   }
 
-  // the height of whatever sits on the bottom edge (the sheet, or the docked place card):
-  // the credit button, the scale, the load line and the toast stack above it
+  // the height of whatever sits on the bottom edge (the tab bar, with the daily card or the docked
+  // place card above it): the credit button, the scale, the load line and the toast stack above it
   function measure() {
     if (!active) return;
     const callout = $('#callout');
-    // offsetHeight: the sheet and the card slide with a transform, which must not change the answer
+    const tabsH = parts.tabs.offsetHeight;
+    // offsetHeight: the card slides with a transform, which must not change the answer
     const card = body.classList.contains('is-callout') && callout && !callout.hidden ? callout : null;
-    const bottom = card ? parseFloat(getComputedStyle(card).bottom) || 0 : 0;
-    const h = `${Math.round(card && card.offsetHeight ? card.offsetHeight + bottom : side.offsetHeight)}px`;
-    if (body.style.getPropertyValue('--ph-sheet-h') !== h) body.style.setProperty('--ph-sheet-h', h);
+    let h = tabsH;
+    if (card && card.offsetHeight) h = card.offsetHeight + (parseFloat(getComputedStyle(card).bottom) || 0);
+    else if (!parts.daily.hidden && getComputedStyle(parts.daily).display !== 'none') h = tabsH + parts.daily.offsetHeight + 10;
+    const v = `${Math.round(h)}px`;
+    if (body.style.getPropertyValue('--ph-sheet-h') !== v) body.style.setProperty('--ph-sheet-h', v);
+    const tv = `${Math.round(tabsH)}px`;
+    if (body.style.getPropertyValue('--ph-tabs-h') !== tv) body.style.setProperty('--ph-tabs-h', tv);
   }
 
   // ------------------------------------------------------------ one panel at a time
@@ -291,9 +393,10 @@ export function installPhoneV2() {
     tools: { open: () => body.classList.contains('is-tools-open'), close: () => $('#tools-close')?.click() },
     atmo: { open: () => body.classList.contains('is-atmo-open'), close: () => $('#atmo-close')?.click() },
     layers: { open: () => body.classList.contains('is-layers-open'), close: () => $('#layers .atmo-close')?.click() },
-    offline: { open: () => { const p = $('#offline-panel'); return !!p && !p.hidden; }, close: () => $('#offline-panel .pk-x')?.click() },
-    calendar: { open: () => { const p = $('#calendar'); return !!p && !p.hidden; }, close: () => $('#calendar .calendar-close')?.click() },
+    offline: { open: offlineOpen, close: () => $('#offline-panel .pk-x')?.click() },
+    calendar: { open: calendarOpen, close: () => { if (hudSheet() === 'calendar') $('#hud-sheets .hud-sheet-close')?.click(); else $('#calendar .calendar-close')?.click(); } },
     search: { open: () => body.classList.contains('is-search-open'), close: () => $('#search-close')?.click() },
+    sheet: { open: () => detent !== 'closed', close: () => { detent = 'closed'; side.dataset.detent = 'closed'; side.style.height = ''; side.setAttribute('inert', ''); } },
   };
   const cards = {
     callout: { open: () => body.classList.contains('is-callout'), close: () => $('#callout-close')?.click() },
@@ -303,34 +406,31 @@ export function installPhoneV2() {
   let busy = false;
   function panelsChanged() {
     if (!active || busy) return;
-    const now = new Set(Object.keys(panels).filter((k) => panels[k].open()));
-    const fresh = [...now].filter((k) => !seen.has(k));
-    if (fresh.length) {
-      busy = true;
-      const keep = fresh[fresh.length - 1];
-      for (const k of [...now]) {
-        if (k === keep) continue;
-        panels[k].close();
-        now.delete(k);
+    busy = true;
+    try {
+      const now = new Set(Object.keys(panels).filter((k) => panels[k].open()));
+      const fresh = [...now].filter((k) => !seen.has(k));
+      if (fresh.length) {
+        const keep = fresh[fresh.length - 1];
+        for (const k of [...now]) {
+          if (k === keep) continue;
+          panels[k].close();
+          now.delete(k);
+        }
+        for (const c of Object.values(cards)) if (c.open()) c.close();
       }
-      for (const c of Object.values(cards)) if (c.open()) c.close();
+      // a place card takes the sheet down behind it
+      if (body.classList.contains('is-callout') && now.has('sheet')) { panels.sheet.close(); now.delete('sheet'); }
+      seen = now;
+      const scrim = ['tools', 'atmo', 'layers', 'offline', 'calendar', 'sheet'].some((k) => seen.has(k));
+      body.classList.toggle('ph2-scrim', scrim);
+      // anything over the map: the daily card steps aside
+      const covered = seen.size > 0 || Object.values(cards).some((c) => c.open()) || !!hudSheet();
+      body.classList.toggle('ph2-covered', covered);
+    } finally {
       busy = false;
     }
-    seen = now;
-    const scrim = ['tools', 'atmo', 'layers', 'offline', 'calendar'].some((k) => seen.has(k));
-    body.classList.toggle('ph2-scrim', scrim);
-    // the search takes the sheet to full height and gives it back
-    const searching = body.classList.contains('ph2-searching');
-    if (seen.has('search') && !searching) {
-      body.classList.add('ph2-searching');
-      beforeSearch = detent;
-      setDetent('full');
-    } else if (!seen.has('search') && searching) {
-      body.classList.remove('ph2-searching');
-      setDetent(beforeSearch === 'full' ? 'half' : beforeSearch);
-    }
-    // a place card: the sheet waits at peek behind it
-    if (body.classList.contains('is-callout') && detent !== 'peek' && !seen.has('search')) setDetent('peek');
+    syncTabs();
     measure();
   }
   const closeAll = () => { for (const p of Object.values(panels)) if (p.open()) p.close(); };
@@ -349,15 +449,29 @@ export function installPhoneV2() {
     o.observe(node, { attributes: true, attributeFilter: attrs });
     observers.push(o);
   }
+  const lateWatch = () => {
+    watch($('#offline-open'), ['data-pack-state', 'data-pack-pct'], syncTabs);
+    watch($('#offline-panel'), ['hidden'], panelsChanged);
+    watch($('#calendar'), ['hidden'], panelsChanged);
+    watch($('#hud'), ['data-sheet-id'], panelsChanged);
+    const disc = $('#view-discover');
+    if (disc && !disc.dataset.phWatched) {
+      disc.dataset.phWatched = '1';
+      const o = new MutationObserver(() => { syncDaily(); measure(); });
+      o.observe(disc, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'hidden'] });
+      observers.push(o);
+    }
+  };
   function enter() {
     if (active) return;
     active = true;
     body.classList.add('ph2');
     side.dataset.detent = detent;
-    side.prepend(parts.actions);
+    side.setAttribute('inert', '');
+    side.prepend(parts.sheetX);
     side.prepend(parts.grab);
     topbar.append(parts.col);
-    $('#app')?.append(parts.scrim, parts.info);
+    $('#app')?.append(parts.scrim, parts.daily, parts.tabs, parts.info);
     seen = new Set();
     tryMoves();
     // late controls (the pack, the live badge, the layers pill) arrive after the first frame
@@ -366,11 +480,10 @@ export function installPhoneV2() {
     const bo = new MutationObserver(() => { panelsChanged(); tryMoves(); });
     bo.observe(body, { attributes: true, attributeFilter: ['class'], childList: true });
     observers = [mo, bo];
-    watch($('#offline-open'), ['data-pack-state', 'data-pack-pct'], syncActions);
-    watch($('#offline-panel'), ['hidden'], panelsChanged);
-    watch($('#calendar'), ['hidden'], panelsChanged);
+    lateWatch();
     panelsChanged();
-    syncActions();
+    syncTabs();
+    syncDaily();
     measure();
   }
   function leave() {
@@ -379,30 +492,27 @@ export function installPhoneV2() {
     for (const o of observers) o.disconnect();
     observers = [];
     for (const n of document.querySelectorAll('[data-ph-watched]')) delete n.dataset.phWatched;
-    body.classList.remove('ph2', 'ph2-scrim', 'ph2-searching', 'ph2-info-open');
+    body.classList.remove('ph2', 'ph2-scrim', 'ph2-covered', 'ph2-info-open');
     body.style.removeProperty('--ph-sheet-h');
+    body.style.removeProperty('--ph-tabs-h');
     side.style.height = '';
+    side.removeAttribute('inert');
     delete side.dataset.detent;
+    detent = 'closed';
     undecorate();
     restore();
-    for (const n of [parts.grab, parts.actions, parts.col, parts.scrim, parts.info]) n.remove();
+    for (const n of [parts.grab, parts.sheetX, parts.col, parts.scrim, parts.info, parts.tabs, parts.daily]) n.remove();
   }
 
   // the pack code and its panel load after the first frame: pick them up when they exist
   const late = setInterval(() => {
     if (!active) return;
-    watch($('#offline-open'), ['data-pack-state', 'data-pack-pct'], syncActions);
-    watch($('#offline-panel'), ['hidden'], panelsChanged);
-    watch($('#calendar'), ['hidden'], panelsChanged);
+    lateWatch();
     tryMoves();
   }, 1500);
 
   build();
   wireDrag();
-  // the segmented control takes the sheet from peek to half
-  $('#side-switch')?.addEventListener('click', (e) => {
-    if (active && e.target.closest('[role="tab"]') && detent === 'peek') setDetent('half');
-  });
   parts.scrim.addEventListener('click', closeAll);
   parts.info.addEventListener('click', () => setInfo(!body.classList.contains('ph2-info-open')));
   document.addEventListener('pointerdown', (e) => {
@@ -411,7 +521,8 @@ export function installPhoneV2() {
   window.addEventListener('resize', measure);
   if ('ResizeObserver' in window) {
     const ro = new ResizeObserver(measure);
-    ro.observe(side);
+    ro.observe(parts.tabs);
+    ro.observe(parts.daily);
     const c = $('#callout');
     if (c) ro.observe(c);
   }

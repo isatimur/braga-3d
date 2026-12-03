@@ -242,12 +242,23 @@ async function pressMenuItem(page, text) {
   if (!hit) await page.keyboard.press('Escape');
   return hit;
 }
-// a map Menu tool on every size: #tools-toggle when it is visible (phones:
+// the Menu opener: #tools-toggle where it shows; on phones (phone-app-v2 stage 1b) it is
+// hidden and the brand tile opens the Menu
+const menuOpener = async (page) => ((await page.locator('#tools-toggle').isVisible()) ? '#tools-toggle' : (await page.locator('.brand-tile[role=button]').isVisible()) ? '.brand-tile[role=button]' : null);
+// a map Menu tool on every size: the Menu opener when the tool is hidden (phones:
 // the tools sit in the Menu sheet), then the tool
 async function pressMapTool(page, id) {
   if (!(await until(page, (id) => !!document.getElementById(id), id, 15000))) return false;
-  if (!(await page.locator(`#${id}`).isVisible()) && (await page.locator('#tools-toggle').isVisible())) {
-    await pressBy(page, '#tools-toggle');
+  // phone-app-v2 stage 1b: a tool the tab bar carries (Today, Walk, Learn, Offline) is pressed there
+  const TAB = { 'calendar-toggle': '#ph-today', 'walk-toggle': '#ph-walk', 'caderneta-toggle': '#ph-learn', 'offline-open': '#ph-offline' };
+  if (TAB[id] && !(await page.locator(`#${id}`).isVisible()) && (await page.locator(TAB[id]).isVisible())) {
+    await pressBy(page, TAB[id]);
+    await page.waitForTimeout(400);
+    return true;
+  }
+  const opener = !(await page.locator(`#${id}`).isVisible()) ? await menuOpener(page) : null;
+  if (opener) {
+    await pressBy(page, opener);
     await page.waitForTimeout(300);
   }
   await pressBy(page, `#${id}`);
@@ -1051,7 +1062,7 @@ async function tapSel(G, sel) {
 // the phone Menu sheet (#tools-toggle): wait out its 0.28 s slide-in, so a
 // tap on a tool reads the tool's final box (a tap mid-slide missed it)
 async function openToolsSheet(G) {
-  await tapSel(G, '#tools-toggle');
+  await tapSel(G, (await menuOpener(G.page)) || '#tools-toggle');
   await until(G.page, () => !!document.querySelector('.tools-sheet.is-open'), null, 2000);
   await G.page.waitForTimeout(350);
 }
@@ -3918,8 +3929,12 @@ const calSt = (page) => page.evaluate((sel) => ({
 // the entry: "⋯" › In the city in walk; the map Menu tool in map mode
 async function openCalendar(G, map) {
   if (map) {
-    if (!(await G.page.locator('#calendar-toggle').isVisible())) await openToolsSheet(G);
-    await tapSel(G, '#calendar-toggle');
+    // phones (phone-app-v2 stage 1b): the Today tab carries the entry; the old Menu tool is hidden there
+    if (await G.page.locator('#ph-today').isVisible()) await tapSel(G, '#ph-today');
+    else {
+      if (!(await G.page.locator('#calendar-toggle').isVisible())) await openToolsSheet(G);
+      await tapSel(G, '#calendar-toggle');
+    }
   } else {
     await tapSel(G, '#hud .hud-menu-btn');
     const items = await G.page.evaluate(() => [...document.querySelectorAll('#hud-menu [role^=menuitem]')].map((b) => b.textContent.trim()));

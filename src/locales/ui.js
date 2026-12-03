@@ -464,6 +464,10 @@ export const messages = {
   'Сохранено': ['Guardado', 'Saved'],
   'Источники данных и лицензии': ['Fontes e licenças dos dados', 'Data sources and licences'],
   'Панель: выше или ниже': ['Painel: subir ou descer', 'Panel: expand or collapse'],
+  // the tab bar and the red phone map screen (src/phone-v2.js)
+  'Учить': ['Aprender', 'Learn'],
+  'Навигация': ['Navegação', 'Navigation'],
+  'Услышать название': ['Ouvir o nome', 'Hear the name'],
   'Да': ['Sim', 'Yes'],
   'Нет': ['Não', 'No'],
   'До встречи!': ['Até logo!', 'See you later!'],

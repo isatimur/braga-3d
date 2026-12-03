@@ -33,12 +33,12 @@ Built from open data (OpenStreetMap buildings first, Copernicus DEM, DGT orthoph
 ## Capabilities and Constraints
 
 - Phone build must hold the draw-call budget (`perf/budgets.json`, phone ≤ 191 calls at the /play start) and the HUD gates (`scripts/check-hud.mjs`).
-- Feature flags: `hud_default`, `play3_default` per city (HUD One and play v3 are built, off by default).
+- Feature flags: `hud_default`, `play3_default` per city (HUD One is on by default for Braga since the phone-app-v2 red build; `?hud=1` keeps the old HUD. Play v3 is built, off by default).
 - Signing and App Store need the owner's Apple Developer account (not available yet).
 
 ## Brand Commitments
 
-- The blue-and-white azulejo tile "B" mark and the scalloped azulejo frame on place cards.
+- The red-and-white tile "B" mark and the scalloped frame on place cards (Braga red #E3001B and white, from 2026-12-03; the earlier blue azulejo palette is retired). The city's bell logo and its typeface are never used.
 - No brands or logos of third parties in the 3D scene.
 - The owner's reference photos never ship.
 
