@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fitsHash } from './scripts/fits-hash.mjs';
 import { networkHash } from './scripts/network-hash.mjs';
+import { writePackManifest, mb } from './scripts/pack-manifest.mjs';
 
 // One content hash of data/ and cities/ (paths and bytes, never mtimes). The app
 // adds it to every data URL as ?v=<hash> (src/version.js), so a data file is
@@ -96,6 +97,23 @@ function copyRuntimeData(known) {
   };
 }
 
+// After the copy: list what the city needs offline, with sizes and content
+// hashes (scripts/pack-manifest.mjs). The page and the service worker read it.
+function packManifest(dataV) {
+  let outDir = 'dist';
+  return {
+    name: 'pack-manifest',
+    apply: 'build',
+    configResolved(cfg) {
+      outDir = cfg.build.outDir;
+    },
+    closeBundle() {
+      const m = writePackManifest(resolve(ROOT, outDir), { dataV });
+      console.log(`[pack-manifest] ${m.version}: ` + Object.entries(m.packs).map(([n, p]) => `${n} ${mb(p.bytes)} MB`).join(', '));
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const known = knownCities(mode);
   return {
@@ -107,6 +125,6 @@ export default defineConfig(({ mode }) => {
       assetsDir: 'static',
       chunkSizeWarningLimit: 1200,
     },
-    plugins: [copyRuntimeData(known), localNews()],
+    plugins: [copyRuntimeData(known), packManifest(mode === 'development' ? '' : dataVersion(ROOT)), localNews()],
   };
 });

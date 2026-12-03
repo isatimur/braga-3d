@@ -25,7 +25,7 @@
 // link opens the cached shell instead of waiting. Same origin only: fonts,
 // Wikimedia and YouTube go straight to the network.
 importScripts('./sw-core.js');
-const { PHOTO_MAX, precacheTargets, staleStatic, buildKey, overflow, tileOverflow, orderData } = self.swCore;
+const { PHOTO_MAX, precacheTargets, staleStatic, buildKey, overflow, tileOverflow, orderData, PACK_CACHE, packKey, packHashFor, readState: readPackState } = self.swCore;
 const SHELL_V = 'v5';
 const SHELL_CACHE = `braga-shell-${SHELL_V}`;
 const STATIC_CACHE = 'braga-static-v1';
@@ -190,24 +190,61 @@ async function networkFirst(request, fallbackUrl, timeoutMs = 0) {
   }
 }
 
+// The offline pack (sw-core.js): files the visitor downloaded with "Download
+// Braga for offline" live in braga-pack-v1, each under its content hash. The
+// page downloads them; the worker only reads. The state entry maps a path to
+// its hash; it is read once and read again when the page says it changed.
+const SCOPE = self.registration.scope;
+const SCOPE_PATH = new URL(SCOPE).pathname;
+let packState = null;
+const loadPackState = () => (packState ||= caches.open(PACK_CACHE).then((c) => readPackState(c, SCOPE)).catch(() => null));
+
+async function servePack(url) {
+  const state = await loadPackState();
+  if (!state) return null;
+  const rel = url.pathname.startsWith(SCOPE_PATH) ? url.pathname.slice(SCOPE_PATH.length) : null;
+  const hash = rel ? packHashFor(state, rel, url.searchParams.get('v')) : null;
+  if (!hash) return null;
+  const cache = await caches.open(PACK_CACHE);
+  return (await cache.match(packKey(SCOPE, hash))) || null;
+}
+
+// the pack's copy of the page, when the network and the shell cache both fail
+async function packPage() {
+  const state = await loadPackState();
+  const hash = state?.files?.['index.html']?.[0];
+  if (!hash) return null;
+  return (await caches.open(PACK_CACHE)).match(packKey(SCOPE, hash));
+}
+
+function route(request, url) {
+  if (request.mode === 'navigate') {
+    return networkFirst(request, './', NAV_TIMEOUT_MS).catch(async (err) => (await packPage()) || Promise.reject(err));
+  } else if (/^\/static\//.test(url.pathname)) {
+    return cacheFirst(STATIC_CACHE, request);
+  } else if (/^\/(data|cities)\//.test(url.pathname)) {
+    return url.searchParams.has('v') ? cacheFirst(DATA_CACHE, request) : staleWhileRevalidate(DATA_CACHE, request);
+  } else if (/^\/assets\/img\//.test(url.pathname)) {
+    return cacheFirst(PHOTO_CACHE, request);
+  } else if (/^\/(assets|icons)\//.test(url.pathname)) {
+    return cacheFirst(DATA_CACHE, request);
+  }
+  // the manifest, anything else on this origin
+  return networkFirst(request);
+}
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'braga-pack-state') packState = null; // the page changed the pack
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || request.headers.has('range')) return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return; // live data: never cache
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request, './', NAV_TIMEOUT_MS));
-  } else if (/^\/static\//.test(url.pathname)) {
-    event.respondWith(cacheFirst(STATIC_CACHE, request));
-  } else if (/^\/(data|cities)\//.test(url.pathname)) {
-    event.respondWith(url.searchParams.has('v') ? cacheFirst(DATA_CACHE, request) : staleWhileRevalidate(DATA_CACHE, request));
-  } else if (/^\/assets\/img\//.test(url.pathname)) {
-    event.respondWith(cacheFirst(PHOTO_CACHE, request));
-  } else if (/^\/(assets|icons)\//.test(url.pathname)) {
-    event.respondWith(cacheFirst(DATA_CACHE, request));
-  } else {
-    // the manifest, anything else on this origin
-    event.respondWith(networkFirst(request));
-  }
+  if (request.headers.has('x-pack-dl')) return; // the pack downloader asks the network
+  if (request.mode === 'navigate') return event.respondWith(route(request, url));
+  // the pack first: a file the visitor downloaded answers even if the release moved on
+  event.respondWith(servePack(url).then((hit) => hit || route(request, url), () => route(request, url)));
 });
