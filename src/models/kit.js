@@ -55,7 +55,7 @@ export const PALETTE = {
 };
 
 // Surface ids for the detail shader in landmarks.js.
-export const MAT = { flat: 0, ashlar: 1, tile: 2, render: 3, azulejo: 4, leaf: 5, slate: 6, water: 7, smooth: 8, metal: 9, crown: 10 };
+export const MAT = { flat: 0, ashlar: 1, tile: 2, render: 3, azulejo: 4, leaf: 5, slate: 6, water: 7, smooth: 8, metal: 9, crown: 10, bulb: 11 };
 
 const MAT_OF = {
   granite: MAT.ashlar, graniteDark: MAT.ashlar, graniteLight: MAT.ashlar, graniteWarm: MAT.ashlar, graniteGrey: MAT.ashlar, graniteGold: MAT.ashlar,

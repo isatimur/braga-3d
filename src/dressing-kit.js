@@ -55,7 +55,11 @@ const _d = new THREE.Vector3();
 function bulb(k, x, y, z, r, dx = 0, dz = 1, col = WARM) {
   const g = new THREE.OctahedronGeometry(r, 0);
   g.applyQuaternion(_q.setFromUnitVectors(FACE, _d.set(dx, 0, dz).normalize()));
-  k.add(g, col, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
+  // radial normals + MAT.bulb: the landmarks' shader fades the glow toward the rim, so the hexagon reads as a round light
+  const P = g.attributes.position, N = new Float32Array(P.count * 3);
+  for (let i = 0; i < P.count; i++) _d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize().toArray(N, i * 3);
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  k.add(g, col, { x, y, z, emit: 1, mat: MAT.bulb, jit: 0 });
 }
 // the j-th bulb of n is kept: all on desktop, every second one on lite
 const keep = (j, lite) => !lite || j % 2 === 0;

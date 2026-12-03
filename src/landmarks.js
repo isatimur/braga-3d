@@ -302,10 +302,10 @@ if (brgM == 1 || brgM == 2) {
   normal = brgPerturb(-vViewPosition, normal, brgD, faceDirection);
 }`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit));');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * (int(vMat + 0.5) == 11 ? 1.35 * smoothstep(0.55, 0.97, dot(normalize(normal), normalize(vViewPosition))) : 1.0);');
   };
   // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v7';
+  mat.customProgramCacheKey = () => 'braga-stone-v8';
   return mat;
 }
 
