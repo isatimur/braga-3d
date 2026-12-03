@@ -18,6 +18,7 @@
 // service worker stores a file under that hash, so a file that did not change
 // is never fetched twice, whatever the release.
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -73,7 +74,12 @@ export function buildPackManifest(dist, { dataV = '' } = {}) {
     const pack = classify(rel);
     if (!pack) continue;
     const buf = readFileSync(join(dist, rel));
-    packs[pack].files.push([rel, buf.length, hashBytes(buf)]);
+    const entry = [rel, buf.length, hashBytes(buf)];
+    // a .gz file may reach the page unpacked (Content-Encoding: gzip): the fourth field is the hash of the unpacked bytes
+    if (rel.endsWith('.gz')) {
+      try { entry.push(hashBytes(gunzipSync(buf))); } catch { /* not gzip: no alt */ }
+    }
+    packs[pack].files.push(entry);
     packs[pack].bytes += buf.length;
     packs[pack].count++;
   }

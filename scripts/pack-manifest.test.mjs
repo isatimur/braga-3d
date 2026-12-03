@@ -22,6 +22,19 @@ test('classify puts each path in one pack', () => {
   assert.equal(classify('icons/icon-192.png'), 'core');
 });
 
+test('a .gz file carries the hash of its unpacked bytes as a fourth field', async () => {
+  const { gzipSync } = await import('node:zlib');
+  const dir = mkdtempSync(join(tmpdir(), 'pm-gz-'));
+  try {
+    mkdirSync(join(dir, 'data'), { recursive: true });
+    writeFileSync(join(dir, 'data/b.bin.gz'), gzipSync(Buffer.from('hello')));
+    const f = buildPackManifest(dir).packs.core.files.find((x) => x[0] === 'data/b.bin.gz');
+    assert.equal(f[3], hashBytes(Buffer.from('hello')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('classify leaves out the worker, share pages and build-only data', () => {
   for (const p of ['sw.js', 'sw-core.js', 'pack-manifest.json', 'robots.txt', 'sitemap.xml', 'p/se.html', 'route/x.html', 'og/a.png', 'data/new/x.json', 'data/traced/a.json', 'data/overrides/b.json', 'data/lt-exceptions.json', 'data/buildings-traced.json', 'data/.cache/x', 'unknown/file.txt']) {
     assert.equal(classify(p), null, p);

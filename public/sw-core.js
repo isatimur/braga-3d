@@ -106,7 +106,7 @@
 
   function filesOf(manifest, names) {
     const out = [];
-    for (const n of names) for (const [path, size, hash] of manifest?.packs?.[n]?.files || []) out.push({ path, size, hash, pack: n });
+    for (const n of names) for (const [path, size, hash, alt] of manifest?.packs?.[n]?.files || []) out.push({ path, size, hash, alt, pack: n });
     return out;
   }
 
@@ -235,7 +235,9 @@
           const res = await fetchFile(f, attempt);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const buf = await readBody(res, (n) => { got += n; bytes += n; tick(); }, signal);
-          if ((await hashFn(buf)) !== f.hash) throw new Error('hash mismatch');
+          // a .gz file may arrive unpacked (a host that sends Content-Encoding: gzip); its alt hash is the unpacked bytes
+          const h = await hashFn(buf);
+          if (h !== f.hash && h !== f.alt) throw new Error('hash mismatch');
           await store(f, buf);
           count++;
           streak = 0;
