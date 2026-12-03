@@ -41,7 +41,7 @@
             { "kind": "banca", "dx": -4, "dz": 36, "ry": -90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": -16, "dz": 48, "ry": 90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": -4, "dz": 48, "ry": -90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
-            { "kind": "banca", "dx": -16, "dz": 56, "ry": 90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
+            { "kind": "banca", "dx": -13, "dz": 56, "ry": 90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "banca", "dx": -4, "dz": 56, "ry": -90, "solid_r": 1.8, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "festao", "dx": -18, "dz": 24, "dx2": -2, "dz2": 24, "ry": 0, "solid_r": 0.35, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },
             { "kind": "festao", "dx": -17, "dz": 32, "dx2": -1, "dz2": 32, "ry": 0, "solid_r": 0.35, "claim": false, "source": "natal-braga", "year": 2026, "when": { "day": { "from": "start", "to": "2027-01-06" } } },

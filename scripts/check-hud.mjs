@@ -3743,7 +3743,11 @@ async function gateDressNatal(sizeId, lang, tag) {
           const c = Math.cos(p.ry), s = Math.sin(p.ry), hw = p.w / 2, hd = p.d / 2;
           for (const [a, b] of [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [0, -hd], [hw, 0], [0, hd], [-hw, 0]]) pts.push([a * c + b * s, -a * s + b * c]);
         }
-        const bad = pts.filter(([a, b]) => !B.walk.free(p.x + a, p.z + b)).length;
+        // an over_fountain prop (the tree and its stage, owner ask of 2026-12-02) stands on the basin, which blocks the
+        // walker, and so does the fountain's outer step, which blocks out to 11.5 m on its north side: the points of an
+        // over_fountain prop within 11.5 m of its centre are not asked to be free; every other point of every prop is
+        // (the stage outline is 11.4 m, so its points are all waived here; rules 16-20 of check-play3 still judge its place)
+        const bad = pts.filter(([a, b]) => !(p.overFountain && Math.hypot(a, b) <= 11.5 * S) &&!B.walk.free(p.x + a, p.z + b)).length;
         let lane = null;
         if (lanes?.X) {
           lane = 0;
@@ -3781,7 +3785,16 @@ async function gateDressNatal(sizeId, lang, tag) {
         if (extent < 3 && seen.has(p.kind)) continue;
         seen.add(p.kind);
         const shape = p.r != null ? { x: p.x, z: p.z, r: p.r } : { x: p.x, z: p.z, w: p.w, d: p.d, ry: p.ry };
-        const moved = B.walk.teleport(p.x, p.z);
+        // an over_fountain prop has the basin under its centre, where no walker can stand: it starts from a free point on its
+        // own outline (the stage drum, 11.4 m) and the test asks that the grown shape pushes the walker out. The tree shares its centre and is covered by the stage.
+        if (p.overFountain && !B.walk.free(p.x, p.z)) {
+          const rM = p.r / 0.25 - 0.3;
+          let start = null;
+          for (let i = 0; i < 16 && p.r / 0.25 > 10 && !start; i++) { const a = (i * Math.PI) / 8, x = p.x + Math.cos(a) * rM * 0.25, z = p.z + Math.sin(a) * rM * 0.25; if (B.walk.free(x, z)) start = [x, z]; }
+          if (!start) { seen.delete(p.kind); continue; }
+          B.walk.teleport(...start);
+        }
+        const moved = p.overFountain && !B.walk.free(p.x, p.z) ? true : B.walk.teleport(p.x, p.z);
         const off = B.walk.addBlocker(shape);
         const q = B.walk.position;
         const dist = Math.hypot(q.x - p.x, q.z - p.z) * 4;
@@ -3798,7 +3811,8 @@ async function gateDressNatal(sizeId, lang, tag) {
     // The test fails if `also` was baked into the first createCollider only (the mutation check: inBlocker removed from the second call)
     const survive = await page.evaluate(() => {
       const B = window.__braga, S = 0.25;
-      const t = B.play3.dressing.placement().find((p) => p.kind === 'arvore-natal') || B.play3.dressing.placement().find((p) => p.r != null);
+      // the tree stands on the fountain basin, which blocks its centre before any dressing: the test takes the carousel (free paving)
+      const t = B.play3.dressing.placement().find((p) => p.kind === 'carrossel') || B.play3.dressing.placement().find((p) => p.r != null && !p.overFountain);
       const out = { freeBefore: B.walk.free(t.x, t.z) };
       B.walk.teleport(t.x, t.z);
       for (let b = 0; b < 360; b += 15) {

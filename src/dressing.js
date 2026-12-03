@@ -23,6 +23,8 @@ import { setsAt, onProps, lightsOn, propAt, anchorsOf, sitesNear, footprintPoint
 import { BUILD } from './dressing-kit.js';
 
 const TICK_S = 1;
+const COVER_M = 11; // the radius of the stage drum, which covers a fountain basin (state.covers)
+const GROUND_RING_M = 12.5; // where an over_fountain prop reads the paving: clear of the fountain's outer step
 const LAT0 = 41.5503; // the origin latitude of Braga (cities/braga.json), the plane of planeM
 
 export async function createDressing({ scene, project, walk, material, entries, sceneClock, lite = false }) {
@@ -93,7 +95,13 @@ export async function createDressing({ scene, project, walk, material, entries, 
       // each prop stands on the drawn ground under its footprint, not under
       // one point: a level base at the highest ground, a skirt to the lowest
       const shape = shapeOf(prop, at);
-      const { top: y, dropM } = levelBase(footprintPoints(shape, at).map(([x, z]) => walk.standAt(x, z).y), S);
+      // a prop over a fountain (over_fountain) reads the paving on a ring outside the whole fountain: the basin,
+      // its coping and its outer step stand up to 0.44 m above the paving out to 11.5 m on one side, and the cover
+      // (src/fountain-cover.js) takes them away once the stage shows, after this build has read the ground
+      const pts = prop.over_fountain
+        ? Array.from({ length: 16 }, (_, i) => [at.x + Math.cos((i * Math.PI) / 8) * GROUND_RING_M * S, at.z + Math.sin((i * Math.PI) / 8) * GROUND_RING_M * S])
+        : footprintPoints(shape, at);
+      const { top: y, dropM } = levelBase(pts.map(([x, z]) => walk.standAt(x, z).y), S);
       let o = { x: at.x / S, y: y / S, z: at.z / S, ry: at.ry };
       const opts = { lite, drop: dropM };
       let b = null; // the second anchor of a two-anchor prop (rule 19): its own ground and skirt
@@ -160,7 +168,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
     // the discs that cover a fountain basin (the Natal stage, r 11 m): main.js hides the fountain under them
     // the lit trees: main.js warms the night light near them (scene units)
     state.lit = group.visible ? [...shown.values()].filter((one) => one.lights?.visible).flatMap((one) => one.props.filter((p) => p.kind === 'arvore-natal').map((p) => ({ x: p.x, z: p.z }))) : [];
-    state.covers = group.visible ? props.filter((p) => p.kind === 'palco-arvore').map((p) => ({ x: p.x, z: p.z, r: 11 * S })) : [];
+    state.covers = group.visible ? props.filter((p) => p.kind === 'palco-arvore').map((p) => ({ x: p.x, z: p.z, r: COVER_M * S })) : [];
   }
 
   function tick() {
@@ -219,7 +227,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
               const at = put(site, { ...prop, dx: a.dx, dz: a.dz });
               const shape = shapeOf(prop, at);
               if (!shape) continue;
-              out.push({ site: site.id, kind: prop.kind, x: shape.x, z: shape.z, r: shape.r ?? null, w: shape.w ?? null, d: shape.d ?? null, ry: at.ry });
+              out.push({ site: site.id, kind: prop.kind, x: shape.x, z: shape.z, r: shape.r ?? null, w: shape.w ?? null, d: shape.d ?? null, ry: at.ry, overFountain: !!prop.over_fountain });
             }
           }
         }
