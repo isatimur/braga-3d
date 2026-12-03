@@ -61,10 +61,36 @@ Desktop and tablet layouts; the walk HUD; the first-run intro and splash; the Po
 - Screenshots at 390 × 844 (DPR 3): map at rest (peek), sheet at half, search open, place card open, tools sheet open, offline panel open, atmo open; in en and pt. Read each one.
 - iOS simulator: `app/build-web.sh`, build, launch; screenshot the map at rest and with the sheet at half. Nothing under the status bar or the home indicator.
 
+## Stage 1b: tab bar and Braga red (chosen 2026-12-03)
+
+The owner asked for the best variant and for a redesign around Braga's red: the city brand (Ivity, January 2025, "Braga soa a futuro") uses PANTONE BRAGA 2347 C, #FF0000. Chosen: map variant **B** (native tab bar) and walk variant **D** (branded HUD with the word chip), in palette **"Braga red & white"**. Mock-ups: `docs/evidence/phone-v2-variants/B2-map-braga-red.png`, `D2-walk-braga-red.png` (gitignored; the targets, not shipped).
+
+The city's bell logo and its typeface are the municipality's marks: never used. Only the colour.
+
+Tokens (phones and desktop alike; the azulejo blue/navy UI colours go):
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--braga-red` | #E3001B | primary buttons, selected tab, the tile "B" pattern, live dot, focus ring |
+| `--braga-red-press` | #B80016 | pressed and hover of red controls |
+| `--bordeaux` | #7A1830 | headings on light surfaces, the place-card frame |
+| `--ink` | #1A1A1A | body text |
+| `--paper` | #FFFFFF | sheets, cards |
+| `--mist` | #F2EFEA | unselected controls, secondary buttons |
+| `--granite` | #6F6A63 | secondary text and icons (4.9:1 on white) |
+| `--charcoal-glass` | rgba(26,26,26,.78) | tab bar, HUD buttons over the street (with a 1.5 px `--braga-red` ring on round HUD buttons) |
+
+White text on #E3001B is 4.6:1 (passes for 14 px+ bold and 16 px+); no red text under 14 px on white. The place-card scalloped frame and the tile "B" keep their shapes, recoloured red/bordeaux on white.
+
+T1. **Tab bar** on phones (≤ 600 px), above the home indicator: Map · Walk · Today · Learn · Offline (icon + label, 44 px targets, charcoal glass, the selected tab a red pill). Map = today's map screen. Walk = enter walk. Today = the calendar/festas sheet. Learn = the learn/Caderneta sheet (word book; on the map it opens the same sheet the walk menu opens). Offline = the offline panel, with the "Saved ✓" state and the progress ring on the tab icon.
+T2. **Map screen above the tab bar:** top row under the safe area: tile "B", the search pill (the real `#search`), the weather chip "☀ 14°" (the stage-1 atmo button). One floating card above the tab bar: the Discover "different place every day" card (photo, name, "Walk there"). Places and Routes open from search (the search panel gets two chips "Places" and "Routes" that open those lists in a sheet), and from the More menu. The stage-1 right column keeps Cinema, Layers and the compass; the "More" menu moves to the "B" tile (tap the tile).
+T3. The stage-1 bottom sheet goes on phones; its content (Discover / Places / Routes lists) opens as a sheet from T2's entry points with the same detents.
+T4. Desktop and tablet: tokens only (red/white instead of navy); layout unchanged.
+
 ## Stage 2: walk, game, first run
 
 W1. `hud_default: true` and `play3_default` for Braga after the stage-2 gates pass (the owner's phone test remains advisable).
-W2. The walk HUD takes the azulejo identity: the dark glass stays for legibility over the street, with the azulejo blue ring on the round buttons and the tile "B" pattern in the menu header.
+W2. The walk HUD follows variant D in Braga red: charcoal glass buttons with a thin `--braga-red` ring ("Map" pill top-left, "⋯" top-right, view bottom-right), the joystick knob red with a white tile star, the place pill at the bottom with a speaker button (says the Portuguese name, pt-PT), and a word chip under the status bar ("Palavra: o arco · the arch") fed by the learn store.
 W3. Night: rim light on the hero so the silhouette reads against the street.
 W4. Splash: the tile "B" with a progress line until `__braga.ready`, then a fade into the city (no blank terrain frame).
 W5. First run (once, dismissible, stored in `localStorage`): three lines — Map · Walk · Offline — anchored to the real controls.
