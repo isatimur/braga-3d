@@ -117,9 +117,10 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
     b.segment([0, 27.4, 0], i < 5 ? [sx, 27.4 + sy, 0] : [0, 27.4 + sy, sx], 0.55, 0.06, WARM, { emit: 1, mat: MAT.flat, jit: 0 });
   }
   const r = bulbR(lite) * 1.5;
-  // 1 180 bulbs (590 on lite) on a helix of 26 turns, equally spaced along it
+  // 1 180 bulbs (394 on lite: every third, to keep the phone build of the
+  // republica site under its 40 ms tripwire) on a helix of 26 turns
   helix(1180, 26, 0.6, 26.5, 0.12).forEach((p, j) => {
-    if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a), PIN);
+    if (!lite || j % 3 === 0) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a), PIN);
   });
   // the glowing wire spheres of the municipal tree (photos 58-62): 10 (5 on lite), r 1.5 m low to 0.8 m high,
   // set on the cone along a golden-angle spiral. By day a gold ball at the centre; by night three open
