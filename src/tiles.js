@@ -36,6 +36,8 @@ import { createWave } from './load-status.js';
 import { walkCasts } from './walk-lod.js';
 import { getNet } from './net-quality.js';
 import { profileOf } from './net-adapt.js';
+import { isNativeShell } from './api-origin.js';
+import { resolveAsset } from './pack-fetch.js';
 
 const LAND_PX = 64; // land-cover pixels per tile side (~15 m)
 const GROUP = 3; // far LOD: tiles per merged block side
@@ -314,7 +316,10 @@ export function createTiles({ renderer, scene, camera, terrain, heightAt, proj, 
     W.busy++;
     inflight++;
     wave.send();
-    W.w.postMessage({ type: 'load', id: T.reqId, key: T.key, url: T.url, lod, extras: !T.extras });
+    const msg = { type: 'load', id: T.reqId, key: T.key, url: T.url, lod, extras: !T.extras };
+    // the iOS app: a ring tile comes from the downloaded pack or the site (src/pack-fetch.js)
+    if (isNativeShell()) resolveAsset(T.url).then((url) => W.w.postMessage({ ...msg, url }));
+    else W.w.postMessage(msg);
     return true;
   }
 

@@ -6,6 +6,7 @@ import { t, language, locale } from './i18n.js';
 import { assetUrl } from './data.js';
 import { netProfile } from './net-adapt.js';
 import { photoPlan } from './photo-variant.js';
+import { setImgSrc } from './pack-fetch.js';
 
 export const KIND_RU = { interior: t('интерьер'), exterior: t('фасад'), detail: t('деталь') };
 
@@ -46,7 +47,7 @@ export function createLightbox() {
     const g = items[index];
     fig.classList.add('is-loading');
     fig.classList.remove('is-missing');
-    img.src = assetUrl(g.src);
+    setImgSrc(img, assetUrl(g.src));
     img.alt = g.caption || `${t('Фото')} ${index + 1}`;
     cap.textContent = [KIND_RU[g.kind], g.caption].filter(Boolean).join(' · ');
     cred.replaceChildren(...[creditNode(g.credit)].filter(Boolean));
@@ -118,7 +119,7 @@ export function renderGallery(host, gallery, lightbox) {
     // No variant name: the thumbnail waits.
     const plan = photoPlan(assetUrl(g.src), netProfile());
     if (plan.mode === 'tap') b.classList.add('is-deferred');
-    else im.src = plan.src;
+    else setImgSrc(im, plan.src);
     im.alt = '';
     im.loading = 'lazy';
     im.decoding = 'async';

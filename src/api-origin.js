@@ -4,7 +4,7 @@
 // no server on the page's origin: the build sets VITE_API_ORIGIN to the public
 // site, or leaves it empty and every call becomes an offline no-op.
 // Docs: docs/specs/mobile-app-v1.md, "iOS app".
-const ENV_ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/+$/, '');
+const ENV_ORIGIN = (import.meta.env?.VITE_API_ORIGIN || '').replace(/\/+$/, '');
 
 export const isNativeShell = () => typeof location !== 'undefined' && (location.protocol === 'capacitor:' || location.protocol === 'ionic:' || !!globalThis.Capacitor?.isNativePlatform?.());
 

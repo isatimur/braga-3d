@@ -9,6 +9,7 @@
 // Never starts by itself. The UI calls start() when the user taps.
 import { language } from './i18n.js';
 import { isNativeShell } from './api-origin.js';
+import { packChanged } from './pack-fetch.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MANIFEST_URL = 'pack-manifest.json';
@@ -53,6 +54,7 @@ export function createPackClient({ origin = '', scope = null } = {}) {
   };
   const cacheOpen = async () => (await loadSwCore(), caches.open(core.PACK_CACHE));
   const tellWorker = async () => {
+    packChanged(); // the app reads the pack itself (src/pack-fetch.js)
     try {
       const reg = await navigator.serviceWorker?.getRegistration?.();
       (reg?.active || navigator.serviceWorker?.controller)?.postMessage({ type: 'braga-pack-state' });

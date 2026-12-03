@@ -3,6 +3,7 @@
 // "fast" row, which is the engine's old behaviour.
 import { getNet } from './net-quality.js';
 import { photoPlan } from './photo-variant.js';
+import { setImgSrc, wantedSrc } from './pack-fetch.js';
 
 export const PROFILES = {
   // tileScale: multiplies the streamed ring radius. tiles: concurrent tile requests
@@ -64,7 +65,7 @@ export function loadPhoto(img, url, { host = img.parentElement, label = 'Load ph
   host?.querySelector?.(':scope > .net-photo-btn')?.remove();
   const plan = force ? { mode: 'full', src: url, full: url } : photoPlan(url, prof || netProfile());
   if (plan.mode === 'full') {
-    img.src = url;
+    setImgSrc(img, url);
     return false;
   }
   const b = document.createElement('button');
@@ -73,18 +74,18 @@ export function loadPhoto(img, url, { host = img.parentElement, label = 'Load ph
   b.addEventListener('click', (e) => {
     e.stopPropagation();
     b.remove();
-    img.src = plan.full;
+    setImgSrc(img, plan.full);
   });
   if (plan.mode === 'small') {
     b.textContent = fullLabel;
     b.classList.add('is-corner');
     img.addEventListener('error', () => {
-      if (img.getAttribute('src') !== plan.src) return;
+      if (wantedSrc(img) !== plan.src) return;
       img.removeAttribute('src'); // no variant on the server: tap to load the original
       b.textContent = label;
       b.classList.remove('is-corner');
     }, { once: true });
-    img.src = plan.src;
+    setImgSrc(img, plan.src);
     if (quiet) { // a small picture on screen keeps the small file: no swap button
       b.remove();
       return false;
