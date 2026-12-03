@@ -260,6 +260,10 @@ async function start() {
   const atmosphere = createAtmosphere(renderer, scene, { reducedMotion, shadowSize: perf.cfg.shadow || 1024 });
   if (!perf.cfg.shadow) atmosphere.sun.castShadow = false; // class P: no shadow pass at all
   debug.atmosphere = atmosphere;
+  // the warm fill of a lit Natal square: an ambient light that stays in the scene at intensity 0 (so no shader
+  // recompiles when it turns on), lifted by night near the lit tree
+  const warmFill = new THREE.AmbientLight(0xffb86b, 0);
+  scene.add(warmFill);
 
   mark('atmosphere');
   let loaded = await (earlyData ? dataLoad.core : dataLoad.all);
@@ -2550,8 +2554,17 @@ async function start() {
       }
     }
     cullCells();
+    // Natal lights on, night, the walker within 160 m of the lit tree: warm fill and a freer bloom
+    let natalK = 0;
+    if (walk?.active && dressing?.state.lit?.length) {
+      const wp = walk.position;
+      let dm = 1e9;
+      for (const l of dressing.state.lit) dm = Math.min(dm, Math.hypot(wp.x - l.x, wp.z - l.z) * METRES_PER_UNIT);
+      natalK = Math.min(1, Math.max(0, (160 - dm) / 100)) * Math.min(1, night * 1.5);
+    }
+    warmFill.intensity = 1.1 * natalK; // ambient irradiance is times albedo / pi: 1.1 adds about a third of the albedo, warm
     if (fx.enabled) {
-      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 : 0);
+      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 - 0.6 * natalK : 0);
       fx.render();
     } else {
       renderer.render(scene, camera);

@@ -49,7 +49,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
   // siteAt: the scene-unit point of every site of the data, on or not, so a gate can walk to a site before it shows
   const siteAt = {};
   for (const [id, p] of placed) siteAt[id] = { x: p.xm * S, z: p.zm * S };
-  const state = { sets: [], sites: [], siteAt, props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, covers: [], buildMs: 0, lite };
+  const state = { sets: [], sites: [], siteAt, props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, covers: [], lit: [], buildMs: 0, lite };
   let clock = TICK_S;
 
   // a prop's place: scene units, and the turn of the prop about y (its +z along heading + ry)
@@ -158,6 +158,8 @@ export async function createDressing({ scene, project, walk, material, entries, 
     state.props = props;
     state.blockers = blockers;
     // the discs that cover a fountain basin (the Natal stage, r 11 m): main.js hides the fountain under them
+    // the lit trees: main.js warms the night light near them (scene units)
+    state.lit = group.visible ? [...shown.values()].filter((one) => one.lights?.visible).flatMap((one) => one.props.filter((p) => p.kind === 'arvore-natal').map((p) => ({ x: p.x, z: p.z }))) : [];
     state.covers = group.visible ? props.filter((p) => p.kind === 'palco-arvore').map((p) => ({ x: p.x, z: p.z, r: 11 * S })) : [];
   }
 

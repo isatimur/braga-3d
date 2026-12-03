@@ -124,9 +124,11 @@ function turismo(k) {
   k.push({ x: C, z: C, ry: Math.PI / 2 - OUT });
   k.box(4.0, 3.8, 4.0, 'white', 0, 12.6, 0, { mat: MAT.render });
   k.box(4.4, 0.3, 4.4, 'plaster', 0, 16.4, 0, { mat: MAT.render });
-  k.box(1.5, 1.5, 0.12, 'plaster', 0, 13.6, 2.04);
-  k.box(0.07, 0.6, 0.06, 'dark', 0, 14.35, 2.12);
-  k.box(0.45, 0.07, 0.06, 'dark', 0.2, 14.35, 2.12);
+  // the round clock (photo 38): a blue rim and a pale face
+  k.cyl(0.9, 0.9, 0.1, 16, BLUE, 0, 14.3, 2.04, { rx: Math.PI / 2 });
+  k.cyl(0.75, 0.75, 0.1, 16, 'white', 0, 14.3, 2.1, { rx: Math.PI / 2 });
+  k.box(0.07, 0.6, 0.06, 'dark', 0, 14.35, 2.17);
+  k.box(0.45, 0.07, 0.06, 'dark', 0.2, 14.35, 2.17);
   k.cyl(0.04, 0.04, 4.2, 4, 'iron', 0, 16.7, 0);
   k.box(0.7, 0.4, 0.04, 'plaster', 0.4, 20.4, 0);
   k.pop();

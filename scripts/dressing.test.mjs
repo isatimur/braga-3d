@@ -460,7 +460,7 @@ function project([lat, lon]) {
 // [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
   // dream round (2026-12-03): the tree gains ten wire spheres (rings in the lights mesh), the stage a rail and a lit side, the gate garlanded posts
-  'arvore-natal': [2800, 1300, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  'arvore-natal': [2800, 1300, 1180, 590], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
   'palco-arvore': [460, 230, 24, 12], 'portico-mercado': [500, 380, 16, 8], festao: [170, 100, 22, 11],
   presepio: [800, 480, 12, 6], rena: [110, 84, 0, 0],
@@ -492,7 +492,7 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 0, 8, 12, 12, 16, 16, 22, 24, 48, 64, 536, 1200]);
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 0, 8, 12, 12, 16, 16, 22, 24, 48, 64, 536, 1180]); // the tree: 1 180 helix bulbs, no gate
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs', () => {
