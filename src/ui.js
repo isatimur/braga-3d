@@ -589,7 +589,7 @@ export function createUI(landmarks, routes, h) {
 // The «sky» group (time, weather, season, live) is never shown: the
 // «Атмосфера» popover drives those controls (createAtmosphere).
 // Groups, in menu order: modes, atmosphere, language, legend, share, sky, display.
-export const TOOL_GROUPS = ['modes', 'atmosphere', 'language', 'legend', 'share', 'sky', 'display'];
+export const TOOL_GROUPS = ['modes', 'offline', 'atmosphere', 'language', 'legend', 'share', 'sky', 'display'];
 let sheet = null;
 
 // Put a JS-created header control into its group; it shows in the header
@@ -650,7 +650,7 @@ export function toolsSheet() {
   });
   // a control appended straight to .topbar would land in the header row:
   // move it into the menu (the documented path is mountTool)
-  const keep = (n) => n === root || n === toggle || n.matches?.('.brand, .search, .modes, .life-break, .life-badge');
+  const keep = (n) => n === root || n === toggle || n.matches?.('.brand, .search, .modes, .life-break, .life-badge, .ph-col');
   new MutationObserver((recs) => {
     for (const r of recs) for (const n of r.addedNodes) if (n.nodeType === 1 && n.parentNode === bar && !keep(n)) mountTool(n, 'display');
   }).observe(bar, { childList: true });

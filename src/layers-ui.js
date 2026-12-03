@@ -229,7 +229,7 @@ export function createLayersUI({ layers, stateOf, sources, retry, reducedMotion 
     document.body.classList.toggle('is-layers-open', on);
   }
   document.addEventListener('pointerdown', (e) => {
-    if (open && !pop.contains(e.target) && !pill.contains(e.target) && e.target !== tool) set(false, { focus: false });
+    if (open && !pop.contains(e.target) && !pill.contains(e.target) && !pOpen.contains(e.target) && e.target !== tool) set(false, { focus: false });
   });
   window.addEventListener(
     'keydown',

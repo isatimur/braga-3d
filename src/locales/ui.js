@@ -457,6 +457,13 @@ export const messages = {
   'Посмотри!': ['Olha para isto!', 'Look at this!'],
   'Как красиво!': ['Que bonito!', 'How beautiful!'],
   'Извини!': ['Desculpa!', 'Sorry!'],
+  // phone map screen (src/phone-v2.js)
+  'Сегодня': ['Hoje', 'Today'],
+  'Ещё': ['Mais', 'More'],
+  'Офлайн': ['Offline', 'Offline'],
+  'Сохранено': ['Guardado', 'Saved'],
+  'Источники данных и лицензии': ['Fontes e licenças dos dados', 'Data sources and licences'],
+  'Панель: выше или ниже': ['Painel: subir ou descer', 'Panel: expand or collapse'],
   'Да': ['Sim', 'Yes'],
   'Нет': ['Não', 'No'],
   'До встречи!': ['Até logo!', 'See you later!'],

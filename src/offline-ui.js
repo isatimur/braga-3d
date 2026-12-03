@@ -35,6 +35,19 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
   async function refresh() {
     last = await client.info().catch((e) => ({ available: false, error: String(e) }));
     render();
+    publish();
+  }
+
+  // The state of the pack on the menu button (data-pack-state: idle | downloading | saved,
+  // data-pack-pct 0-100) for the phone action row (src/phone-v2.js), which has no panel open.
+  function publish() {
+    if (!btn) return;
+    const st = client.status;
+    const busy = st.phase === 'downloading' || st.phase === 'checking';
+    const core = last?.packs?.core;
+    const saved = !busy && !!core && core.installed && core.missingCount === 0 && !last.update;
+    btn.dataset.packState = busy ? 'downloading' : saved ? 'saved' : 'idle';
+    btn.dataset.packPct = String(st.totalBytes ? Math.round(Math.min(1, st.bytes / st.totalBytes) * 100) : 0);
   }
 
   function render() {
@@ -205,6 +218,9 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
     };
     dot();
     dotTimer = setInterval(dot, 15000);
+    // learn once, after the first frames, whether the pack is installed; then follow the download
+    client.subscribe(publish);
+    setTimeout(() => refresh().catch(() => {}), 3000);
   }
   const offHud = hud?.menu.add({ id: 'offline', label, group: 'settings', order: 40, modes: ['map', 'walk'], onPress: open });
 

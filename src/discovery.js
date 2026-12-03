@@ -57,8 +57,8 @@ const button = (text, action, className = 'discover-button') => {
   const b = el('button', className, text);
   b.type = 'button'; b.addEventListener('click', action); return b;
 };
-const link = (text, url) => {
-  const a = el('a', 'discover-link', text);
+const link = (text, url, extra = '') => {
+  const a = el('a', extra ? `discover-link ${extra}` : 'discover-link', text);
   a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
 };
 
@@ -96,7 +96,7 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
     saveButtons.push({ b, id: place.id }); return b;
   }
   heroActions.append(button(c.explore, () => onPlace(daily.index), 'discover-button is-primary'), saveButton(daily));
-  heroBody.append(heroActions, link(c.walk, walkingLink(daily)));
+  heroBody.append(heroActions, link(c.walk, walkingLink(daily), 'is-walk'));
   if (daily.image_credit?.source_url) {
     const credit = el('p', 'discover-credit');
     credit.append(link(`${daily.image_credit.author} · ${daily.image_credit.license}`, daily.image_credit.source_url));
@@ -194,7 +194,7 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
       row.append(el('h3', 'discover-poi-name', name), el('p', 'discover-note', kindName(p.kind)));
       row.append(el('p', 'discover-hours', p.opening_hours ? `${c.hours}: ${p.opening_hours}` : c.unknown));
       const actions = el('div', 'discover-actions');
-      actions.append(button(c.map, () => onPoi(p)), link(c.walk, walkingLink(p)), link(c.details, osmLink(p)));
+      actions.append(button(c.map, () => onPoi(p)), link(c.walk, walkingLink(p), 'is-walk'), link(c.details, osmLink(p)));
       row.append(actions); nearList.append(row);
     }
     provenance.replaceChildren(link(`© ${c.osm}`, 'https://www.openstreetmap.org/copyright'));

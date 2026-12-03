@@ -2,6 +2,8 @@ import { t, language, locale, initLanguage } from './i18n.js';
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import './style.css';
+import './phone-v2.css';
+import { installPhoneV2 } from './phone-v2.js';
 import { startData, loadStory } from './data.js';
 import { emit } from './events.js';
 import { attachAnalytics } from './analytics.js';
@@ -2849,6 +2851,8 @@ async function start() {
   });
   const layersUI = createLayersUI({ layers, stateOf, sources, retry: retryLayer, reducedMotion });
   debug.layersUI = layersUI;
+  // the phone map screen (<= 600 px): one bottom sheet and one column of round buttons
+  debug.phone = installPhoneV2();
 
   loader.set(0.95, t('Первый кадр'));
   await nextFrame();
