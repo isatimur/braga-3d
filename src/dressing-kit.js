@@ -49,11 +49,23 @@ function glow(k, w, h, d, x, y, z) {
 // vertex a diamond. So each bulb is turned to face the viewer with a face
 // normal: `dir` is where the bulb's front points (the prop's +z by default,
 // the outward radius on the round props). Same 8 triangles, a round light.
-const FACE = new THREE.Vector3(1, 1, 1).normalize();
+const FACE = new THREE.Vector3(0, 0, 1);
+// the bulb is a flat octagonal bipyramid (16 triangles, 0.55 r deep): seen from the front a round
+// light (an octagon, not a hexagon or a square), from the side a lens that never vanishes
+const BULB = (() => {
+  const v = [], ring = [];
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.PI / 8; ring.push([Math.cos(a), Math.sin(a), 0]); }
+  for (let i = 0; i < 8; i++) {
+    const a = ring[i], c = ring[(i + 1) % 8];
+    v.push(...a, ...c, 0, 0, 0.55, ...c, ...a, 0, 0, -0.55);
+  }
+  return new Float32Array(v);
+})();
 const _q = new THREE.Quaternion();
 const _d = new THREE.Vector3();
 function bulb(k, x, y, z, r, dx = 0, dz = 1, col = WARM) {
-  const g = new THREE.OctahedronGeometry(r, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(BULB.map((c) => c * r), 3));
   g.applyQuaternion(_q.setFromUnitVectors(FACE, _d.set(dx, 0, dz).normalize()));
   k.add(g, col, { x, y, z, emit: 1, mat: MAT.flat, jit: 0 });
 }
@@ -240,6 +252,12 @@ function banca(k, b, prop, { lite, drop = 0 }) {
   for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -1.5 + j * (3 / 11), 2.4, 1.38, bulbR(lite)); // on the eave, above the valance
   glow(b, 2.8, 1.0, 0.05, 0, 1.2, -0.9); // the lit inside, on the back wall
   glow(b, 2.9, 0.05, 1.8, 0, 2.2, 0); // the lit ceiling
+  // the open shop front by night: lit side walls, a lit counter edge, a shelf of lit wares and a lit
+  // strip under the eave, so a stall reads as a warm window from across the praça
+  for (const x of [-1.42, 1.42]) glow(b, 0.05, 1.0, 1.7, x, 1.2, 0);
+  glow(b, 2.8, 0.08, 0.5, 0, 1.15, 0.75);
+  for (let j = 0; j < (lite ? 4 : 8); j++) glow(b, 0.22, 0.3, 0.1, -1.2 + j * (lite ? 0.8 : 0.34), 1.45 + (j % 2) * 0.25, -0.8);
+  glow(b, 3.2, 0.1, 0.1, 0, 2.05, 1.1);
 }
 
 // ---- casa-pai-natal: circle 2.5. A cream house 4.0 x 3.0 m, maroon gable roof, no bulbs.

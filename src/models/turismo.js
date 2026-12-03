@@ -44,6 +44,9 @@ function letter(k, ch, y, lit) {
   GLYPH[ch]((w, h, x, y0) => k.box(w, h, 0.12, BLUE, x, y + y0, 0, o), (x0, y0, x1, y1) => k.segment([x0, y + y0, 0], [x1, y + y1, 0], 0.13, 0.12, BLUE, o));
 }
 
+// most windows are lit, about one in four is dark (a room with the light off)
+const lit = (c, y) => ((c * 5 + Math.round(y)) % 4 === 0 ? 0.12 : 0.6);
+
 // a wing along local +x from u0 to u1 on a face looking +z (the caller turns it); h: its height, white or brown
 function wing(k, u0, u1, h, color, shops) {
   const L = u1 - u0, mid = (u0 + u1) / 2;
@@ -58,14 +61,15 @@ function wing(k, u0, u1, h, color, shops) {
   const n = Math.max(1, Math.floor(L / 3.4));
   for (let i = 0; i < n; i++) {
     const x = u0 + (L * (i + 0.5)) / n;
-    if (shops) win(k, x, 0.7, Math.min(2.2, (L / n) * 0.62), 2.5, FACE, { trim: BLUE, bw: 0.13, depth: 0.12, pane: 'glass', emit: 0.55 });
+    if (shops) win(k, x, 0.7, Math.min(2.2, (L / n) * 0.62), 2.5, FACE, { trim: BLUE, bw: 0.13, depth: 0.12, pane: 'glass', emit: 0.7, bars: true });
   }
   // the storeys: two rows of upright windows, fins between them on the white
   const cols = Math.max(1, Math.round(L / 2.5));
   for (let c = 0; c < cols; c++) {
     const x = u0 + (L * (c + 0.5)) / cols;
     for (const y of brown ? [5.7, 8.7] : [5.7, 9.0]) {
-      win(k, x, y, 0.95, 1.7, FACE, { trim: brown ? 'plaster' : 'white', bw: 0.1, depth: 0.12, pane: 'glass', emit: 0.5 });
+      // grey stone surrounds, a sill and glazing bars so a window reads as a window; a few stay dark
+      win(k, x, y, 0.95, 1.7, FACE, { trim: brown ? 'plaster' : 'graniteGrey', bw: 0.14, depth: 0.14, pane: 'glass', emit: lit(c, y), bars: true, sill: true });
       if (brown) k.box(1.5, 0.9, 0.5, 'iron', x, y - 0.1, FACE + 0.3, { mat: MAT.metal }); // the balcony
     }
     if (!brown && c < cols - 1) k.box(0.22, 7.2, 0.2, 'white', u0 + (L * (c + 1)) / cols, 5.0, FACE + 0.05, { mat: MAT.render });
@@ -98,7 +102,7 @@ function turismo(k) {
     for (let i = -1; i <= 1; i++) {
       const a = OUT + i * 0.62;
       k.push({ x: C + Math.cos(a) * R, z: C + Math.sin(a) * R, ry: Math.PI / 2 - a });
-      win(k, 0, y, 0.95, 1.9, 0, { arch: 'round', trim: 'white', bw: 0.1, depth: 0.12, pane: 'glass', emit: 0.55 });
+      win(k, 0, y, 0.95, 1.9, 0, { arch: 'round', trim: 'graniteGrey', bw: 0.14, depth: 0.14, pane: 'glass', emit: lit(i + 1, y), bars: true });
       k.pop();
     }
     for (const i of [-0.5, 0.5]) {
