@@ -19,8 +19,8 @@ export function backLink(search, cityId, lang) {
 // Desktop: bottom centre, clear of the side panel, the scale bar and the hints.
 // Phones: a round button under the logo, clear of the search bar and the daylight badge.
 const CSS = `
-.back-globe{position:fixed;z-index:30;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:rgba(15,42,87,.92);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.35)}
-.back-globe:hover{background:#1a3d7a}
+.back-globe{position:fixed;z-index:30;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:rgba(26,26,26,.88);color:#fff;font:600 14px/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.back-globe:hover{background:#7a1830}
 .back-globe:focus-visible{outline:3px solid #ffd27a;outline-offset:3px}
 @media (max-width:599px){.back-globe{left:10px;top:58px;bottom:auto;transform:none;width:40px;height:40px;padding:0;justify-content:center}
 .back-globe .back-globe-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

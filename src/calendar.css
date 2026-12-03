@@ -13,14 +13,14 @@
   flex-direction: column;
   overflow: hidden;
   --text: var(--ink-c);
-  --text-2: #3c4a63;
-  --text-3: #6d7890;
+  --text-2: #4a453f;
+  --text-3: #6f6a63;
   color: var(--ink-c);
   background: var(--por);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  box-shadow: 0 18px 44px rgba(10, 20, 40, 0.35);
-  scrollbar-color: rgba(20, 33, 58, 0.25) transparent;
+  box-shadow: 0 18px 44px rgba(40, 10, 18, 0.35);
+  scrollbar-color: rgba(62, 16, 27, 0.25) transparent;
 }
 .calendar.glass::before { display: none; }
 .calendar[hidden] { display: none; }
@@ -36,7 +36,7 @@
   color: var(--ink-c);
   font: 400 22px/1 var(--sans);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(10, 20, 40, 0.15);
+  box-shadow: 0 2px 8px rgba(40, 10, 18, 0.15);
 }
 .calendar-close:hover { background: var(--cob-l); }
 .calendar-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 22px 22px; }
@@ -85,12 +85,12 @@
   margin: 6px 0 14px;
   border: 0;
   border-radius: 24px;
-  background: var(--cob);
+  background: var(--braga-red);
   color: #fff;
   font: 700 16px var(--sans);
   cursor: pointer;
 }
-#calendar-go:hover { background: var(--cob-d); }
+#calendar-go:hover { background: var(--braga-red-press); }
 #calendar-go:disabled { opacity: 0.6; cursor: progress; }
 @media (max-width: 900px) {
   .calendar { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 64vh; border-radius: 14px 14px 0 0; }
