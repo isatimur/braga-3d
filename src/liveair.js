@@ -34,6 +34,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { t, locale, language } from './i18n.js';
 import { cityT, cityQuery } from './city.js';
+import { apiFetch } from './api-origin.js';
 import { sceneBufferSize } from './scene.js';
 
 const MAX = 60;
@@ -582,7 +583,7 @@ export function createLiveAir({ scene, camera, renderer, project, heightAt, datu
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 12e3);
     try {
-      const res = await fetch(`${ROUTE_ENDPOINT}?${q}`, { signal: ctl.signal });
+      const res = await apiFetch(`${ROUTE_ENDPOINT}?${q}`, { signal: ctl.signal });
       // the Vite dev server answers /api/route with index.html and 200
       if (!(res.headers.get('content-type') || '').includes('json')) throw Object.assign(new Error('no /api/route endpoint here (dev server?)'), { quiet: true });
       const j = await res.json();
@@ -612,7 +613,7 @@ export function createLiveAir({ scene, camera, renderer, project, heightAt, datu
     const my = ctl;
     const timer = setTimeout(() => my.abort(), 9000);
     try {
-      const r = await fetch(ENDPOINT(), { signal: my.signal, cache: 'no-store' });
+      const r = await apiFetch(ENDPOINT(), { signal: my.signal, cache: 'no-store' });
       const type = r.headers.get('content-type') || '';
       // the Vite dev server answers /api/adsb with index.html and 200
       if (!type.includes('json')) throw Object.assign(new Error('no /api/adsb endpoint here (dev server?)'), { quiet: true });

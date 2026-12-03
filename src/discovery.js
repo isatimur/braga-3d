@@ -1,6 +1,7 @@
 import { language, locale, t } from './i18n.js';
 import { loadPhoto } from './net-adapt.js';
 import { CITY } from './city.js';
+import { apiFetch } from './api-origin.js';
 import { assetUrl } from './data.js';
 import { dailyPlace, readSaved, osmLink, walkingLink } from './discovery-state.js';
 
@@ -216,7 +217,7 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
     if (CITY.id !== 'braga' || loadingNews || (!force && Date.now() - newsAt < 900000)) return;
     loadingNews = true; newsStatus.textContent = c.loading; retry.hidden = true;
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/news?city=braga`, { signal: AbortSignal.timeout(10000) });
+      const res = await apiFetch('/api/news?city=braga', { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('unavailable');
       const data = await res.json();
       const checked = Date.parse(data.checkedAt);

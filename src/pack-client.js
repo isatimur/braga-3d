@@ -8,6 +8,7 @@
 //
 // Never starts by itself. The UI calls start() when the user taps.
 import { language } from './i18n.js';
+import { isNativeShell } from './api-origin.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MANIFEST_URL = 'pack-manifest.json';
@@ -39,8 +40,12 @@ export function createPackClient({ origin = '', scope = null } = {}) {
   let manifest = null;
   let ctl = null;
   let status = { phase: 'idle', bytes: 0, totalBytes: 0, count: 0, totalCount: 0, error: '' };
-  const root = scope || new URL(BASE, location.href).href;
+  // the Cache API takes only http(s) keys: the native shell (capacitor://) keys the pack under a made-up host
+  const root = scope || (isNativeShell() ? 'https://pack.braga.invalid/' : new URL(BASE, location.href).href);
   const url = (p) => (origin ? new URL(p, origin.endsWith('/') ? origin : `${origin}/`).href : `${BASE}${p}`);
+
+  // the header tells our worker to let the request through; a cross-origin site needs no worker and no preflight
+  const dlHeaders = origin ? undefined : { 'x-pack-dl': '1' };
 
   const emit = (patch) => {
     status = { ...status, ...patch };
@@ -55,19 +60,37 @@ export function createPackClient({ origin = '', scope = null } = {}) {
   };
 
   async function fetchManifest() {
-    const res = await fetch(url(MANIFEST_URL), { cache: 'no-store', headers: { 'x-pack-dl': '1' } });
+    const res = await fetch(url(MANIFEST_URL), { cache: 'no-store', headers: dlHeaders });
     if (!res.ok) throw new Error(`manifest HTTP ${res.status}`);
     const m = await res.json();
     if (m?.schema !== 1 || !m.packs) throw new Error('manifest schema');
+    if (isNativeShell()) {
+      // the app's own page and code come with the app, not with the site's release
+      const keep = (f) => !/^(index\.html|manifest\.webmanifest|icons\/|static\/)/.test(f[0]);
+      const files = m.packs.core.files.filter(keep);
+      m.packs.core = { files, count: files.length, bytes: files.reduce((a, f) => a + f[1], 0) };    }
     return m;
   }
 
   // Everything the panel shows before a download: sizes per pack, what is
   // installed, what an update would fetch, the storage estimate.
+  // The native app ships the core pack inside its bundle: its own manifest is the
+  // list of what is already on the device. null on the web.
+  let bundledP = null;
+  const bundled = () => {
+    if (!isNativeShell()) return Promise.resolve(null);
+    bundledP ||= fetch(`${BASE}${MANIFEST_URL}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((m) => ({ version: m.version, hashes: new Set(Object.values(m.packs).flatMap((p) => p.files.flatMap((f) => [f[2], f[3]]).filter(Boolean))) }))
+      .catch(() => null);
+    return bundledP;
+  };
+
   async function info() {
     core = await loadSwCore();
     const cache = await cacheOpen();
-    const state = await core.readState(cache, root);
+    const own = await bundled();
+    const state = (await core.readState(cache, root)) || (own ? { version: own.version, installed: ['core'], files: {} } : null);
     let online = true;
     try {
       manifest = await fetchManifest();
@@ -76,7 +99,7 @@ export function createPackClient({ origin = '', scope = null } = {}) {
       manifest = null;
       if (!state) return { available: false, online, state: null, error: String(e.message || e), storage: await storage() };
     }
-    const have = new Set(await core.cachedHashes(cache, root));
+    const have = new Set([...(await core.cachedHashes(cache, root)), ...(own?.hashes || [])]);
     const packs = {};
     if (manifest) {
       for (const n of core.PACK_NAMES) {
@@ -122,8 +145,9 @@ export function createPackClient({ origin = '', scope = null } = {}) {
       manifest = await fetchManifest();
       const cache = await cacheOpen();
       const prev = await core.readState(cache, root);
-      const want = [...new Set([...(prev?.installed || []), ...names])];
-      const have = new Set(await core.cachedHashes(cache, root));
+      const own = await bundled();
+      const want = [...new Set([...(prev?.installed || []), ...(own ? ['core'] : []), ...names])];
+      const have = new Set([...(await core.cachedHashes(cache, root)), ...(own?.hashes || [])]);
       const plan = core.planDownload(manifest, want, have);
       emit({ phase: 'downloading', bytes: 0, totalBytes: plan.bytes, count: 0, totalCount: plan.count });
       const out = await core.runDownload({
@@ -131,7 +155,7 @@ export function createPackClient({ origin = '', scope = null } = {}) {
         concurrency: 6,
         signal,
         // header x-pack-dl: the worker lets the request through to the network
-        fetchFile: (f, attempt) => fetch(url(f.path), { signal, cache: attempt ? 'reload' : 'default', headers: { 'x-pack-dl': '1' } }),
+        fetchFile: (f, attempt) => fetch(url(f.path), { signal, cache: attempt ? 'reload' : 'default', headers: dlHeaders }),
         store: (f, bytes) => core.storeFile(cache, root, f, bytes),
         onProgress: (p) => emit({ bytes: p.bytes, totalBytes: plan.bytes, count: p.count, totalCount: plan.count }),
       });
@@ -140,7 +164,10 @@ export function createPackClient({ origin = '', scope = null } = {}) {
         return status;
       }
       if (!out.complete) {
-        emit({ phase: 'error', error: out.dead ? 'offline' : `${out.failed.length} files failed` });
+        // three network failures in a row: the line is down. Any other failure shows its own words.
+        const net = out.failed.length && out.failed.every((f) => /failed to fetch|load failed|network|timed out/i.test(f.error));
+        if (!net) console.warn('[braga] pack download failed', out.failed.slice(0, 3));
+        emit({ phase: 'error', error: out.dead && net ? 'offline' : `${out.failed.length} files failed: ${out.failed[0]?.path} ${out.failed[0]?.error}` });
         return status;
       }
       await core.writeState(cache, root, core.nextState(prev, manifest, want));

@@ -6,6 +6,7 @@ import './offline.css';
 import { t } from './i18n.js';
 import { canOfferOfflinePack } from './net-adapt.js';
 import { createPackClient, formatBytes } from './pack-client.js';
+import { apiOrigin } from './api-origin.js';
 
 const PACK_LABELS = [
   ['core', 'Город: здания, улицы, модели'],
@@ -23,7 +24,7 @@ const el = (tag, cls, text) => {
 };
 const fill = (s, vars) => Object.entries(vars).reduce((a, [k, v]) => a.replace(`{${k}}`, v), s);
 
-export function installOffline({ hud = null, mountTool = null, client = createPackClient(), canOffer = canOfferOfflinePack } = {}) {
+export function installOffline({ hud = null, mountTool = null, client = createPackClient({ origin: apiOrigin() || '' }), canOffer = canOfferOfflinePack } = {}) {
   let root = null;
   let last = null; // info()
   const checks = new Map(); // pack -> checkbox

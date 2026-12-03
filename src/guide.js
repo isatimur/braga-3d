@@ -19,6 +19,7 @@ import { t, language, locale } from './i18n.js';
 import { CITY } from './city.js';
 import { mountTool } from './ui.js';
 import { weatherFromCode } from './live.js';
+import { apiFetch } from './api-origin.js';
 
 const ENDPOINT = '/api/guide';
 const VOICE_KEY = 'braga-guide-voice';
@@ -402,7 +403,7 @@ export function createGuide({ landmarks, select, getActive, project, rig, reduce
   async function post(payload) {
     let r;
     try {
-      r = await fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+      r = await apiFetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
     } catch {
       return { kind: 'offline' };
     }

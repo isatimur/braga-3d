@@ -103,6 +103,10 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {
+      "source": "/(pack-manifest.json|data/(.*)|assets/(.*)|cities/(.*)|static/(.*))",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/sw-core.js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
