@@ -122,6 +122,9 @@ export const LARGE_KINDS = ['carrossel', 'roda-gigante', 'pista-gelo', 'palco-ar
 export const GREEN_OK_FALSE_KINDS = ['presepio', 'casa-pai-natal', 'rena'];
 export const greenWaived = (prop) => typeof prop.green_ok === 'string' && !!prop.green_ok.trim()
   && (prop.claim === true ? LARGE_KINDS.includes(prop.kind) : prop.claim === false && GREEN_OK_FALSE_KINDS.includes(prop.kind));
+// rule 18 waiver: only the tree and its stage may stand over a fountain basin
+export const OVER_FOUNTAIN_KINDS = ['arvore-natal', 'palco-arvore'];
+export const overFountainOk = (prop) => typeof prop.over_fountain === 'string' && !!prop.over_fountain.trim() && OVER_FOUNTAIN_KINDS.includes(prop.kind);
 export const GREEN_MAX = 0.1; // the footprint share on green ground
 const GREEN_STEP_M = 0.5;
 // the share (0 to 1) of a footprint lying on green ground, by a 0.5 m lattice
@@ -159,7 +162,8 @@ export function placementViolations(doc, world, lat0) {
           if (o.road >= ROAD_MIN_M2) out.push({ id, rule: 16, reason: `${Math.round(o.road)} m2 of the footprint on a carriageway${o.street ? ` (${o.street})` : ''}` });
           const t = (world.trees || []).filter((p) => distToShape(shape, p) <= TREE_GAP_M).length;
           if (t) out.push({ id, rule: 17, reason: `${t} tree trunk(s) within the footprint plus ${TREE_GAP_M} m` });
-          const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id);
+          // over_fountain (a reason) waives the water part of a landmark outline: the stage and tree stand over the Praça fountain (owner ask of 2026-12-02)
+          const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id).filter((q) => !(overFountainOk(prop) && / water#\d+$/.test(q)));
           if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
           // a claim:true row names a real thing at a real place; a non-empty green_ok says why it stays on green ground
           if (LARGE_KINDS.includes(prop.kind) && world.green?.length && !greenWaived(prop)) {
@@ -296,6 +300,8 @@ export function dressingErrors(doc, ctx = {}) {
         if (prop.coat != null && (prop.kind !== 'rena' || !['white', 'brown'].includes(prop.coat))) err(`[19] ${pw}: coat is "white" or "brown" and only on rena`);
         // rule 20: green_ok (a reason) is for a claim:true row of a large kind, or a claim:false row of GREEN_OK_FALSE_KINDS
         if (prop.green_ok != null && !greenWaived(prop)) err(`[20] ${pw}: green_ok is a reason string on a claim:true row of ${LARGE_KINDS.join(', ')}, or on a claim:false row of ${GREEN_OK_FALSE_KINDS.join(', ')}`);
+        // rule 18: over_fountain (a reason) is for the tree and its stage only
+        if (prop.over_fountain != null && !overFountainOk(prop)) err(`[18] ${pw}: over_fountain is a reason string on ${OVER_FOUNTAIN_KINDS.join(' and ')} only`);
         // rule 5
         if (prop.claim === true) {
           if (!vSource(prop.source)) err(`[5] ${pw}: claim needs a source with status V, read on or before today`);

@@ -187,7 +187,9 @@ test('onProps: the indices of the props that are on', () => {
   assert.deepEqual(onProps(avenida, NATAL, 20270107, 13), []);
   assert.deepEqual(onProps(municipal, NATAL, 20261212, 13), [0, 1]); // the bolo-rei table that day, the rink every day
   assert.deepEqual(onProps(municipal, NATAL, 20261210, 13), [1]);
-  assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20261210, 3), [0, 1, 2, 3]); // the tree and the stage (no when), the carousel and the gate (market window)
+  const all = sites['natal/republica'].props.map((_, i) => i);
+  assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20261210, 3), all); // the tree and the stage (no when), the rest on the market window
+  assert.equal(all.length, 18); // the tree, the stage, the carousel, the gate, then (dream round) the wheel, 8 stalls and 5 festoons on the promenade
   assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20270107, 3), [0, 1]); // the carousel and the gate end with the market window
 });
 
@@ -356,7 +358,7 @@ test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', ()
   const real = Math.min(...DOC.sets[0].sites[1].props.map((p) => planeM(propAt(DOC.sets[0].sites[1], p, LAT0), [church.lat, church.lon], LAT0)));
   assert.ok(real > 90, `nearest prop ${real.toFixed(1)} m`);
   // an avoid point
-  has(errorsOf(() => {}, { avoid: [[41.551283, -8.422872]] }), /^\[9\] site natal\/republica prop 0 \(arvore-natal\): under 60 m from an avoid point \(0 m\)/);
+  has(errorsOf(() => {}, { avoid: [[41.551283, -8.422872]] }), /^\[9\] site natal\/republica prop 0 \(arvore-natal\): under 60 m from an avoid point \(2\d m\)/); // the tree stands 20 m from the site origin since the dream round
   // a cortejo route is sampled every 5 m
   has(errorsOf((d, s) => { s.cortejos = [{ ...CORTEJO, route: [[41.55156, -8.4200], [41.55111, -8.4222]] }]; }), /^\[9\] cortejo natal\/parada: the route passes under 60 m from congregados/);
   // a quiet set may stand by a church
@@ -387,8 +389,8 @@ test('dressingErrors rule 12: a prop with on_way stands within 3 m of that way',
 });
 
 test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every solid prop', () => {
-  // the tree is at the natal/republica origin; a pose 2 m from it is inside 7 + 1 m
-  const tree = project(DOC.sets[0].sites[0].at);
+  // the tree stands on the Praça fountain (dream round), not at the site origin; a pose 2 m from it is inside 7 + 1 m
+  const tree = project(propAt(DOC.sets[0].sites[0], DOC.sets[0].sites[0].props[0], LAT0));
   has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 2, z: tree.z } } })), /^\[13\] pose bad is 2\.0 m from natal\/republica arvore-natal/);
   // the stage (solid_r 11.4) needs 11.4 + 1 = 12.4 m
   has(dressingErrors(DOC, ctxOf({ poses: { bad: { x: tree.x + 12, z: tree.z } } })), /^\[13\] pose bad is 12\.0 m from natal\/republica palco-arvore \(needs 12\.4 m\)/);
@@ -396,7 +398,7 @@ test('dressingErrors rule 13: a probe pose keeps the extent + 1 m from every sol
 });
 
 test('dressingErrors rule 14: a solid prop keeps PICK_M + extent from a find and 12 m from a person', () => {
-  const [lat, lon] = DOC.sets[0].sites[0].at;
+  const [lat, lon] = propAt(DOC.sets[0].sites[0], DOC.sets[0].sites[0].props[0], LAT0); // the tree, on the fountain
   has(dressingErrors(DOC, ctxOf({ finds: [[lat + 5 / 110574, lon]] })), /^\[14\] natal\/republica arvore-natal: 5\.0 m from a festas find \(needs 9\.5 m\)/);
   // the stage needs 2.5 + 11.4 = 13.9 m; the martelinho find moved to 14.2 m for it (data/festas.json)
   has(dressingErrors(DOC, ctxOf({ finds: [[lat + 10 / 110574, lon]] })), /^\[14\] natal\/republica palco-arvore: 10\.0 m from a festas find \(needs 13\.9 m\)/);
@@ -423,7 +425,8 @@ test('data/dressing.json: the Natal table of the spec', () => {
   // the market: 14 stalls, 12 tunnel strings (six X pairs), 2 festoons; the avenida keeps its 8 stalls and gains 6 festoons
   const count = (s, kind) => sites[s].props.filter((p) => p.kind === kind).length;
   assert.deepEqual(['banca', 'festao'].map((k) => count('natal/mercado', k)), [14, 14]);
-  assert.deepEqual(['banca', 'festao', 'roda-gigante', 'casa-pai-natal'].map((k) => count('natal/avenida', k)), [8, 6, 1, 0], 'the house moved out of the avenida');
+  assert.deepEqual(['banca', 'festao', 'roda-gigante', 'casa-pai-natal'].map((k) => count('natal/avenida', k)), [8, 6, 0, 0], 'the house moved out of the avenida, the wheel into the republica site (dream round: it shows from the praça)');
+  assert.equal(count('natal/republica', 'roda-gigante'), 1);
   // v2c: the nativity scene, the house and four reindeer stand in the north garden (dx < 0), claim:false with a green_ok reason
   assert.deepEqual(['presepio', 'casa-pai-natal', 'rena'].map((k) => count('natal/mercado', k)), [1, 1, 4]);
   const garden = sites['natal/mercado'].props.filter((p) => ['presepio', 'casa-pai-natal', 'rena'].includes(p.kind));
@@ -456,9 +459,10 @@ function project([lat, lon]) {
 // the per-kind table of the spec (Part `dress`): body + bulbs, desktop / lite
 // [body desktop, body lite, bulbs desktop, bulbs lite] in bulbs (8 triangles each); the total row is the sum
 const TABLE = {
-  'arvore-natal': [2300, 1200, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
+  // dream round (2026-12-03): the tree gains ten wire spheres (rings in the lights mesh), the stage a rail and a lit side, the gate garlanded posts
+  'arvore-natal': [2800, 1300, 1200, 600], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [340, 210, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
-  'palco-arvore': [230, 130, 24, 12], 'portico-mercado': [420, 280, 16, 8], festao: [170, 100, 22, 11],
+  'palco-arvore': [460, 230, 24, 12], 'portico-mercado': [500, 380, 16, 8], festao: [170, 100, 22, 11],
   presepio: [800, 480, 12, 6], rena: [110, 84, 0, 0],
 };
 const tris = (k) => {
@@ -872,6 +876,17 @@ test('rule 20 on the real data: the carousel, the gate, the stage and the wheel 
   const car = old.sets[0].sites[0].props.find((p) => p.kind === 'carrossel');
   [car.dx, car.dz] = [14, 39];
   assert.deepEqual(placementViolations(old, world, LAT0).filter((v) => v.rule === 20).map((v) => v.id), ['natal/republica prop 2 (carrossel)']);
+});
+
+test('rule 18 (dream round): over_fountain waives the water part of a landmark outline for the tree and its stage only', () => {
+  const water = { id: 'landmark praca-republica water#1', xy: [[-9, -9], [9, -9], [9, 9], [-9, 9]] };
+  const wall = { id: 'landmark praca-republica building#2', xy: [[-9, -9], [9, -9], [9, 9], [-9, 9]] };
+  const stage = (over) => ({ kind: 'palco-arvore', solid_r: 11.4, claim: false, ...over });
+  assert.equal(placeOf(stage(), worldOf({ polys: [water] }))[0].rule, 18, 'no reason, no waiver');
+  assert.deepEqual(placeOf(stage({ over_fountain: 'the stage covers the fountain' }), worldOf({ polys: [water] })), []);
+  assert.equal(placeOf(stage({ over_fountain: 'the stage covers the fountain' }), worldOf({ polys: [wall] }))[0].rule, 18, 'a building is never waived');
+  const doc = (p) => ({ v: 1, sets: [{ id: 's', calendar_id: 'c', usual_from: '12-01', sites: [{ ...SITE, anchor: 'x', props: [{ dx: 0, dz: 0, ry: 0, source: 'x', claim: false, ...p }] }] }] });
+  has(dressingErrors(doc({ kind: 'banca', solid_r: 1.8, over_fountain: 'x' }), { lat0: 41.5503 }), /^\[18\] .*over_fountain is a reason string on arvore-natal and palco-arvore only/);
 });
 
 test('placement: dressingErrors reports each violation as [rule] with the prop id', () => {

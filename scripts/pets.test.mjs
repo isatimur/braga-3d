@@ -309,7 +309,9 @@ test('c: metres equal the projection; pairs near the show radius; counts at the 
   }
   // Rev. 5.1 listed three pairs. The browser tour (Gate 4 step 3) found roofed and blocked cells under five seeds,
   // EXTRA_SOLIDS moved Farrusco, Bolacha, Lua, Pipoca and Salsicha, and Bolacha now lies 59.9-66.1 m from Piloto.
-  assert.deepEqual(pairs.sort(), ['bolacha-piloto', 'mel-bobi', 'piloto-bobi', 'tareco-mimi'].sort());
+  // Dream round (2026-12-03): the Natal stage stands on the Praça fountain, so place-pets moved Bolacha off it
+  // (data/pets.json, the evidence file), and the pair bolacha-piloto no longer lies at the show radius.
+  assert.deepEqual(pairs.sort(), ['mel-bobi', 'piloto-bobi', 'tareco-mimi'].sort());
   assert.ok(maxNear <= 4, `${maxNear}`);
   const budget = read('perf/budgets.json').walk;
   for (const pose of [budget.probe.start, budget.sites['avenida-central'], budget.sites['se-braga']]) {

@@ -1138,7 +1138,7 @@ function buildFountains({ project, heightAt, items, mobile }) {
   let k = 0;
   emitters.forEach((e, ei) => {
     const n = Math.round(counts[ei] * scale);
-    const si = SITES.indexOf(e.site);
+    const si = e.id === 'praca-republica' ? SITES.length : SITES.indexOf(e.site); // the Praça jet has its own hide slot: the Natal stage covers it
     for (let i = 0; i < n; i++) {
       let vx = 0;
       let vy = 0;
@@ -1218,7 +1218,7 @@ function buildFountains({ project, heightAt, items, mobile }) {
     uLifeTime: LIFE_UNIFORMS.uLifeTime,
     uHeight: { value: 900 },
     uColor: { value: new THREE.Color(0.8, 0.85, 0.9) },
-    uHide: { value: new Float32Array(SITES.length) },
+    uHide: { value: new Float32Array(SITES.length + 1) },
     uG: { value: GRAVITY },
   };
   const mat = new THREE.ShaderMaterial({
@@ -1229,7 +1229,7 @@ function buildFountains({ project, heightAt, items, mobile }) {
       uniform float uLifeTime;
       uniform float uHeight;
       uniform float uG;
-      uniform float uHide[${SITES.length}];
+      uniform float uHide[${SITES.length + 1}];
       attribute vec3 aVel;
       attribute vec3 aLife;
       attribute float aKind;
@@ -1244,7 +1244,7 @@ function buildFountains({ project, heightAt, items, mobile }) {
         gl_Position = projectionMatrix * mv;
         float d = -mv.z;
         float hide = 0.0;
-        for (int i = 0; i < ${SITES.length}; i++) if (abs(aLife.z - float(i)) < 0.5) hide = uHide[i];
+        for (int i = 0; i < ${SITES.length + 1}; i++) if (abs(aLife.z - float(i)) < 0.5) hide = uHide[i];
         // droplets of about 12 cm; mist puffs are larger and softer
         float px = 0.03 * projectionMatrix[1][1] * uHeight * 0.5 / d;
         if (aKind > 1.5) px *= 2.4;
@@ -1270,6 +1270,7 @@ function buildFountains({ project, heightAt, items, mobile }) {
   points.frustumCulled = false;
   points.renderOrder = 20;
   const sitesItems = SITES.map((s) => byId(s));
+  const control = { cover: false };
 
   function update(camera, { atmosphere, height, camDist }) {
     // only near: a droplet from far away is less than a pixel
@@ -1283,13 +1284,15 @@ function buildFountains({ project, heightAt, items, mobile }) {
       const it = sitesItems[i];
       uniforms.uHide.value[i] = it && !it.meshes[0].visible ? 1 : 0;
     }
+    // the Praça jet: also off while the Natal stage stands over the basin (fountain-cover.js)
+    uniforms.uHide.value[SITES.length] = uniforms.uHide.value[SITES.indexOf('praca-republica')] || control.cover ? 1 : 0;
     // water catches the sky and the sun; at night the lamps of the square
     const st = atmosphere.state;
     const sunK = Math.min(1, st.lightI / 4) * Math.max(0, atmosphere.sunDir.y + 0.1);
     addScaled(uniforms.uColor.value.copy(st.mid).multiplyScalar(0.7), st.light, 0.55 * sunK);
     if (st.night > 0) uniforms.uColor.value.lerp(NIGHT_WATER, st.night * 0.8);
   }
-  return { object: points, update, emitters, stats: { fountains: emitters.length, particles: total } };
+  return { object: points, update, emitters, control, stats: { fountains: emitters.length, particles: total } };
 }
 const NIGHT_WATER = new THREE.Color(0.5, 0.42, 0.3);
 

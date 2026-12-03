@@ -490,3 +490,17 @@ Code: `presepio`, `rena`, tests (v2c list). Data: the nativity scene, the house 
 
 5. `node scripts/check-offline.mjs` and `node scripts/check-photo-slow.mjs`: unchanged.
 6. `node scripts/place-pets.mjs` check mode (P5) and `node --test scripts/pets.test.mjs`; `node --test scripts/mochila.test.mjs`.
+
+## Dream round (2026-12-03): the owner's asks of 2026-12-02
+
+These asks override the placement table above where they differ.
+
+| Ask | What the code does |
+|---|---|
+| The tree stands where the fountain is; the stage covers it | `arvore-natal` and `palco-arvore` of `natal/republica` stand at dx -12.66, dz -16.22 (the fountain centre). Both rows carry `over_fountain` (a reason string), a rule 18 waiver that skips the water part of the Praça landmark outline, for these two kinds only. `src/fountain-cover.js` collapses the triangles of the fountain model under the stage, and `life.js` stops the particle jet while `dressing.state.covers` holds a disc. |
+| The gate stands closer to the tree | `portico-mercado` at dx -14..-2, dz 16 (32 m from the tree; it stood 77 m off). Eight stalls and five festoons now line the promenade between the gate and the market. |
+| The Turismo building as in photos 37, 38, 47, 48 | `src/models/turismo.js`, a monument (`cities/braga.json`, id `turismo-braga`) on the corner of OSM building 7788: a round bay with two tiers of arched windows, the word on a curved frame, a curved canopy, a recessed entrance with blue doors, a clock tower with a flagpole, a granite ground floor with blue-framed shop windows, a long white wing and a darker brown wing. |
+| The Ferris wheel closer, visible from the praça | The wheel joined `natal/republica` at dx 4, dz 180 (about 190 m from the tree; it stood 310 m off, in `natal/avenida`, a site that never shows from the praça on a phone). |
+| Decorations and the night | A two-deck carousel with a striped canopy and lit strips; a red drum with a rail, steps and a lit side; ten glowing wire spheres on the tree; a garlanded gate with a large red bow; municipal red for the stage, gate and bows. Bulbs, the star and the spheres use emit 1, which the landmark shader now lifts to three times the clamp so the bloom pass (threshold 1.5) takes them. |
+
+Budgets after the round: `natal/republica` 21 568 triangles on desktop (cap 30 000) and 11 384 on a phone (cap 12 000); the dressing chunk is 8 313 bytes gzip (cap 9 000). The per-kind rows in `scripts/dressing.test.mjs` grew for the tree, the stage and the gate. Place-pets moved Bolacha off the stage (`data/pets.json`, the evidence file).

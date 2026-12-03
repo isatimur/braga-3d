@@ -61,6 +61,18 @@
         { "fact": "front finished 1717, first Baroque front of Braga, niche with St Vincent, papal cross; bell tower behind the chancel, rebuilt 1812", "url": "https://pt.wikipedia.org/wiki/Igreja_de_S%C3%A3o_Vicente_(S%C3%A3o_Vicente)" },
         { "fact": "form, materials and heights (estimates from photos)", "url": "https://commons.wikimedia.org/wiki/Category:Igreja_de_S%C3%A3o_Vicente_(Braga)" }
       ]
+    },
+    {
+      "id": "turismo-braga",
+      "model": "turismo-braga",
+      "name": "Turismo de Braga (Avenida da Liberdade 1)",
+      "lat": 41.55102,
+      "lon": -8.422642,
+      "osm": "n1446982097",
+      "sources": [
+        { "fact": "the place: the Loja Interativa Turismo de Braga, the corner of Praça da República and Avenida da Liberdade (the model stands on the NW corner of OSM building 7788 of data/buildings.json)", "url": "https://www.openstreetmap.org/node/1446982097" },
+        { "fact": "form, materials and heights (estimates from the owner's photos of 2026-12-02): white art-deco corner with a round bay, a clock tower and flagpole, the word on a curved frame, a curved canopy, a granite ground floor with blue-framed shop windows, a darker brown neighbour", "url": "https://www.openstreetmap.org/node/1446982097" }
+      ]
     }
   ],
   "locale_default": "ru",

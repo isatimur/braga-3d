@@ -66,7 +66,7 @@ const CONE = { y0: 0, y1: 27.2, r0: 6.5, n: 8 };
 const coneR = (y) => (y <= CONE.y0 ? CONE.r0 : y >= CONE.y1 ? 0 : CONE.r0 * Math.pow(1 - (y - CONE.y0) / (CONE.y1 - CONE.y0), 0.8));
 // `n` points at equal arc length on a helix of `turns` turns over y0..y1, `off` m outside the cone
 function helix(n, turns, y0, y1, off) {
-  const steps = 4000, pts = [];
+  const steps = 1600, pts = []; // 1 600 samples place the bulbs to a few centimetres, and cost under half the time of 4 000 (the phone build budget)
   let len = 0, prev = null;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, y = y0 + (y1 - y0) * t, a = t * turns * TAU, R = coneR(y) + off;
@@ -124,9 +124,20 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
   // 1 180 bulbs (590 on lite) on a helix of 26 turns, equally spaced along it
   helix(1180, 26, 0.6, 26.5, 0.12).forEach((p, j) => {
     if (keep(j, lite)) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a));
-    // 20 ornaments (10 on lite) at every 59th bulb position, a little further out
-    if (j % 59 === 0 && keep(j / 59, lite)) k.ico(0.3, 0, (j / 59) % 2 ? 'gold' : 'flowerRed', p.x + Math.cos(p.a) * 0.2, p.y, p.z + Math.sin(p.a) * 0.2, (j / 59) % 2 ? NO : {});
   });
+  // the glowing wire spheres of the municipal tree (photos 58-62): 10 (5 on lite), r 1.5 m low to 0.8 m high,
+  // set on the cone along a golden-angle spiral. By day a gold ball at the centre; by night three open
+  // rings (the equator and two meridians, 12 segments each, 8 on lite) that glow like a wire globe.
+  const ns = lite ? 5 : 10, rs = lite ? 8 : 12;
+  for (let i = 0; i < ns; i++) {
+    const f = lite ? 2 : 1, y = 4.5 + i * f * 2, a = i * f * 2.4, sr = 1.5 - 0.7 * (y / 24);
+    const R = coneR(y) + sr * 0.35, cx = Math.cos(a) * R, cz = Math.sin(a) * R;
+    k.ico(sr * 0.3, 0, 'gold', cx, y, cz, NO);
+    const ring = { open: true, emit: 1, mat: MAT.flat, jit: 0 };
+    b.cyl(sr, sr, 0.12, rs, HOT, cx, y - 0.06, cz, ring);
+    b.cyl(sr, sr, 0.12, rs, HOT, cx, y - 0.06, cz, { ...ring, rx: Math.PI / 2 });
+    if (!lite) b.cyl(sr, sr, 0.12, rs, HOT, cx, y - 0.06, cz, { ...ring, rz: Math.PI / 2 });
+  }
 }
 
 // ---- contorno-porta-nova: no footprint. The Arco da Porta Nova (src/models/
@@ -228,8 +239,8 @@ function banca(k, b, prop, { lite, drop = 0 }) {
   }
   // the festive ridge (Natal v2): a red name board with no text, a red bow, a garland; all over 3.0 m
   k.box(3.4, 0.12, 0.12, 'foliageDark', 0, 2.98, 0);
-  k.box(1.6, 0.4, 0.06, 'flowerRed', 0, 3.05, 0.1);
-  if (!lite) for (const rz of [0.5, -0.5]) k.box(0.35, 0.2, 0.06, 'flowerRed', 0, 3.15, 0.16, { rz });
+  k.box(1.6, 0.4, 0.06, RED, 0, 3.05, 0.1);
+  if (!lite) for (const rz of [0.5, -0.5]) k.box(0.4, 0.22, 0.07, RED, 0, 3.15, 0.16, { rz });
   for (let j = 0; j < 12; j++) if (keep(j, lite)) bulb(b, -1.5 + j * (3 / 11), 2.4, 1.38, bulbR(lite)); // on the eave, above the valance
   glow(b, 2.8, 1.0, 0.05, 0, 1.2, -0.9); // the lit inside, on the back wall
   glow(b, 2.9, 0.05, 1.8, 0, 2.2, 0); // the lit ceiling
@@ -248,26 +259,47 @@ function casaPaiNatal(k, b, prop, { drop = 0 } = {}) {
 }
 
 // ---- carrossel: circle 4.5, a platform, a gold pole, 8 posts, 8 horses, a maroon cone roof.
+// Dream round (photos 47, 48 and the municipal night shots): a two-deck carousel. A white drum with a red band, a
+// gold pole and eight gold posts, eight horses on the lower deck and eight on the upper (a cream floor and a
+// ring rail at 3.7 m), a gold-and-green frieze under a red-and-white striped canopy, a gold horse on top; by
+// night the frieze, the rim of each deck and the canopy edge glow. The upper deck is a little smaller.
 function carrossel(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24;
   k.cyl(4.5, 4.5, 1.0 + drop, seg, 'white', 0, -SKIRT - drop, 0);
-  k.cyl(0.35, 0.35, 3.4, 12, 'gold', 0, 0.4, 0, NO);
+  k.cyl(4.52, 4.52, 0.3, seg, RED, 0, 0.1, 0, { open: true }); // the red band of the drum
+  k.cyl(0.35, 0.35, 5.0, 12, 'gold', 0, 0.4, 0, NO);
+  k.cyl(4.2, 4.2, 0.25, seg, 'cream', 0, 3.55, 0); // the upper floor
+  k.cyl(4.1, 4.1, 0.9, seg, 'cream', 0, 3.8, 0, { open: true }); // its rail, a solid band
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
-    k.cyl(0.08, 0.08, 3.0, 6, 'gold', Math.cos(a) * 3.8, 0.4, Math.sin(a) * 3.8, NO);
+    k.cyl(0.08, 0.08, 3.5, 6, 'gold', Math.cos(a) * 3.8, 0.4, Math.sin(a) * 3.8, NO);
     if (keep(i, lite)) {
-      const ha = (i / 8) * TAU;
-      k.box(0.5, 0.8, 1.0, i % 2 ? 'terracotta' : 'cream', Math.cos(ha) * 3.0, 0.9, Math.sin(ha) * 3.0, { ry: -ha }); // the long side along the tangent
+      const ha = (i / 8) * TAU, pc = i % 2 ? 'terracotta' : 'cream';
+      k.box(0.5, 0.8, 1.0, pc, Math.cos(ha) * 3.0, 0.9, Math.sin(ha) * 3.0, { ry: -ha }); // the long side along the tangent
+      k.box(0.45, 0.7, 0.9, i % 2 ? 'cream' : 'doorBlue', Math.cos(ha + 0.4) * 3.2, 4.0, Math.sin(ha + 0.4) * 3.2, { ry: -ha - 0.4 }); // the upper deck
     }
   }
-  k.cone(4.7, 1.8, seg, 'maroon', 0, 3.8, 0);
-  k.ico(0.3, 0, 'gold', 0, 5.7, 0, NO);
-  // 48 bulbs: 24 at radius 4.6, y 3.75, every 15 deg; 24 at radius 4.55, y 0.45, every 15 deg plus 7.5 deg
+  k.cyl(4.75, 4.75, 0.8, seg, 'gold', 0, 4.4, 0, { ...NO, open: true }); // the frieze
+  k.cyl(4.78, 4.78, 0.4, seg, 'foliageDark', 0, 4.6, 0, { open: true }); // the green panel in it
+  // the canopy: a red cone with six white wedges
+  k.cone(5.0, 1.8, seg, RED, 0, 5.2, 0);
+  for (let w = 0; w < (lite ? 4 : 6); w++) {
+    const t0 = (w / (lite ? 4 : 6)) * TAU, tl = TAU / (lite ? 8 : 12);
+    k.add(new THREE.ConeGeometry(5.02, 1.8, 6, 1, false, t0, tl), 'white', { x: 0, y: 5.2 + 0.9, z: 0, flat: true });
+  }
+  k.ico(0.3, 0, 'gold', 0, 7.0, 0, NO);
+  k.box(0.2, 0.6, 0.9, 'gold', 0, 7.2, 0, NO); // the gold horse on top, reduced to its body
+  // 48 bulbs: 24 at radius 4.8, y 4.4 (the frieze), every 15 deg; 24 at radius 4.55, y 0.45, every 15 deg plus 7.5 deg
   for (let j = 0; j < 48; j++) {
     if (!keep(j, lite)) continue;
-    const hi = j < 24, a = ((hi ? j : j - 24) * 15 + (hi ? 0 : 7.5)) * (Math.PI / 180), R = hi ? 4.6 : 4.55;
-    bulb(b, Math.cos(a) * R, hi ? 3.75 : 0.45, Math.sin(a) * R, bulbR(lite), Math.cos(a), Math.sin(a));
+    const hi = j < 24, a = ((hi ? j : j - 24) * 15 + (hi ? 0 : 7.5)) * (Math.PI / 180), R = hi ? 4.8 : 4.55;
+    bulb(b, Math.cos(a) * R, hi ? 4.35 : 0.45, Math.sin(a) * R, bulbR(lite), Math.cos(a), Math.sin(a));
   }
+  // the lit strips: the frieze, the rim of the upper deck, the canopy edge
+  const strip = { open: true, emit: 0.8, mat: MAT.flat, jit: 0 };
+  b.cyl(4.8, 4.8, 0.25, seg, HOT, 0, 4.65, 0, strip);
+  b.cyl(4.14, 4.14, 0.12, seg, HOT, 0, 3.75, 0, strip);
+  b.cyl(5.03, 5.03, 0.1, seg, HOT, 0, 5.2, 0, strip);
 }
 
 // ---- roda-gigante: circle 6. The ring plane is the local x-y plane; hub at
@@ -344,17 +376,34 @@ function boloReiGigante(k, b, prop, { lite, drop = 0 }) {
 // a white band on its rim, two low steps on the +z side, 24 bulbs (12 on
 // lite) on the rim. The tree stands 0.4 m into the drum. No text on the band.
 const STAGE_R = 11.0; // the drum is far wider than the tree (photos 58 and 62); circle 11.4
+// Dream round: the drum is 0.9 m high (it stands over the Praça fountain, whose
+// basin main.js hides: fountain-cover.js), with a silver rail round its top and
+// two steps on the +z side; by night its side glows red.
+const STAGE_H = 0.9;
+const RED = 0xb3161c; // the municipal red of the stage, the gate and the bows (photos 58-62); the palette's flowerRed is a brick
+const GLOW_RED = new THREE.Color(RED).multiplyScalar(2.2);
 function palcoArvore(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24;
-  k.cyl(STAGE_R, STAGE_R, 1.0 + drop, seg, 'flowerRed', 0, -SKIRT - drop, 0);
-  // the rim band, y 0.26 to 0.42; open at both ends, so the drum top stays red (a capped band hid it: the stage read as a thin ring)
-  k.cyl(STAGE_R + 0.02, STAGE_R + 0.02, 0.16, seg, 'white', 0, 0.26, 0, { open: true });
-  k.box(3.0, 0.15 + SKIRT + drop, 0.35, 'flowerRed', 0, -SKIRT - drop, STAGE_R + 0.075); // step 1: top 0.15, z 11.0 to 11.35
-  k.box(3.0, 0.28 + SKIRT + drop, 0.3, 'flowerRed', 0, -SKIRT - drop, STAGE_R - 0.25); // step 2: top 0.28, z 10.6 to 10.9
+  k.cyl(STAGE_R, STAGE_R, STAGE_H + SKIRT + drop, seg, RED, 0, -SKIRT - drop, 0);
+  // the rim band, y 0.62 to 0.78; open at both ends, so the drum top stays red
+  k.cyl(STAGE_R + 0.02, STAGE_R + 0.02, 0.16, seg, 'white', 0, 0.62, 0, { open: true });
+  b.cyl(STAGE_R + 0.04, STAGE_R + 0.04, 0.4, seg, GLOW_RED, 0, 0.12, 0, { open: true, emit: 0.9, mat: MAT.flat, jit: 0 }); // the lit red side
+  // two steps, 2.8 m wide, inside the solid circle 11.4 (every corner within 11.39 m of the axis)
+  k.box(2.8, 0.3 + SKIRT + drop, 0.3, RED, 0, -SKIRT - drop, STAGE_R + 0.15); // step 1: top 0.3, z 11.0 to 11.3
+  k.box(2.8, 0.6 + SKIRT + drop, 0.3, RED, 0, -SKIRT - drop, STAGE_R - 0.15); // step 2: top 0.6, z 10.7 to 11.0
+  // the silver rail round the top edge (photos 58, 62): two rails and posts, open on the step side
+  // (open bands of CylinderGeometry: x = r sin t, z = r cos t, so t = 0 is the step side; the band leaves a 0.34 rad gap there)
+  const rr = STAGE_R - 0.35, gapH = 0.17;
+  for (const y of [STAGE_H + 0.5, STAGE_H + 1.0]) k.cyl(rr, rr, 0.06, lite ? 12 : 24, 'steel', 0, y, 0, { open: true, t0: gapH, tl: TAU - 2 * gapH });
+  for (let j = 0; j < (lite ? 6 : 12); j++) {
+    const a = ((j + 0.5) / (lite ? 6 : 12)) * TAU; // a post every 30 deg (60 on lite), none in the gap
+    if (Math.sin(a) > 0.985) continue;
+    k.box(0.07, 1.0, 0.07, 'steel', Math.cos(a) * rr, STAGE_H, Math.sin(a) * rr);
+  }
   for (let j = 0; j < 24; j++) {
     if (!keep(j, lite)) continue;
     const a = (j / 24) * TAU;
-    bulb(b, Math.cos(a) * (STAGE_R - 0.2), 0.6, Math.sin(a) * (STAGE_R - 0.2), bulbR(lite), Math.cos(a), Math.sin(a));
+    bulb(b, Math.cos(a) * (STAGE_R - 0.2), STAGE_H + 0.15, Math.sin(a) * (STAGE_R - 0.2), bulbR(lite), Math.cos(a), Math.sin(a));
   }
 }
 
@@ -369,7 +418,10 @@ function porticoMercado(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
   const { len, dy, dropB } = span, TOP = 4.2, mid = len / 2;
   // the posts and the end beams; the truss stays level, B's posts run from B's own base up to the same height
   for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) {
-    for (const z of [-1.2, 1.2]) k.box(0.4, TOP - base + SKIRT + skirt, 0.4, 'earth', x, base - SKIRT - skirt, z);
+    for (const z of [-1.2, 1.2]) {
+      k.box(0.4, TOP - base + SKIRT + skirt, 0.4, 'earth', x, base - SKIRT - skirt, z);
+      k.box(0.66, TOP - base - 0.9, 0.66, 'foliageDark', x, base + 0.5, z); // the pine garland round the post
+    }
     k.box(0.4, 0.3, 2.8, 'earth', x, TOP, 0);
     if (!lite) {
       k.cyl(0.45, 0.45, 0.5, 6, 'terracotta', x, base, 0);
@@ -395,10 +447,12 @@ function porticoMercado(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
       }
     }
     // the bow at the ridge: two ribbons turned the two ways (one on lite)
-    k.box(0.35, 0.2, 0.06, 'flowerRed', mid, 6.6, f * 1.52, { rz: 0.5 });
-    if (!lite) k.box(0.35, 0.2, 0.06, 'flowerRed', mid, 6.6, f * 1.52, { rz: -0.5 });
+    // the big red bow of photos 58-62: two wide loops turned the two ways and a knot, 2.4 m across
+    k.box(1.3, 0.75, 0.12, RED, mid - f * 0.6, 6.5, f * 1.52, { rz: 0.45 * f });
+    k.box(1.3, 0.75, 0.12, RED, mid + f * 0.6, 6.5, f * 1.52, { rz: -0.45 * f });
+    k.box(0.45, 0.45, 0.16, RED, mid, 6.5, f * 1.54);
     // the name board, red with a white band, no text
-    k.box(2.0, 0.55, 0.06, 'flowerRed', mid, 5.0, f * 1.3);
+    k.box(2.0, 0.55, 0.06, RED, mid, 5.0, f * 1.3);
     if (!lite) k.box(2.0, 0.1, 0.07, 'white', mid, 5.2, f * 1.3);
   }
   k.box(0.2, 0.2, 2.6, 'earth', mid, 6.9, 0); // the ridge purlin

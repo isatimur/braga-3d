@@ -3845,16 +3845,17 @@ async function gateDressNatal(sizeId, lang, tag) {
     if (!treeWaived) {
       // a 28 m tree is taller than the level view at 75 m: the screenshot looks up a little (pitch 0.3)
       shots.unshift(['tree', 'natal/republica', { ...poses['praca-republica'], pitch: 0.3 }]);
-      // the market gate (natal-v2.md, Gate edits step 6): 22 m west of it (site dx -1, dz 39), looking east along the axis;
-      // the carousel (dx 17, dz 61) stands on the right of the view
-      shots.push(['gate', 'natal/republica', { x: -50.195, z: -28.778, yaw: 1.4312, pitch: 0.15 }]);
-      // the carousel (photos 47 and 48): from the south-west, 22 m off, looking at it with the gate on the left
-      shots.push(['carousel', 'natal/republica', await sitePose('natal/republica', 24, 46, 17, 61, 0.1)]);
-      // the red stage under the tree (photos 58 and 62): 26 m out on the promenade side, looking at the foot of the tree
-      shots.push(['stage', 'natal/republica', await sitePose('natal/republica', 4, 26, 0, 0, 0.08)]);
+      // dream round: the tree stands on the Praça fountain (site dx -12.66, dz -16.22), the gate at dz 16 (dx -14 to -2), the carousel at (14, -12)
+      // the market gate (natal-v2.md, Gate edits step 6): 24 m west of it (site dx -8, dz -8), looking east along the axis;
+      // the tree stands on the left of the view and the carousel on the right
+      shots.push(['gate', 'natal/republica', await sitePose('natal/republica', -8, -8, -8, 16, 0.15)]);
+      // the carousel (photos 47 and 48): from the west, 33 m off, looking at it with the Turismo corner (dx 31, dz 15) behind it
+      shots.push(['carousel', 'natal/republica', await sitePose('natal/republica', 0, -32, 14, -12, 0.1)]);
+      // the red stage under the tree (photos 58 and 62): 30 m out on the promenade side, looking at the foot of the tree
+      shots.push(['stage', 'natal/republica', await sitePose('natal/republica', -6, 14, -12.66, -16.22, 0.08)]);
       // from the edge of the square, for the proportion of a 28 m tree (TREE_H, a look choice) to the square
       shots.push(['tree-square', 'natal/republica', await page.evaluate(() => {
-        const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt['natal/republica'];
+        const B = window.__braga, S = 0.25, t = B.play3.dressing.placement().find((p) => p.kind === 'arvore-natal');
         const b = (82 * Math.PI) / 180, f = B.walk.freeNear(t.x + Math.sin(b) * 55 * S, t.z - Math.cos(b) * 55 * S, 10) || t;
         return { x: f.x, z: f.z, yaw: Math.atan2(t.x - f.x, -(t.z - f.z)), pitch: 0.3 };
       })]);

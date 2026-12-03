@@ -482,12 +482,12 @@
    },
    "collar": false,
    "at": [
-    41.551286,
-    -8.423205
+    41.551105,
+    -8.423289
    ],
    "zone": "republica",
    "home_m": 3,
-   "yaw_deg": 42,
+   "yaw_deg": 259,
    "pose": "sit",
    "shy": false,
    "seed": {

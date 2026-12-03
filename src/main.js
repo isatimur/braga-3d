@@ -17,6 +17,7 @@ import { buildNetwork } from './road-network.js';
 import { buildLandmarks } from './landmarks.js';
 import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
+import { createFountainCover } from './fountain-cover.js';
 import { buildWalls } from './walls.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
@@ -165,7 +166,7 @@ async function start() {
   let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
-  let dressing = null, dressingLoad = null;
+  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false;
   // play v3, part mochila, Phase 4: the postcard tick (src/play3-walk.js) and its burst, which is
   // createGameVfx (src/game-vfx.js) loaded outside the gate of the part (P4-D1, P4-D17)
   let mochilaDocLoad = null, play3Walk = null, play3WalkLoad = null, vfxLoad = null, vfxMod = null, play3Vfx = null, walkEntries = 0;
@@ -2460,6 +2461,11 @@ async function start() {
     missions?.update(dt);
     festas?.update(dt);
     dressing?.update(dt);
+    if (dressing) { // the Natal stage over the Praça fountain: hide the basin and the jet while it stands
+      fountainCover ??= createFountainCover({ items: marks.items, onCover: (on) => { fountainCovered = on; } });
+      fountainCover.sync(dressing.state.covers);
+      if (life?.fountains) life.fountains.control.cover = fountainCovered;
+    }
     if (play3Walk) try { play3Walk.update(); } catch (e) { console.warn('[braga] play3 walk failed', e); try { play3Walk.dispose(); } catch { /* gone */ } play3Walk = null; }
     play3Vfx?.update(dt);
     pets?.update(dt);
