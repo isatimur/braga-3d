@@ -162,7 +162,7 @@ export function installPhoneV2() {
   function goMap() {
     closeAll();
     for (const c of Object.values(cards)) if (c.open()) c.close();
-    $('#hud .hud-sheet-close')?.click();
+    if (hudSheet()) $('#hud-sheets .hud-sheet-close')?.click();
     setDetent('closed');
   }
 
@@ -241,8 +241,10 @@ export function installPhoneV2() {
 
   // ------------------------------------------------------------ live state of the controls
   const offlineOpen = () => { const p = $('#offline-panel'); return !!p && !p.hidden; };
-  const calendarOpen = () => { const p = $('#calendar'); return !!p && !p.hidden; };
-  const learnOpen = () => $('#hud')?.dataset.sheetId === 'caderneta';
+  // under HUD One the calendar and the Caderneta are HUD sheets (#hud[data-sheet-id]); the old calendar panel stays for ?hud=1
+  const hudSheet = () => $('#hud')?.dataset.sheetId || '';
+  const calendarOpen = () => { const p = $('#calendar'); return (!!p && !p.hidden) || hudSheet() === 'calendar'; };
+  const learnOpen = () => hudSheet() === 'caderneta';
   function syncTabs() {
     if (!active) return;
     const ready = window.__braga?.ready === true;
@@ -392,7 +394,7 @@ export function installPhoneV2() {
     atmo: { open: () => body.classList.contains('is-atmo-open'), close: () => $('#atmo-close')?.click() },
     layers: { open: () => body.classList.contains('is-layers-open'), close: () => $('#layers .atmo-close')?.click() },
     offline: { open: offlineOpen, close: () => $('#offline-panel .pk-x')?.click() },
-    calendar: { open: calendarOpen, close: () => $('#calendar .calendar-close')?.click() },
+    calendar: { open: calendarOpen, close: () => { if (hudSheet() === 'calendar') $('#hud-sheets .hud-sheet-close')?.click(); else $('#calendar .calendar-close')?.click(); } },
     search: { open: () => body.classList.contains('is-search-open'), close: () => $('#search-close')?.click() },
     sheet: { open: () => detent !== 'closed', close: () => { detent = 'closed'; side.dataset.detent = 'closed'; side.style.height = ''; side.setAttribute('inert', ''); } },
   };
@@ -423,7 +425,7 @@ export function installPhoneV2() {
       const scrim = ['tools', 'atmo', 'layers', 'offline', 'calendar', 'sheet'].some((k) => seen.has(k));
       body.classList.toggle('ph2-scrim', scrim);
       // anything over the map: the daily card steps aside
-      const covered = seen.size > 0 || Object.values(cards).some((c) => c.open()) || learnOpen();
+      const covered = seen.size > 0 || Object.values(cards).some((c) => c.open()) || !!hudSheet();
       body.classList.toggle('ph2-covered', covered);
     } finally {
       busy = false;

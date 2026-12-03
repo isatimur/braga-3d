@@ -1,6 +1,6 @@
 # Phone app v2: the map screen, walk HUD and first run
 
-*   **Status:** Stage 1 in build (2026-12-03). Stages 2–3 planned.
+*   **Status:** Stage 1 built and merged (2026-12-03). Stage 1b (T1–T4) and stage 2 items W1–W2 built on `feat/phone-v2-red` (2026-12-03): the word chip of W2 is not built (no reviewed word source ships; see Build notes). W3–W5 and stage 3 planned.
 *   **Why:** critique `.impeccable/critique/2026-12-03T15-46-41Z__braga-3d-com.md` (25/40). P0: the iOS status bar covers the search bar and the walk top buttons. P1: the map screen and the Menu are overloaded; the offline panel opens over a place card and sits three taps deep. P2: walk HUD has no brand; blank first frame. P3: tap targets under 44 px, text under 12 px.
 *   **Product:** [`PRODUCT.md`](../../PRODUCT.md), principles 1–3.
 *   **Scope:** phones only (`max-width: 600px`, or `pointer: coarse` and `max-width: 900px`, whichever the existing CSS uses for the phone layout). Desktop and tablet stay as they are.
@@ -86,6 +86,12 @@ T1. **Tab bar** on phones (≤ 600 px), above the home indicator: Map · Walk ·
 T2. **Map screen above the tab bar:** top row under the safe area: tile "B", the search pill (the real `#search`), the weather chip "☀ 14°" (the stage-1 atmo button). One floating card above the tab bar: the Discover "different place every day" card (photo, name, "Walk there"). Places and Routes open from search (the search panel gets two chips "Places" and "Routes" that open those lists in a sheet), and from the More menu. The stage-1 right column keeps Cinema, Layers and the compass; the "More" menu moves to the "B" tile (tap the tile).
 T3. The stage-1 bottom sheet goes on phones; its content (Discover / Places / Routes lists) opens as a sheet from T2's entry points with the same detents.
 T4. Desktop and tablet: tokens only (red/white instead of navy); layout unchanged.
+
+Build notes (stage 1b, 2026-12-03):
+
+*   Legacy token names (`--cob`, `--cob-d`, `--cob-l`, `--por`, `--ink-c`, `--mut`, `--line-c`) stay in `src/style.css` as aliases of the new tokens, so every old rule recolours at once. `--cob` and `--cob-d` are bordeaux (text and quiet accents); filled controls, selected states and focus rings use `--braga-red` by name.
+*   The Learn tab shows only when `#caderneta-toggle` exists, which needs `festas=1` (Braga sets no `festas_default`). Without it the bar has four tabs.
+*   The HUD One sheets (calendar, Caderneta) keep their dark charcoal look with gold headings; only the walk HUD buttons follow variant D.
 
 ## Stage 2: walk, game, first run
 
