@@ -131,13 +131,14 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
   // set on the cone along a golden-angle spiral. By day a gold ball at the centre; by night three open
   // rings (the equator and two meridians, 12 segments each, 8 on lite) that glow like a wire globe.
   // r 1.9 m low to 1.1 m high; rings: the equator and two meridians (16 segments, 10 on lite)
-  const ns = lite ? 5 : 10, rs = lite ? 6 : 12, th = 0.18;
+  const ns = lite ? 5 : 10, rs = lite ? 6 : 12, th = 0.3;
   for (let i = 0; i < ns; i++) {
     const f = lite ? 2 : 1, y = 4.5 + i * f * 2.1, a = i * f * 2.4, sr = 1.9 - 0.8 * (y / 24);
     const R = coneR(y) + sr * 0.45, cx = Math.cos(a) * R, cz = Math.sin(a) * R;
     k.ico(sr * 0.3, 0, 'gold', cx, y, cz, NO);
     const ring = { open: true, emit: 1, mat: MAT.flat, jit: 0 };
-    for (const rot of [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }]) b.cyl(sr, sr, th, rs, WARM, cx, y - th / 2, cz, { ...ring, ...rot });
+    // desktop adds two diagonal rings, so the globe reads as a lattice like the municipal ones
+    for (const rot of lite ? [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }] : [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }, { rx: Math.PI / 4 }, { rz: Math.PI / 4 }]) b.cyl(sr, sr, th, rs, WARM, cx, y - th / 2, cz, { ...ring, ...rot });
   }
 }
 
