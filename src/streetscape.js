@@ -75,8 +75,8 @@ vec3 calcada(vec2 p, vec3 pat) {
     float d = abs(fract(w / P) - 0.5);
     float aa = 1.2 * px / P;
     // (a black band 0.9 m wide; at 1.3 m it swamped the square from eye height)
-    m = 1.0 - smoothstep(0.14 - aa, 0.14 + aa, d);
-    avg = 0.28;
+    m = 1.0 - smoothstep(0.115 - aa, 0.115 + aa, d);
+    avg = 0.23;
   } else if (k < 2.5) {
     // a diagonal net of thin black lines: two rows of stones (16 cm)
     // every 3.2 m. Wider lines read as black bars from eye height.
@@ -97,7 +97,7 @@ vec3 calcada(vec2 p, vec3 pat) {
     float band = 1.0 - smoothstep(0.3 - px, 0.3 + px, e);
     m = max(m, 0.16 * mix(band, 0.3 / max(pat.z, 0.3) * 0.5, smoothstep(0.15, 0.5, px)));
   }
-  vec3 lime = vec3(0.56, 0.54, 0.48);
+  vec3 lime = vec3(0.60, 0.54, 0.44); // warm Braga limestone, as lit by the market's bulbs
   vec3 bas = vec3(0.075, 0.075, 0.08);
   // the sidewalks: a little greyer, worn
   if (k > 2.5 && k < 3.5) lime = vec3(0.47, 0.455, 0.41);
@@ -1124,7 +1124,7 @@ function build(ctx, group, doc, pois, stats) {
     g.setAttribute('aPat', new THREE.Float32BufferAttribute(CT.pat, 3));
     g.setIndex(n > 65535 ? new THREE.Uint32BufferAttribute(CT.idx, 1) : new THREE.Uint16BufferAttribute(CT.idx, 1));
     g.computeBoundingSphere();
-    calcadaMesh = new THREE.Mesh(g, calcadaMaterial({ polygonOffsetUnits: -2, lite }));
+    calcadaMesh = new THREE.Mesh(g, calcadaMaterial({ polygonOffsetUnits: -2, roughness: 0.68, lite }));
     calcadaMesh.name = 'calcada-squares';
     calcadaMesh.receiveShadow = true;
     group.add(calcadaMesh);
