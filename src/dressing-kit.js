@@ -35,7 +35,7 @@ const WARM = new THREE.Color(2.2, 1.35, 0.5);
 const PIN = new THREE.Color(0.9, 0.48, 0.14);
 // the night skin of the tree: warm white with a touch of gold, dimmer than the
 // bulbs (emit 0.55 against 1), so the bulbs read as points on a lit net
-const SKIN = new THREE.Color(PALETTE.foliageDark).lerp(new THREE.Color(PALETTE.gold), 0.12).multiplyScalar(1.2);
+const SKIN = new THREE.Color(PALETTE.foliageDark).lerp(new THREE.Color(PALETTE.gold), 0.05).multiplyScalar(1.7);
 // the rink: pale blue ice (the palette water, lightened), and a lit film by night
 const ICE = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.55);
 const ICE_LIT = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.35).multiplyScalar(0.9);
@@ -100,7 +100,7 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
     const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
     k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
     // the night skin: the same frustum 0.08 m wider, open at both ends, in the lights mesh
-    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.1, mat: MAT.flat, jit: 0.03 });
+    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.22, mat: MAT.flat, jit: 0.03 });
   }
   // 12 dark vertical strings (6 on lite) on the cone by day, and 24 lit ones (12) in the lights mesh
   const strings = lite ? 6 : 12;
@@ -120,7 +120,7 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
     const a = (i % 5) * (TAU / 5) + Math.PI / 2, sx = Math.cos(a) * 2.0, sy = Math.sin(a) * 2.0;
     b.segment([0, 27.4, 0], i < 5 ? [sx, 27.4 + sy, 0] : [0, 27.4 + sy, sx], 0.55, 0.06, WARM, { emit: 1, mat: MAT.flat, jit: 0 });
   }
-  const r = bulbR(lite) * 1.6;
+  const r = bulbR(lite) * 1.25;
   // 1 180 bulbs (394 on lite: every third, to keep the phone build of the
   // republica site under its 40 ms tripwire) on a helix of 38 turns: a 0.7 m pitch, so the
   // lights read as a scatter on the cone, not as rows
