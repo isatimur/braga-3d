@@ -1333,7 +1333,7 @@ function streetLamps(net) {
 }
 // The warm glow of lamps at night: one Points draw. sizeU: the glow's size
 // in world units (2.4: about 10 m); name: the object's name.
-export function lampGlow(pos, { sizeU = 2.4, name = 'street-lamps', maxPx = 12 } = {}) {
+export function lampGlow(pos, { sizeU = 1.6, name = 'street-lamps', maxPx = 7 } = {}) {
   if (!pos.length) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

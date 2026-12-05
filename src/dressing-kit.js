@@ -393,8 +393,79 @@ const STAGE_R = 11.0; // the drum is far wider than the tree (photos 58 and 62);
 const STAGE_H = 0.9;
 const RED = 0xb3161c; // the municipal red of the stage, the gate and the bows (photos 58-62); the palette's flowerRed is a brick
 const GLOW_RED = new THREE.Color(RED).multiplyScalar(2.2);
+// The lettering "Mercado de Natal" of the target: a single-stroke script font, each letter a few polylines in a
+// cell of width 1 and cap height 1 (x-height 0.55), sheared like italics. Drawn as flat ribbons (2 triangles a
+// stroke) on a smooth arc just outside the drum, in one lit gold piece of the night mesh (no texture).
+const SCRIPT = {
+  M: [[[0, 0], [0.05, 1], [0.5, 0.3], [0.95, 1], [1, 0]]],
+  e: [[[0.05, 0.28], [0.95, 0.3], [0.9, 0.45], [0.6, 0.55], [0.25, 0.5], [0.05, 0.28], [0.1, 0.1], [0.4, 0], [0.85, 0.1]]],
+  r: [[[0.1, 0], [0.1, 0.55]], [[0.1, 0.35], [0.4, 0.55], [0.8, 0.5]]],
+  c: [[[0.9, 0.48], [0.55, 0.55], [0.15, 0.4], [0.1, 0.2], [0.4, 0.02], [0.9, 0.1]]],
+  a: [[[0.85, 0.45], [0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.4, 0], [0.85, 0.1]], [[0.85, 0.55], [0.85, 0]]],
+  d: [[[0.85, 0.45], [0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.4, 0], [0.85, 0.1]], [[0.85, 1], [0.85, 0]]],
+  o: [[[0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.45, 0], [0.85, 0.15], [0.9, 0.4], [0.5, 0.55]]],
+  N: [[[0, 0], [0, 1], [0.9, 0], [0.9, 1]]],
+  t: [[[0.4, 0.85], [0.35, 0.12], [0.55, 0], [0.8, 0.1]], [[0.1, 0.55], [0.75, 0.55]]],
+  l: [[[0.35, 1], [0.3, 0.1], [0.55, 0], [0.75, 0.1]]],
+};
+function drumText(b, rg, y0, lite) {
+  const R = rg + 0.03, H = 0.46, W = 0.38, TH = lite ? 0.125 : 0.1, SHEAR = 0.22;
+  const pos = [], nor = [];
+  const P = (u, v) => {
+    const a = u / R;
+    return [Math.sin(a) * R, y0 + v, Math.cos(a) * R, Math.sin(a), Math.cos(a)];
+  };
+  const quad = (p0, p1, hw) => {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy);
+    if (len < 1e-4) return;
+    const nx = (-dy / len) * hw, ny = (dx / len) * hw;
+    const c = [P(p0[0] + nx, p0[1] + ny), P(p1[0] + nx, p1[1] + ny), P(p1[0] - nx, p1[1] - ny), P(p0[0] - nx, p0[1] - ny)];
+    for (const t of [[0, 1, 2], [0, 2, 3]]) {
+      let [i, j, l] = t;
+      const A = c[i], B = c[j], C = c[l];
+      // outward winding: the face normal must point along the radius
+      const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], fx = C[0] - A[0], fy = C[1] - A[1], fz = C[2] - A[2];
+      const n = [ey * fz - ez * fy, ez * fx - ex * fz, ex * fy - ey * fx];
+      if (n[0] * A[3] + n[2] * A[4] < 0) [j, l] = [l, j];
+      for (const q of [c[i], c[j], c[l]]) { pos.push(q[0], q[1], q[2]); nor.push(q[3], 0, q[4]); }
+    }
+  };
+  const stroke = (pts, u0, sc) => { // pts in cell units; (u, v) in metres on the drum face, sheared
+    for (let i = 1; i < pts.length; i++) {
+      const m = ([x, y]) => [u0 + (x + SHEAR * y) * W * sc, y * H * sc];
+      quad(m(pts[i - 1]), m(pts[i]), TH / 2);
+    }
+  };
+  const text = 'Mercado de Natal';
+  const adv = (ch) => (ch === ' ' ? 0.8 : ch === 'M' ? 1.35 : 1.18);
+  let total = 0;
+  for (const ch of text) total += adv(ch);
+  let u = (-total * W) / 2;
+  for (const ch of text) {
+    for (const s of SCRIPT[ch] || []) stroke(s, u, 1);
+    u += adv(ch) * W;
+  }
+  // a swash under the name
+  const half = (total * W) / 2;
+  const sw = [[0, 0.1], [0.12, 0.02], [0.3, 0], [0.5, 0.06], [0.7, 0.02], [0.88, 0.0], [1, 0.1]].map(([x, y]) => [-half * 0.42 + x * half * 0.84, -0.09 + y * 0.5]);
+  for (let i = 1; i < sw.length; i++) quad(sw[i - 1], sw[i], TH / 2 * 0.8);
+  // a snowflake at each side: three crossed spokes
+  for (const side of [-1, 1]) {
+    const cx = side * (half + 0.75), cy = 0.27, r = 0.24;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI;
+      quad([cx - Math.cos(a) * r, cy - Math.sin(a) * r], [cx + Math.cos(a) * r, cy + Math.sin(a) * r], TH / 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  b.add(g, GOLD, { emit: 1, mat: MAT.flat, jit: 0 });
+}
+const GOLD = new THREE.Color(2.0, 1.25, 0.42);
 function palcoArvore(k, b, prop, { lite, drop = 0 }) {
   const seg = lite ? 12 : 24;
+  drumText(b, STAGE_R + 0.04, 0.13, lite);
   k.cyl(STAGE_R, STAGE_R, STAGE_H + SKIRT + drop, seg, RED, 0, -SKIRT - drop, 0);
   // the rim band, y 0.62 to 0.78; open at both ends, so the drum top stays red
   k.cyl(STAGE_R + 0.02, STAGE_R + 0.02, 0.16, seg, 'white', 0, 0.62, 0, { open: true });

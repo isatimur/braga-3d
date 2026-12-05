@@ -101,6 +101,8 @@ vec3 calcada(vec2 p, vec3 pat) {
   vec3 bas = vec3(0.075, 0.075, 0.08);
   // the sidewalks: a little greyer, worn
   if (k > 2.5 && k < 3.5) lime = vec3(0.47, 0.455, 0.41);
+  // at night the basalt is a warm stone, not black (the target's lit calçada); the day keeps its colour
+  bas = mix(bas, vec3(0.27, 0.215, 0.165), uCalNight);
   vec3 col = mix(lime, bas, m);
   // a soft mottling up to the middle distance
   col *= mix(1.0, 0.86 + 0.26 * cNoise(p * 1.3), 1.0 - smoothstep(0.08, 0.45, px));
@@ -123,15 +125,17 @@ vec3 calcada(vec2 p, vec3 pat) {
   return col;
 }`;
 
+const calNight = { value: 0 }; // 0 by day, 1 at night: set by the streetscape's update
 export function calcadaMaterial({ polygonOffsetUnits = -2, roughness = 0.9, lite = false } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits });
   mat.customProgramCacheKey = () => `calcada:${lite ? 1 : 0}`;
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uCalNight = calNight;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aPat;\nvarying vec3 vPat;\nvarying vec2 vCalW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPat = aPat;\nvCalW = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${lite ? '#define CALCADA_LITE\n' : ''}varying vec3 vPat;\nvarying vec2 vCalW;\n${CALCADA_GLSL}`)
+      .replace('#include <common>', `#include <common>\n${lite ? '#define CALCADA_LITE\n' : ''}uniform float uCalNight;\nvarying vec3 vPat;\nvarying vec2 vCalW;\n${CALCADA_GLSL}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\nif (vPat.x > 0.5) diffuseColor.rgb = calcada(vCalW * ${(1 / S).toFixed(1)}, vPat);`);
   };
   return mat;
@@ -487,15 +491,17 @@ const IRON = 0x1d2621;
 // +z is the front (a bench's seat faces +z)
 const FURNITURE = {
   // a tall street lamp under the roads.js glow (7 m)
-  tall: () => merged([cylG(0.1, 0.14, 0.6, 6, 0, -0.3, 0, 0x3a3d40), cylG(0.06, 0.09, LAMP_HEIGHT_M - 0.1, 6, 0, 0.3, 0, 0x4a4e52), boxG(0.62, 0.14, 0.3, 0, LAMP_HEIGHT_M - 0.1, 0, 0xf2e6c8, 1), boxG(0.66, 0.06, 0.34, 0, LAMP_HEIGHT_M + 0.04, 0, 0x3a3d40)]),
+  tall: () => merged([cylG(0.1, 0.14, 0.6, 6, 0, -0.3, 0, 0x3a3d40), cylG(0.06, 0.09, LAMP_HEIGHT_M - 0.1, 6, 0, 0.3, 0, 0x4a4e52), boxG(0.26, 0.2, 0.26, 0, LAMP_HEIGHT_M - 0.12, 0, 0xffc26c, 0.4), boxG(0.34, 0.05, 0.34, 0, LAMP_HEIGHT_M + 0.08, 0, 0x3a3d40)]), // round 10: the head was 0.62 m, a white block
   // Braga's iron lantern on a post, 4.4 m
   lantern: () =>
     merged([
       cylG(0.12, 0.16, 0.7, 6, 0, -0.3, 0, IRON),
       cylG(0.045, 0.06, 3.3, 6, 0, 0.4, 0, IRON),
-      cylG(0.2, 0.12, 0.5, 4, 0, 3.7, 0, 0xffe2a8, 1),
-      cylG(0.02, 0.25, 0.2, 4, 0, 4.2, 0, IRON),
-      cylG(0.02, 0.02, 0.15, 4, 0, 4.4, 0, IRON),
+      // dream round 10: a glass lantern of 0.34 m (the head was 0.5 m, a white block), in an iron cage with a cap
+      cylG(0.1, 0.07, 0.07, 6, 0, 3.66, 0, IRON),
+      cylG(0.15, 0.1, 0.32, 6, 0, 3.73, 0, 0xffbf62, 1),
+      cylG(0.02, 0.2, 0.14, 6, 0, 4.05, 0, IRON),
+      cylG(0.02, 0.02, 0.12, 4, 0, 4.19, 0, IRON),
     ]),
   bench: () =>
     merged([
@@ -1724,7 +1730,7 @@ function build(ctx, group, doc, pois, stats) {
   const glowPos = [];
   const lanterns = F.lantern;
   for (let i = 0; i < lanterns.length; i += 6) glowPos.push(lanterns[i], lanterns[i + 1] + 3.95 * S * lanterns[i + 4], lanterns[i + 2]);
-  const glow = lampGlow(glowPos, { sizeU: 1.5, name: 'street-lanterns', maxPx: 10 });
+  const glow = lampGlow(glowPos, { sizeU: 1.0, name: 'street-lanterns', maxPx: 6 });
   if (glow) group.add(glow);
 
   // people
@@ -1777,6 +1783,7 @@ function build(ctx, group, doc, pois, stats) {
     const night = view.night;
     const camDist = view.camDist;
     uniforms.uStNight.value = night;
+    calNight.value = night;
     uniforms.uStGlow.value = fx?.enabled ? 2.4 : 1;
     const focus = camera.userData.focus || _f.copy(camera.position);
     const fxp = focus.x;

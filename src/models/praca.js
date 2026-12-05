@@ -88,9 +88,10 @@ function ironLamp(k, x, z, h = 4.2) {
   k.cyl(0.2, 0.26, 0.6, 8, c, x, 0, z);
   k.cyl(0.07, 0.11, h - 1.4, 8, c, x, 0.6, z);
   k.cyl(0.14, 0.1, 0.2, 8, c, x, h - 0.8, z);
-  k.frustum(0.36, 0.36, 0.46, 0.46, 0.6, 'window', x, h - 0.6, z, { emit: 0.8 });
-  k.cone(0.36, 0.32, 4, c, x, h, z);
-  k.sphere(0.06, c, x, h + 0.36, z, { seg: 5, rings: 3 });
+  // dream round 10: the glass is 0.22 m across the top (0.36-0.46 m was a white block beside the tree), warm
+  k.frustum(0.2, 0.2, 0.27, 0.27, 0.42, 'window', x, h - 0.6, z, { emit: 0.8 });
+  k.cone(0.24, 0.22, 4, c, x, h - 0.18, z);
+  k.sphere(0.05, c, x, h + 0.04, z, { seg: 5, rings: 3 });
 }
 
 function praca(k, { footprint, dims }) {
@@ -311,8 +312,10 @@ function praca(k, { footprint, dims }) {
 
   // --- globe lamps on square posts round the fountain and along the front
   const lamp = (x, z) => {
-    k.box(0.28, 5.2, 0.28, 'steel', x, 0.06, z, { mat: MAT.metal });
-    k.sphere(0.42, 0xefdca0, x, 5.6, z, { seg: 8, rings: 5, emit: 0.8 });
+    // dream round 10: a 0.5 m warm glass globe (it was 0.84 m, a white ball) on a slimmer post, with an iron cap
+    k.box(0.18, 4.9, 0.18, 'steel', x, 0.06, z, { mat: MAT.metal });
+    k.sphere(0.25, 0xffc872, x, 5.2, z, { seg: 8, rings: 5, emit: 0.6 });
+    k.cone(0.2, 0.16, 6, 'lampGreen', x, 5.42, z);
   };
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU + 0.2;
