@@ -189,7 +189,7 @@ test('onProps: the indices of the props that are on', () => {
   assert.deepEqual(onProps(municipal, NATAL, 20261210, 13), [1]);
   const all = sites['natal/republica'].props.map((_, i) => i);
   assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20261210, 3), all); // the tree and the stage (no when), the rest on the market window
-  assert.equal(all.length, 18); // the tree, the stage, the carousel, the gate, then (dream round) the wheel, 8 stalls and 5 festoons on the promenade
+  assert.equal(all.length, 24); // the tree, the stage, the carousel, the gate, then (dream round) the wheel, 8 stalls and 5 festoons on the promenade, then (round 11) six runs of the light tunnel
   assert.deepEqual(onProps(sites['natal/republica'], NATAL, 20270107, 3), [0, 1]); // the carousel and the gate end with the market window
 });
 
@@ -463,7 +463,7 @@ const TABLE = {
   'arvore-natal': [3200, 1300, 1180, 394], 'contorno-porta-nova': [300, 300, 536, 268], grinalda: [60, 40, 16, 8], banca: [390, 240, 12, 6], 'casa-pai-natal': [600, 400, 0, 0],
   carrossel: [2500, 1200, 48, 24], 'roda-gigante': [4000, 2000, 64, 32], 'pista-gelo': [400, 300, 8, 4], 'bolo-rei-gigante': [800, 400, 0, 0],
   // dream round 10: +172 desktop / +178 lite triangles of gold script "Mercado de Natal" and two snowflakes (one lit piece in the bulbs kit)
-  'palco-arvore': [630, 400, 24, 12], 'portico-mercado': [500, 380, 16, 8], festao: [170, 100, 22, 11],
+  'palco-arvore': [630, 400, 24, 12], 'portico-mercado': [500, 380, 16, 8], festao: [170, 100, 22, 11], 'tunel-luz': [64, 48, 120, 60],
   presepio: [800, 480, 12, 6], rena: [110, 84, 0, 0],
 };
 const tris = (k) => {
@@ -493,7 +493,7 @@ test('the kit: every kind of KINDS has a builder, and each stays at or under its
     assert.equal(lite.octa, nl, `${kind} lite bulbs`);
     assert.ok(desk.bulbs.n >= nd * 8, `${kind} desktop bulbs mesh`); // the stalls add lit panels beside the bulbs
   }
-  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 0, 8, 12, 12, 16, 16, 22, 24, 48, 64, 536, 1180]); // the tree: 1 180 helix bulbs, no gate
+  assert.deepEqual(KINDS.map((kind) => built(kind, false).octa).sort((a, b) => a - b), [0, 0, 0, 8, 12, 12, 16, 16, 22, 24, 48, 64, 120, 536, 1180]); // the tree: 1 180 helix bulbs, no gate
 });
 
 test('the kit: a 0.6 m skirt under y = 0 (not the hanging grinalda), and lite draws half the bulbs (the tree a third)', () => {
@@ -674,7 +674,7 @@ test('dressingErrors rule 19: dx2 and dz2 on festao and portico-mercado only, ry
   assert.equal(gate(DOC.sets[0]).kind, 'portico-mercado');
   assert.deepEqual(errorsOf(() => {}), []);
   has(errorsOf((d, s) => { gate(s).ry = 90; }), /^\[19\] site natal\/republica prop 3 \(portico-mercado\): a two-anchor prop has ry 0/);
-  has(errorsOf((d, s) => { s.sites[1].props[0].dx2 = 3; s.sites[1].props[0].dz2 = 3; }), /^\[19\] site natal\/avenida prop 0 \(banca\): dx2 and dz2 are for festao and portico-mercado only/);
+  has(errorsOf((d, s) => { s.sites[1].props[0].dx2 = 3; s.sites[1].props[0].dz2 = 3; }), /^\[19\] site natal\/avenida prop 0 \(banca\): dx2 and dz2 are for festao and portico-mercado and tunel-luz only/);
   has(errorsOf((d, s) => { gate(s).dx2 = gate(s).dx + 3; }), /^\[19\] .*the span A-B is 3\.0 m \(want 4 to 20 m\)/);
   has(errorsOf((d, s) => { gate(s).dx2 = gate(s).dx + 21; }), /^\[19\] .*the span A-B is 21\.0 m \(want 4 to 20 m\)/);
   has(errorsOf((d, s) => { delete gate(s).dz2; }), /^\[19\] .*dx2 and dz2 must both be numbers/);

@@ -15,8 +15,9 @@ export const KINDS = [
   'palco-arvore',
   'portico-mercado',
   'festao',
+  'tunel-luz',
   'presepio',
   'rena',
 ];
 // kinds that stand on two ground points (dx2, dz2): rule 19.
-export const TWO_ANCHOR = ['festao', 'portico-mercado'];
+export const TWO_ANCHOR = ['festao', 'portico-mercado', 'tunel-luz'];

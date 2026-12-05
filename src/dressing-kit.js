@@ -396,17 +396,10 @@ const GLOW_RED = new THREE.Color(RED).multiplyScalar(2.2);
 // The lettering "Mercado de Natal" of the target: a single-stroke script font, each letter a few polylines in a
 // cell of width 1 and cap height 1 (x-height 0.55), sheared like italics. Drawn as flat ribbons (2 triangles a
 // stroke) on a smooth arc just outside the drum, in one lit gold piece of the night mesh (no texture).
+// Each stroke is a string of (x, y) letter pairs, 'a' = 0 to 'u' = 1 in steps of 0.05; a space starts a new stroke.
 const SCRIPT = {
-  M: [[[0, 0], [0.05, 1], [0.5, 0.3], [0.95, 1], [1, 0]]],
-  e: [[[0.05, 0.28], [0.95, 0.3], [0.9, 0.45], [0.6, 0.55], [0.25, 0.5], [0.05, 0.28], [0.1, 0.1], [0.4, 0], [0.85, 0.1]]],
-  r: [[[0.1, 0], [0.1, 0.55]], [[0.1, 0.35], [0.4, 0.55], [0.8, 0.5]]],
-  c: [[[0.9, 0.48], [0.55, 0.55], [0.15, 0.4], [0.1, 0.2], [0.4, 0.02], [0.9, 0.1]]],
-  a: [[[0.85, 0.45], [0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.4, 0], [0.85, 0.1]], [[0.85, 0.55], [0.85, 0]]],
-  d: [[[0.85, 0.45], [0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.4, 0], [0.85, 0.1]], [[0.85, 1], [0.85, 0]]],
-  o: [[[0.5, 0.55], [0.15, 0.4], [0.1, 0.15], [0.45, 0], [0.85, 0.15], [0.9, 0.4], [0.5, 0.55]]],
-  N: [[[0, 0], [0, 1], [0.9, 0], [0.9, 1]]],
-  t: [[[0.4, 0.85], [0.35, 0.12], [0.55, 0], [0.8, 0.1]], [[0.1, 0.55], [0.75, 0.55]]],
-  l: [[[0.35, 1], [0.3, 0.1], [0.55, 0], [0.75, 0.1]]],
+  M: 'aabukgtuua', e: 'bgtgsjmlfkbgcciarc', r: 'cacl chilqk', c: 'sklldiceiasc', a: 'rjkldicdiarc rlra',
+  d: 'rjkldicdiarc rura', o: 'kldicdjardsikl', N: 'aaausasu', t: 'irhclaqc clpl', l: 'hugclapc',
 };
 function drumText(b, rg, y0, lite) {
   const R = rg + 0.03, H = 0.46, W = 0.38, TH = lite ? 0.125 : 0.1, SHEAR = 0.22;
@@ -420,15 +413,8 @@ function drumText(b, rg, y0, lite) {
     if (len < 1e-4) return;
     const nx = (-dy / len) * hw, ny = (dx / len) * hw;
     const c = [P(p0[0] + nx, p0[1] + ny), P(p1[0] + nx, p1[1] + ny), P(p1[0] - nx, p1[1] - ny), P(p0[0] - nx, p0[1] - ny)];
-    for (const t of [[0, 1, 2], [0, 2, 3]]) {
-      let [i, j, l] = t;
-      const A = c[i], B = c[j], C = c[l];
-      // outward winding: the face normal must point along the radius
-      const ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], fx = C[0] - A[0], fy = C[1] - A[1], fz = C[2] - A[2];
-      const n = [ey * fz - ez * fy, ez * fx - ex * fz, ex * fy - ey * fx];
-      if (n[0] * A[3] + n[2] * A[4] < 0) [j, l] = [l, j];
-      for (const q of [c[i], c[j], c[l]]) { pos.push(q[0], q[1], q[2]); nor.push(q[3], 0, q[4]); }
-    }
+    // c runs clockwise on the face as seen from outside (u right, v up), so this order faces out
+    for (const i of [0, 2, 1, 0, 3, 2]) { const q = c[i]; pos.push(q[0], q[1], q[2]); nor.push(q[3], 0, q[4]); }
   };
   const stroke = (pts, u0, sc) => { // pts in cell units; (u, v) in metres on the drum face, sheared
     for (let i = 1; i < pts.length; i++) {
@@ -442,7 +428,11 @@ function drumText(b, rg, y0, lite) {
   for (const ch of text) total += adv(ch);
   let u = (-total * W) / 2;
   for (const ch of text) {
-    for (const s of SCRIPT[ch] || []) stroke(s, u, 1);
+    for (const s of (SCRIPT[ch] || '').split(' ')) {
+      const pts = [];
+      for (let i = 1; i < s.length; i += 2) pts.push([(s.charCodeAt(i - 1) - 97) / 20, (s.charCodeAt(i) - 97) / 20]);
+      stroke(pts, u, 1);
+    }
     u += adv(ch) * W;
   }
   // a swash under the name
@@ -559,6 +549,27 @@ function festao(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
   }
 }
 
+// ---- tunel-luz: two anchors, 4 to 20 m apart (circle 0.35 at each). One run of the
+// light tunnel to the wheel: n = round(len / 2.25) hoop arches of warm bulbs, each
+// 6.4 m wide and 4.6 m to the crown, standing across the run. A and B are the foot
+// posts (3.2 m, steel) of the first and last arch on the left edge; the tunnel
+// centre lies 3.2 m to the +z side. 15 bulbs per arch (4 on the legs, 11 on the
+// arc); `lite` draws every second arch. The bulbs face back toward A.
+function tunelLuz(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
+  const { len, dy, dropB } = span, sides = lite ? 6 : 8, W = 3.2;
+  for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) k.cyl(0.1, 0.13, 3.2 + SKIRT + skirt, sides, 'steel', x, base - SKIRT - skirt, 0);
+  const n = Math.round(len / 2.25);
+  for (let i = 0; i < n; i++) {
+    if (lite && i % 2) continue;
+    const u = (i + 0.5) / n, x = len * u, y0 = dy * u;
+    for (const f of [0, 1]) for (const y of [0.35, 0.9]) bulb(b, x, y0 + y, f * 2 * W, bulbR(lite), -1, 0);
+    for (let j = 0; j <= 10; j++) {
+      const a = (j * Math.PI) / 10;
+      bulb(b, x, y0 + 1.4 + W * Math.sin(a), W - W * Math.cos(a), bulbR(lite), -1, 0);
+    }
+  }
+}
+
 // ---- presepio: circle 4.0. The nativity scene of the Avenida Central (photos 42,
 // 50, 52): an open timber stable on a sand platform 6.0 x 5.0 m, eight figures
 // and six sheep, a low railing (rail, posts, a garland on the front rail and
@@ -626,6 +637,7 @@ export const BUILD = {
   'palco-arvore': palcoArvore,
   'portico-mercado': porticoMercado,
   festao,
+  'tunel-luz': tunelLuz,
   presepio,
   rena,
 };
