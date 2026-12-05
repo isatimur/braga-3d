@@ -37,13 +37,13 @@ const PIN = new THREE.Color(0.9, 0.48, 0.14);
 // bulbs (emit 0.55 against 1), so the bulbs read as points on a lit net
 const SKIN = new THREE.Color(PALETTE.foliageDark).lerp(new THREE.Color(PALETTE.gold), 0.05).multiplyScalar(1.7);
 // the rink: pale blue ice (the palette water, lightened), and a lit film by night
-const ICE = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.55);
-const ICE_LIT = new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), 0.35).multiplyScalar(0.9);
+const ice = (t) => new THREE.Color(PALETTE.water).lerp(new THREE.Color(PALETTE.white), t);
+const ICE = ice(0.55), ICE_LIT = ice(0.35).multiplyScalar(0.9);
 const bulbR = (lite) => (lite ? 0.22 : 0.2);
 // a lit surface of the stalls, in the hour-gated lights mesh: a warm panel
 // behind the bulbs, so a stall reads as lit from 60 m
 function glow(k, w, h, d, x, y, z) {
-  k.box(w, h, d, HOT, x, y, z, { emit: 0.7, mat: MAT.flat, jit: 0 });
+  k.box(w, h, d, HOT, x, y, z, { emit: 0.7, jit: 0 });
 }
 // An octahedron seen along a face normal is a regular hexagon, seen along a
 // vertex a diamond. So each bulb is turned to face the viewer with a face
@@ -56,9 +56,7 @@ function bulb(k, x, y, z, r, dx = 0, dz = 1, col = WARM) {
   const g = new THREE.OctahedronGeometry(r, 0);
   g.applyQuaternion(_q.setFromUnitVectors(FACE, _d.set(dx, 0, dz).normalize()));
   // radial normals + MAT.bulb: the landmarks' shader fades the glow toward the rim, so the hexagon reads as a round light
-  const P = g.attributes.position, N = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) _d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize().toArray(N, i * 3);
-  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(g.attributes.position.array.map((v) => v / r), 3));
   k.add(g, col, { x, y, z, emit: 1, mat: MAT.bulb, jit: 0 });
 }
 // the j-th bulb of n is kept: all on desktop, every second one on lite
@@ -71,12 +69,12 @@ const keep = (j, lite) => !lite || j % 2 === 0;
 // the ground to the tip at y 27.2, a slightly convex profile) with 12 dark
 // and 24 lit vertical strings; by night a warm lit skin and a helix of bulbs,
 // equally spaced along its path, turn it into a dense cone of lights.
-const CONE = { y0: 0, y1: 27.2, r0: 6.5, n: 8 };
-const coneR = (y) => (y <= CONE.y0 ? CONE.r0 : y >= CONE.y1 ? 0 : CONE.r0 * Math.pow(1 - (y - CONE.y0) / (CONE.y1 - CONE.y0), 0.8));
+const TOP = 27.2, CONE_R = 6.5, TIERS = 8;
+const coneR = (y) => (y <= 0 ? CONE_R : y >= TOP ? 0 : CONE_R * Math.pow(1 - y / TOP, 0.8));
 // `n` points at equal arc length on a helix of `turns` turns over y0..y1, `off` m outside the cone
 function helix(n, turns, y0, y1, off) {
   const steps = 1600, pts = []; // 1 600 samples place the bulbs to a few centimetres, and cost under half the time of 4 000 (the phone build budget)
-  let len = 0, prev = null;
+  let len = 0, prev;
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, y = y0 + (y1 - y0) * t, a = t * turns * TAU, R = coneR(y) + off;
     const p = [Math.cos(a) * R, y, Math.sin(a) * R];
@@ -84,61 +82,55 @@ function helix(n, turns, y0, y1, off) {
     pts.push({ p, a, len });
     prev = p;
   }
-  const out = [];
   let k = 0;
-  for (let j = 0; j < n; j++) {
-    const want = (len * (j + 0.5)) / n;
-    while (k < pts.length - 1 && pts[k].len < want) k++;
-    out.push({ x: pts[k].p[0], y: pts[k].p[1], z: pts[k].p[2], a: pts[k].a });
-  }
-  return out;
+  return Array.from({ length: n }, (_, j) => {
+    while (k < steps && pts[k].len < (len * (j + 0.5)) / n) k++;
+    return pts[k];
+  });
 }
 function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
-  const seg = lite ? 12 : 24, H = (CONE.y1 - CONE.y0) / CONE.n;
+  const seg = lite ? 12 : 24, H = TOP / TIERS;
   k.cyl(6.4, 6.4, SKIRT + drop, seg, 'wood', 0, -SKIRT - drop, 0);
-  for (let i = 0; i < CONE.n; i++) {
-    const y = CONE.y0 + H * i, rb = coneR(y), rt = coneR(y + H);
+  for (let i = 0; i < TIERS; i++) {
+    const y = H * i, rb = coneR(y), rt = coneR(y + H);
     k.cyl(rt, rb, H, seg, 'foliageDark', 0, y, 0, { smooth: true });
     // the night skin: the same frustum 0.08 m wider, open at both ends, in the lights mesh
-    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.22, mat: MAT.flat, jit: 0.03 });
+    b.cyl(rt + 0.08, rb + 0.08, H, seg, SKIN, 0, y, 0, { open: true, smooth: true, emit: 0.22, jit: 0.03 });
   }
   // 12 dark vertical strings (6 on lite) on the cone by day, and 24 lit ones (12) in the lights mesh
-  const strings = lite ? 6 : 12;
-  for (let i = 0; i < strings; i++) {
-    const a = ((i + 0.5) / strings) * TAU, r0 = coneR(5.0) + 0.12, r1 = coneR(26.0) + 0.12;
-    k.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.0, Math.sin(a) * r1], 0.1, 0.1, 'cream');
-  }
-  const lit = lite ? 12 : 24;
-  for (let i = 0; i < lit; i++) {
-    const a = (i / lit) * TAU, r0 = coneR(5.0) + 0.2, r1 = coneR(26.5) + 0.2;
-    b.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, 26.5, Math.sin(a) * r1], 0.16, 0.16, PIN, { emit: 0.8, mat: MAT.flat, jit: 0 });
-  }
+  const strings = seg / 2;
+  const rib = (m, i, n, y, o, w, ...c) => { // one string up the cone at angle i/n
+    const a = (i / n) * TAU, r0 = coneR(5.0) + o, r1 = coneR(y) + o;
+    m.segment([Math.cos(a) * r0, 5.0, Math.sin(a) * r0], [Math.cos(a) * r1, y, Math.sin(a) * r1], w, w, ...c);
+  };
+  for (let i = 0; i < strings; i++) rib(k, i + 0.5, strings, 26.0, 0.12, 0.1, 'cream');
+  for (let i = 0; i < seg; i++) rib(b, i, seg, 26.5, 0.2, 0.16, PIN, { emit: 0.8, jit: 0 });
   k.ico(0.7, 0, 'gold', 0, 27.4, 0, NO); // the star: top 28.1 (TREE_H, a look choice)
   // the star by night: a hub and five tapered spikes in each of two crossed planes, so it reads as a star from every side
-  b.ico(0.8, 0, WARM, 0, 27.4, 0, { emit: 1, mat: MAT.flat, jit: 0 });
+  b.ico(0.8, 0, WARM, 0, 27.4, 0, { emit: 1, jit: 0 });
   for (let i = 0; i < 10; i++) {
     const a = (i % 5) * (TAU / 5) + Math.PI / 2, sx = Math.cos(a) * 2.0, sy = Math.sin(a) * 2.0;
-    b.segment([0, 27.4, 0], i < 5 ? [sx, 27.4 + sy, 0] : [0, 27.4 + sy, sx], 0.55, 0.06, WARM, { emit: 1, mat: MAT.flat, jit: 0 });
+    b.segment([0, 27.4, 0], i < 5 ? [sx, 27.4 + sy, 0] : [0, 27.4 + sy, sx], 0.55, 0.06, WARM, { emit: 1, jit: 0 });
   }
   const r = bulbR(lite) * 1.25;
   // 1 180 bulbs (394 on lite: every third, to keep the phone build of the
   // republica site under its 40 ms tripwire) on a helix of 38 turns: a 0.7 m pitch, so the
   // lights read as a scatter on the cone, not as rows
   helix(1180, 38, 0.6, 26.5, 0.12).forEach((p, j) => {
-    if (!lite || j % 3 === 0) bulb(b, p.x, p.y, p.z, r, Math.cos(p.a), Math.sin(p.a), PIN);
+    if (!lite || j % 3 === 0) bulb(b, ...p.p, r, Math.cos(p.a), Math.sin(p.a), PIN);
   });
   // the glowing wire spheres of the municipal tree (photos 58-62): 10 (5 on lite), r 1.5 m low to 0.8 m high,
   // set on the cone along a golden-angle spiral. By day a gold ball at the centre; by night three open
   // rings (the equator and two meridians, 12 segments each, 8 on lite) that glow like a wire globe.
   // r 1.9 m low to 1.1 m high; rings: the equator and two meridians (16 segments, 10 on lite)
-  const ns = lite ? 5 : 10, rs = lite ? 6 : 12, th = 0.3;
+  const ns = lite ? 5 : 10, rs = seg / 2;
   for (let i = 0; i < ns; i++) {
     const f = lite ? 2 : 1, y = 4.5 + i * f * 2.1, a = i * f * 2.4, sr = 1.9 - 0.8 * (y / 24);
     const R = coneR(y) + sr * 0.45, cx = Math.cos(a) * R, cz = Math.sin(a) * R;
     k.ico(sr * 0.3, 0, 'gold', cx, y, cz, NO);
-    const ring = { open: true, emit: 1, mat: MAT.flat, jit: 0 };
+    const ring = { open: true, emit: 1, jit: 0 };
     // desktop adds two diagonal rings, so the globe reads as a lattice like the municipal ones
-    for (const rot of lite ? [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }] : [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }, { rx: Math.PI / 4 }, { rz: Math.PI / 4 }]) b.cyl(sr, sr, th, rs, WARM, cx, y - th / 2, cz, { ...ring, ...rot });
+    for (const rot of [{}, { rx: Math.PI / 2 }, { rz: Math.PI / 2 }, { rx: Math.PI / 4 }, { rz: Math.PI / 4 }].slice(0, lite ? 3 : 5)) b.cyl(sr, sr, 0.3, rs, WARM, cx, y - 0.15, cz, { ...ring, ...rot });
   }
 }
 
@@ -152,54 +144,43 @@ function arvoreNatal(k, b, prop, { lite, drop = 0 }) {
 // out from the middle for the piers, arch and cornice, closer for the parts
 // that stand nearer the middle. Bulbs sit on lines at a fixed spacing; `lite`
 // keeps every second one. No text: the motif is the crown.
-const PN = { hw: 3.95, spring: 5.25, arch: 2.15, ey: 8.5 };
 // bulb positions at `step` m along the polyline `pts` (the end points included)
 function along(pts, step) {
-  const out = [];
-  for (let i = 1; i < pts.length; i++) {
-    const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / step));
-    for (let s = i === 1 ? 0 : 1; s <= n; s++) out.push([ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n]);
-  }
-  return out;
+  return pts.slice(1).flatMap(([bx, by], i) => {
+    const [ax, ay] = pts[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / step));
+    return Array.from({ length: n + !i }, (_, s) => [ax + ((bx - ax) * (s + !!i)) / n, ay + ((by - ay) * (s + !!i)) / n]);
+  });
 }
 function contornoPortaNova(k, b, prop, { lite }) {
-  const { hw, spring, arch, ey } = PN, r = bulbR(lite) * 1.4;
+  const hw = 3.95, spring = 5.25, arch = 2.15, ey = 8.5, r = bulbR(lite) * 1.4;
   // footings under the street (the 0.6 m skirt), inside the piers
   for (const x of [-hw + 0.2, hw - 0.2]) k.box(0.3, 0.8, 0.3, 'granite', x, -SKIRT, 0);
   const mirror = (pts) => pts.slice().reverse().map(([x, y]) => [-x, y]);
   const archPts = [];
   for (let i = 0; i <= 24; i++) { const a = Math.PI - (i / 24) * Math.PI; archPts.push([arch * Math.cos(a), spring + arch * Math.sin(a)]); }
   const ped = [[hw, ey + 0.35], [3.0, ey + 0.45], [2.35, ey + 0.8], [1.95, ey + 1.3], [1.75, ey + 1.6], [1.2, ey + 1.9], [0.6, ey + 2.8]]; // pediment and crest, right half
-  const lines = [
-    { z: 1.6, step: 0.42, pts: archPts }, // the round arch round the opening
-    { z: 1.6, step: 0.5, pts: [[-arch, 0.3], [-arch, spring]] },
-    { z: 1.6, step: 0.5, pts: [[arch, 0.3], [arch, spring]] },
-    { z: 1.6, step: 0.5, pts: [[-hw, 0.3], [-hw, ey + 0.35]] }, // the outer edges of the piers
-    { z: 1.6, step: 0.5, pts: [[hw, 0.3], [hw, ey + 0.35]] },
-    { z: 1.6, step: 0.45, pts: [[-hw, ey + 0.35], [hw, ey + 0.35]] }, // the cornice
-    { z: 1.25, step: 0.45, pts: [...mirror(ped), ...ped.slice(1)] }, // the pediments, the crest
-    { z: 0.55, step: 0.4, pts: [[0, ey + 3.0], [0, 13.5]] }, // the statue
-    { z: 0.6, step: 0.4, pts: [[-3.45, ey + 0.1], [-3.45, 12]] }, // four pinnacles
-    { z: 0.6, step: 0.4, pts: [[-2.55, ey + 0.1], [-2.55, 12]] },
-    { z: 0.6, step: 0.4, pts: [[2.55, ey + 0.1], [2.55, 12]] },
-    { z: 0.6, step: 0.4, pts: [[3.45, ey + 0.1], [3.45, 12]] },
-    { z: 1.6, step: 0.5, pts: [[-2.9, 0.5], [-2.9, ey - 0.3]] }, // four strings up the piers
-    { z: 1.6, step: 0.5, pts: [[-3.45, 0.5], [-3.45, ey - 0.3]] },
-    { z: 1.6, step: 0.5, pts: [[2.9, 0.5], [2.9, ey - 0.3]] },
-    { z: 1.6, step: 0.5, pts: [[3.45, 0.5], [3.45, ey - 0.3]] },
-  ];
-  // one list per face (the lines, then the crown under the opening); an even count, so lite is exactly half
   const crown = [[-1, 3.6], [-1, 4.8], [-0.5, 4.2], [0, 5.1], [0.5, 4.2], [1, 4.8], [1, 3.6], [-1, 3.6]];
+  const lines = [ // z, step, points
+    [1.6, 0.42, archPts], // the round arch round the opening
+    ...[-1, 1].map((s) => [1.6, 0.5, [[s * arch, 0.3], [s * arch, spring]]]),
+    ...[-1, 1].map((s) => [1.6, 0.5, [[s * hw, 0.3], [s * hw, ey + 0.35]]]), // the outer edges of the piers
+    [1.6, 0.45, [[-hw, ey + 0.35], [hw, ey + 0.35]]], // the cornice
+    [1.25, 0.45, [...mirror(ped), ...ped.slice(1)]], // the pediments, the crest
+    [0.55, 0.4, [[0, ey + 3.0], [0, 13.5]]], // the statue
+    ...[-3.45, -2.55, 2.55, 3.45].map((x) => [0.6, 0.4, [[x, ey + 0.1], [x, 12]]]), // four pinnacles
+    ...[-2.9, -3.45, 2.9, 3.45].map((x) => [1.6, 0.5, [[x, 0.5], [x, ey - 0.3]]]), // four strings up the piers
+    [0.16, 0.32, crown], // the crown under the opening
+  ];
+  // one list per face; an even count, so lite is exactly half
   const face = [];
-  for (const ln of lines) for (const [x, y] of along(ln.pts, ln.step)) face.push([x, y, ln.z]);
-  for (const [x, y] of along(crown, 0.32)) face.push([x, y, 0.16]);
+  for (const [z, step, pts] of lines) for (const [x, y] of along(pts, step)) face.push([x, y, z]);
   if (face.length % 2) face.pop();
   for (const f of [1, -1]) face.forEach(([x, y, z], j) => { if (keep(j, lite)) bulb(b, f > 0 ? x : -x, y, f * z, r, 0, f); });
   // the crown under the opening, hung from the keystone by two iron rods; gold by day, lit by night
   for (let i = 1; i < crown.length; i++) {
     const [ax, ay] = crown[i - 1], [bx, by] = crown[i];
     k.segment([ax, ay, 0], [bx, by, 0], 0.14, 0.14, 'gold', NO);
-    b.segment([ax, ay, 0], [bx, by, 0], 0.2, 0.2, HOT, { emit: 0.8, mat: MAT.flat, jit: 0 });
+    b.segment([ax, ay, 0], [bx, by, 0], 0.2, 0.2, HOT, { emit: 0.8, jit: 0 });
   }
   for (const x of [-0.6, 0.6]) k.segment([x, 4.3, 0], [x, 6.85, 0], 0.05, 0.05, 'iron');
 }
@@ -208,13 +189,14 @@ function contornoPortaNova(k, b, prop, { lite }) {
 // (3 on lite) on the sag curve, 16 bulbs (8 on lite) 0.1 m below it.
 function grinalda(k, b, prop, { lite }) {
   const w = prop.size?.w_m ?? 8;
-  const at = (u) => [-w / 2 + w * u, 5.5 - 3.2 * u * (1 - u), 0];
-  const n = lite ? 3 : 5;
-  for (let i = 0; i < n; i++) k.segment(at(i / n), at((i + 1) / n), 0.04, 0.04, 'iron');
-  for (let j = 0; j < 16; j++) {
-    if (!keep(j, lite)) continue;
-    const p = at((j + 0.5) / 16);
-    bulb(b, p[0], p[1] - 0.1, 0, bulbR(lite));
+  wire(k, b, (u) => [-w / 2 + w * u, 5.5 - 3.2 * u * (1 - u), 0], lite ? 3 : 5, 16, lite);
+}
+// an iron wire of `ns` boxes on the curve `at`, and `nb` bulbs (every second on lite) 0.1 m under it
+function wire(k, b, at, ns, nb, lite) {
+  for (let i = 0; i < ns; i++) k.segment(at(i / ns), at((i + 1) / ns), 0.04, 0.04, 'iron');
+  for (let j = 0; j < nb; j++) {
+    const p = at((j + 0.5) / nb);
+    if (keep(j, lite)) bulb(b, p[0], p[1] - 0.1, 0, bulbR(lite));
   }
 }
 
@@ -230,8 +212,7 @@ function banca(k, b, prop, { lite, drop = 0 }) {
   }
   k.box(3.0, 2.0, 0.08, 'wood', 0, 0.2, -0.96);
   k.box(3.0, 0.9, 0.5, 'wood', 0, 0.2, 0.75);
-  k.segment([0, 3.0, 0], [0, 2.3, 1.35], 3.4, 0.1, 'maroon'); // the pitched roof: ridge at y 3.0, eaves at y 2.3
-  k.segment([0, 3.0, 0], [0, 2.3, -1.35], 3.4, 0.1, 'maroon');
+  for (const z of [1.35, -1.35]) k.segment([0, 3.0, 0], [0, 2.3, z], 3.4, 0.1, 'maroon'); // the pitched roof: ridge at y 3.0, eaves at y 2.3
   const nv = lite ? 4 : 8, vw = 3.2 / nv; // the valance under the front eave
   for (let i = 0; i < nv; i++) k.box(vw, 0.28, 0.04, i % 2 ? 'white' : 'flowerRed', -1.6 + vw * (i + 0.5), 2.0, 1.2);
   if (!lite) {
@@ -281,29 +262,28 @@ function carrossel(k, b, prop, { lite, drop = 0 }) {
     const a = (i / 8) * TAU;
     k.cyl(0.08, 0.08, 3.5, 6, 'gold', Math.cos(a) * 3.8, 0.4, Math.sin(a) * 3.8, NO);
     if (keep(i, lite)) {
-      const ha = (i / 8) * TAU, pc = i % 2 ? 'terracotta' : 'cream';
-      k.box(0.5, 0.8, 1.0, pc, Math.cos(ha) * 3.0, 0.9, Math.sin(ha) * 3.0, { ry: -ha }); // the long side along the tangent
-      k.box(0.45, 0.7, 0.9, i % 2 ? 'cream' : 'doorBlue', Math.cos(ha + 0.4) * 3.2, 4.0, Math.sin(ha + 0.4) * 3.2, { ry: -ha - 0.4 }); // the upper deck
+      k.box(0.5, 0.8, 1.0, i % 2 ? 'terracotta' : 'cream', Math.cos(a) * 3.0, 0.9, Math.sin(a) * 3.0, { ry: -a }); // the long side along the tangent
+      k.box(0.45, 0.7, 0.9, i % 2 ? 'cream' : 'doorBlue', Math.cos(a + 0.4) * 3.2, 4.0, Math.sin(a + 0.4) * 3.2, { ry: -a - 0.4 }); // the upper deck
     }
   }
   k.cyl(4.75, 4.75, 0.8, seg, 'gold', 0, 4.4, 0, { ...NO, open: true }); // the frieze
   k.cyl(4.78, 4.78, 0.4, seg, 'foliageDark', 0, 4.6, 0, { open: true }); // the green panel in it
   // the canopy: a red cone with six white wedges
   k.cone(5.0, 1.8, seg, RED, 0, 5.2, 0);
-  for (let w = 0; w < (lite ? 4 : 6); w++) {
-    const t0 = (w / (lite ? 4 : 6)) * TAU, tl = TAU / (lite ? 8 : 12);
-    k.add(new THREE.ConeGeometry(5.02, 1.8, 6, 1, false, t0, tl), 'white', { x: 0, y: 5.2 + 0.9, z: 0, flat: true });
+  const nw = lite ? 4 : 6;
+  for (let w = 0; w < nw; w++) {
+    k.add(new THREE.ConeGeometry(5.02, 1.8, 6, 1, false, (w / nw) * TAU, TAU / (2 * nw)), 'white', { x: 0, y: 5.2 + 0.9, z: 0, flat: true });
   }
   k.ico(0.3, 0, 'gold', 0, 7.0, 0, NO);
   k.box(0.2, 0.6, 0.9, 'gold', 0, 7.2, 0, NO); // the gold horse on top, reduced to its body
   // 48 bulbs: 24 at radius 4.8, y 4.4 (the frieze), every 15 deg; 24 at radius 4.55, y 0.45, every 15 deg plus 7.5 deg
   for (let j = 0; j < 48; j++) {
     if (!keep(j, lite)) continue;
-    const hi = j < 24, a = ((hi ? j : j - 24) * 15 + (hi ? 0 : 7.5)) * (Math.PI / 180), R = hi ? 4.8 : 4.55;
+    const hi = j < 24, a = ((j % 24) + (hi ? 0 : 0.5)) * (TAU / 24), R = hi ? 4.8 : 4.55;
     bulb(b, Math.cos(a) * R, hi ? 4.35 : 0.45, Math.sin(a) * R, bulbR(lite), Math.cos(a), Math.sin(a));
   }
   // the lit strips: the frieze, the rim of the upper deck, the canopy edge
-  const strip = { open: true, emit: 0.8, mat: MAT.flat, jit: 0 };
+  const strip = { open: true, emit: 0.8, jit: 0 };
   b.cyl(4.8, 4.8, 0.25, seg, HOT, 0, 4.65, 0, strip);
   b.cyl(4.14, 4.14, 0.12, seg, HOT, 0, 3.75, 0, strip);
   b.cyl(5.03, 5.03, 0.1, seg, HOT, 0, 5.2, 0, strip);
@@ -316,13 +296,13 @@ function rodaGigante(k, b, prop, { lite, drop = 0 }) {
   k.cyl(0.6, 0.6, 1.2, 12, 'gold', 0, cy - 0.6, 0, { ...NO, rx: Math.PI / 2 });
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * TAU;
-    if (keep(i, lite)) k.add(new THREE.BoxGeometry(2.4, 0.3, 0.3), 'steel', { x: Math.cos(a) * R, y: cy + Math.sin(a) * R, z: 0, rz: a + Math.PI / 2 });
-    if (keep(i, lite)) bulb(b, Math.cos(a) * (R + 0.05), cy + Math.sin(a) * (R + 0.05), 0, br);
+    if (!keep(i, lite)) continue;
+    k.add(new THREE.BoxGeometry(2.4, 0.3, 0.3), 'steel', { x: Math.cos(a) * R, y: cy + Math.sin(a) * R, z: 0, rz: a + Math.PI / 2 });
+    bulb(b, Math.cos(a) * (R + 0.05), cy + Math.sin(a) * (R + 0.05), 0, br);
   }
   // the lit rim by night: two open rings, so the wheel reads as a glowing circle from the praça
   // (a flat cone band 0.7 m wide, so it shows face-on and not as a line; seen from both sides)
-  b.cyl(R + 0.35, R - 0.35, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, 0.15, { open: true, emit: 1, mat: MAT.flat, jit: 0, rx: Math.PI / 2 });
-  b.cyl(R - 0.35, R + 0.35, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, -0.15, { open: true, emit: 1, mat: MAT.flat, jit: 0, rx: Math.PI / 2 });
+  for (const f of [1, -1]) b.cyl(R + 0.35 * f, R - 0.35 * f, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, 0.15 * f, { open: true, emit: 1, jit: 0, rx: Math.PI / 2 });
   for (let s = 0; s < 16; s++) {
     if (lite && s % 2) continue;
     const a = (s / 16) * TAU, ex = Math.cos(a) * R, ey = cy + Math.sin(a) * R;
@@ -346,7 +326,7 @@ function pistaGelo(k, b, prop, { lite, drop = 0 }) {
   // a granite plinth from the lowest ground to the ice, so on a slope the rink reads as a platform, not a pale slab in the air
   k.box(12, SKIRT + drop, 20, 'granite', 0, -SKIRT - drop, 0);
   k.box(12, 0.1, 20, ICE, 0, 0, 0, { mat: MAT.smooth });
-  b.box(11.6, 0.02, 19.6, ICE_LIT, 0, 0.14, 0, { emit: 0.5, mat: MAT.flat, jit: 0 }); // the lit ice by night, 0.04 m over the slab
+  b.box(11.6, 0.02, 19.6, ICE_LIT, 0, 0.14, 0, { emit: 0.5, jit: 0 }); // the lit ice by night, 0.04 m over the slab
   for (const x of [-6, 6]) k.box(0.1, 0.08, 20, 'wood', x, 1.0, 0);
   for (const z of [-10, 10]) k.box(12, 0.08, 0.1, 'wood', 0, 1.0, z);
   const posts = [];
@@ -375,9 +355,8 @@ function boloReiGigante(k, b, prop, { lite, drop = 0 }) {
   }
   k.lathe([[0.4, 0], [0.98, 0], [0.98, 0.5], [0.82, 0.62], [0.55, 0.62], [0.4, 0.5]], seg, 'terracotta', 0, 0.91, 0, { smooth: true });
   const fruit = ['flowerRed', 'gold', 'foliage'];
-  const n = lite ? 6 : 12;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * TAU, c = fruit[i % 3];
+  for (let i = 0; i < seg / 2; i++) {
+    const a = (i / (seg / 2)) * TAU, c = fruit[i % 3];
     k.ico(0.12, 0, c, Math.cos(a) * 0.7, 1.58, Math.sin(a) * 0.7, c === 'gold' ? NO : {});
   }
 }
@@ -402,55 +381,39 @@ const SCRIPT = {
   d: 'rjkldicdiarc rura', o: 'kldicdjardsikl', N: 'aaausasu', t: 'irhclaqc clpl', l: 'hugclapc',
 };
 function drumText(b, rg, y0, lite) {
-  const R = rg + 0.03, H = 0.46, W = 0.38, TH = lite ? 0.125 : 0.1, SHEAR = 0.22;
-  const pos = [], nor = [];
-  const P = (u, v) => {
-    const a = u / R;
-    return [Math.sin(a) * R, y0 + v, Math.cos(a) * R, Math.sin(a), Math.cos(a)];
-  };
+  const R = rg + 0.03, W = 0.38, TH = (lite ? 0.125 : 0.1) / 2, pos = [], nor = [];
+  // (u, v) in metres on the drum face; the order of the six corners faces out
   const quad = (p0, p1, hw) => {
     const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy);
     if (len < 1e-4) return;
-    const nx = (-dy / len) * hw, ny = (dx / len) * hw;
-    const c = [P(p0[0] + nx, p0[1] + ny), P(p1[0] + nx, p1[1] + ny), P(p1[0] - nx, p1[1] - ny), P(p0[0] - nx, p0[1] - ny)];
-    // c runs clockwise on the face as seen from outside (u right, v up), so this order faces out
-    for (const i of [0, 2, 1, 0, 3, 2]) { const q = c[i]; pos.push(q[0], q[1], q[2]); nor.push(q[3], 0, q[4]); }
-  };
-  const stroke = (pts, u0, sc) => { // pts in cell units; (u, v) in metres on the drum face, sheared
-    for (let i = 1; i < pts.length; i++) {
-      const m = ([x, y]) => [u0 + (x + SHEAR * y) * W * sc, y * H * sc];
-      quad(m(pts[i - 1]), m(pts[i]), TH / 2);
+    for (const [p, s] of [[p0, 1], [p1, -1], [p1, 1], [p0, 1], [p0, -1], [p1, -1]]) {
+      const a = (p[0] + (s * -dy * hw) / len) / R;
+      pos.push(Math.sin(a) * R, y0 + p[1] + (s * dx * hw) / len, Math.cos(a) * R);
+      nor.push(Math.sin(a), 0, Math.cos(a));
     }
   };
-  const text = 'Mercado de Natal';
-  const adv = (ch) => (ch === ' ' ? 0.8 : ch === 'M' ? 1.35 : 1.18);
-  let total = 0;
-  for (const ch of text) total += adv(ch);
-  let u = (-total * W) / 2;
+  const adv = (ch) => (ch === ' ' ? 0.8 : ch === 'M' ? 1.35 : 1.18), text = [...'Mercado de Natal'];
+  const half = (text.reduce((t, ch) => t + adv(ch), 0) * W) / 2;
+  let u = -half;
   for (const ch of text) {
-    for (const s of (SCRIPT[ch] || '').split(' ')) {
-      const pts = [];
-      for (let i = 1; i < s.length; i += 2) pts.push([(s.charCodeAt(i - 1) - 97) / 20, (s.charCodeAt(i) - 97) / 20]);
-      stroke(pts, u, 1);
+    for (const s of SCRIPT[ch]?.split(' ') ?? []) { // pts in cell units, sheared
+      const pts = [...s].map((c) => (c.charCodeAt() - 97) / 20);
+      const at = (j) => [u + (pts[j] + 0.22 * pts[j + 1]) * W, pts[j + 1] * 0.46];
+      for (let i = 0; i + 3 < pts.length; i += 2) quad(at(i), at(i + 2), TH);
     }
     u += adv(ch) * W;
   }
   // a swash under the name
-  const half = (total * W) / 2;
   const sw = [[0, 0.1], [0.12, 0.02], [0.3, 0], [0.5, 0.06], [0.7, 0.02], [0.88, 0.0], [1, 0.1]].map(([x, y]) => [-half * 0.42 + x * half * 0.84, -0.09 + y * 0.5]);
-  for (let i = 1; i < sw.length; i++) quad(sw[i - 1], sw[i], TH / 2 * 0.8);
+  for (let i = 1; i < sw.length; i++) quad(sw[i - 1], sw[i], TH * 0.8);
   // a snowflake at each side: three crossed spokes
   for (const side of [-1, 1]) {
-    const cx = side * (half + 0.75), cy = 0.27, r = 0.24;
     for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI;
-      quad([cx - Math.cos(a) * r, cy - Math.sin(a) * r], [cx + Math.cos(a) * r, cy + Math.sin(a) * r], TH / 2);
+      const a = (i / 3) * Math.PI, x = Math.cos(a) * 0.24, y = Math.sin(a) * 0.24, cx = side * (half + 0.75);
+      quad([cx - x, 0.27 - y], [cx + x, 0.27 + y], TH);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  b.add(g, GOLD, { emit: 1, mat: MAT.flat, jit: 0 });
+  b.add(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)), GOLD, { emit: 1, jit: 0 });
 }
 const GOLD = new THREE.Color(2.0, 1.25, 0.42);
 function palcoArvore(k, b, prop, { lite, drop = 0 }) {
@@ -459,16 +422,16 @@ function palcoArvore(k, b, prop, { lite, drop = 0 }) {
   k.cyl(STAGE_R, STAGE_R, STAGE_H + SKIRT + drop, seg, RED, 0, -SKIRT - drop, 0);
   // the rim band, y 0.62 to 0.78; open at both ends, so the drum top stays red
   k.cyl(STAGE_R + 0.02, STAGE_R + 0.02, 0.16, seg, 'white', 0, 0.62, 0, { open: true });
-  b.cyl(STAGE_R + 0.04, STAGE_R + 0.04, 0.4, seg, GLOW_RED, 0, 0.12, 0, { open: true, emit: 0.9, mat: MAT.flat, jit: 0 }); // the lit red side
+  b.cyl(STAGE_R + 0.04, STAGE_R + 0.04, 0.4, seg, GLOW_RED, 0, 0.12, 0, { open: true, emit: 0.9, jit: 0 }); // the lit red side
   // two steps, 2.8 m wide, inside the solid circle 11.4 (every corner within 11.39 m of the axis)
   k.box(2.8, 0.3 + SKIRT + drop, 0.3, RED, 0, -SKIRT - drop, STAGE_R + 0.15); // step 1: top 0.3, z 11.0 to 11.3
   k.box(2.8, 0.6 + SKIRT + drop, 0.3, RED, 0, -SKIRT - drop, STAGE_R - 0.15); // step 2: top 0.6, z 10.7 to 11.0
   // the silver rail round the top edge (photos 58, 62): two rails and posts, open on the step side
   // (open bands of CylinderGeometry: x = r sin t, z = r cos t, so t = 0 is the step side; the band leaves a 0.34 rad gap there)
   const rr = STAGE_R - 0.35, gapH = 0.17;
-  for (const y of [STAGE_H + 0.5, STAGE_H + 1.0]) k.cyl(rr, rr, 0.06, lite ? 12 : 24, 'steel', 0, y, 0, { open: true, t0: gapH, tl: TAU - 2 * gapH });
-  for (let j = 0; j < (lite ? 6 : 12); j++) {
-    const a = ((j + 0.5) / (lite ? 6 : 12)) * TAU; // a post every 30 deg (60 on lite), none in the gap
+  for (const y of [STAGE_H + 0.5, STAGE_H + 1.0]) k.cyl(rr, rr, 0.06, seg, 'steel', 0, y, 0, { open: true, t0: gapH, tl: TAU - 2 * gapH });
+  for (let j = 0; j < seg / 2; j++) {
+    const a = ((j + 0.5) / (seg / 2)) * TAU; // a post every 30 deg (60 on lite), none in the gap
     if (Math.sin(a) > 0.985) continue;
     k.box(0.07, 1.0, 0.07, 'steel', Math.cos(a) * rr, STAGE_H, Math.sin(a) * rr);
   }
@@ -539,14 +502,7 @@ function porticoMercado(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
 function festao(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
   const { len, dy, dropB } = span, sides = lite ? 6 : 8;
   for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) k.cyl(0.12, 0.16, 6.0 + SKIRT + skirt, sides, 'steel', x, base - SKIRT - skirt, 0);
-  const wy = (u) => 6 + dy * u - 4 * 0.6 * u * (1 - u);
-  const nw = lite ? 4 : 8;
-  for (let i = 0; i < nw; i++) k.segment([(len * i) / nw, wy(i / nw), 0], [(len * (i + 1)) / nw, wy((i + 1) / nw), 0], 0.04, 0.04, 'iron');
-  const n = 2 * Math.round(len / 1.6);
-  for (let j = 0; j < n; j++) {
-    const u = (j + 0.5) / n;
-    if (keep(j, lite)) bulb(b, len * u, wy(u) - 0.1, 0, bulbR(lite));
-  }
+  wire(k, b, (u) => [len * u, 6 + dy * u - 4 * 0.6 * u * (1 - u), 0], lite ? 4 : 8, 2 * Math.round(len / 1.6), lite);
 }
 
 // ---- tunel-luz: two anchors, 4 to 20 m apart (circle 0.35 at each). One run of the
@@ -574,17 +530,16 @@ function tunelLuz(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
 // 50, 52): an open timber stable on a sand platform 6.0 x 5.0 m, eight figures
 // and six sheep, a low railing (rail, posts, a garland on the front rail and
 // red bows). The front is +z. No text. Bulbs: 12 on the front rail (6 on lite).
-const PLAT = { w: 6.0, d: 5.0, top: 0.3 };
 const FIGURES = [ // x, z, robe: the holy family under the roof, shepherds and kings in front
   [-0.6, -0.1, 'doorBlue'], [0.6, -0.1, 'rust'], [-2.0, 1.4, 'ochre'], [-1.2, 1.6, 'maroon'],
   [1.2, 1.6, 'flowerYellow'], [2.0, 1.4, 'flowerPink'], [-2.2, -1.2, 'cream'], [2.2, -1.2, 'doorBlue'],
 ];
 const SHEEP = [[-2.3, 0.3], [-1.9, -0.6], [2.3, 0.2], [1.9, -0.7], [0.0, 1.9], [-0.6, 2.0]];
 function presepio(k, b, prop, { lite, drop = 0 }) {
-  const T = PLAT.top;
-  k.box(PLAT.w, T + SKIRT + drop, PLAT.d, 'sand', 0, -SKIRT - drop, 0);
+  const T = 0.3; // the platform: 6.0 x 5.0 m, top 0.3 m
+  k.box(6.0, T + SKIRT + drop, 5.0, 'sand', 0, -SKIRT - drop, 0);
   // the railing, inset 0.05 m from the platform edge
-  const hx = PLAT.w / 2 - 0.05, hz = PLAT.d / 2 - 0.05;
+  const hx = 2.95, hz = 2.45;
   for (const z of [-hz, hz]) k.box(2 * hx, 0.08, 0.08, 'wood', 0, 1.0, z);
   for (const x of [-hx, hx]) k.box(0.08, 0.08, 2 * hz, 'wood', x, 1.0, 0);
   const posts = [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]];

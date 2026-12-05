@@ -75,9 +75,6 @@ export async function createDressing({ scene, project, walk, material, entries, 
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, material);
     m.name = name;
-    m.castShadow = false;
-    m.receiveShadow = false;
-    m.frustumCulled = true;
     m.matrixAutoUpdate = false;
     m.userData.tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
     group.add(m);
@@ -90,7 +87,6 @@ export async function createDressing({ scene, project, walk, material, entries, 
     const offs = [], props = [];
     for (const i of idx) {
       const prop = p.site.props[i];
-      if (!BUILD[prop.kind]) continue;
       const at = put(p.site, prop);
       // each prop stands on the drawn ground under its footprint, not under
       // one point: a level base at the highest ground, a skirt to the lowest

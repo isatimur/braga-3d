@@ -65,14 +65,14 @@ export function hourOf(s) {
   return m && +m[1] <= 23 && +m[2] <= 59 ? +m[1] + +m[2] / 60 : NaN;
 }
 // The hour test of `when` and `lights`: `from` inclusive, `to` exclusive;
-// `to` <= `from` wraps past midnight. { on, wrapped }: wrapped when the hour
-// lies in the part after midnight, which belongs to the night before.
+// `to` <= `from` wraps past midnight. 0: off, 1: on, 2: on in the part after
+// midnight of a wrapped span, which belongs to the night before.
 function hoursOn(from, to, hour) {
-  if (from == null && to == null) return { on: true, wrapped: false };
+  if (from == null && to == null) return 1;
   const f = from == null ? 0 : hourOf(from), t = to == null ? 24 : hourOf(to);
-  if (Number.isNaN(f) || Number.isNaN(t)) return { on: false, wrapped: false };
-  if (t > f) return { on: hour >= f && hour < t, wrapped: false };
-  return { on: hour >= f || hour < t, wrapped: hour < t };
+  if (Number.isNaN(f) || Number.isNaN(t)) return 0;
+  if (t > f) return hour >= f && hour < t ? 1 : 0;
+  return hour < t ? 2 : hour >= f ? 1 : 0;
 }
 
 // Is a prop, cortejo or sky row on at the scene clock. No `when`: every day
@@ -82,8 +82,7 @@ function hoursOn(from, to, hour) {
 export function whenOn(when, entry, ymd, hour) {
   if (!when) return true;
   const h = hoursOn(when.from, when.to, hour);
-  if (!h.on) return false;
-  return dayOn(when.day ?? 'all', entry, h.wrapped ? addDays(ymd, -1) : ymd, stampAt(ymd, hour));
+  return h > 0 && dayOn(when.day ?? 'all', entry, h > 1 ? addDays(ymd, -1) : ymd, stampAt(ymd, hour));
 }
 
 // A prop with a `year` belongs to the entry of that year (a fact of one programme)
@@ -163,8 +162,7 @@ export function footprintPoints(shape, at) {
 // lowest point, so nothing hangs in the air. Returns { top, dropM }: the base
 // height (scene units) and the extra skirt depth (metres, S = scene units per metre).
 export function levelBase(ys, S) {
-  let top = -Infinity, low = Infinity;
-  for (const y of ys) { if (y > top) top = y; if (y < low) low = y; }
+  const top = Math.max(...ys), low = Math.min(...ys);
   return { top, dropM: (top - low) / S };
 }
 
