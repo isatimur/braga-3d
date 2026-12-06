@@ -49,8 +49,14 @@
 	<string>Main</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Braga 3D uses the microphone only when you turn on voice chat, so walkers near you in the city can hear you.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Braga 3D uses the motion sensors so you can look around a 360° panorama by moving your phone.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

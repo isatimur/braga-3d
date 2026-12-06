@@ -1,9 +1,9 @@
 {
-  "appId": "app.example.braga3d",
+  "appId": "com.timurisachenko.braga3d",
   "appName": "Braga 3D",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#0b1220"
+    "backgroundColor": "#14110d"
   }
 }
