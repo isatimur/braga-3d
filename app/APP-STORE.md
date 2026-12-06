@@ -22,7 +22,7 @@ Braga é Natal is here: walk Praça da República at night under the great tree,
 
 ## Description
 
-Walk Braga, Portugal's oldest city, in 3D.
+Walk Braga, one of Portugal's oldest cities, in 3D.
 
 Braga 3D is the whole city as a living model: every street, square and building, the hills around it, and the sanctuary of Bom Jesus on its slope. Fly over it on the map, then step down and walk.
 
