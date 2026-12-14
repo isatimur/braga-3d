@@ -4,65 +4,179 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Braga 3D: privacy and support</title>
-<meta name="description" content="How the Braga 3D app and website handle your data, and how to get help.">
+<meta name="description" content="How the Braga 3D app and website handle your data, and how to get help. Privacidade e apoio. Конфиденциальность и поддержка.">
+<link rel="canonical" href="https://braga-3d.com/privacy">
+<link rel="alternate" hreflang="pt-PT" href="https://braga-3d.com/privacy?lang=pt">
+<link rel="alternate" hreflang="en" href="https://braga-3d.com/privacy?lang=en">
+<link rel="alternate" hreflang="ru" href="https://braga-3d.com/privacy?lang=ru">
 <link rel="icon" href="/icons/icon.svg">
-<style>
-  :root { color-scheme: dark; --bg: #14110d; --ink: #f1e8d8; --muted: #b9ad99; --gold: #e0a948; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 48px 22px 72px; }
-  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
-  h2 { font-size: 19px; margin: 36px 0 8px; color: var(--gold); }
-  p, li { color: var(--ink); }
-  .muted { color: var(--muted); font-size: 15px; }
-  a { color: var(--gold); }
-  ul { padding-left: 20px; }
-  hr { border: 0; border-top: 1px solid #3a2f22; margin: 44px 0; }
-</style>
+<link rel="stylesheet" href="/trust/trust.css">
 </head>
 <body>
-<main>
-<h1>Braga 3D: privacy and support</h1>
-<p class="muted">For the Braga 3D iPhone app and braga-3d.com. Last updated 6 December 2026.</p>
-
-<h2>The short version</h2>
-<p>Braga 3D has no accounts and no ads, and it does not track you. The app works without telling us who you are.</p>
-
-<h2>What stays on your phone</h2>
-<ul>
-  <li>The city map, the 3D buildings and the walk mode ship inside the app and work offline.</li>
-  <li>Your settings and your progress in the street game are saved on your phone only.</li>
-  <li>If you download the extra map and photo packs, they are stored on your phone. You can remove them in Settings.</li>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site-nav" aria-label="Braga 3D">
+  <a href="/">Braga 3D</a>
+  <a href="/about/" data-keep-lang>About / Sobre / О проекте</a>
+  <a href="/privacy.html" data-keep-lang aria-current="page">Privacy / Privacidade / Конфиденциальность</a>
+  <a href="/accessibility/" data-keep-lang>Accessibility / Acessibilidade / Доступность</a>
+</nav>
+<main id="main">
+<ul class="langs" aria-label="Language">
+  <li><a href="?lang=pt" lang="pt-PT" data-lang-link="pt">PT</a></li>
+  <li><a href="?lang=en" lang="en" data-lang-link="en">EN</a></li>
+  <li><a href="?lang=ru" lang="ru" data-lang-link="ru">RU</a></li>
 </ul>
 
-<h2>When the app goes online</h2>
+<!-- ============================ English ============================ -->
+<section lang="en" data-l="en">
+<h1>Braga 3D: privacy and support</h1>
+<p class="muted">For the Braga 3D iPhone app and braga-3d.com. Last updated 14 December 2026. The operator is named on the <a href="/about/" data-keep-lang>About page</a>.</p>
+
+<h2>The short version</h2>
+<p>Braga 3D has no accounts, no ads and no cookies. It does not track you across sites. The app works without telling us who you are. A few features send text to a service when you use them. This page lists each one.</p>
+
+<h2>What stays on your device</h2>
 <ul>
-  <li><strong>Map and photo files.</strong> The app downloads extra map tiles and photos from braga-3d.com. Like every web server, ours sees your IP address for each request. We do not keep it to identify you.</li>
-  <li><strong>The guide.</strong> If you ask the guide a question, the text of your question and the place you are looking at go to braga-3d.com, which asks Anthropic's Claude model for the answer. Do not type personal details into the guide.</li>
-  <li><strong>Reports.</strong> If you send a report about a mistake on the map, your text and the map position go to the developer so the map can be fixed.</li>
-  <li><strong>Live data.</strong> Aircraft positions and local news come from public sources through braga-3d.com.</li>
+  <li>The city map, the 3D buildings and the walk mode ship inside the app and work offline.</li>
+  <li>Your settings (language, time of day, effects), the help you have already seen and your progress in the street game are saved in your device's local storage. They never leave it.</li>
+  <li>If you download the extra map and photo packs, they are stored on your device. You can remove them in Settings.</li>
+  <li>If you use the chat at the tower window, the page keeps a random code in local storage so that replies reach the right chat.</li>
+</ul>
+
+<h2>When the app or website goes online</h2>
+<ul>
+  <li><strong>Map and photo files.</strong> They come from braga-3d.com, hosted by Vercel. Like every web server, it sees your IP address for each request and keeps request logs. We do not use them to identify you.</li>
+  <li><strong>Fonts (website).</strong> The website loads its fonts from Google Fonts (fonts.googleapis.com and fonts.gstatic.com). Google sees your IP address when it does. The iPhone app does the same when it is online.</li>
+  <li><strong>Weather.</strong> In the "Now in Braga" mode, your browser asks Open-Meteo (api.open-meteo.com) for the weather. The request carries the coordinates of Braga, not yours. Open-Meteo sees your IP address.</li>
+  <li><strong>Videos.</strong> A place card with a video loads its still image from YouTube (i.ytimg.com). The video itself loads from youtube-nocookie.com only after you tap play. YouTube sees your IP address.</li>
+  <li><strong>The guide.</strong> If you ask the guide a question, the text of your question, the language, the place you are looking at, the map view, the time and the weather go to braga-3d.com, which asks Anthropic's Claude model for the answer. The server does not log the question. Do not type personal details into the guide.</li>
+  <li><strong>Live data.</strong> Aircraft, flight routes and local news headlines come from public sources through braga-3d.com. Those sources see our server, not you.</li>
+  <li><strong>Traffic data (optional).</strong> Only if you add your own TomTom key, your browser sends map coordinates of the main streets and your key to api.tomtom.com. TomTom sees your IP address. Without a key, nothing is sent.</li>
+  <li><strong>Outside sites.</strong> Some buttons open outside sites, such as Google Maps directions or OpenStreetMap. They open only when you tap them. Those sites' own policies apply.</li>
+  <li><strong>Reports.</strong> When the "fix the map" form is on, the category, your text, your e-mail if you give one, the map position, the mode and the language go to the developer's private Telegram chat. The developer uses them only to fix the map.</li>
+  <li><strong>Window chat.</strong> A message you type at the tower window goes to the developer's private Telegram chat with the random code, the language and the city. The developer can answer.</li>
+  <li><strong>Walk together.</strong> This feature is switched off in the current configuration. When it is on, other walkers see your hero, a random name and what you say to people nearby. We do not store the chat or the voice. If someone reports you, the developer receives your last chat lines. To stop abuse, we keep a coded form of your network address while you are connected and for about an hour after. Only we can link it to an address, with our key. The room service runs on Cloudflare Workers, and voice relays use Cloudflare Realtime TURN.</li>
 </ul>
 
 <h2>Microphone and motion</h2>
 <p>The app asks for the microphone only if you turn on voice chat with other walkers, and only while it is on. It asks for motion sensors only so you can look around a 360° panorama by moving your phone. Nothing is recorded or stored.</p>
 
 <h2>Analytics</h2>
-<p>The iPhone app sends no analytics. The website counts page views with Vercel Web Analytics, which sets no cookie and stores no identifier on your device.</p>
+<p>The iPhone app sends no analytics. The website counts page views and a few anonymous events with Vercel Web Analytics: for example, that a place card opened (with the place id), a route started or finished, a street mission started, or walk mode began, with the interface language. When you open the site from a printed QR code or a campaign link, the events also carry three short campaign labels (source, medium and campaign, for example "qr / print / braga-qr-sheet"). These labels never contain personal data: the app drops any value that is not a short plain label. It removes the labels from the address bar at once. The site sets no cookie and stores no identifier on your device. Local and test hosts send nothing.</p>
 
 <h2>Children</h2>
-<p>Braga 3D collects no personal data from anyone, children included.</p>
+<p>Braga 3D asks for no account and no personal data. Anyone, children included, can still type personal details into a report, the guide or a chat, and we would receive them. Please ask children not to.</p>
 
 <h2>Map data</h2>
-<p>Map data © OpenStreetMap contributors. Terrain: Copernicus DEM. Buildings: Microsoft Building Footprints and DGT.</p>
+<p>Map data © OpenStreetMap contributors. Terrain: Copernicus DEM. Buildings: Microsoft Building Footprints and DGT. The full list with licences is on the <a href="/about/" data-keep-lang>About page</a>.</p>
 
 <hr>
 
 <h2 id="support">Support</h2>
 <p>Found a bug, a wrong building, or have an idea? Use the report button in the app, or <a href="https://github.com/isatimur/braga-3d/issues/new">open an issue on GitHub</a>. We read every one.</p>
+<p>E-mail: <a href="mailto:isatimur.it@gmail.com">isatimur.it@gmail.com</a>. We answer within a few working days.</p>
+</section>
+
+<!-- ============================ Português ============================ -->
+<section lang="pt-PT" data-l="pt">
+<h1>Braga 3D: privacidade e apoio</h1>
+<p class="muted">Para a aplicação Braga 3D para iPhone e para braga-3d.com. Última atualização: 14 de dezembro de 2026. O responsável está identificado na <a href="/about/" data-keep-lang>página Sobre</a>.</p>
+
+<h2>Em resumo</h2>
+<p>O Braga 3D não tem contas, anúncios nem cookies. Não o segue entre sites. Pode usar a aplicação sem nos dizer quem é. Algumas funcionalidades enviam texto a um serviço quando as usa. Esta página lista cada uma.</p>
+
+<h2>O que fica no seu dispositivo</h2>
+<ul>
+  <li>O mapa da cidade, os edifícios 3D e o modo de passeio vêm dentro da aplicação e funcionam sem ligação.</li>
+  <li>As suas definições (idioma, hora do dia, efeitos), a ajuda que já viu e o seu progresso no jogo de rua ficam no armazenamento local do dispositivo. Não saem de lá.</li>
+  <li>Se descarregar os pacotes extra de mapa e de fotografias, ficam guardados no dispositivo. Pode removê-los nas Definições.</li>
+  <li>Se usar a conversa na janela da torre, a página guarda um código aleatório no armazenamento local para que as respostas cheguem à conversa certa.</li>
+</ul>
+
+<h2>Quando a aplicação ou o site se liga à Internet</h2>
+<ul>
+  <li><strong>Ficheiros de mapa e de fotografias.</strong> Vêm de braga-3d.com, alojado na Vercel. Como qualquer servidor web, vê o seu endereço IP em cada pedido e guarda registos de pedidos. Não os usamos para o identificar.</li>
+  <li><strong>Tipos de letra (site).</strong> O site carrega os tipos de letra do Google Fonts (fonts.googleapis.com e fonts.gstatic.com). A Google vê o seu endereço IP. A aplicação para iPhone faz o mesmo quando está online.</li>
+  <li><strong>Tempo.</strong> No modo «Agora em Braga», o navegador pede a previsão do tempo à Open-Meteo (api.open-meteo.com). O pedido leva as coordenadas de Braga, não as suas. A Open-Meteo vê o seu endereço IP.</li>
+  <li><strong>Vídeos.</strong> O cartão de um local com vídeo carrega a imagem de pré-visualização do YouTube (i.ytimg.com). O vídeo só carrega de youtube-nocookie.com depois de tocar em reproduzir. O YouTube vê o seu endereço IP.</li>
+  <li><strong>O guia.</strong> Se fizer uma pergunta ao guia, o texto da pergunta, o idioma, o local que está a ver, a vista do mapa, a hora e o tempo seguem para braga-3d.com, que pede a resposta ao modelo Claude da Anthropic. O servidor não regista a pergunta. Não escreva dados pessoais no guia.</li>
+  <li><strong>Dados em direto.</strong> Aviões, rotas de voo e títulos de notícias locais vêm de fontes públicas através de braga-3d.com. Essas fontes veem o nosso servidor, não a si.</li>
+  <li><strong>Dados de trânsito (opcional).</strong> Só se juntar a sua própria chave da TomTom, o navegador envia a api.tomtom.com as coordenadas de pontos das ruas principais do mapa e a sua chave. A TomTom vê o seu endereço IP. Sem chave, não se envia nada.</li>
+  <li><strong>Sites externos.</strong> Alguns botões abrem sites externos, como as direções do Google Maps ou o OpenStreetMap. Só abrem quando toca neles. Aplicam-se as políticas próprias desses sites.</li>
+  <li><strong>Relatórios.</strong> Quando o formulário «corrigir o mapa» está ativo, a categoria, o seu texto, o seu e-mail (se o der), a posição no mapa, o modo e o idioma seguem para o chat privado do programador no Telegram. O programador usa-os apenas para corrigir o mapa.</li>
+  <li><strong>Conversa na janela.</strong> Uma mensagem que escreva na janela da torre segue para o chat privado do programador no Telegram, com o código aleatório, o idioma e a cidade. O programador pode responder.</li>
+  <li><strong>Passeio em conjunto.</strong> Esta funcionalidade está desligada na configuração atual. Quando está ligada, os outros caminhantes veem o seu herói, um nome aleatório e o que diz às pessoas próximas. Não guardamos o chat nem a voz. Se alguém o denunciar, o programador recebe as suas últimas linhas de chat. Para travar abusos, guardamos uma forma codificada do seu endereço de rede enquanto está ligado e cerca de uma hora depois. Só nós a podemos ligar a um endereço, com a nossa chave. O serviço das salas corre em Cloudflare Workers e os relés de voz usam o Cloudflare Realtime TURN.</li>
+</ul>
+
+<h2>Microfone e movimento</h2>
+<p>A aplicação só pede o microfone se ligar o chat de voz com outros caminhantes, e só enquanto estiver ligado. Só pede os sensores de movimento para poder olhar à volta num panorama de 360° ao mexer no telemóvel. Nada é gravado nem guardado.</p>
+
+<h2>Estatísticas</h2>
+<p>A aplicação para iPhone não envia estatísticas. O site conta visitas e alguns eventos anónimos com o Vercel Web Analytics: por exemplo, que um cartão de local abriu (com o identificador do local), que um percurso começou ou terminou, que uma missão de rua começou ou que o modo de passeio começou, com o idioma da interface. Quando abre o site a partir de um código QR impresso ou de uma ligação de campanha, os eventos levam também três etiquetas curtas de campanha (origem, meio e campanha, por exemplo «qr / print / braga-qr-sheet»). Estas etiquetas nunca contêm dados pessoais: a aplicação descarta qualquer valor que não seja uma etiqueta simples e curta. Retira as etiquetas da barra de endereços de imediato. O site não define cookies nem guarda identificadores no seu dispositivo. Os endereços locais e de teste não enviam nada.</p>
+
+<h2>Crianças</h2>
+<p>O Braga 3D não pede conta nem dados pessoais. Ainda assim, qualquer pessoa, crianças incluídas, pode escrever dados pessoais num relatório, no guia ou num chat, e nós iríamos recebê-los. Peça às crianças que não o façam.</p>
+
+<h2>Dados do mapa</h2>
+<p>Dados do mapa © colaboradores do OpenStreetMap. Terreno: Copernicus DEM. Edifícios: Microsoft Building Footprints e DGT. A lista completa com as licenças está na <a href="/about/" data-keep-lang>página Sobre</a>.</p>
 
 <hr>
 
-<h2 lang="pt-PT">Em português</h2>
-<p lang="pt-PT">O Braga 3D não tem contas nem anúncios e não segue os seus passos. O mapa funciona sem ligação. Quando faz uma pergunta ao guia, o texto vai para braga-3d.com, que pede a resposta ao modelo Claude da Anthropic. O microfone só é usado no chat de voz, quando o liga. Para ajuda, use o botão de relatório na app ou <a href="https://github.com/isatimur/braga-3d/issues/new">abra uma issue no GitHub</a>.</p>
+<h2 id="apoio">Apoio</h2>
+<p>Encontrou um erro, um edifício errado ou tem uma ideia? Use o botão de relatório na aplicação ou <a href="https://github.com/isatimur/braga-3d/issues/new">abra uma issue no GitHub</a>. Lemos todas.</p>
+<p>Correio eletrónico: <a href="mailto:isatimur.it@gmail.com">isatimur.it@gmail.com</a>. Respondemos em poucos dias úteis.</p>
+</section>
+
+<!-- ============================ Русский ============================ -->
+<section lang="ru" data-l="ru">
+<h1>Braga 3D: конфиденциальность и поддержка</h1>
+<p class="muted">Для приложения Braga 3D на iPhone и сайта braga-3d.com. Обновлено 14 декабря 2026 года. Оператор назван на <a href="/about/" data-keep-lang>странице «О проекте»</a>.</p>
+
+<h2>Коротко</h2>
+<p>В Braga 3D нет аккаунтов, рекламы и cookie. Он не следит за вами между сайтами. Приложение работает, не узнавая, кто вы. Несколько функций отправляют текст в сервис, когда вы ими пользуетесь. Эта страница перечисляет каждую.</p>
+
+<h2>Что остаётся на вашем устройстве</h2>
+<ul>
+  <li>Карта города, 3D-здания и режим прогулки входят в приложение и работают без сети.</li>
+  <li>Ваши настройки (язык, время суток, эффекты), уже показанные подсказки и прогресс в уличной игре хранятся в локальном хранилище устройства. Они его не покидают.</li>
+  <li>Если вы скачаете дополнительные пакеты карты и фотографий, они хранятся на устройстве. Их можно удалить в настройках.</li>
+  <li>Если вы пользуетесь чатом у окна башни, страница хранит в локальном хранилище случайный код, чтобы ответы приходили в нужный чат.</li>
+</ul>
+
+<h2>Когда приложение или сайт выходит в сеть</h2>
+<ul>
+  <li><strong>Файлы карты и фотографий.</strong> Они приходят с braga-3d.com, который размещён на Vercel. Как любой веб-сервер, он видит ваш IP-адрес при каждом запросе и ведёт журналы запросов. Мы не используем их, чтобы вас опознать.</li>
+  <li><strong>Шрифты (сайт).</strong> Сайт загружает шрифты из Google Fonts (fonts.googleapis.com и fonts.gstatic.com). При этом Google видит ваш IP-адрес. Приложение для iPhone делает то же, когда в сети.</li>
+  <li><strong>Погода.</strong> В режиме «Сейчас в Браге» браузер запрашивает погоду у Open-Meteo (api.open-meteo.com). В запросе координаты Браги, а не ваши. Open-Meteo видит ваш IP-адрес.</li>
+  <li><strong>Видео.</strong> Карточка места с видео загружает кадр-превью с YouTube (i.ytimg.com). Само видео загружается с youtube-nocookie.com только после нажатия на воспроизведение. YouTube видит ваш IP-адрес.</li>
+  <li><strong>Гид.</strong> Если вы задаёте гиду вопрос, текст вопроса, язык, место, на которое вы смотрите, вид карты, время и погода уходят на braga-3d.com, а он запрашивает ответ у модели Claude от Anthropic. Сервер не записывает вопрос. Не вводите в гида личные данные.</li>
+  <li><strong>Живые данные.</strong> Самолёты, маршруты рейсов и заголовки местных новостей приходят из публичных источников через braga-3d.com. Эти источники видят наш сервер, а не вас.</li>
+  <li><strong>Данные о трафике (по желанию).</strong> Только если вы добавите собственный ключ TomTom, браузер отправляет на api.tomtom.com координаты точек на главных улицах карты и ваш ключ. TomTom видит ваш IP-адрес. Без ключа ничего не отправляется.</li>
+  <li><strong>Внешние сайты.</strong> Некоторые кнопки открывают внешние сайты, например маршруты Google Maps или OpenStreetMap. Они открываются только после вашего нажатия. На этих сайтах действуют их собственные правила.</li>
+  <li><strong>Сообщения об ошибках.</strong> Когда форма «исправить карту» включена, категория, ваш текст, ваш e-mail (если вы его указали), место на карте, режим и язык уходят в личный чат разработчика в Telegram. Разработчик использует их только для исправления карты.</li>
+  <li><strong>Чат у окна.</strong> Сообщение, которое вы пишете у окна башни, уходит в личный чат разработчика в Telegram вместе со случайным кодом, языком и городом. Разработчик может ответить.</li>
+  <li><strong>Прогулка вместе.</strong> В текущей настройке эта функция выключена. Когда она включена, другие гуляющие видят вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, разработчик получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и около часа после. Связать его с адресом можем только мы, с нашим ключом. Сервис комнат работает на Cloudflare Workers, а голосовые ретрансляторы — на Cloudflare Realtime TURN.</li>
+</ul>
+
+<h2>Микрофон и движение</h2>
+<p>Приложение просит микрофон, только если вы включили голосовой чат с другими гуляющими, и только пока он включён. Датчики движения оно просит лишь для того, чтобы вы могли осматриваться в панораме 360°, двигая телефон. Ничего не записывается и не хранится.</p>
+
+<h2>Аналитика</h2>
+<p>Приложение для iPhone не отправляет аналитику. Сайт считает просмотры страниц и несколько анонимных событий с помощью Vercel Web Analytics: например, что открылась карточка места (с идентификатором места), начался или закончился маршрут, началась уличная миссия или режим прогулки, вместе с языком интерфейса. Когда вы открываете сайт по печатному QR-коду или рекламной ссылке, события несут ещё три коротких метки кампании (источник, канал и кампания, например «qr / print / braga-qr-sheet»). В этих метках никогда нет личных данных: приложение отбрасывает любое значение, которое не является короткой простой меткой. Оно сразу убирает метки из адресной строки. Сайт не ставит cookie и не хранит идентификатор на вашем устройстве. Локальные и тестовые хосты ничего не отправляют.</p>
+
+<h2>Дети</h2>
+<p>Braga 3D не просит ни аккаунт, ни личные данные. Но любой человек, включая детей, может ввести личные данные в сообщение об ошибке, в гида или в чат, и мы их получим. Попросите детей так не делать.</p>
+
+<h2>Данные карты</h2>
+<p>Данные карты © участники OpenStreetMap. Рельеф: Copernicus DEM. Здания: Microsoft Building Footprints и DGT. Полный список с лицензиями — на <a href="/about/" data-keep-lang>странице «О проекте»</a>.</p>
+
+<hr>
+
+<h2 id="podderzhka">Поддержка</h2>
+<p>Нашли ошибку, неверное здание или есть идея? Нажмите кнопку отчёта в приложении или <a href="https://github.com/isatimur/braga-3d/issues/new">создайте issue на GitHub</a>. Мы читаем каждое.</p>
+<p>Электронная почта: <a href="mailto:isatimur.it@gmail.com">isatimur.it@gmail.com</a>. Отвечаем в течение нескольких рабочих дней.</p>
+</section>
 </main>
+<script type="module" src="/trust/trust.js"></script>
 </body>
 </html>

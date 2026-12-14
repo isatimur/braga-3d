@@ -71,7 +71,7 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="scene" aria-label="Трёхмерная карта Браги"></canvas>
+      <canvas id="scene" role="region" aria-label="Трёхмерная карта Браги"></canvas>
       <div id="labels" aria-hidden="true"></div>
 
       <!-- Header of five things: wordmark, search, «Сейчас» (with the
@@ -99,7 +99,7 @@
             <div class="search-results" id="search-results" role="listbox" aria-label="Результаты поиска"></div>
           </div>
         </div>
-        <div class="modes" role="group" aria-label="Режимы просмотра">
+        <div class="modes" role="region" aria-label="Режимы просмотра">
           <div class="now-split">
             <button type="button" class="hbtn now-btn" id="now-btn" aria-pressed="false" disabled><span class="now-dot" aria-hidden="true"></span><span class="hbtn-label">Сейчас</span></button>
             <button type="button" class="hbtn atmo-btn" id="atmo-btn" aria-expanded="false" aria-controls="atmo" aria-label="Атмосфера" title="Атмосфера: время, сезон, погода"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.5 8 10l4-3.5" /></svg></button>
@@ -356,10 +356,10 @@
         </div>
       </div>
 
-      <p class="hint">Перетащите — вращение · колесо — масштаб · клик по метке — подробнее</p>
-      <p class="hint hint-fly">WASD — полёт · Q/E — высота · Shift — быстрее</p>
+      <p class="hint" role="region" aria-label="Управление картой">Перетащите — вращение · колесо — масштаб · клик по метке — подробнее</p>
+      <p class="hint hint-fly" role="region" aria-label="Управление полётом">WASD — полёт · Q/E — высота · Shift — быстрее</p>
       <!-- data credit, always on screen (ODbL; data/CREDITS.md lists every source) -->
-      <p class="attribution" id="attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© участники OpenStreetMap</a> · <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank" rel="noopener">© Copernicus DEM</a><span class="credit-wide"> · <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noopener">Microsoft Buildings</a> · <a href="https://www.dgterritorio.gov.pt/" target="_blank" rel="noopener" title="Informação geográfica cedida pela Direção-Geral do Território (Ortofotos 2021, CC BY 4.0)">DGT</a></span></p>
+      <footer class="attribution" id="attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© участники OpenStreetMap</a> · <a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" target="_blank" rel="noopener">© Copernicus DEM</a><span class="credit-wide"> · <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noopener">Microsoft Buildings</a> · <a href="https://www.dgterritorio.gov.pt/" target="_blank" rel="noopener" title="Informação geográfica cedida pela Direção-Geral do Território (Ortofotos 2021, CC BY 4.0)">DGT</a> · <a href="/about/index.html" target="_blank" rel="noopener">О проекте</a> · <a href="/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a> · <a href="/accessibility/index.html" target="_blank" rel="noopener">Доступность</a></span></footer>
       <div class="fly-keys" id="fly-keys" aria-hidden="true">
         <span class="fk" data-k="q">Q</span><span class="fk" data-k="w">W</span><span class="fk" data-k="e">E</span>
         <span class="fk" data-k="a">A</span><span class="fk" data-k="s">S</span><span class="fk" data-k="d">D</span>
@@ -399,10 +399,10 @@
         <button type="button" class="tool story-close" title="Закрыть (Esc)">Закрыть</button>
       </section>
 
-      <div class="loader" id="loader" role="progressbar" aria-label="Загрузка карты" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="loader" id="loader" role="region" aria-label="Загрузка карты">
         <div class="loader-inner">
           <p class="loader-title">Брага</p>
-          <div class="loader-track"><div class="loader-bar" id="loader-bar"></div></div>
+          <div class="loader-track" id="loader-track" role="progressbar" aria-label="Загрузка карты" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="loader-bar" id="loader-bar"></div></div>
           <p class="loader-text" id="loader-text">Загрузка</p>
           <p class="loader-hint" id="loader-hint" hidden>Медленное соединение, всё ещё загружается</p>
           <button type="button" class="loader-lite" id="loader-lite" hidden>Лёгкий режим</button>

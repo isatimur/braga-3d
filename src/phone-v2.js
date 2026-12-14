@@ -84,7 +84,7 @@ export function installPhoneV2() {
 
   // ------------------------------------------------------------ elements it makes
   function build() {
-    parts.col = el('div', 'ph-col', { role: 'group', 'aria-label': t('Карта') });
+    parts.col = el('div', 'ph-col', { role: 'region', 'aria-label': t('Карта') });
     parts.grab = el('div', 'ph-grab', { 'aria-hidden': 'true' });
     parts.sheetX = el('button', 'ph-sheet-x', { type: 'button', 'aria-label': t('Закрыть') });
     parts.sheetX.textContent = '×';

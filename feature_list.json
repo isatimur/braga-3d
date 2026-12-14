@@ -1597,6 +1597,24 @@
         "Network adaptation (spec): npm test 542 pass; check-hud 168 assertions OK (en, pt)"
       ],
       "notes": "Stage 0 branch feat/mobile-app; stage 1 feat/mobile-perf-2; stage 2 perf/boot-8s; stage 3 perf/boot-net-pre; network feat/net-adapt. Status stays in-progress until the 8 s interactive target is met or the owner accepts it. Next steps are in the spec."
+    },
+    {
+      "id": "trust-pages",
+      "priority": 79,
+      "area": "ui",
+      "title": "Trust pages: About, Privacy and support, Accessibility in pt-PT, en and ru, with an axe pass",
+      "user_visible_behavior": "Static pages /about/, /privacy.html and /accessibility/ open in the chosen language, work without JavaScript, and /privacy#support scrolls to the support section. The credit line links to all three.",
+      "status": "in_progress",
+      "verification": [
+        "node --test scripts/trust-pages.test.mjs",
+        "npm run check:a11y -- --static",
+        "npm run build"
+      ],
+      "evidence": [
+        "2026-12-14: trust-pages.test.mjs 25 of 26 pass; the one failure is the placeholder test (operator name, e-mail and country on the About page are not filled in)",
+        "2026-12-14: check:a11y --static 0 violations on about, privacy and accessibility at desktop and phone; npm run build OK; screenshots of /privacy?lang=pt#support, /accessibility/?lang=ru and /about/?lang=en read"
+      ],
+      "notes": "Branch feat/trust-pages, PR #11. Blocked on the owner: fill in the About page details, then the test passes. Device check pending: the three links in the iPhone shell. Map view in axe was not re-run after the hint-region rename (no WebGL on the build machine). Owner decision left open: dark and gold look against the red and white brand."
     }
   ]
 }
