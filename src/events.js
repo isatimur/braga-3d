@@ -38,10 +38,25 @@
 //            on walk_start the HUD layout class (docs/specs/play-mobile-v1.md 6.2):
 //            'phone-p' | 'phone-l' | 'tablet' | 'desktop' | 'legacy'
 //   lang     interface language: 'pt' | 'en' | 'ru'
+//
+// After setCampaign() every event also carries the utm_* tags (campaign.js).
 export const EVENT = 'p3d:event';
 
+let campaign = {};
+// Only the three utm keys, each a short label, so a tag cannot override name,
+// city, etc. This module has no imports, so campaign.js's rule is repeated here.
+export function setCampaign(tags = {}) {
+  const next = {};
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) {
+    const v = String(tags?.[k] ?? '').trim();
+    if (/^[A-Za-z0-9_.-]{1,40}$/.test(v)) next[k] = v;
+  }
+  campaign = Object.freeze(next);
+  return campaign;
+}
+
 export function emit(name, { city = null, route = null, stop = null, attempt = null, type = null, lang = null } = {}) {
-  const detail = Object.freeze({ name, city, route, stop, attempt, type, lang });
+  const detail = Object.freeze({ name, city, route, stop, attempt, type, lang, ...campaign });
   // a listener's error is reported by the browser, never thrown back here
   window.dispatchEvent(new CustomEvent(EVENT, { detail }));
   return detail;

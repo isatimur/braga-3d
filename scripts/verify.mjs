@@ -36,6 +36,8 @@ const checks = [
   ...(CITY === 'braga' ? [{ name: 'discovery', cmd: ['npm', 'run', 'check:discovery'], needs: ['data/pois.json', 'data/landmarks.json'] }] : []),
   // the history routes' text pages (public/route/) match data/quest.json
   ...(CITY === 'braga' ? [{ name: 'route pages', cmd: ['node', 'scripts/route-pages.mjs', '--check'], needs: ['data/quest.json'] }] : []),
+  // the printable QR sheet (public/qr/) matches data/landmarks.json and data/routes.json
+  ...(CITY === 'braga' ? [{ name: 'qr sheet', cmd: ['node', 'scripts/qr-sheet.mjs', '--check'], needs: ['data/landmarks.json', 'data/routes.json'] }] : []),
   {
     name: 'data contract',
     cmd: ['node', 'scripts/check-data.mjs', '--city', CITY],
