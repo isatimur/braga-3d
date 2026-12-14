@@ -517,7 +517,7 @@ async function start() {
 
   // during a history route a label click is a find-on-map pick (quest.js)
   await stoneWarm; // the stone pixels, built in a worker since the start
-  const marks = buildLandmarks(landmarks, fits, heightAt, outlines, (i) => (quest?.active ? quest.mapPick(i) : select(i)));
+  const marks = buildLandmarks(landmarks, fits, heightAt, outlines, (i) => (routeEditor?.active ? routeEditor.addLandmark(landmarks[i].id) : quest?.active ? quest.mapPick(i) : select(i)));
   scene.add(marks.group);
   // small models that are not landmarks (the Fonte do Pelicano): the walker
   // and the crowd keep out of their plans, as out of a house
@@ -1084,6 +1084,8 @@ async function start() {
   let route = null; // { route, plan, path, box, stopIdx: [] } while a route is shown
   let tour = null; // fly-along driver while it plays
   let cinema = null; // cinema and story modes, created further down
+  let routeEditorFitted = false; // the first drawing fits the camera; edits after it leave the view alone
+  let routeEditor = null; // ?edit=route only (route-editor.js): a click on the map adds a stop
   let kiosk = null; // ?kiosk=1 only (kiosk.js)
   let kioskEnded = false; // the film ended before kiosk.js loaded: replay it on install
   const kioskCfg = parseKiosk(location.search, landmarks.map((l) => l.id));
@@ -2113,12 +2115,29 @@ async function start() {
     if (game?.active || walk?.active) return; // the game and the walk own the map
     toNdc(e);
     raycaster.setFromCamera(ndc, camera);
+    // the route editor: a landmark, or the ground point nearest a landmark, becomes a stop
+    if (routeEditor?.active) {
+      const hit = marks.pick(raycaster);
+      if (hit != null) return void routeEditor.addLandmark(landmarks[hit].id);
+      const p = groundPoint(raycaster.ray);
+      if (p) routeEditor.addPoint(p.lat, p.lon);
+      return;
+    }
     // the route owns it too: only a find-on-map task's candidates pick
     if (quest?.active) return void quest.mapPick(marks.pick(raycaster, quest.pickable));
     if (coder?.pick(raycaster)) return;
     const hit = marks.pick(raycaster);
     if (hit != null) select(hit);
   });
+  // where a ray meets the terrain: a march in 2-unit steps (8 m), then lat/lon
+  function groundPoint(ray) {
+    const p = new THREE.Vector3();
+    for (let d = 0; d < 6000; d += 2) {
+      ray.at(d, p);
+      if (p.y <= heightAt(p.x, p.z)) return proj.unproject(p.x, p.z);
+    }
+    return null;
+  }
   let hoverQueued = false;
   canvas.addEventListener('pointermove', (e) => {
     if (quest?.active && !quest.pickable.size) return void setHover(-1);
@@ -2752,6 +2771,48 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    if (new URLSearchParams(location.search).get('edit') === 'route') {
+      import('./route-editor.js').then(({ installRouteEditor }) => {
+        const stopPreview = () => {
+          if (!tour) return;
+          rig.stopDrive();
+          tour = null;
+          routeLayer.pulse(-1);
+        };
+        routeEditor = debug.routeEditor = installRouteEditor({
+          landmarks,
+          city: CITY.id,
+          language,
+          bbox: CITY.wide_bbox,
+          hooks: {
+            show: (r, { fit = false } = {}) => {
+              stopPreview();
+              const built = routeLayer.show(r);
+              if (fit || !routeEditorFitted) rig.fitBox(built.box, freeView());
+              routeEditorFitted = true;
+              debug.editPreview = { id: r.id, stops: r.stops.length, total: +built.path.total.toFixed(0) };
+            },
+            // the fly-along of the app's own route tour, on the draft
+            play: (r, onEnd) => {
+              stopPreview();
+              const built = routeLayer.show(r);
+              tour = createFlyAlong(built.path, {
+                reducedMotion,
+                heightAt,
+                lateral: window.innerWidth > 900 ? 0.3 : 0,
+                onStop: (k) => { if (!reducedMotion) routeLayer.pulse(k); debug.tourStops = (debug.tourStops || 0) + 1; },
+                onEnd: () => { tour = null; routeLayer.pulse(-1); onEnd(); },
+              });
+              rig.drive(tour);
+              debug.tour = tour;
+              debug.tourStops = 0;
+            },
+            stop: stopPreview,
+            clear: () => { stopPreview(); routeLayer.clear(); },
+          },
+        });
+      }).catch((e) => console.warn('[braga] route editor off', e));
+    }
     if (kioskCfg) {
       import('./kiosk.js').then(({ installKiosk }) => {
         kiosk = debug.kiosk = installKiosk({

@@ -1,0 +1,42 @@
+/* Route editor (?edit=route, src/route-editor.js). Loaded only in edit mode. */
+.re-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 70; box-sizing: border-box; width: min(420px, 100vw); padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; background: var(--glass-strong); color: var(--text); font: 400 14px/1.4 var(--sans); border-left: 1px solid var(--line); backdrop-filter: blur(10px); }
+/* the visitor's list column would sit under the editor's work: hide it while editing */
+body.is-route-editor .side { display: none; }
+.re-panel h2 { margin: 0; font: 600 20px/1.2 var(--sans); }
+.re-panel h3 { margin: 16px 0 8px; font: 600 15px/1.2 var(--sans); }
+.re-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.re-hint { margin: 8px 0 12px; color: var(--text-2); }
+.re-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin: 8px 0; }
+.re-field { display: flex; flex: 1 1 140px; flex-direction: column; gap: 4px; margin: 6px 0; }
+.re-field label, .re-stop-body label { color: var(--text-2); font-size: 12px; }
+.re-panel input[type="text"], .re-panel input[type="number"], .re-panel input[type="time"], .re-panel select, .re-panel textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.07); color: var(--text); font: inherit; }
+.re-panel input[type="color"] { min-height: 44px; width: 64px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: transparent; }
+.re-panel textarea { resize: vertical; }
+.re-panel select option { color: #14110d; }
+.re-btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 44px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.08); color: var(--text); font: 600 14px/1.2 var(--sans); text-decoration: none; cursor: pointer; }
+.re-btn.re-primary { background: var(--brand-primary); border-color: var(--brand-primary); color: var(--brand-on-primary); }
+.re-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.re-btn.re-primary:hover { background: var(--brand-primary-press); }
+.re-panel :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.re-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.re-file:focus-visible + *, .re-btn:has(+ .re-file:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.re-langs { display: flex; gap: 4px; margin: 8px 0; }
+.re-tab { min-width: 64px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text-2); font: 600 14px var(--sans); cursor: pointer; }
+.re-tab[aria-selected="true"] { background: var(--gold-soft); color: var(--text); border-color: var(--gold); }
+.re-stops { margin: 0; padding: 0; list-style: none; }
+.re-stop { margin: 0 0 8px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.re-stop.is-over { border-color: var(--gold); background: var(--gold-soft); }
+.re-stop.is-drag { opacity: 0.5; }
+.re-stop-head { display: flex; align-items: center; gap: 6px; }
+.re-stop-head strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* The handle is a mouse-only aid and is hidden from assistive tech (aria-hidden). The up and down buttons, 44px each, are the accessible way to reorder. */
+.re-handle { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-height: 44px; color: var(--text-3); cursor: grab; touch-action: none; }
+.re-stop-btns { display: flex; gap: 2px; }
+.re-icon { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: var(--text); font: 600 16px var(--sans); cursor: pointer; }
+.re-icon:disabled { opacity: 0.35; cursor: default; }
+.re-stop-body { display: grid; gap: 4px; margin-top: 6px; }
+.re-empty { padding: 12px; color: var(--text-2); }
+.re-problems { margin: 12px 0; padding: 10px 12px; border: 1px solid #e0a948; border-radius: 8px; background: rgba(224, 169, 72, 0.14); }
+.re-problems ul { margin: 6px 0 0; padding-left: 18px; overflow-wrap: anywhere; }
+.re-status { min-height: 1.4em; margin: 8px 0 0; color: var(--text-2); }
+@media (max-width: 900px) { .re-panel { top: auto; width: 100vw; height: 55vh; border-left: 0; border-top: 1px solid var(--line); } }
