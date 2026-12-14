@@ -312,6 +312,20 @@
   html[data-hud] #hud .walk-stick.is-run { border-color: #fff; box-shadow: 0 0 0 2px var(--braga-red); }
   html[data-hud] #hud .walk-stick-knob { background: radial-gradient(circle at 35% 30%, #f2394f, var(--braga-red) 75%); border: 1.5px solid #fff; box-shadow: 0 3px 10px rgba(26, 18, 18, 0.5); }
   html[data-hud] #hud .walk-stick-knob::after { content: ''; position: absolute; inset: 0; background: var(--ph-star-ico) center / 24px no-repeat; }
+  /* thumb reach: the exit sits at the bottom, centred between the stick and the eye button, and the
+     place chip and the walk hint move up under the top row, off the hero's feet. The credit keeps
+     11 px and lifts over the home indicator; the stick rises to clear it. */
+  html[data-hud='phone-p'] #hud[data-mode='walk'],
+  html[data-hud='phone-p'] #hud[data-mode='walk'][data-hand='left'] {
+    grid-template-rows: auto auto auto 1fr auto;
+    grid-template-areas: 'tl . tr' 'tc tc tc' 'bc bc bc' '. . rc' 'bl . br';
+    padding-bottom: calc(var(--g) + var(--sa-b) + 14px);
+  }
+  html[data-hud='phone-p'] #hud[data-mode='walk'][data-hand='left'] { grid-template-areas: 'tl . tr' 'tc tc tc' 'bc bc bc' '. . rc' 'br . bl'; }
+  html[data-hud='phone-p'] #hud[data-mode='walk'] .walk-exit {
+    position: fixed; left: 50%; bottom: calc(var(--g) + var(--sa-b) + 14px); transform: translateX(-50%); max-width: 112px;
+  }
+  body.is-walk .attribution { bottom: var(--sa-b); font-size: 11px; }
   /* the context button */
   html[data-hud] #hud .hud-act { color: #fff; background: var(--braga-red); border-color: #fff; }
   html[data-hud] #hud .hud-act:hover { background: var(--braga-red-press); border-color: #fff; }
