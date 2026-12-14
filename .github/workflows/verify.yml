@@ -18,6 +18,34 @@ jobs:
       - run: npm ci
       - run: npm run verify
 
+  # pt-PT grammar gate (docs/specs/learn-v1.md 8). verify must not need Java
+  # or Docker, so LanguageTool gets its own job as a service container.
+  # check-pt.mjs refuses any host but localhost.
+  # The image is pinned by digest: the reasons in data/lt-exceptions.json were
+  # written against LanguageTool 6.6. Plain 6.6 does not start (Java class
+  # version); the dockerupdate-2 rebuild does.
+  # Two canary lines in the script fail the job if the server skips pt-PT AO90.
+  check-pt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      languagetool:
+        # tag 6.6-dockerupdate-2
+        image: erikvl87/languagetool@sha256:9c8763802e69a77f88fbdee0a796247fc9e4845ef8db4b0656dd18f6fd94d45c
+        ports:
+          - 8081:8010
+    env:
+      LT_URL: http://localhost:8081
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # the image has no health check we can rely on: wait for the API from the runner
+      - name: wait for LanguageTool
+        run: curl -sf -o /dev/null --max-time 5 --retry 60 --retry-all-errors --retry-delay 2 "$LT_URL/v2/languages"
+      - run: npm run check:pt
+
   # The walk budget (perf/budgets.json): draw calls and triangles at the
   # /play start, desktop and phone, in headless Chromium on ANGLE Metal, as
   # the limits were recorded. macOS, not Linux: SwiftShader cannot settle this
