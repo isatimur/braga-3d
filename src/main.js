@@ -45,6 +45,7 @@ import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
 import { installShare } from './share.js';
+import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
 import { createLife } from './life.js';
@@ -1082,6 +1083,9 @@ async function start() {
   let route = null; // { route, plan, path, box, stopIdx: [] } while a route is shown
   let tour = null; // fly-along driver while it plays
   let cinema = null; // cinema and story modes, created further down
+  let kiosk = null; // ?kiosk=1 only (kiosk.js)
+  let kioskEnded = false; // the film ended before kiosk.js loaded: replay it on install
+  const kioskCfg = parseKiosk(location.search, landmarks.map((l) => l.id));
   let story = null;
   let storyLoad = null;
   let game = null; // the Azulejo discovery game (game.js)
@@ -1184,6 +1188,7 @@ async function start() {
     onPlace: i => { if (route) exitRoute(); select(i); },
     onPoi: poi => { if (route) exitRoute(); if (active >= 0) close(); search.showPoi(poi); },
     toast: msg => ui.toast(msg),
+    canShare: !kioskCfg, // a public screen: no share button on the place card
   });
   if (CITY.id === 'braga' && !location.hash) ui.setView('discover');
 
@@ -1301,6 +1306,7 @@ async function start() {
   debug.setTime = setTime;
 
   async function share() {
+    if (kioskCfg) return; // a public screen: no link to copy
     const url = location.href.split('#')[0].replace(/\?$/, '') + (currentHash() ? `#${currentHash()}` : '');
     let ok = false;
     try {
@@ -1581,7 +1587,7 @@ async function start() {
       setHash(currentHash());
     },
   };
-  cinema = createCinema(modeCtx);
+  cinema = createCinema({ ...modeCtx, places: kioskCfg?.places, onEnd: () => (kiosk ? kiosk.filmEnded() : (kioskEnded = !!kioskCfg)) });
   const storyLabels = (ids) => {
     const on = new Set(ids);
     for (const it of marks.items) it.labelEl.classList.toggle('is-story-focus', on.has(it.data.id));
@@ -2741,6 +2747,35 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    if (kioskCfg) {
+      import('./kiosk.js').then(({ installKiosk }) => {
+        kiosk = debug.kiosk = installKiosk({
+          config: kioskCfg,
+          startLoop: () => startMode('cinema'),
+          stopFilm: () => cinema.stop(),
+          // close what the visitor opened, each through its owner, then fly
+          // home: the film flies in from the camera, and from a far corner
+          // that takes long
+          goHome: () => {
+            cinema.stop(); // a clean start for the loop; stop() does not fire onEnd
+            for (const m of [quest, walk, story, game]) m?.stop();
+            cancelModeLoad();
+            closeOthers();
+            closeSheet();
+            cal?.close({ focus: false });
+            panorama.close();
+            ui.lightbox.close();
+            debug.offline?.close();
+            ui.setLegend(false);
+            ui.tools.set(false, { focus: false });
+            ui.atmo.close();
+            rig.flyTo(home.position, home.target, HOME_FLY_SEC);
+            return homeDelayMs();
+          },
+        });
+        if (kioskEnded) kiosk.filmEnded();
+      }).catch((e) => console.warn('[braga] kiosk off', e));
+    }
     // "Download Braga for offline" (src/offline-ui.js): an entry in the menu; it never downloads by itself
     import('./offline-ui.js').then((m) => { debug.offline = m.installOffline({ hud, mountTool }); }).catch((e) => console.warn('[braga] offline panel off', e));
     // network (net-quality.js): the note goes out as a toast, which the HUD shows

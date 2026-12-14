@@ -2426,3 +2426,18 @@ html[data-hud='phone-l'] body:has(.load-status:not([data-state='idle'])) .side,
 html[data-hud='phone-l'] body:has(.load-status:not([data-state='idle'])) .callout { top: calc(122px + var(--sa-t)); }
 html[data-hud='phone-l'] body:has(.load-status:not([data-state='idle'])) .callout { max-height: calc(100dvh - 132px - var(--sa-t) - var(--sa-b)); }
 html[data-hud='phone-l'] body.is-callout .instruments { bottom: calc(18px + var(--sa-b)); right: calc(min(340px, 40vw) + 20px + var(--sa-r)); }
+
+/* ---- kiosk mode (?kiosk=1, src/kiosk.js): a public screen ---- */
+.kiosk-attract { display: none; }
+body.is-kiosk-loop .kiosk-attract { display: block; position: fixed; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; margin: 0; padding: 16px 32px; border-radius: 40px; background: var(--charcoal-glass); color: var(--paper); font: 600 clamp(20px, 2.6vw, 34px)/1.2 var(--sans); letter-spacing: 0.02em; pointer-events: none; animation: kiosk-pulse 2.4s ease-in-out infinite; }
+@keyframes kiosk-pulse { 50% { opacity: 0.8; } } /* the line must read from a distance */
+@media (prefers-reduced-motion: reduce) { body.is-kiosk-loop .kiosk-attract { animation: none; } }
+/* the film shows alone while it loops: the first tap hands over the map */
+body.is-kiosk-loop .cinema-controls, body.is-kiosk-loop .cinema-exit { display: none; }
+body.is-kiosk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.is-kiosk input, body.is-kiosk textarea { -webkit-user-select: text; user-select: text; }
+/* no way off the page: an outbound link reads as plain text and does nothing */
+body.is-kiosk a[href^="http"], body.is-kiosk a[target="_blank"] { pointer-events: none; color: inherit; text-decoration: none; cursor: default; }
+body.is-kiosk #share, body.is-kiosk .share-pop, body.is-kiosk #postcard { display: none !important; }
+/* large tap targets, 56 px at least; the film's own controls keep their size */
+body.is-kiosk :is(button, [role="button"], select, summary, .tool, .hbtn):not(.cinema-controls *, .cinema-exit) { min-width: 56px !important; min-height: 56px !important; }

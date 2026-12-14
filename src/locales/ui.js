@@ -176,6 +176,7 @@ export const messages = {
   'Пауза': ['Pausa', 'Pause'], 'Продолжить': ['Continuar', 'Resume'], 'Пауза (Space)': ['Pausa (espaço)', 'Pause (Space)'],
   'Предыдущая глава': ['Capítulo anterior', 'Previous chapter'], 'Предыдущая глава (←)': ['Capítulo anterior (←)', 'Previous chapter (←)'],
   'Следующая глава': ['Capítulo seguinte', 'Next chapter'], 'Следующая глава (→)': ['Capítulo seguinte (→)', 'Next chapter (→)'],
+  'Коснитесь, чтобы исследовать': ['Toque para explorar', 'Touch to explore'],
   'Выйти': ['Sair', 'Exit'], 'Выйти (Esc)': ['Sair (Esc)', 'Exit (Esc)'], 'Закрыть (Esc)': ['Fechar (Esc)', 'Close (Esc)'],
   'История Браги': ['História de Braga', 'The story of Braga'], 'Главы истории': ['Capítulos da história', 'Story chapters'],
   'Бракара-Аугуста — Брага': ['Bracara Augusta — Braga', 'Bracara Augusta — Braga'],
