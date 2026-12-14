@@ -14,6 +14,7 @@
     "build:phone": "node scripts/make-photo-variants.mjs && node scripts/precompute-fits.mjs && node scripts/precompute-network.mjs && vite build --mode phone",
     "preview": "vite preview",
     "verify": "node scripts/verify.mjs",
+    "pack:zip": "npm run build && node scripts/pack-zip.mjs",
     "test": "node --test scripts/*.test.mjs",
     "layers": "node scripts/layers-manifest.mjs",
     "check:data": "node scripts/check-data.mjs",

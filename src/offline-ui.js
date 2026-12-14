@@ -7,7 +7,13 @@ import { t } from './i18n.js';
 import { canOfferOfflinePack } from './net-adapt.js';
 import { createPackClient, formatBytes } from './pack-client.js';
 import { apiOrigin } from './api-origin.js';
+import { presetPacks, presetBytes, presetOf, needsWifi } from './offline-presets.js';
 
+// The Russian text is the source key of src/locales/ui.js; t() turns it into pt-PT or English.
+const PRESET_TEXT = {
+  standard: ['Стандарт', 'Город, карта и малые фото'],
+  ultra: ['Ultra', 'Всё, лучшее качество'],
+};
 const PACK_LABELS = [
   ['core', 'Город: здания, улицы, модели'],
   ['ring', 'Окрестности: плитки карты'],
@@ -73,6 +79,16 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
     ui.offer.hidden = !(canOffer() && !installed.size && !busy);
     ui.total.textContent = fill(t('Размер загрузки: {size}'), { size: formatBytes(total) });
     ui.total.hidden = busy || (!total && !last.update);
+    // the one-tap choices: each shows the full size of its packs
+    const now = presetOf(selected());
+    for (const [id, b] of ui.presets) {
+      b.querySelector('.pk-preset-size').textContent = formatBytes(presetBytes(last.packs, id));
+      b.setAttribute('aria-checked', String(id === now));
+      b.disabled = busy;
+    }
+    ui.presetBox.hidden = !last.packs || !Object.keys(last.packs).length;
+    // Wi-Fi note: the bytes still to fetch, or the whole run while it goes
+    ui.wifi.hidden = !needsWifi(busy ? st.totalBytes : total + (last.update?.bytes || 0));
 
     // progress and status line
     const frac = st.totalBytes ? Math.min(1, st.bytes / st.totalBytes) : st.phase === 'done' ? 1 : 0;
@@ -81,7 +97,7 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
     ui.bar.hidden = !busy && st.phase !== 'paused' && st.phase !== 'done';
     let line = '';
     if (st.phase === 'checking') line = t('Проверяем');
-    else if (st.phase === 'downloading') line = fill(t('Скачано {done} из {total}'), { done: formatBytes(st.bytes), total: formatBytes(st.totalBytes) });
+    else if (st.phase === 'downloading') line = `${fill(t('Скачано {done} из {total}'), { done: formatBytes(st.bytes), total: formatBytes(st.totalBytes) })} · ${Math.round(frac * 100)}%`;
     else if (st.phase === 'paused') line = t('Пауза: скачивание остановлено.');
     else if (st.phase === 'done') line = t('Готово: город откроется без сети.');
     else if (st.phase === 'error') line = st.error === 'offline' ? t('Нет связи. Скачивание остановлено; продолжите, когда сеть вернётся.') : fill(t('Не удалось скачать: {e}'), { e: st.error });
@@ -122,6 +138,25 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
     head.append(h, x);
     ui.offer = el('p', 'pk-offer', t('Хорошая связь: самое время скачать.'));
     ui.offer.hidden = true;
+    ui.presetBox = el('div', 'pk-presets');
+    ui.presetBox.setAttribute('role', 'radiogroup');
+    ui.presetBox.setAttribute('aria-label', t('Выберите набор'));
+    ui.presetBox.hidden = true;
+    ui.presets = new Map();
+    for (const id of ['standard', 'ultra']) {
+      const b = el('button', 'pk-preset');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.dataset.preset = id;
+      b.append(el('b', 'pk-preset-name', t(PRESET_TEXT[id][0])), el('span', 'pk-preset-desc', t(PRESET_TEXT[id][1])), el('span', 'pk-preset-size'));
+      b.addEventListener('click', () => {
+        const want = new Set(presetPacks(id));
+        for (const [n, box] of checks) if (!box.disabled) box.checked = want.has(n);
+        render();
+      });
+      ui.presets.set(id, b);
+      ui.presetBox.append(b);
+    }
     const list = el('ul', 'pk-list');
     ui.rows = new Map();
     for (const [n, label] of PACK_LABELS) {
@@ -139,6 +174,8 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
       list.append(li);
     }
     ui.total = el('p', 'pk-total');
+    ui.wifi = el('p', 'pk-wifi', t('Рекомендуем Wi-Fi: загрузка больше 50 МБ.'));
+    ui.wifi.hidden = true;
     ui.bar = el('div', 'pk-bar');
     ui.bar.append(el('i'));
     ui.bar.setAttribute('role', 'progressbar');
@@ -171,7 +208,7 @@ export function installOffline({ hud = null, mountTool = null, client = createPa
     ui.use = el('span', 'pk-use');
     ui.persist = el('span', 'pk-persist');
     stor.append(ui.use, ui.persist);
-    root.append(head, el('p', null, t('Скачайте город, и он откроется без интернета.')), ui.offer, list, ui.total, ui.bar, ui.status, actions, stor);
+    root.append(head, el('p', null, t('Скачайте город, и он откроется без интернета.')), ui.offer, ui.presetBox, list, ui.total, ui.wifi, ui.bar, ui.status, actions, stor);
     root.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
