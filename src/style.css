@@ -1117,6 +1117,13 @@ body.is-intro.is-intro-title .brand h1 { opacity: 1; transform: none; }
 .mode-btn svg { width: 11px; height: 11px; fill: var(--gold); flex: none; }
 .mode-btn:hover { background: rgba(58, 40, 18, 0.72); }
 
+/* "You are here" (locate.js) */
+.locate-btn svg { fill: currentColor; stroke: currentColor; }
+.locate-btn.is-on { background: var(--braga-red); color: #fff; }
+.locate-btn.is-busy svg { animation: locate-pulse 1s ease-in-out infinite; }
+@keyframes locate-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .locate-btn.is-busy svg { animation: none; } }
+
 /* both modes hide the map chrome; the brand and labels go too */
 body.is-cinema :is(.side, .detail, .topbar, .brand, .instruments, .hint, #labels, .toast, .clusters, .callout, .callout-leader, .atmo),
 body.is-story :is(.side, .detail, .topbar, .brand, .instruments, .hint, .clusters, .callout, .callout-leader, .atmo) { opacity: 0 !important; pointer-events: none !important; }

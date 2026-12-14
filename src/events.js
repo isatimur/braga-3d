@@ -26,6 +26,8 @@
 //                                      section id it scrolled to, or null)
 //            'place_visit'             a postcard granted in the walk (?play3=mochila; stop = the
 //                                      place id, a landmark or a sight; route, attempt and type null)
+//            'locate_used'             "You are here" got its first fix (locate.js; type =
+//                                      'inside' | 'outside' the city area; never a coordinate)
 //   city     city id, e.g. 'braga'
 //   route    route id, e.g. 'two-thousand-years'
 //   stop     landmark id of the stop, e.g. 'se-braga'; on festa_find the find id
