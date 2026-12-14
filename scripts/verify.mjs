@@ -43,6 +43,8 @@ const checks = [
     cmd: ['node', 'scripts/check-data.mjs', '--city', CITY],
     needs: [`${dataDir}/landmarks.json`, `${dataDir}/routes.json`],
   },
+  // white-label brand block of cities/<id>.json: keys, hex colours, 4.5:1 contrast (docs/branding.md)
+  { name: 'brand', cmd: ['node', 'scripts/check-brand.mjs', '--all'], needs: [] },
   // traditions and events: schema errors fail, freshness warnings only print
   { name: 'calendar', cmd: ['node', 'scripts/check-calendar.mjs', '--city', CITY], needs: [`${dataDir}/calendar.json`, `${dataDir}/landmarks.json`] },
   // festas content (play-mobile-v2 4.2): errors fail; quiet-year warnings only print (--strict is for the festas phase gates)
