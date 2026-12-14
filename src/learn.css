@@ -53,6 +53,27 @@
 .learn-item-box { opacity: 0.75; white-space: nowrap; }
 .learn-footer { margin: 10px 0 0; font-size: 12px; opacity: 0.7; font-style: italic; }
 .learn-card .learn-note:last-child, .learn-card .learn-footer { margin-bottom: 0; }
+/* typed answers (spec B5) */
+.learn-type { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
+.learn-type-label { font-size: 13px; opacity: 0.8; }
+.learn-type-input {
+  box-sizing: border-box; width: 100%; padding: 9px 12px; border-radius: 10px; font: 600 16px/1.2 inherit;
+  border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.08); color: inherit;
+}
+.learn-type-input:focus-visible { outline: 2px solid #ffd27a; outline-offset: 1px; }
+.learn-type-input[readonly] { opacity: 0.85; }
+.learn-type-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.learn-type-keys[hidden] { display: none; }
+.learn-key { min-width: 32px; padding: 6px 0; text-align: center; font-size: 16px; }
+@media (pointer: coarse) { .learn-type-keys { display: none; } } /* a phone keyboard has its own accents */
+.learn-type-live { min-height: 1.2em; font-weight: 600; }
+.learn-type-live.is-ok { color: #9fe39a; }
+.learn-type-live.is-bad { color: #ffb4a6; }
+.learn-diff { display: grid; gap: 2px; margin: 2px 0 6px; }
+.learn-diff-row { margin: 0; }
+.learn-diff-label { opacity: 0.75; }
+.learn-diff-ok { color: #9fe39a; }
+.learn-diff-bad { color: #ff8a7a; text-decoration: underline; text-underline-offset: 3px; }
 .learn-fix { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin-top: 6px; }
 .learn-fix-row { display: contents; }
 .learn-fix-label { opacity: 0.75; }
