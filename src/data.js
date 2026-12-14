@@ -1,5 +1,6 @@
 import { PLACEHOLDER_LANDMARKS, PLACEHOLDER_ROADS, PLACEHOLDER_ENRICH, PLACEHOLDER_ROUTES } from './placeholder-data.js';
 import { language, loadTranslations, localizeLandmark, localizeRoute } from './i18n.js';
+import { mergeRouteTr } from './route-tr.js';
 import { CITY, dataPath } from './city.js';
 import { setDims } from './fit.js';
 import { unpackBuildings } from './buildings-pack.js';
@@ -165,6 +166,8 @@ function cleanRoutes(raw, landmarks) {
       walk_km: num(r.walk_km),
       description_ru: str(r.description_ru),
       attribution: str(raw?.attribution),
+      // the route editor's own pt, en and es text (mergeRouteTr in route-tr.js reads it)
+      translations: r.translations && typeof r.translations === 'object' && !Array.isArray(r.translations) ? r.translations : undefined,
       stops,
       legs,
     });
@@ -355,7 +358,7 @@ export function startData(onStep = () => {}) {
     }
   }
 
-  routes = routes.map((r) => localizeRoute(r, tr?.routes?.[r.id]));
+  routes = routes.map((r) => localizeRoute(r, mergeRouteTr(r, language, tr?.routes?.[r.id])));
 
   const { plain: _p, tr: _t, ...coreFields } = c;
   return { ...coreFields, landmarks, roads, routes, status, life: life.value || {}, trafficAxes: axes.value || {}, walls: walls.value || {}, schools: schools.value || {}, churches: churches.value || {}, passages: passages.value || {}, structures: structures.value || {}, netPre: await netLoad, ...geo };

@@ -47,6 +47,8 @@ const checks = [
     cmd: ['node', 'scripts/check-data.mjs', '--city', CITY],
     needs: [`${dataDir}/landmarks.json`, `${dataDir}/routes.json`],
   },
+  // routes.json against the route editor's validator (src/route-edit-core.js)
+  { name: 'routes file', cmd: ['node', 'scripts/check-routes.mjs', '--city', CITY], needs: [`${dataDir}/landmarks.json`, `${dataDir}/routes.json`] },
   // white-label brand block of cities/<id>.json: keys, hex colours, 4.5:1 contrast (docs/branding.md)
   { name: 'brand', cmd: ['node', 'scripts/check-brand.mjs', '--all'], needs: [] },
   // traditions and events: schema errors fail, freshness warnings only print
