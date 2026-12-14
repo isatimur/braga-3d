@@ -28,6 +28,7 @@
     "check:roads": "node scripts/check-roads.mjs",
     "check:models": "node scripts/count-tris.mjs",
     "check:report": "node scripts/check-report.mjs",
+    "report": "node scripts/analytics-report.mjs",
     "check:social": "node scripts/check-social.mjs",
     "check:hud": "node scripts/check-hud.mjs",
     "check:pt": "node scripts/check-pt.mjs",
