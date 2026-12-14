@@ -11,7 +11,8 @@ const landmarks = JSON.parse(readFileSync(new URL('data/landmarks.json', root), 
 const routes = ['classic-day', 'sacred', 'two-days'].map((id) => ({ id, name: id }));
 const fixture = parseEvents(readFileSync(new URL('scripts/fixtures/events-braga-2026-12.ndjson', root), 'utf8'));
 const run = (events, o = {}) => buildReport(events, { city: 'braga', month: '2026-12', landmarks, routes, ...o });
-const ev = (name, ts, extra = {}) => ({ name, city: 'braga', route: null, stop: null, attempt: null, type: null, lang: 'pt', ts, ...extra });
+let seq = 0; // each helper event is its own visit unless the test names one
+const ev = (name, ts, extra = {}) => ({ name, city: 'braga', route: null, stop: null, attempt: null, type: null, lang: 'pt', ts, visit: `t-${++seq}`, ...extra });
 
 test('fixture: counts', () => {
   assert.equal(fixture.bad, 0);
@@ -24,7 +25,44 @@ test('fixture: counts', () => {
   assert.deepEqual(r.routeStarts.map((p) => [p.id, p.count]), [['classic-day', 2], ['sacred', 1]]);
   assert.equal(r.routeCompletions, 1);
   assert.deepEqual(r.languages.map((l) => [l.id, l.count]), [['pt', 6], ['en', 2], ['ru', 1]]);
-  assert.deepEqual(r.countries, { collected: false });
+  assert.deepEqual(r.countries.rows.map((c) => [c.id, c.count]), [['PT', 4], ['GB', 1], ['ES', 1], ['DE', 1], ['US', 1], ['FR', 1]]);
+});
+
+test('fixture: visits, page views, bots, platform, device, referrers, campaigns', () => {
+  const r = run(fixture.events);
+  assert.equal(r.visits, 9, 'distinct visit ids; the bot visit, other months and the other city are out');
+  assert.equal(r.pageViews, 9);
+  assert.equal(r.botsExcluded, 3);
+  assert.deepEqual(r.platforms.map((p) => [p.id, p.count]), [['web', 7], ['ios-app', 2]]);
+  assert.deepEqual(r.devices.map((p) => [p.id, p.count]), [['phone', 5], ['tablet', 1], ['desktop', 3]]);
+  assert.deepEqual(r.referrers.map((p) => [p.id, p.count]), [['(direct)', 5], ['google.com', 2], ['instagram.com', 1], ['bing.com', 1]]);
+  assert.deepEqual(r.campaigns.map((p) => [p.id, p.count]), [['qr / print / braga-qr', 1]]);
+});
+
+test('fixture: unique visitors are per day only', () => {
+  const r = run(fixture.events);
+  const day = Object.fromEntries(r.uniqueVisitorsPerDay.map((d) => [d.day, d.count]));
+  assert.equal(day['2026-12-02'], 1, 'two visits, one daily hash');
+  assert.equal(day['2026-12-12'], 1);
+  assert.equal(day['2026-12-10'], undefined, 'bot hash not counted');
+  assert.equal(r.uniqueVisitorsPeakDay, 1);
+  assert.ok(!('uniqueVisitorsMonth' in r) && !('uniqueVisitors' in r), 'no weekly or monthly unique count');
+  assert.match(renderReport(r, { cityName: 'Braga' }), /cannot be computed, by design/);
+});
+
+test('fixture: dispersal per visit', () => {
+  const p = run(fixture.events).dispersal.perVisit;
+  assert.equal(p.visitsWithPlaceOpen, 8);
+  assert.equal(p.shareWithPlaceOpen, 8 / 9);
+  assert.equal(p.visitsWithLesserPlace, 4); // v3, v5, v7, v8 reach a lesser place; v1, v2, v4, v6 stay on the top 5
+  assert.equal(p.avgPlacesPerVisit, 19 / 8); // distinct known places per visit; not-a-place and bot opens do not count
+});
+
+test('a bot record counts only in botsExcluded', () => {
+  const r = run([ev('city_opened', '2026-12-02T10:00:00Z', { is_bot: true, visit: 'bot-1', visitor: 'x' }), ev('city_opened', '2026-12-02T10:00:00Z', { visit: 'h-1', visitor: 'y' })]);
+  assert.equal(r.visits, 1);
+  assert.equal(r.botsExcluded, 1);
+  assert.equal(r.eventsInMonth, 1);
 });
 
 test('fixture: dispersal with the top-5 rule', () => {
@@ -77,7 +115,7 @@ test('unknown events, places, routes and languages never count', () => {
   assert.equal(r.placeOpens, 0);
   assert.equal(r.routeStartsTotal, 0);
   assert.equal(r.routeCompletions, 0);
-  assert.equal(r.visits, 1);
+  assert.equal(r.visits, 5, 'a visit is a distinct visit id, whatever its events');
   assert.equal(r.languages.reduce((n, l) => n + l.count, 0), 0);
   assert.equal(r.eventsIgnored, 4);
 });
@@ -93,7 +131,7 @@ test('no personal or free-text field reaches the output or the HTML', () => {
     assert.ok(!JSON.stringify(r).includes(s), `json has ${s}`);
     assert.ok(!html.includes(s), `html has ${s}`);
   }
-  assert.deepEqual(Object.keys(r).sort(), ['city', 'countries', 'dispersal', 'eventsIgnored', 'eventsInMonth', 'languages', 'month', 'placeOpens', 'places', 'placesReached', 'routeCompletions', 'routeStarts', 'routeStartsTotal', 'timeZone', 'visits']);
+  assert.deepEqual(Object.keys(r).sort(), ['botsExcluded', 'campaigns', 'city', 'countries', 'devices', 'dispersal', 'eventsIgnored', 'eventsInMonth', 'languages', 'month', 'pageViews', 'placeOpens', 'places', 'placesReached', 'platforms', 'referrers', 'routeCompletions', 'routeStarts', 'routeStartsTotal', 'timeZone', 'uniqueVisitorsPeakDay', 'uniqueVisitorsPerDay', 'visits']);
 });
 
 test('render: sample banner, noindex, both languages, no script, escaped names', () => {
@@ -104,7 +142,7 @@ test('render: sample banner, noindex, both languages, no script, escaped names',
   assert.match(sample, /noindex/);
   assert.match(sample, /No cookies/);
   assert.match(sample, /Sem cookies/);
-  assert.match(sample, /Not collected/);
+  assert.match(sample, /Visits by country/);
   assert.ok(!/<script/i.test(sample));
   const real = renderReport(r, { cityName: 'Braga' });
   assert.ok(!/SAMPLE DATA/.test(real));

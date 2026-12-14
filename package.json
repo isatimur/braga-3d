@@ -29,6 +29,7 @@
     "check:models": "node scripts/count-tris.mjs",
     "check:report": "node scripts/check-report.mjs",
     "report": "node scripts/analytics-report.mjs",
+    "analytics:prune": "node scripts/analytics-prune.mjs",
     "check:social": "node scripts/check-social.mjs",
     "check:hud": "node scripts/check-hud.mjs",
     "check:pt": "node scripts/check-pt.mjs",
@@ -43,6 +44,7 @@
     "qr:sheet": "node scripts/qr-sheet.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "three": "^0.186.1"
   },
   "devDependencies": {

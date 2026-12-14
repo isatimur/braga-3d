@@ -57,6 +57,9 @@ export function setCampaign(tags = {}) {
   return campaign;
 }
 
+// The utm_* tags now set (campaign.js), for the page view of the traffic counter.
+export const campaignTags = () => campaign;
+
 export function emit(name, { city = null, route = null, stop = null, attempt = null, type = null, lang = null } = {}) {
   const detail = Object.freeze({ name, city, route, stop, attempt, type, lang, ...campaign });
   // a listener's error is reported by the browser, never thrown back here

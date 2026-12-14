@@ -7,13 +7,16 @@
 // language code or fixed label, so no free text from an event can reach the
 // report. utm_* tags, attempt and type are read by nobody here.
 //
-// What is not here, because the events carry none of it:
-//   - a visit id: "visits" = city_opened events (once per page load), and a
-//     place open cannot be tied to the visit that made it. Dispersal is
-//     therefore a share of place opens, not of visits.
-//   - a country: reported as not collected.
+// Records from the first-party collector (api/collect.js) also carry visit
+// (random id of one page load), visitor (daily-rotating hash), platform,
+// device, country (2 letters), referrer (host) and is_bot. Visits = distinct
+// visit ids. Bot records are counted in botsExcluded and left out of the rest.
+// Unique visitors are per day only: the hash rotates daily, so weekly and
+// monthly uniques cannot be computed, by design.
 
 export const LANGS = ['pt', 'en', 'ru'];
+export const PLATFORMS = ['web', 'ios-app'];
+export const DEVICES = ['phone', 'tablet', 'desktop'];
 export const DEFAULT_HEADLINE_N = 5;
 
 // 'YYYY-MM' of an instant in the city's own time zone.
@@ -51,20 +54,48 @@ export function buildReport(events, { city, month, landmarks, routes = [], timeZ
   const order = new Map(landmarks.map((l, i) => [l.id, i]));
   for (const [i, r] of routes.entries()) order.set(r.id, i);
 
-  let visits = 0;
   let routeCompletions = 0;
   const places = new Map();
   const routeStarts = new Map();
   const langs = new Map();
   let inMonth = 0;
   let ignored = 0;
+  let botsExcluded = 0;
+  let pageViews = 0;
+  const visitMap = new Map(); // visit id -> { platform, device, country, places:Set }
+  const dayVisitors = new Map(); // 'YYYY-MM-DD' (UTC, the hash's own day) -> Set of hashes
+  const referrers = new Map();
+  const campaigns = new Map();
 
   for (const e of Array.isArray(events) ? events : []) {
     if (!e || typeof e !== 'object' || e.city !== city || monthOf(e.ts, timeZone) !== month) continue;
+    if (e.is_bot === true) { botsExcluded++; continue; } // stored, never in the totals
     inMonth++;
+    if (typeof e.visit === 'string' && e.visit) {
+      let v = visitMap.get(e.visit);
+      if (!v) {
+        v = { platform: null, device: null, country: null, places: new Set() };
+        visitMap.set(e.visit, v);
+      }
+      v.platform ??= PLATFORMS.includes(e.platform) ? e.platform : null;
+      v.device ??= DEVICES.includes(e.device) ? e.device : null;
+      v.country ??= /^[A-Z]{2}$/.test(e.country ?? '') ? e.country : null;
+      if (e.name === 'landmark_selected' && placeNames.has(e.stop)) v.places.add(e.stop);
+    }
+    if (typeof e.visitor === 'string' && e.visitor && typeof e.ts === 'string') {
+      const day = new Date(e.ts).toISOString().slice(0, 10);
+      if (!dayVisitors.has(day)) dayVisitors.set(day, new Set());
+      dayVisitors.get(day).add(e.visitor);
+    }
     switch (e.name) {
+      case 'page_view': {
+        pageViews++;
+        bump(referrers, /^[a-z0-9.-]{1,100}$/.test(e.referrer ?? '') ? e.referrer : '(direct)');
+        const tags = ['utm_source', 'utm_medium', 'utm_campaign'].map((k) => (/^[A-Za-z0-9_.-]{1,40}$/.test(e[k] ?? '') ? e[k] : '-'));
+        if (tags.some((t) => t !== '-')) bump(campaigns, tags.join(' / '));
+        break;
+      }
       case 'city_opened':
-        visits++;
         if (LANGS.includes(e.lang)) bump(langs, e.lang);
         break;
       case 'landmark_selected':
@@ -93,6 +124,20 @@ export function buildReport(events, { city, month, landmarks, routes = [], timeZ
   const lesserOpens = lesserRows.reduce((n, r) => n + r.count, 0);
   const lesserTotal = landmarks.length - wellKnown.size;
 
+  const visitList = [...visitMap.values()];
+  const visits = visitList.length;
+  const split = (key, ids) => {
+    const m = new Map();
+    for (const v of visitList) bump(m, ids.includes(v[key]) ? v[key] : 'unknown');
+    return [...ids, 'unknown'].map((id) => ({ id, name: id, count: m.get(id) ?? 0 })).filter((r) => r.id !== 'unknown' || r.count);
+  };
+  const countryMap = new Map();
+  for (const v of visitList) bump(countryMap, v.country ?? 'unknown');
+  const plain = (map) => rows(map, new Map(), new Map());
+  const withPlaces = visitList.filter((v) => v.places.size > 0);
+  const withLesser = visitList.filter((v) => [...v.places].some((id) => !wellKnown.has(id)));
+  const uniquePerDay = [...dayVisitors.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, set]) => ({ day, count: set.size }));
+
   return {
     city,
     month,
@@ -107,8 +152,25 @@ export function buildReport(events, { city, month, landmarks, routes = [], timeZ
     routeStartsTotal: [...routeStarts.values()].reduce((n, c) => n + c, 0),
     routeCompletions,
     languages: LANGS.map((id) => ({ id, name: id, count: langs.get(id) ?? 0 })),
-    countries: { collected: false },
+    botsExcluded,
+    pageViews,
+    // distinct daily hashes per UTC day. Weekly and monthly uniques are not
+    // computed: the hash changes every day, by design, so days cannot be joined.
+    uniqueVisitorsPerDay: uniquePerDay,
+    uniqueVisitorsPeakDay: uniquePerDay.reduce((m, d) => (d.count > m ? d.count : m), 0),
+    countries: { collected: true, rows: plain(countryMap) },
+    referrers: plain(referrers),
+    campaigns: plain(campaigns),
+    platforms: split('platform', PLATFORMS),
+    devices: split('device', DEVICES),
     dispersal: {
+      perVisit: {
+        visitsWithPlaceOpen: withPlaces.length,
+        visitsWithLesserPlace: withLesser.length,
+        shareWithPlaceOpen: visits ? withPlaces.length / visits : null,
+        shareWithLesserPlace: withPlaces.length ? withLesser.length / withPlaces.length : null,
+        avgPlacesPerVisit: withPlaces.length ? withPlaces.reduce((n, v) => n + v.places.size, 0) / withPlaces.length : null,
+      },
       rule: Array.isArray(headline) ? 'list' : 'top-n',
       headlineN: Array.isArray(headline) ? null : headlineN,
       wellKnown: [...wellKnown].map((id) => ({ id, name: placeNames.get(id), count: places.get(id) ?? 0 })),

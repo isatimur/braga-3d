@@ -57,6 +57,7 @@ ${banner}
 <h2 id="summary">Summary / Resumo</h2>
 <ul class="cards" aria-labelledby="summary">
 <li><b>${r.visits}</b>Visits / Visitas</li>
+<li><b>${r.pageViews}</b>Page views / Vistas de página</li>
 <li><b>${r.placeOpens}</b>Places opened / Lugares abertos</li>
 <li><b>${r.routeStartsTotal}</b>Routes started / Percursos iniciados</li>
 <li><b>${r.routeCompletions}</b>Routes finished / Percursos concluídos</li>
@@ -69,20 +70,38 @@ ${table('Routes started / Percursos iniciados', 'Route / Percurso', r.routeStart
 <section aria-labelledby="langs"><h2 id="langs">Languages / Idiomas</h2>
 ${table('Visits by language / Visitas por idioma', 'Language / Idioma', r.languages)}</section>
 <section aria-labelledby="countries"><h2 id="countries">Countries / Países</h2>
-<p><strong>Not collected. / Não recolhido.</strong> The map does not look up where a visitor is. / O mapa não procura a localização do visitante.</p></section>
+${table('Visits by country / Visitas por país', 'Country / País', r.countries.rows, { name: (x) => (x.id === 'unknown' ? 'unknown / desconhecido' : x.id) })}</section>
 </div>
+<div class="cols">
+<section aria-labelledby="platforms"><h2 id="platforms">Web and app / Web e app</h2>
+${table('Visits by platform / Visitas por plataforma', 'Platform / Plataforma', r.platforms)}</section>
+<section aria-labelledby="devices"><h2 id="devices">Devices / Dispositivos</h2>
+${table('Visits by device / Visitas por dispositivo', 'Device / Dispositivo', r.devices)}</section>
+</div>
+<div class="cols">
+<section aria-labelledby="referrers"><h2 id="referrers">Referrers / Origens</h2>
+${table('Page views by referrer host / Vistas por origem', 'Host', r.referrers, { name: (x) => (x.id === '(direct)' ? 'direct / direto' : x.id) })}</section>
+<section aria-labelledby="campaigns"><h2 id="campaigns">Campaigns / Campanhas</h2>
+${table('Page views by utm source / medium / campaign', 'Campaign / Campanha', r.campaigns)}</section>
+</div>
+<h2 id="uniques">Unique visitors per day / Visitantes únicos por dia</h2>
+<p class="note">Peak day / Dia de pico: ${r.uniqueVisitorsPeakDay}. Weekly and monthly unique visitors cannot be computed, by design: the visitor code changes every day. / Visitantes únicos semanais e mensais não podem ser calculados, por desenho: o código do visitante muda todos os dias.</p>
+${table('Distinct daily visitor codes / Códigos diários distintos', 'Day (UTC) / Dia (UTC)', r.uniqueVisitorsPerDay.map((d) => ({ id: d.day, name: d.day, count: d.count })), { empty: 'No data / Sem dados' })}
 <h2 id="dispersal">Dispersal / Dispersão</h2>
 <p>Share of place opens that go to lesser-known places. / Parte das aberturas que vai para lugares menos conhecidos.</p>
 <ul class="cards"><li><b>${pct(d.lesserShare)}</b>Lesser-known share / Parte menos conhecida</li>
 <li><b>${d.lesserPlacesReached} / ${d.lesserPlacesTotal}</b>Lesser-known places reached / Lugares menos conhecidos alcançados</li></ul>
 <p class="note">Well-known = ${esc(rule.en)}: ${d.wellKnown.map((p) => esc(p.name)).join(', ') || 'none'}. Every other place counts as lesser-known. / Muito conhecidos = ${esc(rule.pt)}. Os restantes são menos conhecidos.</p>
-<p class="note">We count place opens, not visits: the map has no visit identifier, so we cannot say which visit opened which place. / Contamos aberturas de lugares, não visitas: o mapa não tem identificador de visita.</p>
+<ul class="cards"><li><b>${pct(d.perVisit.shareWithPlaceOpen)}</b>Visits that opened a place / Visitas que abriram um lugar</li>
+<li><b>${pct(d.perVisit.shareWithLesserPlace)}</b>Of those, visits that reached a lesser-known place / Destas, visitas que chegaram a um lugar menos conhecido</li>
+<li><b>${d.perVisit.avgPlacesPerVisit == null ? 'n/a' : d.perVisit.avgPlacesPerVisit.toFixed(1)}</b>Different places per such visit / Lugares diferentes por visita</li></ul>
 ${d.neverOpened.length ? `<p class="note">Never opened this month / Nunca abertos neste mês: ${d.neverOpened.map((p) => esc(p.name)).join(', ')}.</p>` : ''}
 <h2 id="method">How we count / Como contamos</h2>
 <div class="cols">
 <section lang="en"><h3>English</h3>
 <ul>
-<li>A visit is one page load that reached the interactive map. We count it once.</li>
+<li>A visit is one page load, with its own random code that lives in memory only. A reload is a new visit.</li>
+<li>Robots are stored but left out of every number here (${r.botsExcluded} robot events this month).</li>
 <li>A place open is one tap on a place card. A route start is one press on Start.</li>
 <li>The language is the one the visitor chose in the map.</li>
 <li>Months follow ${esc(r.timeZone)} time.</li>
@@ -91,12 +110,13 @@ ${d.neverOpened.length ? `<p class="note">Never opened this month / Nunca aberto
 <ul>
 <li>No cookies. No account. No identifier on your device.</li>
 <li>No name, email, IP address or exact position.</li>
-<li>No country. The map does not look up where you are.</li>
+<li>Country is the two-letter code the host knows at its edge. We never store the IP address.</li>
 <li>We keep counts only. This page shows no single visitor.</li>
 </ul></section>
 <section lang="pt"><h3>Português</h3>
 <ul>
-<li>Uma visita é um carregamento da página que chegou ao mapa interativo. Contamos uma vez.</li>
+<li>Uma visita é um carregamento da página, com um código aleatório que vive só na memória. Recarregar é uma nova visita.</li>
+<li>Os robôs são guardados mas ficam fora de todos os números (${r.botsExcluded} eventos de robôs neste mês).</li>
 <li>Abrir um lugar é um toque num cartão de lugar. Iniciar um percurso é um toque em Começar.</li>
 <li>O idioma é o que o visitante escolheu no mapa.</li>
 <li>Os meses seguem a hora de ${esc(r.timeZone)}.</li>
@@ -105,7 +125,7 @@ ${d.neverOpened.length ? `<p class="note">Never opened this month / Nunca aberto
 <ul>
 <li>Sem cookies. Sem conta. Sem identificador no seu dispositivo.</li>
 <li>Sem nome, email, endereço IP ou posição exata.</li>
-<li>Sem país. O mapa não procura onde estás.</li>
+<li>O país é o código de duas letras que o servidor conhece à entrada. Nunca guardamos o endereço IP.</li>
 <li>Guardamos apenas contagens. Esta página não mostra nenhum visitante.</li>
 </ul></section>
 </div>

@@ -8,6 +8,7 @@ import { startData, loadStory } from './data.js';
 import { emit, setCampaign } from './events.js';
 import { initCampaign } from './campaign.js';
 import { attachAnalytics } from './analytics.js';
+import { attachCollect } from './collect.js';
 import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
 import { setWaterLite, setWaterLiteLive, seekWater, resumeWater } from './water.js';
@@ -2932,6 +2933,7 @@ loadCity()
     debug.city = city;
     mark('city');
     attachAnalytics(city.analytics); // off on local hosts and for a city that names no provider
+    if (city.analytics) attachCollect(window, city.id); // first-party counter (collect.js); honours DNT and GPC, off on local hosts
     applyCityShell();
     await loadCityModels(city.id);
     mark('models');

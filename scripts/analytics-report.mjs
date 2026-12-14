@@ -3,8 +3,11 @@
 //
 //   npm run report -- --city braga --month 2026-12 --in events.ndjson --out public/report/braga-2026-12.html [--sample]
 //
+//   DATABASE_URL=... npm run report -- --city braga --month 2026-12 --db --out report.html
+//
 // --in is NDJSON (one event per line) or a JSON array. Each record has the
-// keys events.js emits plus `ts` (ISO time, added by the collector).
+// keys api/collect.js stores (see db/migrations/001_events.sql). --db reads
+// the same records from Postgres with DATABASE_URL instead.
 // --sample labels the page as invented data. Bad lines are counted, not fatal.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -24,21 +27,46 @@ export function parseEvents(text) {
   return { events, bad };
 }
 
-function main() {
+export const DB_COLUMNS = 'ts, name, city, route, stop, lang, type, utm_source, utm_medium, utm_campaign, platform, device, referrer, country, is_bot, visitor, visit';
+
+// The rows of one city around one month (a day of slack each side: the city's
+// month edge is not the UTC one). `sql` is a neon() function. -> records
+export async function eventsFromDb(sql, city, month) {
+  const [y, m] = month.split('-').map(Number);
+  const from = new Date(Date.UTC(y, m - 1, 1) - 864e5).toISOString();
+  const to = new Date(Date.UTC(y, m, 1) + 864e5).toISOString();
+  const rows = await sql.query(`SELECT ${DB_COLUMNS} FROM events WHERE city = $1 AND ts >= $2 AND ts < $3 ORDER BY ts`, [city, from, to]);
+  return rows.map((r) => ({ ...r, ts: r.ts instanceof Date ? r.ts.toISOString() : r.ts }));
+}
+
+async function main() {
   const args = process.argv.slice(2);
   const city = cityArg(args);
   const val = (k) => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] : undefined; };
   const month = val('month');
   const input = val('in');
   const out = val('out');
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') || !input || !out) {
-    console.error('usage: npm run report -- --city <id> --month YYYY-MM --in events.ndjson --out report.html [--sample]');
+  const useDb = args.includes('--db');
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '') || (!input && !useDb) || !out) {
+    console.error('usage: npm run report -- --city <id> --month YYYY-MM (--in events.ndjson | --db) --out report.html [--sample]');
+    console.error('  --db reads the events table with DATABASE_URL (db/migrations/001_events.sql)');
+    process.exit(2);
+  }
+  if (useDb && !process.env.DATABASE_URL) {
+    console.error('--db needs DATABASE_URL in the environment');
     process.exit(2);
   }
   const cfg = JSON.parse(readFileSync(resolve(ROOT, 'cities', `${city}.json`), 'utf8'));
   const lm = JSON.parse(readFileSync(resolve(ROOT, cfg.landmarks_file), 'utf8'));
   const rt = JSON.parse(readFileSync(resolve(ROOT, cfg.data_dir || 'data', 'routes.json'), 'utf8')).routes;
-  const { events, bad } = parseEvents(readFileSync(resolve(input), 'utf8'));
+  let events;
+  let bad = 0;
+  if (useDb) {
+    const { neon } = await import('@neondatabase/serverless');
+    events = await eventsFromDb(neon(process.env.DATABASE_URL), city, month);
+  } else {
+    ({ events, bad } = parseEvents(readFileSync(resolve(input), 'utf8')));
+  }
   const report = buildReport(events, {
     city,
     month,
@@ -50,7 +78,7 @@ function main() {
   const html = renderReport(report, { cityName: cfg.name?.pt ?? city, sample: args.includes('--sample') });
   mkdirSync(dirname(resolve(out)), { recursive: true });
   writeFileSync(resolve(out), html);
-  console.log(`${out}: ${report.visits} visits, ${report.placeOpens} place opens, ${events.length} events read${bad ? `, ${bad} bad lines skipped` : ''}`);
+  console.log(`${out}: ${report.visits} visits, ${report.pageViews} page views, ${report.placeOpens} place opens, ${events.length} events read${bad ? `, ${bad} bad lines skipped` : ''}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e.message); process.exit(1); });
