@@ -31,6 +31,10 @@ const checks = [
   // unit test never fails a build
   { name: 'unit tests', cmd: ['npm', 'test'], needs: [] },
   { name: 'build', cmd: ['npm', 'run', 'build'], needs: [] },
+  // pt-BR marker words (no server) and the advisory register check; the grammar
+  // gate check:pt needs LanguageTool and runs in its own CI job (verify.yml).
+  // Learn data is Braga-only (data/learn.json), so the step is gated to braga.
+  ...(CITY === 'braga' ? [{ name: 'pt-BR markers', cmd: ['node', 'scripts/check-pt-markers.mjs'], needs: ['data/learn.json'] }] : []),
   // the Layers panel's sizes (<data dir>/layers.json) match the build just made
   { name: 'layers manifest', cmd: ['node', 'scripts/layers-manifest.mjs', '--check', '--city', CITY], needs: [`${dataDir}/layers.json`] },
   ...(CITY === 'braga' ? [{ name: 'discovery', cmd: ['npm', 'run', 'check:discovery'], needs: ['data/pois.json', 'data/landmarks.json'] }] : []),

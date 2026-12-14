@@ -74,10 +74,11 @@ Non-goals for v1: new walker actions (sit, jump, bike, tram; finding M11), tradi
 | `src/EGM.md` | The side-effect registry: the `localStorage` keys `braga-learn-v1` and `braga-learn-v1-bad`, the fetch of `data/learn.json`, `window.__braga.learn`, the URL flags `learn=1` and `unreviewed=1`, and the modules `learn.js`, `learn-core.js`, `speech.js`, `street-kinds.js`. |
 | `vercel.json` | One header entry: `X-Robots-Tag: noindex` on `/data/learn.json`. |
 | `scripts/check-pt.mjs` | **new.** The grammar gate, `npm run check:pt`. |
+| `scripts/pt-markers.mjs`, `scripts/check-pt-markers.mjs` | **new.** The pt-BR marker rules, the register advice and their checker, `npm run check:pt-markers`. Tests: `pt-markers.test.mjs`, `check-pt-markers.test.mjs`, `check-pt.test.mjs`. |
 | `scripts/learn.test.mjs` | **new.** Data contract, core and speech unit tests (part of `npm test`). |
 | `scripts/check-learn.mjs` | **new.** Browser learner test with a fixed clock (`npm run check:learn`). |
-| `package.json` | Two scripts: `check:pt`, `check:learn`. No new dependency. |
-| `AGENTS.md` | One line each for `check:pt` and `check:learn` in the command list. |
+| `package.json` | Three scripts: `check:pt`, `check:pt-markers`, `check:learn`. No new dependency. |
+| `AGENTS.md` | One line each for `check:pt`, `check:pt-markers` and `check:learn` in the command list. |
 | `feature_list.json`, `claude-progress.md` | Feature entry under the id taken at phase 0 (expected braga-041), and evidence. |
 
 Not changed: `src/events.js`, `src/guide.js` (roadmap 2b), `src/game-progress.js`, `scripts/verify.mjs` (roadmap 2a), `vite.config.js` (see section 1).
@@ -139,6 +140,7 @@ A **line** is `{ "pt": string, "en": string, "ru": string, "reviewed": false }`.
 
 - `"deliberate_error": { "wrong": "uma galão", "right": "um galão", "rule": "<LanguageTool rule id>" }`: the line has an intended error. `wrong` occurs exactly once in the line's `pt`. `check:pt` requires a LanguageTool match that covers `wrong` (defined below), with `rule` once it is recorded. `rule` is `null` until the first run. A line with `deliberate_error` has no `lt_ignore`, so match offsets refer to the line's own `pt`.
 - `"lt_ignore": ["uma galão"]`: spans that quote an error (in an explanation). `check:pt` masks them before it sends the line (below). Each must occur in the line as a whole span.
+- `"ptbr_ok": [{ "rule": "celular", "reason": "membrana celular is pt-PT" }]`: excuses a pt-BR marker hit of that rule on this line (`check:pt-markers`, section 8). Each entry needs a known rule id and a non-empty reason.
 
 **Masking (`ltMask(pt, ignore)` in `learn-core.js`).** For each span `s` of `ignore`, in order: `pt = pt.replace(new RegExp('(?<![\\p{L}\\p{N}])' + escapeRe(s) + '(?![\\p{L}\\p{N}])', 'gu'), 'isto')`, with `escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')`. The match is case-sensitive and only whole: the letters or digits right before and right after the span must not be letters or digits. So `eu quer` does not match inside `eu quero`, and the result never has `isto` glued to a letter. The unit test and `check:pt` call the same function.
 
@@ -375,7 +377,7 @@ Nothing leaves the device. No analytics event is added.
 
 ### 8. The grammar gate: `npm run check:pt`
 
-- **What it checks:** the `pt` of every line (an object with a `pt` key) in `data/learn.json`, and in `data/calendar.json` when that file exists. The calendar spec names that one file for all years (`docs/specs/calendar.md:101`); its lines are the `name` and `blurb` of each entry, `{ pt, en, ru, reviewed }` (`calendar.md:136-137`, `:157`), so the same tree walk finds them. Calendar false positives go in the same `data/lt-exceptions.json`. When `data/calendar.json` is missing, the script prints `calendar: no data/calendar.json, skipped` and goes on. The calendar's UI strings (`src/locales/ui.js`, `[pt, en]` keyed by the Russian text, `calendar.md:74`) are not covered: nothing marks which `ui.js` keys belong to the calendar, and one pass over all existing pt text is roadmap item 10. A glossary line is sent inside the frame `Isto é <pt>.`, so a lower-case article does not trip the sentence-start rule; a match outside the `<pt>` span fails as a frame error.
+- **What it checks:** the `pt` of every line (an object with a `pt` key) in `data/learn.json`, and in `data/calendar.json`, `data/festas.json`, `data/mochila.json` and `data/pets.json` when they exist. The list is `PT_FILES` in `scripts/pt-markers.mjs`, shared with `check:pt-markers`. A missing optional file is skipped. Calendar, festas, mochila and pets false positives go in the same `data/lt-exceptions.json`. The calendar's UI strings (`src/locales/ui.js`) are not covered: one pass over all existing pt text is roadmap item 10. A glossary line, a festas word, a mochila item word and a pets breed label go in the frame `Isto é <pt>.` (`isFramed(path)` in `scripts/pt-markers.mjs`), so a lower-case article does not trip the sentence-start rule. A match outside the `<pt>` span fails as a frame error.
 - **Server:** a LanguageTool server on this machine. `LT_URL` defaults to `http://127.0.0.1:8081`. The script refuses a host other than `127.0.0.1`, `localhost` or `[::1]` (compared with `new URL(LT_URL).hostname`; exit 2, "refused: not local"). No text goes to an outside service.
 - **Install, once** (printed by the script when it cannot connect). The zip is large; check `df -h ~` first (the stable zip is about 250 MB and unpacks to more; figure not measured):
 
@@ -395,8 +397,18 @@ rm ~/.cache/languagetool/lt.zip
   2. A `deliberate_error` line must have a match that covers `wrong` (`coversWrong`, section 2); once `rule` is set, that match must have that rule id. No such match fails ("deliberate error not caught: use the fallback error"). Any match that does not cover `wrong` also fails, as rule 1. The first run prints the rule ids so the builder can fill `rule`.
   3. `lt_ignore` spans are masked with `ltMask` (section 2) before sending; a span that does not occur as a whole span fails.
 - **Exit codes:** 0 pass; 1 hits or a failed canary; 2 no local server or a non-local `LT_URL`. There is no skip: the command runs only on purpose.
-- **Not in `npm run verify`.** Verify and CI must not need Java or Docker. The builder runs `check:pt` on every change to a `pt` line and records the output in `claude-progress.md`.
+- **Not in `npm run verify`.** Verify needs no Java or Docker. In CI the check runs in its own job, `check-pt` in `.github/workflows/verify.yml`: a LanguageTool service container, pinned by image digest (tag `6.6-dockerupdate-2`), and `LT_URL=http://localhost:8081`. The builder also runs `check:pt` on every change to a `pt` line and records the output in `claude-progress.md`.
 - **Spelling:** AO90, the official pt-PT spelling ("correta", "ação").
+
+#### `npm run check:pt-markers`
+
+A second gate that needs no server. It runs in `npm run verify` (Braga only) and on its own.
+
+- **What it reads:** the same files as `check:pt`. `data/learn.json` must exist. If it is missing, or the run sees no `pt` line, the check fails. The other files may be missing.
+- **Rules:** `PTBR_RULES` in `scripts/pt-markers.mjs`. Each rule has an id, a pattern, a reason and the pt-PT form. They catch clearly Brazilian forms: `estar` + gerund ("estou tocando"), ônibus, trem, café da manhã, banheiro, celular, geladeira, sorvete, suco, xícara, carteira de motorista. "você" is not a marker, because pt-PT uses it too. A hit fails.
+- **Opt-out:** a line may carry `ptbr_ok: [{ "rule": "<rule id>", "reason": "<why>" }]`. It excuses a hit of that rule on that line. An unknown rule id or an empty reason fails. Use it when the word has a valid pt-PT sense (`celular` in "membrana celular").
+- **Register (advice only, exit 0):** the data has no register field, so the check prints each line that mixes "tu" forms with "você / o senhor" forms, and each speaker who does.
+- **Exit codes:** 0 pass; 1 a marker, a bad `ptbr_ok`, a missing `data/learn.json` or no line seen.
 
 ### 9. The pt-PT lines
 

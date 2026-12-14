@@ -31,6 +31,7 @@
     "check:social": "node scripts/check-social.mjs",
     "check:hud": "node scripts/check-hud.mjs",
     "check:pt": "node scripts/check-pt.mjs",
+    "check:pt-markers": "node scripts/check-pt-markers.mjs",
     "check:learn": "node scripts/check-learn.mjs",
     "learn:review-export": "node scripts/learn-review-export.mjs",
     "learn:review-import": "node scripts/learn-review-import.mjs",

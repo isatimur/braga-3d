@@ -2,12 +2,12 @@
 // The pt-PT grammar gate (docs/specs/learn-v1.md 8), `npm run check:pt`.
 //
 // Sends the pt of every line (an object with a pt key) in data/learn.json, and
-// in data/calendar.json and data/festas.json when they exist, to a LanguageTool server on this
-// machine (LT_URL, default http://127.0.0.1:8081; any other host is refused,
-// so no text leaves the machine). language=pt-PT, default rules.
+// in the other files of PT_FILES (pt-markers.mjs) when they exist, to a
+// LanguageTool server on this machine (LT_URL, default http://127.0.0.1:8081;
+// any other host is refused, so no text leaves the machine). language=pt-PT, default rules.
 //
-//   - Two canary lines first (pt-BR, pre-AO90): each must get a match, or the
-//     server does not check pt-PT AO90 (exit 1).
+//   - Two canary lines first (pt-BR, pre-AO90): each must get its named rule,
+//     or the server does not check pt-PT AO90 (exit 1).
 //   - An unmarked line with a match fails, unless data/lt-exceptions.json has
 //     the same rule id and the exact matched text, with a reason.
 //   - A deliberate_error line needs a match that covers `wrong` (coversWrong),
@@ -15,20 +15,22 @@
 //     unmarked. The right form is sent too, in the glossary frame, and must pass.
 //   - lt_ignore spans are masked with ltMask first; a span that is not in the
 //     line as a whole span fails.
-//   - A glossary line, and a festas word line, goes in the frame "Isto é <pt>." (a lower-case article
-//     does not trip the sentence-start rule); a match outside <pt> fails.
+//   - A glossary line, a festas word line, a mochila item word and a pets
+//     breed label (isFramed) go in the frame "Isto é <pt>." (a lower-case
+//     article does not trip the sentence-start rule); a match outside <pt> fails.
 //
 // Exit: 0 pass; 1 hits or a failed canary; 2 no local server or a non-local
 // LT_URL. Not in npm run verify (it needs Java or Docker). Install and start
 // steps: printed when the server cannot be reached.
 import { existsSync, readFileSync } from 'node:fs';
 import { ltMask, coversWrong } from '../src/learn-core.js';
+import { PT_FILES, PT_REQUIRED, isFramed, lines } from './pt-markers.mjs';
 
 const root = new URL('../', import.meta.url);
 const LT_URL = process.env.LT_URL || 'http://127.0.0.1:8081';
 const CANARIES = [
-  { text: 'Estou tocando no ônibus.', why: 'pt-BR' },
-  { text: 'A resposta está correcta.', why: 'pre-AO90 spelling' },
+  { text: 'Estou tocando no ônibus.', why: 'pt-BR', rule: 'MORFOLOGIK_RULE_PT_PT_DIALECT' },
+  { text: 'A resposta está correcta.', why: 'pre-AO90 spelling', rule: 'PT_AGREEMENT_REPLACE_CORRECTA' },
 ];
 const FRAME = 'Isto é ';
 
@@ -61,6 +63,7 @@ async function check(text) {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ language: 'pt-PT', text }),
+      signal: AbortSignal.timeout(60000),
     });
   } catch {
     console.log(INSTALL);
@@ -75,16 +78,6 @@ async function check(text) {
   return (j.matches || []).map((m) => ({ offset: m.offset, length: m.length, rule: m.rule?.id ?? '?', message: m.message, text: text.slice(m.offset, m.offset + m.length) }));
 }
 
-// every line { pt, ... } with its path, in file order
-function lines(node, path, out = []) {
-  if (Array.isArray(node)) node.forEach((v, i) => lines(v, `${path}[${i}]`, out));
-  else if (node && typeof node === 'object') {
-    if (typeof node.pt === 'string') out.push({ path, line: node });
-    for (const [k, v] of Object.entries(node)) if (k !== 'pt') lines(v, `${path}.${k}`, out);
-  }
-  return out;
-}
-
 const exceptions = JSON.parse(readFileSync(new URL('data/lt-exceptions.json', root), 'utf8'));
 const excused = (m) => exceptions.some((e) => e.rule === m.rule && e.text === m.text && typeof e.reason === 'string' && e.reason.trim());
 const fails = [];
@@ -97,16 +90,17 @@ const show = (m) => `${m.rule} "${m.text}" (${m.message})`;
 // ---- canaries
 for (const c of CANARIES) {
   const ms = await check(c.text);
-  console.log(`${ms.length ? 'ok  ' : 'FAIL'} canary (${c.why}) ${JSON.stringify(c.text)}: ${ms.map((m) => m.rule).join(', ') || 'no match'}`);
-  if (!ms.length) {
-    console.log('server does not check pt-PT AO90');
+  const hit = ms.some((m) => m.rule === c.rule);
+  console.log(`${hit ? 'ok  ' : 'FAIL'} canary (${c.why}) ${JSON.stringify(c.text)}: ${ms.map((m) => m.rule).join(', ') || 'no match'}`);
+  if (!hit) {
+    console.log(`server does not check pt-PT AO90 (expected rule ${c.rule})`);
     process.exit(1);
   }
 }
 console.log(`server ${LT_URL}, ${version}`);
 
 // ---- data
-const files = [{ name: 'data/learn.json', required: true }, { name: 'data/calendar.json', required: false }, { name: 'data/festas.json', required: false }, { name: 'data/mochila.json', required: false }, { name: 'data/pets.json', required: false }];
+const files = PT_FILES.map((name) => ({ name, required: name === PT_REQUIRED }));
 let sent = 0;
 for (const f of files) {
   const url = new URL(f.name, root);
@@ -119,7 +113,7 @@ for (const f of files) {
   for (const { path, line } of lines(doc, f.name)) {
     const pt = line.pt;
     // glossary lines and festas word lines ("o farnel") go in the frame
-    const glossary = /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path) || /^data\/festas\.json\..*\.word$/.test(path) || /^data\/mochila\.json\.items\[\d+\]\.word$/.test(path);
+    const glossary = isFramed(path);
     const de = line.deliberate_error;
     // lt_ignore: each span whole, then masked
     let text = pt;
