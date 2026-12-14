@@ -55,6 +55,8 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Braga 3D uses the microphone only when you turn on voice chat, so walkers near you in the city can hear you.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Braga 3D uses your location only when you tap "You are here", to show where you stand on the map. It never leaves your phone.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Braga 3D uses the motion sensors so you can look around a 360° panorama by moving your phone.</string>
 	<key>UISupportedInterfaceOrientations</key>

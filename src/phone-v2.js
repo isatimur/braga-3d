@@ -174,14 +174,14 @@ export function installPhoneV2() {
     moved.push({ node, marker });
     dest.append(node);
   }
-  const COL_ORDER = ['#cinema-toggle', '.ls-open', '#compass'];
+  const COL_ORDER = ['#cinema-toggle', '#locate-btn', '.ls-open', '#compass'];
   function tryMoves() {
     if (!active) return;
     for (const sel of COL_ORDER) move($(sel), parts.col);
     move($('#atmo-btn'), topbar);
     const grp = $('#tools-sheet .tools-group[data-group="offline"]');
     if (grp) move($('#offline-open'), grp);
-    // the order of the column: cinema, layers, compass
+    // the order of the column: cinema, locate, layers, compass
     const have = COL_ORDER.map((s) => $(s, parts.col)).filter(Boolean);
     if (have.some((n, i) => parts.col.children[i] !== n)) for (const n of have) parts.col.append(n);
     decorate();

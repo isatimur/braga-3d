@@ -80,6 +80,9 @@
   html body.ph2 .ph-col > .ls-open[aria-expanded='true'] { color: #fff; background: var(--braga-red); border-color: var(--braga-red); }
   html body.ph2 .ph-col .ph-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   html body.ph2 #cinema-toggle .hbtn-label { display: none; }
+  html body.ph2 #locate-btn .hbtn-label { display: none; }
+  html body.ph2 #locate-btn svg { width: 20px; height: 20px; }
+  html body.ph2 #locate-btn.is-on { color: #fff; background: var(--braga-red); border-color: var(--braga-red); }
   html body.ph2 #cinema-toggle svg { width: 16px; height: 16px; fill: currentColor; }
   html body.ph2 .ph-col > .mode-btn { background: var(--paper); color: var(--ink); }
   /* the compass: letter at 12 px, the arrows a little smaller to make room */

@@ -48,6 +48,7 @@ import { installShare } from './share.js';
 import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
+import { installLocate } from './locate.js';
 import { createLife } from './life.js';
 import { loadCalendar, calendarCrowdAt, mountCalendar } from './calendar.js';
 import { createSeasons } from './seasons.js';
@@ -1132,6 +1133,8 @@ async function start() {
   // "Walk together" (src/social.js): null unless the URL has ?social=1
   const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud });
   debug.social = social;
+  // "You are here" (src/locate.js): asks for the position only after a tap; nothing stored or sent
+  debug.locate = installLocate({ scene, camera, rig, project, heightAt, city: CITY, origin: CITY.origin, toast: (m, ms) => ui.toast(m, ms), lang: language, emit: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });
 
   const ui = createUI(landmarks, routes, {
     onSelect: (i) => select(i),
@@ -1933,6 +1936,8 @@ async function start() {
     flyKeys.reset();
     if (name !== 'quest') quest?.stop();
     if (name !== 'walk') walk?.stop();
+    // walk, cinema and story hide the "You are here" button: turn the marker and the watch off
+    if (name === 'walk' || name === 'cinema' || name === 'story') debug.locate?.stop();
     if (name === 'quest') {
       cinema.stop();
       story?.stop();
