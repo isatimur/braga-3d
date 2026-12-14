@@ -68,6 +68,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
+      "source": "/report/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/data/pets.json",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
