@@ -451,7 +451,7 @@ html[data-hud='phone-l'] #hud .game-panel { display: none; }
   color: var(--ink-c);
   background: linear-gradient(180deg, rgba(239, 237, 234, 0.96), rgba(232, 228, 224, 0.92));
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1px rgba(227, 0, 27, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(var(--brand-primary-rgb), 0.18);
 }
 #hud .game-chip > * { min-width: 0; }
 #hud .game-chip .game-score,
@@ -549,7 +549,7 @@ html[data-hud='desktop'] #hud .game-grid { grid-template-columns: var(--tap); }
 @media (pointer: fine) {
   /* a touch laptop: the stick and lift take the coarse look of style.css */
   #hud .game-stick { position: relative; border: 1px solid rgba(239, 237, 234, 0.52); border-radius: 50%; background: radial-gradient(circle, rgba(216, 79, 97, 0.34), rgba(43, 11, 19, 0.56)); touch-action: none; }
-  #hud .game-stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ea7685, #e3001b 75%); transform: translate(-50%, -50%); pointer-events: none; }
+  #hud .game-stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ea7685, var(--brand-primary) 75%); transform: translate(-50%, -50%); pointer-events: none; }
 }
 #hud .game-stick { width: var(--stick); height: var(--stick); flex: none; }
 /* desktop with a mouse: br holds the game actions (bl stays hidden) */

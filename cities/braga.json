@@ -3,6 +3,22 @@
   "name": { "pt": "Braga", "en": "Braga", "ru": "Брага" },
   "name_ru_cases": { "gen": "Браги", "prep": "Браге", "ins": "Брагой" },
   "domain": "https://braga-3d.com",
+  "brand": {
+    "name": { "pt": "Braga", "en": "Braga", "ru": "Брага" },
+    "colors": {
+      "primary": "#e3001b",
+      "primary_press": "#b80016",
+      "on_primary": "#ffffff",
+      "accent": "#7a1830",
+      "deep": "#521424",
+      "highlight": "#e0a948",
+      "paper": "#ffffff",
+      "mist": "#f2efea"
+    },
+    "logo": { "type": "builtin", "mark": "B" },
+    "domain": "https://braga-3d.com",
+    "links": []
+  },
   "hostnames": ["braga-3d.com", "www.braga-3d.com", "braga-3d.vercel.app"],
   "origin": { "lat": 41.5503, "lon": -8.42 },
   "core_bbox": { "s": 41.52, "w": -8.49, "n": 41.575, "e": -8.36 },

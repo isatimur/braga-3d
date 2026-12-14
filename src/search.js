@@ -313,7 +313,7 @@ export function createSearch({ landmarks, routes, roads, project, heightAt, scen
         const main = el('span', 'search-opt-main');
         main.append(el('span', 'search-opt-name', it.name));
         if (it.sub) main.append(el('span', 'search-opt-sub', it.sub));
-        if (it.type === 'route') o.style.setProperty('--c', it.color || '#e3001b');
+        if (it.type === 'route') o.style.setProperty('--c', it.color || 'var(--brand-primary)');
         const ico = el('span', 'search-ico');
         ico.setAttribute('aria-hidden', 'true');
         o.append(ico, main);

@@ -10,6 +10,7 @@
 // evaluate before the fetch answers. main.js awaits loadCity() first.
 import { language, t } from './i18n.js';
 import { versioned } from './version.js';
+import { applyBrand, brandName, resolveBrand } from './brand.js';
 
 const HOSTS = { 'braga-3d.com': 'braga', 'www.braga-3d.com': 'braga', 'braga-3d.vercel.app': 'braga' };
 const ID_RE = /^[a-z][a-z0-9-]*$/;
@@ -65,6 +66,7 @@ export async function loadCity(id = CITY_ID) {
   if (!res.ok) throw new Error(`cities/${id}.json: HTTP ${res.status}`);
   if (!(res.headers.get('content-type') || '').includes('json')) throw new Error(`cities/${id}.json is not JSON (unknown city?)`);
   const cfg = withDefaults(await res.json());
+  cfg.brand = await resolveBrand(cfg.brand);
   Object.assign(CITY, cfg);
   return CITY;
 }
@@ -94,7 +96,8 @@ export const cityQuery = () => (CITY.id === 'braga' ? '' : `city=${CITY.id}`);
 // again from it: for Braga the same strings, for another city its own.
 export function applyCityShell() {
   const lang = language;
-  const name = cityName(lang);
+  const name = brandName(CITY.brand, lang, cityName(lang));
+  applyBrand(CITY.brand, lang);
   const set = (sel, attr, value) => {
     for (const el of document.querySelectorAll(sel)) if (value) el.setAttribute(attr, value);
   };
@@ -118,6 +121,7 @@ export function applyCityShell() {
       set('meta[name="twitter:image"]', 'content', `${CITY.domain}${CITY.og_image}`);
     }
   }
-  set('meta[property="og:site_name"]', 'content', `${CITY.name.en} 3D`);
-  set('meta[name="apple-mobile-web-app-title"]', 'content', `${CITY.name.en} 3D`);
+  const siteName = `${brandName(CITY.brand, 'en', CITY.name.en)} 3D`;
+  set('meta[property="og:site_name"]', 'content', siteName);
+  set('meta[name="apple-mobile-web-app-title"]', 'content', siteName);
 }

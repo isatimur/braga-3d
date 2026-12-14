@@ -186,7 +186,7 @@ body.is-quest-picking .map-label.is-quest-hint { color: #fff; background: var(--
   font-size: 12px;
   line-height: 1.3;
   color: #fff;
-  background: rgba(82, 20, 36, 0.9); /* white text stays legible over a bright photo */
+  background: rgba(var(--brand-deep-rgb), 0.9); /* white text stays legible over a bright photo */
   border-top-left-radius: 6px;
 }
 .quest-credit a { color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.5); }
@@ -276,7 +276,7 @@ body.is-quest-picking .map-label.is-quest-hint { color: #fff; background: var(--
 .quest-seq-done { display: grid; gap: 8px; margin: 6px 0 0; padding: 0 0 0 20px; }
 .quest-seq-done .quest-seq-label { display: block; margin: 0 0 3px; font-weight: 600; }
 .quest-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.quest-sources a, .quest-link { color: var(--cob); text-decoration: underline; text-decoration-color: rgba(227, 0, 27, 0.35); text-underline-offset: 2px; }
+.quest-sources a, .quest-link { color: var(--cob); text-decoration: underline; text-decoration-color: rgba(var(--brand-primary-rgb), 0.35); text-underline-offset: 2px; }
 
 .quest-actions {
   flex: none;
