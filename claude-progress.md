@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### Learn review packet, review fixes (2026-12-14, PR #10, branch feat/learn-review-packet)
+- `scripts/learn-review-import.mjs` checks the new text before it writes (`verifyApplied`), then writes a `.tmp` file and renames it. It reports a duplicate key, a missing `reviewed` key, a control character or changed `{placeholders}` in a corrected text. A fingerprint mismatch only warns.
+- A partial import no longer sets `review.reviewer` and `review.reviewed_on`; the full import does. The review page starts already-reviewed lines as OK. The answer builder is one function shared by the page and the tests.
+- Verified: `node --test scripts/learn-review.test.mjs scripts/learn.test.mjs` 73/73. CI runs the rest.
+
 ### MS roof gate, PR A (2026-12-02, worktree braga-3d-wt-roof, branch feat/ms-roof-shadow)
 - Built from docs/specs/ms-gates-v2.md Rev. 3: png-lib, ms-roof-lib, ms-ortho-cache, fetch-ms-ortho, ms-roof-fit, ms-roof-replay, `--roof off|shadow|on` and `--roof-cells` in fetch-ms-buildings, `--tag` in ms-overlay-score, `--exclude` in ms-label-sample.
 - Verified: `npm test` 634/634; `npm run verify` OK; check-roads and check-coverage exit 0; `--roof off` build leaves `data/` and `counts` equal to main; `--roof-cells` runs with no cache and no model (82 739 outlines, 1 370 cells).
