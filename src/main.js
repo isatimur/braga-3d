@@ -5,7 +5,8 @@ import './style.css';
 import './phone-v2.css';
 import { installPhoneV2 } from './phone-v2.js';
 import { startData, loadStory } from './data.js';
-import { emit } from './events.js';
+import { emit, setCampaign } from './events.js';
+import { initCampaign } from './campaign.js';
 import { attachAnalytics } from './analytics.js';
 import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
@@ -99,6 +100,7 @@ if (LITE || perf.cfg.waterLite) {
 // e-scooters (street-missions.js). The map at / has none of them.
 const PLAY = /^\/play\/?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
+initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
 // Exposed for tests and debugging: renderer.info, ready flags, flight count.

@@ -4,6 +4,7 @@
 // main.js calls installShare() once the scene runs. The ?ui=0 / ?embed=1
 // classes apply at import time, before the first frame, so screenshots and
 // iframes never show the chrome.
+import { CAMPAIGN_KEYS } from './campaign.js';
 import { language, locale } from './i18n.js';
 import { mountTool } from './ui.js';
 import { CITY, cityName, cityT } from './city.js';
@@ -154,7 +155,7 @@ function hashParams() {
 // the app itself, without the embed / screenshot switches
 function appUrl() {
   const u = new URL(location.href);
-  for (const k of ['embed', 'ui', 'intro', 'fx']) u.searchParams.delete(k);
+  for (const k of ['embed', 'ui', 'intro', 'fx', ...CAMPAIGN_KEYS]) u.searchParams.delete(k);
   const h = hashParams().toString();
   u.hash = h ? `#${h}` : '';
   return u.href.replace(/\?(?=#|$)/, '');
