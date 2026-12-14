@@ -62,7 +62,8 @@ const link = (text, url, extra = '') => {
   a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; return a;
 };
 
-export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
+// canShare: false on a public kiosk screen, where no link may leave the page
+export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast, canShare = true }) {
   const root = document.getElementById('view-discover');
   const tab = document.getElementById('tab-discover');
   const c = COPY[language];
@@ -135,10 +136,13 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast }) {
     const group = el('div', 'discover-card-actions');
     // icons only on the card: the row already holds three text buttons
     const b = button('', () => selected && toggleSaved(selected.id), 'discover-button discover-icon');
-    const share = button('', () => selected && sharePlace(selected), 'discover-button discover-icon');
-    share.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v7h14v-7"/></svg>';
-    share.setAttribute('aria-label', c.share); share.title = c.share;
-    group.append(b, share);
+    group.append(b);
+    if (canShare) {
+      const share = button('', () => selected && sharePlace(selected), 'discover-button discover-icon');
+      share.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v7h14v-7"/></svg>';
+      share.setAttribute('aria-label', c.share); share.title = c.share;
+      group.append(share);
+    }
     document.querySelector(selector)?.append(group);
     return b;
   });

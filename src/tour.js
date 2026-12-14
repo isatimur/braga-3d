@@ -24,6 +24,7 @@ import { loadPhoto, netProfile } from './net-adapt.js';
 import { photoPlan } from './photo-variant.js';
 import { placesWord } from './ui.js';
 import { cityT } from './city.js';
+import { pickOrder } from './kiosk-core.js';
 
 const CELL = 10; // skyline cell, world units (40 m)
 export const FLIGHT_CLEARANCE = 60 * S; // 60 m over terrain and roofs
@@ -304,7 +305,9 @@ export function createCinema(ctx) {
   const pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), cut: false };
   const tmp = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   const byId = new Map(ctx.items.map((it) => [it.data.id, it]));
-  const order = CINEMA_ORDER.filter((o) => byId.has(o.id));
+  // kiosk mode (kiosk.js): ctx.places limits and orders the film. A place
+  // that has no entry in CINEMA_ORDER gets a plain orbit by day.
+  const order = pickOrder(ctx.places, byId, CINEMA_ORDER);
   const dropped = CINEMA_ORDER.filter((o) => !byId.has(o.id)).map((o) => o.id);
   // (another city has none of Braga's ids: its film order is a later step)
   if (dropped.length && ctx.items.length) console.warn('[braga] cinema: no landmark for', dropped.join(', '));
@@ -524,6 +527,7 @@ export function createCinema(ctx) {
     active = false;
     driver.done = true; // the rig lets go on its next update
     teardown();
+    ctx.onEnd?.(); // only the film's own end, not a visitor's exit (kiosk loops here)
   }
 
   // user exit (Esc, button, a click on the map)
