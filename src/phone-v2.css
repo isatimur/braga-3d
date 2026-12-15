@@ -322,7 +322,8 @@
     padding-bottom: calc(var(--g) + var(--sa-b) + 14px);
   }
   html[data-hud='phone-p'] #hud[data-mode='walk'][data-hand='left'] { grid-template-areas: 'tl . tr' 'tc tc tc' 'bc bc bc' '. . rc' 'br . bl'; }
-  html[data-hud='phone-p'] #hud[data-mode='walk'] .walk-exit {
+  /* a sheet open: the exit goes back to the top row, so it never sits on the sheet */
+  html[data-hud='phone-p'] #hud[data-mode='walk']:not([data-sheet]) .walk-exit {
     position: fixed; left: 50%; bottom: calc(var(--g) + var(--sa-b) + 14px); transform: translateX(-50%); max-width: 112px;
   }
   body.is-walk .attribution { bottom: var(--sa-b); font-size: 11px; }
