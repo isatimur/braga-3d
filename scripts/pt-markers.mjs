@@ -75,6 +75,7 @@ export const PT_REQUIRED = 'data/learn.json';
 // a line that is a bare word or phrase, sent as "Isto é <pt>." by check-pt.mjs
 export function isFramed(path) {
   return /^data\/learn\.json\.glossary\[\d+\]\.line$/.test(path)
+    || /^data\/learn\.json\.ui\.mark_[a-z]+$/.test(path) // "o til (~)", used inside "falta {marks}"
     || /^data\/festas\.json\..*\.word$/.test(path)
     || /^data\/mochila\.json\.items\[\d+\]\.word$/.test(path)
     || /^data\/pets\.json\.breeds\[\d+\]\.label$/.test(path);

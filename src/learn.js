@@ -18,6 +18,10 @@ import './learn.css';
 import { language, t } from './i18n.js';
 import { learnAllowed, greetFor, buildCandidates, byDistance, pickNearest, createStore, dayNo, feedWords, normPt, needsMark } from './learn-core.js';
 import { pickVoice, onVoices, speak } from './speech.js';
+import { compareAnswer, feedback } from './learn-typing.js';
+
+// the keys under the typed answer, for desktop keyboards (a phone has its own)
+const ACCENT_KEYS = ['ã', 'õ', 'á', 'é', 'í', 'ó', 'ú', 'â', 'ê', 'ô', 'à', 'ç'];
 
 const LANG = 'pt-PT';
 const SCAN_S = 0.25;
@@ -135,6 +139,12 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
   }
   // the menu note (a fed festas word that is not reviewed counts too)
   const markNote = () => hud?.menu.note('learn', needsMark({ mark: gate.mark, keys: [...fed.keys()], fed }) ? t('Предпросмотр: часть текстов не проверена') : null);
+
+  // the answers a typed card accepts: the card's own list, else its line (the first is the canonical one)
+  const acceptOf = (key) => {
+    const own = key.startsWith('p:') ? phrases[key.slice(2)]?.accept : null;
+    return Array.isArray(own) && own.length ? own : [lineOf(key)?.pt ?? ''];
+  };
 
   // ---- speech: an exact pt-PT voice or none
   let voice = null; // set by onVoices below, once everything it redraws exists
@@ -256,7 +266,10 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     if (hint) card.append(el('p', 'learn-note', L(hint)));
     const acts = el('div', 'learn-actions');
     if (!session.shown) {
-      acts.append(btn(U('show'), 'show', () => { session.shown = true; drawReview(); }, 'learn-btn learn-primary'));
+      if (session.typing) card.append(typedForm(key, line));
+      const toggle = btn(U('type_it'), 'type-toggle', () => { session.typing = !session.typing; drawReview(); }, 'learn-btn');
+      toggle.setAttribute('aria-pressed', String(!!session.typing));
+      acts.append(btn(U('show'), 'show', () => { session.shown = true; drawReview(); }, session.typing ? 'learn-btn' : 'learn-btn learn-primary'), toggle);
     } else {
       const shown = el('div', 'learn-word');
       shown.append(el('span', 'learn-word-pt', line?.pt ?? key), speakBtn(line?.pt ?? '', 'speak'));
@@ -273,10 +286,92 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     panel.replaceChildren(el('h3', 'learn-title', U('book')), card);
     const f = footer([key]);
     if (f) panel.append(f);
+    if (session.typing && !session.shown) card.querySelector('.learn-type-input')?.focus();
+  }
+  // the typed answer (spec B5): compare, score like "I knew it" / "I did not know",
+  // and say why in the UI language. The feedback node exists before it has text,
+  // so a screen reader announces the change.
+  function typedForm(key, line) {
+    const form = el('form', 'learn-type');
+    form.noValidate = true;
+    const label = el('label', 'learn-type-label', U('type_label'));
+    const input = el('input', 'learn-type-input');
+    input.id = 'learn-type-in';
+    label.htmlFor = input.id;
+    input.type = 'text';
+    input.lang = 'pt-PT';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('enterkeyhint', 'done');
+    const keys = el('div', 'learn-type-keys');
+    keys.setAttribute('role', 'group');
+    keys.setAttribute('aria-label', U('type_chars'));
+    for (const ch of ACCENT_KEYS) {
+      const k = btn(ch, 'char-' + ch, () => {
+        if (input.readOnly) return;
+        const a = input.selectionStart ?? input.value.length, b = input.selectionEnd ?? a;
+        input.setRangeText(ch, a, b, 'end');
+        input.focus();
+      }, 'learn-btn learn-key');
+      k.addEventListener('mousedown', (e) => e.preventDefault()); // the input keeps focus
+      keys.append(k);
+    }
+    const live = el('div', 'learn-type-live');
+    live.setAttribute('role', 'status');
+    live.setAttribute('aria-live', 'polite');
+    live.dataset.learn = 'feedback';
+    const out = el('div', 'learn-type-out');
+    const acts = el('div', 'learn-actions');
+    const check = el('button', 'learn-btn learn-primary', U('type_check'));
+    check.type = 'submit';
+    check.dataset.learn = 'check';
+    acts.append(check);
+    let done = false;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (done) return;
+      const res = compareAnswer(input.value, acceptOf(key));
+      const fb = feedback(res, U);
+      live.textContent = fb.text;
+      live.className = 'learn-type-live ' + (res.kind === 'empty' ? '' : res.ok ? 'is-ok' : 'is-bad');
+      live.dataset.result = res.kind === 'empty' ? 'empty' : res.ok ? 'right' : 'wrong';
+      if (res.kind === 'empty') { input.focus(); return; }
+      done = true;
+      store.answer(key, res.ok, today());
+      input.readOnly = true;
+      keys.hidden = true;
+      const outer = form.parentElement?.querySelector(':scope > .learn-actions');
+      if (outer) outer.hidden = true; // the answer is in: no second one
+      if (fb.diff) {
+        const row = (label, words) => {
+          const r = el('p', 'learn-diff-row');
+          r.append(el('span', 'learn-diff-label', label + ': '));
+          words.forEach((w, i) => { if (i) r.append(' '); r.append(el('span', w.ok ? 'learn-diff-ok' : 'learn-diff-bad', w.w)); });
+          return r;
+        };
+        const diff = el('div', 'learn-diff');
+        diff.dataset.learn = 'diff';
+        diff.append(row(U('your_reply'), fb.diff.you), row(U('right_form'), fb.diff.right));
+        out.append(diff);
+      }
+      if (fb.answer) {
+        const shown = el('div', 'learn-word');
+        shown.append(el('span', 'learn-word-pt', fb.answer), speakBtn(fb.answer, 'speak'));
+        out.append(shown);
+      }
+      const next = btn(U('next'), 'next', () => { session.i++; session.shown = false; drawReview(); }, 'learn-btn learn-primary');
+      check.replaceWith(next);
+      next.focus();
+    });
+    form.append(label, input, keys, live, out, acts);
+    return form;
   }
   // redraw the open panel (a voice arrived or went)
   function redraw() {
     if (disposed) return;
+    if (session?.typing && !session.shown && panel.contains(document.activeElement)) return; // do not wipe a typed answer
     if (panelKind === 'card') openCard(panelArg);
     else if (panelKind === 'book') (session ? drawReview() : drawBook());
   }

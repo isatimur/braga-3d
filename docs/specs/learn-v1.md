@@ -179,6 +179,7 @@ A **line** is `{ "pt": string, "en": string, "ru": string, "reviewed": false }`.
 - `choices[].kind`: one of `right`, `impolite`, `error`.
 - `choices[].phrase` is `queria-galao` for `right` and `null` for the other two; `reply_phrase` is `repetir` for `error` and `null` for the other two.
 - glossary `line.en` / `line.ru` are the glosses. `cognate: true` allows the gloss to contain the word (en "hotel"). `phrases` lists phrase ids the card shows.
+- phrase `accept` (optional): the answers a typed card takes; the first is `line.pt` (section 10b).
 - phrase `hint`: a short remark shown under the review prompt (for example to tell "Obrigado" from "Obrigada"). `keep`: pt words that may appear in the gloss (loanwords such as "galão").
 - Glosses (`en`, `ru` of glossary lines and phrase lines) hold no remarks: no «», no parentheses. Remarks go in `hint` or `note`.
 
@@ -560,6 +561,17 @@ It imports `data/learn.json`, `src/learn-core.js`, `src/speech.js` and `src/stre
 - **Pick.** `pickNearest`: a candidate at 9 m dead ahead is picked; at 11 m it is not; at 49° it is, at 51° it is not; behind the walker it is not; two at equal distance give the earlier glossary entry; distance uses 4 m per unit. `byDistance` sorts by distance, then `g`, then `k`.
 - **Candidates.** `buildCandidates` with a fake `built` that has `tree` and `bench` items but `drawn = new Set(['tall', 'lantern', 'table', 'umbrella'])` returns no `tree` or `bench` candidate; with `umbrella` missing from `drawn` (night) it returns no parasol; with `built: null` it returns only landmark candidates; a landmark candidate lies on its outline (`nearestOnOutline`).
 - **Speech.** `pickVoice([{ lang: 'pt-BR' }], 'pt-PT')` is null; `[{ lang: 'pt_PT' }]` matches; `[{ lang: 'pt' }]` is null; `canSpeak()` is false in Node.
+
+### 10b. B5: typed answers (production cards)
+
+Besides "I knew it", the learner can type the Portuguese for a review card. The rules live in `src/learn-typing.js` (pure, no DOM, no import) and are tested in `scripts/learn-typing.test.mjs`. The learn gate (`learnAllowed`) does not change.
+
+- **The `accept` field.** A phrase may carry `"accept": ["<canonical>", "<alternative>", ...]`: every answer the card takes as right. The first item is the canonical answer and equals `line.pt` (the unit test checks it, and that there are no duplicates). Without the field, the card accepts `line.pt` alone. Glossary cards and festas words accept their line. Only `queria-galao` has the field today (`Queria um galão, por favor.` and `Queria um galão, se faz favor.`); further alternatives wait for the native reviewer.
+- **Normalising.** Both sides are NFC, lower-cased (`pt-PT`), split on spaces; punctuation around a word (final `.` `!` `?`, commas, quotes) is dropped; hyphens and apostrophes inside a word stay. NFD input equals NFC input.
+- **Result kinds** (`compareAnswer(input, accept)`, closest accepted answer wins, an exact hit anywhere passes): `exact` (right; `alt` is true when it is not the canonical one), `accent` (same letters, marks differ: names the missing mark as til, acento agudo, acento grave, acento circunflexo or cedilha, or says the accents are not right when a mark is wrong or extra), `hyphen` (a hyphen or space differs), `article` (one article differs in place; the data gives the gender and definiteness: o, a, os, as, um, uma, uns, umas; named as gender, definite or indefinite, or number), `article_missing`, `order` (same words, other order), `typo` (one word of 5 letters or more with Damerau-Levenshtein distance 1, accents ignored), `extra` / `missing` (words named), `wrong`, `empty` (not scored).
+- **Feedback.** `feedback(result, T)` fills templates; `T` is `ui[key]` in the UI language (`ui.fb_*`, `ui.mark_*`, `ui.type_*`, `ui.next`, all `reviewed: false` lines in `data/learn.json`). `order`, `extra`, `missing` and `wrong` also return a two-line word diff (`you` and `right`, each word `ok` or not); the card draws both lines.
+- **Scheduling.** Right goes to `store.answer(key, true)`, wrong to `store.answer(key, false)`: the same Leitner rule as "I knew it" and "I did not know". An empty answer is not scored. One check scores the card once; the learner then presses Next.
+- **UI.** A "Type it" toggle (`aria-pressed`) on the review card, kept for the session. The input has `lang="pt-PT"`, `autocapitalize="off"`, `autocorrect="off"`, `spellcheck="false"`. A row of `ã õ á é í ó ú â ê ô à ç` buttons inserts at the cursor and keeps focus in the input; it is hidden on touch screens, whose keyboards have their own. Enter checks. The feedback is in a `role="status"` `aria-live="polite"` node. "Show" still opens the old flow.
 
 ## Build phases
 
