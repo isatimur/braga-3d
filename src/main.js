@@ -41,6 +41,7 @@ import { createSkyline, createCinema } from './tour.js';
 import { createUI, createLoader, placesWord, mountTool } from './ui.js';
 import { createSearch, IMPORTANCE } from './search.js';
 import { createDiscovery } from './discovery.js';
+import { walkRequest } from './walk-aim.js';
 import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
@@ -1157,6 +1158,7 @@ async function start() {
     // callout card: «Подробнее» opens the full panel; «360°» the viewer
     // (an image) or the panel's 360° tab (a video)
     onMore: () => showPanel(),
+    onWalkHere: (place) => walkHere(place),
     onPanoCallout: (p, from) => {
       if (p.type === 'image') panorama.open(p, from);
       else {
@@ -1192,6 +1194,7 @@ async function start() {
     landmarks, pois: debug.pois,
     onPlace: i => { if (route) exitRoute(); select(i); },
     onPoi: poi => { if (route) exitRoute(); if (active >= 0) close(); search.showPoi(poi); },
+    onWalk: place => walkHere(place),
     toast: msg => ui.toast(msg),
     canShare: !kioskCfg, // a public screen: no share button on the place card
   });
@@ -1773,6 +1776,7 @@ async function start() {
             return l ? { name: l.name, namePt: l.name_pt || (language === 'pt' ? l.name : ''), short: l.short || '', image: l.image ? assetUrl(l.image) : null, fallback: !!l.textFallback } : null;
           } : null,
           reducedMotion,
+          night: () => atmosphere.night,
           bounds: terrain.bounds,
           water: () => nature?.waterRings ?? null,
           onEnter: () => {
@@ -1920,6 +1924,14 @@ async function start() {
     mountTool(questBtn, 'modes', { closes: true });
     questBtn.addEventListener('click', () => (quest?.active ? quest.stop() : startMode('quest')));
   }
+  // "Walk here" on a place card, the daily card or a nearby stop: walk mode at
+  // the nearest free lane to the place, facing it (walk.start snaps to a lane)
+  function walkHere(place) {
+    const req = walkRequest(place, project);
+    if (!req) return Promise.resolve(false);
+    return startMode('walk', { at: req.at });
+  }
+  debug.walkHere = walkHere;
   // arg: the history route's id (#quest=<id>); for walk, { at, heading }
   // from the calendar's "Go there". The walk branch returns a promise of
   // whether the walk started (false on a newer request or a load error).
@@ -2771,6 +2783,10 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    // first visit only: a short skippable guide, never before the scene is ready
+    import('./first-run.js').then(({ initFirstRun }) => {
+      debug.firstRun = initFirstRun({ kiosk: !!kioskCfg, play: PLAY, isReady: () => !intro?.active });
+    }).catch(() => {});
     if (new URLSearchParams(location.search).get('edit') === 'route') {
       import('./route-editor.js').then(({ installRouteEditor }) => {
         const stopPreview = () => {

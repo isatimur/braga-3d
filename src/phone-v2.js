@@ -133,7 +133,9 @@ export function installPhoneV2() {
     parts.dailyBody = el('div', 'ph-daily-body');
     parts.dailyEyebrow = el('p', 'ph-daily-eyebrow');
     parts.dailyName = el('button', 'ph-daily-name', { type: 'button' });
-    parts.dailyGo = el('a', 'ph-daily-go', { target: '_blank', rel: 'noopener noreferrer' });
+    // a button: "Walk here" enters walk mode (it clicks the Discover hero's button)
+    parts.dailyGo = el('button', 'ph-daily-go', { type: 'button' });
+    parts.dailyGo.addEventListener('click', () => $('#view-discover .discover-hero .discover-walk-here')?.click());
     parts.dailyBody.append(parts.dailyEyebrow, parts.dailyName, parts.dailyGo);
     parts.daily.append(parts.dailyImg, parts.dailyBody);
 
@@ -299,17 +301,14 @@ export function installPhoneV2() {
     if (!hero) { if (!parts.daily.hidden) parts.daily.hidden = true; return; }
     const name = hero.querySelector('.discover-title')?.textContent || '';
     const eyebrow = hero.querySelector('.discover-eyebrow')?.textContent || '';
-    const walk = hero.querySelector('.discover-link.is-walk');
+    const walk = hero.querySelector('.discover-walk-here');
     const img = hero.querySelector('.discover-photo');
     const src = img && !img.hidden ? img.currentSrc || img.getAttribute('src') || '' : '';
     setText(parts.dailyName, name);
     setText(parts.dailyEyebrow, eyebrow);
     if (src && parts.dailyImg.getAttribute('src') !== src) parts.dailyImg.src = src;
     parts.dailyImg.hidden = !src;
-    if (walk) {
-      setText(parts.dailyGo, walk.textContent.replace(/\s*[↗→]\s*$/, ''));
-      if (parts.dailyGo.getAttribute('href') !== walk.href) parts.dailyGo.href = walk.href;
-    }
+    if (walk) setText(parts.dailyGo, walk.textContent.replace(/\s*[↗→]\s*$/, ''));
     parts.dailyGo.hidden = !walk;
     parts.daily.setAttribute('aria-label', eyebrow);
     const show = !!name;
