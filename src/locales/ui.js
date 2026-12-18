@@ -139,6 +139,7 @@ export const messages = {
   'Осколок найден': ['Fragmento encontrado', 'Shard found'],
   'Осколок': ['Fragmento', 'Shard'],
   'Панно собрано!': ['Painel completo!', 'Mural complete!'],
+  'Панно собрано! Выйди и исследуй город': ['Painel completo! Sai e explora a cidade', 'Mural complete! Exit and explore the city'],
   'К осколку': ['Ao fragmento', 'To the shard'],
   'Ур.': ['Nív.', 'Lv.'],
   'Уровень': ['Nível', 'Level'],
