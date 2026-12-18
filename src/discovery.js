@@ -7,7 +7,7 @@ import { dailyPlace, readSaved, osmLink, walkingLink } from './discovery-state.j
 
 const COPY = {
   en: {
-    discover: 'Discover', daily: 'A different place every day', explore: 'Explore in 3D', save: 'Save place', saved: 'Saved', remove: 'Remove', walk: 'Walk here ↗',
+    discover: 'Discover', daily: 'A different place every day', explore: 'Explore in 3D', save: 'Save place', saved: 'Saved', remove: 'Remove', walk: 'Walk here', directions: 'Directions ↗',
     intro: 'Make the city part of your day.', places: 'Your places', empty: 'Save a place to build your own city shortlist.', local: 'Saved on this device. No account needed.',
     storage: 'Storage is unavailable. Your list will last for this visit.', nearby: 'Around', cafes: 'Coffee & food', useful: 'Useful stops', loading: 'Loading…',
     noPois: 'No mapped stops within 1 km. Try another landmark.', poiError: 'Nearby places are unavailable right now.', osm: 'OpenStreetMap contributors', updated: 'Data collected',
@@ -18,7 +18,7 @@ const COPY = {
     share: 'Share place', copied: 'Place link copied', copy: 'Copy this place link', close: 'Close', details: 'OSM details ↗',
   },
   pt: {
-    discover: 'Descobrir', daily: 'Um lugar diferente todos os dias', explore: 'Explorar em 3D', save: 'Guardar local', saved: 'Guardados', remove: 'Remover', walk: 'Ir a pé ↗',
+    discover: 'Descobrir', daily: 'Um lugar diferente todos os dias', explore: 'Explorar em 3D', save: 'Guardar local', saved: 'Guardados', remove: 'Remover', walk: 'Ir a pé até lá', directions: 'Como chegar ↗',
     intro: 'Faça da cidade parte do seu dia.', places: 'Os seus locais', empty: 'Guarde locais para criar a sua lista pessoal da cidade.', local: 'Guardado neste dispositivo. Sem conta.',
     storage: 'Armazenamento indisponível. A lista dura apenas esta visita.', nearby: 'Perto de', cafes: 'Comer e beber', useful: 'Serviços úteis', loading: 'A carregar…',
     noPois: 'Sem locais mapeados a menos de 1 km. Experimente outro monumento.', poiError: 'Os locais próximos estão indisponíveis.', osm: 'Colaboradores do OpenStreetMap', updated: 'Dados recolhidos',
@@ -29,7 +29,7 @@ const COPY = {
     share: 'Partilhar local', copied: 'Ligação copiada', copy: 'Copie a ligação do local', close: 'Fechar', details: 'Detalhes no OSM ↗',
   },
   ru: {
-    discover: 'Открытия', daily: 'Новое место каждый день', explore: 'Посмотреть в 3D', save: 'Сохранить', saved: 'Сохранено', remove: 'Удалить', walk: 'Дойти пешком ↗',
+    discover: 'Открытия', daily: 'Новое место каждый день', explore: 'Посмотреть в 3D', save: 'Сохранить', saved: 'Сохранено', remove: 'Удалить', walk: 'Пройтись туда', directions: 'Маршрут в Картах ↗',
     intro: 'Пусть город станет частью вашего дня.', places: 'Ваши места', empty: 'Сохраняйте места, чтобы составить свой список прогулок.', local: 'Сохранено на этом устройстве. Без регистрации.',
     storage: 'Хранилище недоступно. Список останется до конца посещения.', nearby: 'Рядом с', cafes: 'Еда и кофе', useful: 'Полезные места', loading: 'Загрузка…',
     noPois: 'В пределах 1 км нет отмеченных мест. Выберите другой ориентир.', poiError: 'Ближайшие места сейчас недоступны.', osm: 'Участники OpenStreetMap', updated: 'Данные собраны',
@@ -63,7 +63,7 @@ const link = (text, url, extra = '') => {
 };
 
 // canShare: false on a public kiosk screen, where no link may leave the page
-export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast, canShare = true }) {
+export function createDiscovery({ landmarks, pois, onPlace, onPoi, onWalk, toast, canShare = true }) {
   const root = document.getElementById('view-discover');
   const tab = document.getElementById('tab-discover');
   const c = COPY[language];
@@ -97,7 +97,9 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast, canSha
     saveButtons.push({ b, id: place.id }); return b;
   }
   heroActions.append(button(c.explore, () => onPlace(daily.index), 'discover-button is-primary'), saveButton(daily));
-  heroBody.append(heroActions, link(c.walk, walkingLink(daily), 'is-walk'));
+  // "Walk here" enters walk mode at the nearest lane; the directions link stays, labelled as such
+  if (onWalk) heroActions.append(button(c.walk, () => onWalk(daily), 'discover-button discover-walk-here'));
+  heroBody.append(heroActions, link(c.directions, walkingLink(daily), 'is-walk'));
   if (daily.image_credit?.source_url) {
     const credit = el('p', 'discover-credit');
     credit.append(link(`${daily.image_credit.author} · ${daily.image_credit.license}`, daily.image_credit.source_url));
@@ -198,7 +200,9 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, toast, canSha
       row.append(el('h3', 'discover-poi-name', name), el('p', 'discover-note', kindName(p.kind)));
       row.append(el('p', 'discover-hours', p.opening_hours ? `${c.hours}: ${p.opening_hours}` : c.unknown));
       const actions = el('div', 'discover-actions');
-      actions.append(button(c.map, () => onPoi(p)), link(c.walk, walkingLink(p), 'is-walk'), link(c.details, osmLink(p)));
+      actions.append(button(c.map, () => onPoi(p)));
+      if (onWalk) actions.append(button(c.walk, () => onWalk(p), 'discover-button discover-walk-here'));
+      actions.append(link(c.directions, walkingLink(p), 'is-walk'), link(c.details, osmLink(p)));
       row.append(actions); nearList.append(row);
     }
     provenance.replaceChildren(link(`© ${c.osm}`, 'https://www.openstreetmap.org/copyright'));

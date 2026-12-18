@@ -478,4 +478,22 @@ export const messages = {
   'Нет': ['Não', 'No'],
   'До встречи!': ['Até logo!', 'See you later!'],
   'Совместная прогулка показывает вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, автор карты получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и не больше часа после. Связать его с адресом можем только мы, с нашим ключом.': ['O passeio em conjunto mostra a sua personagem, um nome ao acaso e o que diz às pessoas por perto. Não guardamos a conversa nem a voz. Se alguém o denunciar, o autor do mapa recebe as suas últimas linhas da conversa. Para travar abusos, guardamos uma forma codificada do endereço da sua rede enquanto está ligado e até uma hora depois. Só nós, com a nossa chave, a podemos associar a um endereço.', 'Walking together shows your walker, a random name and what you say to people near you. We do not keep chat or voice. If someone reports you, the map\'s author gets your last chat lines. To stop abuse we keep a coded form of your network address while you are connected and for up to one hour after. Only we can link it to an address, with our key.'],
+  // "Walk here" on the place card (callout) and the first-run guide (src/first-run.js).
+  // pt-PT: tu form, a + infinitive, ecrã (not tela), rato (not mouse).
+  'Как добраться ↗': ['Como chegar ↗', 'Directions ↗'],
+  'Войти в прогулку у этого места': ['Começar o passeio a pé neste local', 'Start a walk at this place'],
+  'Добро пожаловать в Брагу': ['Bem-vindo a Braga', 'Welcome to Braga'],
+  'Двигайте карту': ['Move o mapa', 'Move the map'],
+  'Тяните мышью, чтобы повернуть карту. Колесо меняет масштаб.': ['Arrasta com o rato para rodar o mapa. A roda aproxima e afasta.', 'Drag with the mouse to turn the map. The wheel zooms.'],
+  'Ведите одним пальцем, чтобы повернуть карту. Двумя пальцами меняйте масштаб.': ['Desliza com um dedo para rodar o mapa. Com dois dedos, aproxima e afasta.', 'Swipe with one finger to turn the map. Pinch with two fingers to zoom.'],
+  'Выйдите на улицу': ['Sai para a rua', 'Step into the street'],
+  'Нажмите «Пешком» и идите по улицам клавишами WASD.': ['Carrega em «A pé» e percorre as ruas com as teclas WASD.', 'Press «Walk» and move through the streets with the WASD keys.'],
+  'Нажмите «Пешком» и ведите большим пальцем по экрану.': ['Toca em «A pé» e usa o polegar no ecrã para andar.', 'Tap «Walk» and use your thumb on the screen to move.'],
+  'Играйте и узнавайте': ['Joga e descobre', 'Play and learn'],
+  'Попробуйте игру и маршруты с заданиями: так город запоминается.': ['Experimenta o jogo e os percursos com desafios: assim a cidade fica na memória.', 'Try the game and the quest routes: that is how the city sticks.'],
+  'Шаг {n} из {total}': ['Passo {n} de {total}', 'Step {n} of {total}'],
+  'Дальше': ['Seguinte', 'Next'],
+  'Назад': ['Anterior', 'Back'],
+  'Пропустить': ['Saltar', 'Skip'],
+  'Начать': ['Começar', 'Start'],
 };

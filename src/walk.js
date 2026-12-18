@@ -17,6 +17,8 @@ import { loadPhoto } from './net-adapt.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { createCollider, shapeHit } from './walk-collide.js';
 import { createFigure } from './walk-figure.js';
+import { prepareNight } from './walk-night.js';
+import { yawToward } from './walk-aim.js';
 import { loadCharacter } from './character-model.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 
@@ -85,7 +87,7 @@ const KEYS = {
 // place sheet (placeInfo(i) → { name, short, image, fallback } | null), the
 // report button becomes a menu item, a drag past the stick ring runs, and
 // the hint shows once per device as a toast. Without it: today's HUD.
-export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, bounds = null, onEnter, onExit, onPlace, onReport, hud = null, placeInfo = null }) {
+export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, night = () => 0, bounds = null, onEnter, onExit, onPlace, onReport, hud = null, placeInfo = null }) {
   // Open water blocks the walker, but not where a street, a sidewalk or a
   // paved square is drawn over it (a bridge, a quay).
   let wet = null;
@@ -455,6 +457,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   let figure = createFigure();
   figure.root.visible = false;
   scene.add(figure.root);
+  // night: an emissive lift and a contact blob on whichever figure is current
+  let nightFx = prepareNight(figure.root);
   // the textured walker replaces the simple figure once it has loaded
   let heroLoad = null;
   function loadHero() {
@@ -465,9 +469,11 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         hero.root.position.copy(figure.root.position);
         hero.root.rotation.copy(figure.root.rotation);
         scene.remove(figure.root);
+        nightFx.dispose();
         figure.dispose();
         scene.add(hero.root);
         figure = hero;
+        nightFx = prepareNight(hero.root);
       })
       .catch(() => { /* keep the simple figure */ });
   }
@@ -712,7 +718,11 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     pos.x = free.x;
     pos.z = free.z;
     if (heading != null) yaw = heading;
-    else {
+    else if (at) {
+      // a chosen place ("Walk here"): look at it from the lane; the view
+      // target is no help, it is wherever the map camera happened to be
+      yaw = yawToward(free.x, free.z, at.x, at.z, yaw, 3 * M);
+    } else {
       const dx = rig.controls.target.x - camera.position.x;
       const dz = rig.controls.target.z - camera.position.z;
       yaw = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, -dz) : 0;
@@ -820,6 +830,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     const feet = eyeY - EYE + (ride ? RIDE_DECK : 0);
     figure.root.position.set(pos.x, feet, pos.z);
     figure.root.rotation.y = -faceYaw;
+    nightFx.apply(night());
     if (ride) {
       ride.mesh.position.set(pos.x, feet - RIDE_DECK, pos.z);
       ride.mesh.rotation.y = -ride.heading;
