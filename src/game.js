@@ -662,7 +662,7 @@ export function createGame(ctx) {
     // to 40 m so a shard can actually be reached (restored on stop)
     rig.controls.minDistance = 10;
     // plain left-drag turns the view while the game runs
-    rig.setGameMode?.(true);
+    rig.setGameMode?.(true, sky ? (x, z) => sky.at(x, z, 0) : null);
     // clear the fog except the start; stamps reveal as the player flies
     shroud.reset();
     shroud.set(true);
