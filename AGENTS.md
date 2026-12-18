@@ -54,7 +54,7 @@ npm run check:traffic       # street network + traffic invariants
 npm run check:models        # triangle budgets (4k..40k/model, <=600k total)
 npm run check:pt            # pt-PT grammar; local LanguageTool, own CI job
 npm run check:pt-markers    # pt-BR markers + register advice; in verify
-npm run check:learn         # learn v1 in a browser (PLAYWRIGHT_CORE, a served build, --base)
+npm run check:learn         # learn v1 in a browser (PLAYWRIGHT_CORE, a served build, --base); check:a11y likewise (-- --static: trust pages, no WebGL)
 
 # another city hosted here:
 npm run verify -- --city guimaraes

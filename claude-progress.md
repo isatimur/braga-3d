@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### Trust pages, review fixes (2026-12-14, PR #11, branch feat/trust-pages)
+- About, Privacy and Accessibility pages in pt-PT, en and ru. `/privacy#support`, `#apoio` and `#podderzhka` scroll to the support heading of the chosen language (`public/trust/lang.js`, tested). Privacy now names the campaign labels, the opt-in TomTom flow and the outside links. In-app links use explicit file paths.
+- `scripts/trust-pages.test.mjs` fails on purpose until the owner fills in the operator details on the About page. Do not merge before that.
+- Verified: `node --test scripts/trust-pages.test.mjs` 25 of 26 pass (only the placeholder test fails); `npm run build` OK; `npm run check:a11y -- --static` 0 violations on 3 pages at desktop and phone. Not verified here: the map view in axe (no WebGL) and the in-app links inside the iPhone shell (device check needed). CI runs the rest.
+
 ### Learn review packet, review fixes (2026-12-14, PR #10, branch feat/learn-review-packet)
 - `scripts/learn-review-import.mjs` checks the new text before it writes (`verifyApplied`), then writes a `.tmp` file and renames it. It reports a duplicate key, a missing `reviewed` key, a control character or changed `{placeholders}` in a corrected text. A fingerprint mismatch only warns.
 - A partial import no longer sets `review.reviewer` and `review.reviewed_on`; the full import does. The review page starts already-reviewed lines as OK. The answer builder is one function shared by the page and the tests.

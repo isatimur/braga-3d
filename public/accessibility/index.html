@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Declaração de acessibilidade · Accessibility statement · Заявление о доступности — Braga 3D</title>
+<meta name="description" content="Accessibility statement for Braga 3D (self-assessment, partial conformity with WCAG 2.1 AA). Declaração de acessibilidade.">
+<link rel="canonical" href="https://braga-3d.com/accessibility/">
+<link rel="alternate" hreflang="pt-PT" href="https://braga-3d.com/accessibility/?lang=pt">
+<link rel="alternate" hreflang="en" href="https://braga-3d.com/accessibility/?lang=en">
+<link rel="alternate" hreflang="ru" href="https://braga-3d.com/accessibility/?lang=ru">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="stylesheet" href="/trust/trust.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="site-nav" aria-label="Braga 3D">
+  <a href="/">Braga 3D</a>
+  <a href="/about/" data-keep-lang>About / Sobre / О проекте</a>
+  <a href="/privacy.html" data-keep-lang>Privacy / Privacidade / Конфиденциальность</a>
+  <a href="/accessibility/" data-keep-lang aria-current="page">Accessibility / Acessibilidade / Доступность</a>
+</nav>
+<main id="main">
+<ul class="langs" aria-label="Language">
+  <li><a href="?lang=pt" lang="pt-PT" data-lang-link="pt">PT</a></li>
+  <li><a href="?lang=en" lang="en" data-lang-link="en">EN</a></li>
+  <li><a href="?lang=ru" lang="ru" data-lang-link="ru">RU</a></li>
+</ul>
+
+<!-- ============================ Português ============================ -->
+<section lang="pt-PT" data-l="pt">
+<h1>Declaração de acessibilidade</h1>
+<p class="muted">Esta declaração aplica-se a braga-3d.com e à aplicação Braga 3D. Segue a estrutura da declaração de acessibilidade do setor público português (Decreto-Lei n.º 83/2018), mas o Braga 3D não é um organismo do setor público: seguimos o modelo por escolha própria. Preparada a 14 de dezembro de 2026.</p>
+
+<h2>Estado de conformidade</h2>
+<p><strong>Autoavaliação: conformidade parcial</strong> com as Diretrizes de Acessibilidade para o Conteúdo da Web (WCAG) 2.1, nível AA. Não houve auditoria independente nem certificação.</p>
+
+<h2>Conteúdo não acessível</h2>
+<ul>
+<li><strong>A cena 3D não é acessível a leitores de ecrã.</strong> O mapa é uma imagem desenhada em WebGL (um elemento <code>canvas</code>). Os edifícios, o terreno e as ruas não têm descrição em texto, e o controlo da câmara por rato, toque ou teclado (setas e teclas de voo indicadas no ecrã) não substitui a vista. As pessoas cegas ou com baixa visão não conseguem explorar o mapa em si.</li>
+<li><strong>O modo de passeio e o jogo de rua</strong> exigem ver o ecrã e controlar a personagem em tempo real (joystick ou teclado). Não têm alternativa em texto. Respeitamos a preferência «reduzir movimento» do sistema em parte dos ecrãs, mas não em todos.</li>
+<li><strong>As etiquetas de locais sobre o mapa</strong> estão ocultas para as tecnologias de apoio (<code>aria-hidden</code>), porque duplicam a lista de locais.</li>
+<li><strong>Contraste.</strong> Não medimos o contraste de todas as combinações de cores da interface, nem sobre a imagem 3D. A linha de créditos dos dados no ecrã grande tem letra pequena (10,5 px). No telemóvel, os créditos abrem num painel com letra de 14 px.</li>
+<li><strong>Vídeos</strong> (ligações para o YouTube) dependem das legendas e da audiodescrição que os próprios canais oferecem.</li>
+<li><strong>Os textos dos locais e do jogo</strong> estão em três idiomas (português, inglês e russo). Não verificámos que cada elemento tem a etiqueta de idioma correta.</li>
+<li>As páginas estáticas <code>/p/…</code> e <code>/route/…</code> existem para os motores de busca e levam, no navegador, para o mapa. Contêm apenas um resumo curto; não substituem as alternativas abaixo.</li>
+</ul>
+
+<h2>Alternativas em texto</h2>
+<ul>
+<li>A <strong>lista de locais e percursos</strong> (painel lateral no computador, painel inferior no telemóvel) mostra todos os locais como texto, com teclado e leitor de ecrã.</li>
+<li>O <strong>cartão de cada local</strong> traz o nome, a história, os factos, as fotografias com a legenda ou o nome do local como texto alternativo e o autor e a licença de cada uma.</li>
+<li>O <strong>painel de cada percurso</strong> tem uma descrição do percurso e a lista ordenada das paragens.</li>
+<li>A <strong>pesquisa</strong> encontra locais por nome e permite abri-los sem usar o rato.</li>
+<li>Pode abrir um local a partir de um endereço, por exemplo <a href="/p/se-braga/">/p/se-braga/</a>, e ler o resumo sem a cena 3D.</li>
+</ul>
+
+<h2>O que fizemos</h2>
+<ul>
+<li>Botões só com ícone têm nome acessível. A pesquisa usa o padrão de lista de sugestões (combobox).</li>
+<li>Os alvos de toque têm pelo menos 44 × 44 px no telemóvel e o texto das folhas tem pelo menos 14 px (verificado por <code>scripts/check-hud.mjs</code>).</li>
+<li>Respeitamos as áreas seguras do iOS e a preferência de movimento reduzido em vários ecrãs.</li>
+<li>O idioma da página está indicado no elemento <code>html</code> e muda com a escolha do idioma.</li>
+<li>As páginas Sobre, Privacidade e esta declaração são HTML estático que funciona sem JavaScript e sem a cena 3D.</li>
+</ul>
+
+<h2>Como foi avaliada</h2>
+<ul>
+<li>Autoavaliação feita pelo responsável do projeto a 14 de dezembro de 2026.</li>
+<li>Teste automático com axe-core (regras WCAG 2.0 e 2.1 A e AA e boas práticas) na página principal em modo mapa, num ecrã de computador (1366 × 800) e num de telemóvel (390 × 844), e nas páginas estáticas. Pode repetir-se com <code>npm run check:a11y</code>. Resultado: verificação automática com axe-core 4.14 a 14 de dezembro de 2026: 0 violações na vista predefinida do mapa e nas páginas Sobre, Privacidade e Acessibilidade, em ecrã de computador e de telemóvel. Os painéis e menus abertos não foram testados automaticamente. Um teste automático encontra apenas uma parte dos problemas.</li>
+<li>Não foram feitos testes com pessoas utilizadoras de tecnologias de apoio.</li>
+</ul>
+
+<h2>Contacto e comentários</h2>
+<p>Se não conseguir aceder a algum conteúdo, ou tiver uma sugestão, diga-nos e indicaremos uma alternativa ou corrigiremos o problema:</p>
+<ul>
+<li><a href="https://github.com/isatimur/braga-3d/issues/new">Abrir uma issue no GitHub</a></li>
+<li>Correio eletrónico: ver a <a href="/about/" data-keep-lang>página Sobre</a> (contacto do responsável).</li>
+</ul>
+<p>Como este projeto não é um organismo do setor público, não há um mecanismo de fiscalização previsto na lei para o Braga 3D. Se usar um serviço público de Braga, pode usar os canais de reclamação desse serviço.</p>
+</section>
+
+<!-- ============================ English ============================ -->
+<section lang="en" data-l="en">
+<h1>Accessibility statement</h1>
+<p class="muted">This statement covers braga-3d.com and the Braga 3D app. It follows the structure of the Portuguese public-sector accessibility statement (Decree-Law 83/2018). Braga 3D is not a public-sector body: we follow the model by choice. Prepared on 14 December 2026.</p>
+
+<h2>Conformity status</h2>
+<p><strong>Self-assessment: partial conformity</strong> with the Web Content Accessibility Guidelines (WCAG) 2.1, level AA. There has been no independent audit or certification.</p>
+
+<h2>Content that is not accessible</h2>
+<ul>
+<li><strong>The 3D scene is not accessible to screen readers.</strong> The map is an image drawn with WebGL (a <code>canvas</code> element). Buildings, terrain and streets have no text description, and camera control by mouse, touch or keyboard (the arrow and flight keys shown on screen) does not replace seeing the view. Blind and low-vision users cannot explore the map itself.</li>
+<li><strong>Walk mode and the street game</strong> need sight and real-time control of the character (joystick or keyboard). They have no text alternative. We respect the system "reduce motion" setting on some screens, not all.</li>
+<li><strong>Place labels over the map</strong> are hidden from assistive technology (<code>aria-hidden</code>) because they repeat the place list.</li>
+<li><strong>Contrast.</strong> We have not measured every colour pair in the interface, nor text over the 3D image. The on-screen data credit line is small (10.5 px) on large screens. On a phone the credits open in a panel with 14 px text.</li>
+<li><strong>Videos</strong> (links to YouTube) rely on the captions and audio description their channels provide.</li>
+<li><strong>Place and game texts</strong> come in three languages (Portuguese, English and Russian). We have not checked that every element carries the right language tag.</li>
+<li>The static pages <code>/p/…</code> and <code>/route/…</code> exist for search engines and send a browser on to the map. They hold a short summary only; they do not replace the alternatives below.</li>
+</ul>
+
+<h2>Text alternatives</h2>
+<ul>
+<li>The <strong>list of places and routes</strong> (side panel on a computer, bottom sheet on a phone) shows every place as text, usable by keyboard and screen reader.</li>
+<li>Each <strong>place card</strong> gives the name, history, facts, photos whose alternative text is the caption or the place name, and the author and licence of each photo.</li>
+<li>Each <strong>route panel</strong> has a text description of the route and an ordered list of its stops.</li>
+<li><strong>Search</strong> finds places by name and opens them without a mouse.</li>
+<li>You can open a place from an address, for example <a href="/p/se-braga/">/p/se-braga/</a>, and read its summary without the 3D scene.</li>
+</ul>
+
+<h2>What we have done</h2>
+<ul>
+<li>Icon-only buttons have an accessible name. Search uses the combobox-with-listbox pattern.</li>
+<li>Touch targets are at least 44 × 44 px on phones and sheet text is at least 14 px (checked by <code>scripts/check-hud.mjs</code>).</li>
+<li>We respect iOS safe areas and the reduced-motion setting on several screens.</li>
+<li>The page language is set on the <code>html</code> element and changes with the language choice.</li>
+<li>The About, Privacy and this statement pages are static HTML that works without JavaScript and without the 3D scene.</li>
+</ul>
+
+<h2>How it was assessed</h2>
+<ul>
+<li>Self-assessment by the project operator on 14 December 2026.</li>
+<li>Automated test with axe-core (WCAG 2.0 and 2.1 A and AA rules plus best practices) on the main page in map mode, at a desktop size (1366 × 800) and a phone size (390 × 844), and on the static pages. It can be repeated with <code>npm run check:a11y</code>. Result: automated check with axe-core 4.14 on 14 December 2026: 0 violations on the map's default view, About, Privacy and Accessibility pages, at desktop and phone sizes. Open panels and menus were not tested automatically. An automated test finds only part of the problems.</li>
+<li>We have not tested with people who use assistive technology.</li>
+</ul>
+
+<h2>Contact and feedback</h2>
+<p>If you cannot reach some content, or have a suggestion, tell us. We will point you to an alternative or fix the problem:</p>
+<ul>
+<li><a href="https://github.com/isatimur/braga-3d/issues/new">Open a GitHub issue</a></li>
+<li>E-mail: see the <a href="/about/" data-keep-lang>About page</a> (operator contact).</li>
+</ul>
+<p>Braga 3D is not a public-sector body, so the law sets no enforcement procedure for it. If you use a public service of Braga, you can use that service's own complaint channels.</p>
+</section>
+
+<!-- ============================ Русский ============================ -->
+<section lang="ru" data-l="ru">
+<h1>Заявление о доступности</h1>
+<p class="muted">Заявление относится к braga-3d.com и приложению Braga 3D. Оно следует структуре заявления о доступности государственного сектора Португалии (Decreto-Lei 83/2018). Braga 3D не государственный орган: мы берём эту форму по собственному решению. Составлено 14 декабря 2026 года.</p>
+
+<h2>Статус соответствия</h2>
+<p><strong>Самооценка: частичное соответствие</strong> руководству Web Content Accessibility Guidelines (WCAG) 2.1, уровень AA. Независимого аудита и сертификации не было.</p>
+
+<h2>Недоступное содержимое</h2>
+<ul>
+<li><strong>3D-сцена недоступна для программ чтения с экрана.</strong> Карта — изображение, нарисованное через WebGL (элемент <code>canvas</code>). У зданий, рельефа и улиц нет текстового описания, а управление камерой мышью, касанием или клавиатурой (стрелки и клавиши полёта, подсказанные на экране) не заменяет самого вида. Незрячие и слабовидящие пользователи не могут исследовать саму карту.</li>
+<li><strong>Режим прогулки и уличная игра</strong> требуют зрения и управления героем в реальном времени (джойстик или клавиатура). Текстовой альтернативы нет. Настройку «уменьшить движение» мы учитываем на части экранов, но не на всех.</li>
+<li><strong>Подписи мест над картой</strong> скрыты от вспомогательных технологий (<code>aria-hidden</code>), потому что повторяют список мест.</li>
+<li><strong>Контраст.</strong> Мы не измеряли каждую пару цветов интерфейса и текст поверх 3D-изображения. Строка авторства данных на большом экране мелкая (10,5 px). На телефоне авторство открывается в панели с текстом 14 px.</li>
+<li><strong>Видео</strong> (ссылки на YouTube) зависят от субтитров и аудиоописания, которые дают сами каналы.</li>
+<li><strong>Тексты мест и игры</strong> даны на трёх языках (португальском, английском и русском). Мы не проверяли, что у каждого элемента верная языковая метка.</li>
+<li>Статические страницы <code>/p/…</code> и <code>/route/…</code> существуют для поисковых систем и в браузере перенаправляют на карту. В них только краткое описание; они не заменяют альтернативы ниже.</li>
+</ul>
+
+<h2>Текстовые альтернативы</h2>
+<ul>
+<li><strong>Список мест и маршрутов</strong> (боковая панель на компьютере, нижняя шторка на телефоне) показывает каждое место текстом, с клавиатуры и программой чтения с экрана.</li>
+<li><strong>Карточка места</strong> содержит название, историю, факты, фотографии с альтернативным текстом (подпись или название места), автора и лицензию каждой.</li>
+<li><strong>Панель маршрута</strong> содержит текстовое описание маршрута и упорядоченный список остановок.</li>
+<li><strong>Поиск</strong> находит места по названию и открывает их без мыши.</li>
+<li>Место можно открыть по адресу, например <a href="/p/se-braga/">/p/se-braga/</a>, и прочитать краткое описание без 3D-сцены.</li>
+</ul>
+
+<h2>Что сделано</h2>
+<ul>
+<li>У кнопок только с иконкой есть доступное имя. Поиск построен по шаблону combobox со списком.</li>
+<li>Области касания на телефоне не меньше 44 × 44 px, текст шторок не мельче 14 px (проверяет <code>scripts/check-hud.mjs</code>).</li>
+<li>Мы учитываем безопасные зоны iOS и настройку уменьшенного движения на нескольких экранах.</li>
+<li>Язык страницы задан в элементе <code>html</code> и меняется вместе с выбором языка.</li>
+<li>Страницы «О проекте», «Конфиденциальность» и это заявление — статический HTML, который работает без JavaScript и без 3D-сцены.</li>
+</ul>
+
+<h2>Как проведена оценка</h2>
+<ul>
+<li>Самооценка оператора проекта 14 декабря 2026 года.</li>
+<li>Автоматический тест axe-core (правила WCAG 2.0 и 2.1 A и AA и лучшие практики) на главной странице в режиме карты, на экране компьютера (1366 × 800) и телефона (390 × 844), и на статических страницах. Тест повторяется командой <code>npm run check:a11y</code>. Результат: автоматическая проверка axe-core 4.14, 14 декабря 2026 года: 0 нарушений на виде карты по умолчанию и на страницах «О проекте», «Конфиденциальность» и «Доступность», на экранах компьютера и телефона. Открытые панели и меню автоматически не проверялись. Автоматический тест находит лишь часть проблем.</li>
+<li>Мы не тестировали с людьми, которые пользуются вспомогательными технологиями.</li>
+</ul>
+
+<h2>Контакт и обратная связь</h2>
+<p>Если вы не можете получить доступ к какому-то содержимому или у вас есть предложение, напишите нам. Мы предложим альтернативу или исправим проблему:</p>
+<ul>
+<li><a href="https://github.com/isatimur/braga-3d/issues/new">Создать issue на GitHub</a></li>
+<li>Электронная почта: см. <a href="/about/" data-keep-lang>страницу «О проекте»</a> (контакт оператора).</li>
+</ul>
+<p>Braga 3D не государственный орган, поэтому закон не задаёт для него процедуры принудительного исполнения. Если вы пользуетесь государственной услугой Браги, можно подать жалобу по каналам этой услуги.</p>
+</section>
+</main>
+<script type="module" src="/trust/trust.js"></script>
+</body>
+</html>

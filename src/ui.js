@@ -965,12 +965,13 @@ export function createInstruments({ onNorth, metresPerUnit = 4 } = {}) {
 
 export function createLoader() {
   const root = $('#loader');
+  const track = $('#loader-track') || root;
   const bar = $('#loader-bar');
   const text = $('#loader-text');
   return {
     set(p, label) {
       bar.style.transform = `scaleX(${p})`;
-      root.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+      track.setAttribute('aria-valuenow', String(Math.round(p * 100)));
       if (label) text.textContent = label;
     },
     fail(msg) {

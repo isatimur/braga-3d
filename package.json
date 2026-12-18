@@ -31,6 +31,7 @@
     "check:report": "node scripts/check-report.mjs",
     "analytics:report": "node scripts/analytics-report.mjs",
     "check:social": "node scripts/check-social.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs",
     "check:hud": "node scripts/check-hud.mjs",
     "check:pt": "node scripts/check-pt.mjs",
     "check:pt-markers": "node scripts/check-pt-markers.mjs",
@@ -47,6 +48,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "vite": "^8.3.1",
