@@ -2789,6 +2789,9 @@ async function start() {
     // reads the scene clock and "Go there" never waits for the city
     if (life && seasons) calendarLoad.then((entries) => {
       if (entries.length) cal = mountCalendar({ entries, now: () => life.live.now(), onGo: goThere, onOpen: closeOthers, toast: ui.toast, hud, getMode: () => hud?.mode ?? 'map' });
+      if (entries.length) import('./event-nudge.js').then(({ initEventNudge }) => {
+        debug.eventNudge = initEventNudge({ entries, now: () => life.live.now(), onGo: goThere, kiosk: !!kioskCfg, play: PLAY, isBusy: () => !debug.ready || !!(debug.firstRun?.active || intro?.active || walk?.active || game?.active) });
+      }).catch(() => {});
     });
     if (CITY.balcony_coder) {
       import('./balcony-coder.js').then(({ createBalconyCoder }) => {
