@@ -13,6 +13,7 @@
 // starts and calls update(dt) every frame while walking; the walker is read
 // through walk.position and never moved.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { language, t } from './i18n.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { RIBBON_LIFT } from './roads.js';
@@ -45,16 +46,20 @@ const MOUNT_M = 2.5;
 function scooterMesh() {
   const g = new THREE.Group();
   g.name = 'mission-scooter';
-  const m = (c, r = 0.5, me = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: me });
-  const grip = m(0x17181b, 0.95, 0), ply = m(0xd8a25e, 0.6, 0), graphic = m(0xc8452c, 0.5, 0);
-  const steel = m(0xb7bec6, 0.3, 0.85), urethane = m(0xf1e6c8, 0.45, 0), bushing = m(0xe0b13a, 0.6, 0);
-  const add = (geo, mat, x, y, z, rx = 0, rz = 0) => {
-    const o = new THREE.Mesh(geo, mat);
-    o.position.set(x, y, z);
-    o.rotation.set(rx, 0, rz);
-    o.castShadow = true;
-    g.add(o);
-    return o;
+  const grip = 0x17181b, ply = 0xd8a25e, graphic = 0xc8452c, urethane = 0xf1e6c8, bushing = 0xe0b13a, steel = 0xb7bec6;
+  const matteParts = [], steelParts = [];
+  const placed = new THREE.Object3D();
+  const add = (geo, colour, x, y, z, rx = 0, rz = 0) => {
+    placed.position.set(x, y, z);
+    placed.rotation.set(rx, 0, rz);
+    placed.updateMatrix();
+    geo.applyMatrix4(placed.matrix);
+    const tint = new THREE.Color(colour);
+    const count = geo.attributes.position.count;
+    const rgb = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) tint.toArray(rgb, i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    (colour === steel ? steelParts : matteParts).push(geo);
   };
   const DECK_Y = 0.105, HALF = 0.31, KICK = 0.12, TILT = 0.32;
   add(new THREE.BoxGeometry(0.205, 0.004, HALF * 2), grip, 0, DECK_Y + 0.008, 0);
@@ -71,6 +76,12 @@ function scooterMesh() {
     add(new THREE.BoxGeometry(0.17, 0.02, 0.03), steel, 0, 0.05, tz);
     add(new THREE.CylinderGeometry(0.005, 0.005, 0.2, 8), steel, 0, 0.028, tz, 0, Math.PI / 2);
     for (const x of [-0.095, 0.095]) add(new THREE.CylinderGeometry(0.028, 0.028, 0.034, 16), urethane, x, 0.028, tz, 0, Math.PI / 2);
+  }
+  for (const [parts, roughness, metalness] of [[matteParts, 0.6, 0], [steelParts, 0.3, 0.85]]) {
+    const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness }));
+    mesh.castShadow = true;
+    g.add(mesh);
+    for (const part of parts) part.dispose();
   }
   return g;
 }
