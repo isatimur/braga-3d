@@ -1265,6 +1265,8 @@ One line each. The phase spec wins where it differs from the text above. A point
 | ship-look | the owner on a phone (including the Rua do Souto check, D29), plus every budget gate of the phases built | `cities/braga.json` `play3_default: ["dress"]` (needs no HUD). Allowed after Phase 1 for Natal 2026. |
 | ship-text | a pt-PT native reviewer signs `learn.json`, `pets.json`, `mochila.json`; the owner reads the ru lines | the other parts join `play3_default`, together with `hud_default` and `festas_default` when their own gates pass |
 
+State on 2026-12-21: `dress` shipped at ship-look (PR #26). The owner then asked for the whole game on `main`, and PR #28 set `play3_default` to all five parts before ship-text. The pt-PT review of `learn.json`, `pets.json` and `mochila.json` is still owed; until it is signed, the Portuguese lines of those parts are public unreviewed. To take a part back, remove its name from `play3_default`.
+
 ## Open questions for the owner
 
 The owner said "don't ask". Each question below has its default taken; the build does not wait for an answer. An answer changes one Decision row.
