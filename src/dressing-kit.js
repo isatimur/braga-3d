@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { PALETTE, MAT } from './models/kit.js';
 
 const TAU = Math.PI * 2;
-const SKIRT = 0.6; // metres a base goes below its ground line
+export const SKIRT = 0.6; // metres a base goes below its ground line
 const NO = { emit: 0 }; // gold and glass body parts: no daytime glow
 
 // The bulb: an octahedron (8 triangles), colour `window`, emit 1. The

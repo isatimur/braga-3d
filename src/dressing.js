@@ -20,14 +20,15 @@ import { S } from './geo.js';
 import { Kit } from './models/kit.js';
 import { assetUrl } from './data.js';
 import { setsAt, onProps, lightsOn, propAt, anchorsOf, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
-import { BUILD } from './dressing-kit.js';
+import { BUILD, SKIRT } from './dressing-kit.js';
 
 const TICK_S = 1;
 const COVER_M = 11; // the radius of the stage drum, which covers a fountain basin (state.covers)
 const GROUND_RING_M = 12.5; // where an over_fountain prop reads the paving: clear of the fountain's outer step
 const LAT0 = 41.5503; // the origin latitude of Braga (cities/braga.json), the plane of planeM
 
-export async function createDressing({ scene, project, walk, material, entries, sceneClock, lite = false }) {
+export async function createDressing({ scene, project, walk, material, entries, sceneClock, lite = false, modelKinds = [] }) {
+  const drawnByModel = new Set(modelKinds);
   const res = await fetch(assetUrl('data/dressing.json'));
   if (!res.ok) throw new Error(`dressing.json ${res.status}`);
   const doc = await res.json();
@@ -113,10 +114,11 @@ export async function createDressing({ scene, project, walk, material, entries, 
       }
       body.push(o);
       bulbs.push(o);
-      BUILD[prop.kind](body, bulbs, prop, opts);
+      if (!drawnByModel.has(prop.kind)) BUILD[prop.kind](body, bulbs, prop, opts);
+      else if (Array.isArray(prop.solid_wd) && dropM > 0) body.box(prop.solid_wd[0], SKIRT + dropM, prop.solid_wd[1], 'wood', 0, -SKIRT - dropM, 0);
       body.pop();
       bulbs.pop();
-      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM, ry: o.ry });
+      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM, ry: o.ry, coat: prop.coat });
       if (shape) offs.push(walk.addBlocker(shape));
       if (b) {
         props.push({ site: p.site.id, kind: prop.kind, x: b.at.x, z: b.at.z, y: b.y, dropM: b.dropM });
