@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { S } from './geo.js';
 import { t } from './i18n.js';
+import { loadPropModel } from './prop-models.js';
+
+const HORSE_MODEL = 'assets/props/carousel-horse.glb';
+const HORSE_HEIGHT_M = 1.05;
+const KIT_BACK_Y = 0.22;
 
 const HORSES = 8;
 const LOWER_R = 3.0;
@@ -73,6 +78,18 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
     group.add(m);
     return m;
   });
+  let carved = null;
+  loadPropModel(HORSE_MODEL, { heightM: HORSE_HEIGHT_M }).then((model) => {
+    const mesh = new THREE.InstancedMesh(model.geometry, model.material, count * 2);
+    mesh.count = 0;
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    mesh.name = 'carousel-horses';
+    group.add(mesh);
+    for (const h of horses) { h.count = 0; h.visible = false; }
+    carved = { mesh, lift: KIT_BACK_Y - model.backY };
+    layout();
+  }).catch((e) => console.warn('[braga] carousel horse model off', e));
   const poleGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 8);
   const poles = new THREE.InstancedMesh(poleGeo, gold, count * 2);
   poles.frustumCulled = false;
@@ -101,7 +118,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
 
   function layout() {
     const fill = horses.map(() => 0);
-    let p = 0;
+    let p = 0, c = 0;
     for (const upper of [false, true]) {
       for (let i = 0; i < count; i++) {
         const s = slot(i, upper);
@@ -109,10 +126,17 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
         const base = upper ? UPPER_Y : DECK_Y;
         const y = base + SADDLE - 0.2 + bob;
         q.setFromAxisAngle(up, -s.a);
-        v.set(s.x, y, s.z);
-        m4.compose(v, q, upper ? small : one);
-        const k = (i + (upper ? 1 : 0)) % PAINT.length;
-        horses[k].setMatrixAt(fill[k]++, m4);
+        const scale = upper ? small : one;
+        if (carved) {
+          v.set(s.x, y + carved.lift * scale.y, s.z);
+          m4.compose(v, q, scale);
+          carved.mesh.setMatrixAt(c++, m4);
+        } else {
+          v.set(s.x, y, s.z);
+          m4.compose(v, q, scale);
+          const k = (i + (upper ? 1 : 0)) % PAINT.length;
+          horses[k].setMatrixAt(fill[k]++, m4);
+        }
         const top = upper ? 4.4 : UPPER_Y - 0.1;
         v.set(s.x, (base + top) / 2, s.z);
         stretch.set(1, top - base, 1);
@@ -121,6 +145,10 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
       }
     }
     horses.forEach((h, k) => { h.count = fill[k]; h.instanceMatrix.needsUpdate = true; });
+    if (carved) {
+      carved.mesh.count = c;
+      carved.mesh.instanceMatrix.needsUpdate = true;
+    }
     poles.count = p;
     poles.instanceMatrix.needsUpdate = true;
   }
@@ -231,6 +259,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
       window.removeEventListener('keydown', onKey);
       scene.remove(group);
       horseGeos.forEach((g) => g.dispose());
+      carved?.mesh.dispose();
       poleGeo.dispose();
       material.dispose();
       gold.dispose();

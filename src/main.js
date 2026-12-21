@@ -173,7 +173,7 @@ async function start() {
   let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
-  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false, carousel = null, ferris = null;
+  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false, carousel = null, ferris = null, dressingModels = null;
   // play v3, part mochila, Phase 4: the postcard tick (src/play3-walk.js) and its burst, which is
   // createGameVfx (src/game-vfx.js) loaded outside the gate of the part (P4-D1, P4-D17)
   let mochilaDocLoad = null, play3Walk = null, play3WalkLoad = null, vfxLoad = null, vfxMod = null, play3Vfx = null, walkEntries = 0;
@@ -207,6 +207,7 @@ async function start() {
       get dressing() { return dressing; },
       get carousel() { return carousel; },
       get ferris() { return ferris; },
+      get models() { return dressingModels; },
       get mochila() { return mochila; },
       get walk() { return play3Walk; },
       get burst() { return play3Vfx?.points ?? null; },
@@ -1100,8 +1101,14 @@ async function start() {
   let walk = null; // walk mode: the street at eye height (walk.js)
   const loadDressing = () => {
     if (!play3.has('dress') || dressingLoad || !walk) return;
-    dressingLoad = import('./dressing.js')
-      .then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug }))
+    const modelsLoad = import('./dressing-models.js')
+      .then((mod) => mod.loadDressingModels().then((models) => ({ mod, models })))
+      .catch((e) => { console.warn('[braga] dressing models off', e); return null; });
+    dressingLoad = Promise.all([import('./dressing.js'), modelsLoad])
+      .then(([{ createDressing }, loaded]) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug, modelKinds: loaded ? Object.keys(loaded.models) : [] }).then((d) => {
+        if (loaded) dressingModels = loaded.mod.createDressingModels({ scene, dressing: d, models: loaded.models });
+        return d;
+      }))
       .then((d) => { dressing = d; return Promise.all([import('./carousel.js'), import('./ferris.js')]); })
       .then(([{ createCarousel }, { createFerris }]) => {
         carousel = createCarousel({ scene, dressing, walk, hud, lite: LITE });
@@ -2526,6 +2533,7 @@ async function start() {
     missions?.update(dt);
     festas?.update(dt);
     dressing?.update(dt, walk?.active || game?.active || intro?.active ? null : rig.controls.target);
+    dressingModels?.update(dt);
     carousel?.update(dt);
     ferris?.update(dt);
     if (dressing) { // the Natal stage over the Praça fountain: hide the basin and the jet while it stands
