@@ -9,8 +9,30 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { CAP, CAP_LITE, PET_PERIOD, PARTS, POSE, EARS, TAILS, COAT_HEX, COLLAR_HEX, shapeOf, makePet, rowsOf, shown as pickShown, mirror } from './pets-core.js';
+import { store } from './mochila-store.js';
 
 const TICK_S = 0.25;
+const STROKE_M = 2.6;
+const JOY_S = 1.6;
+const HEARTS = 6;
+const lisbonDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date());
+
+function heartTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ff4f6d';
+  g.beginPath();
+  g.moveTo(32, 56);
+  g.bezierCurveTo(4, 36, 4, 10, 20, 10);
+  g.bezierCurveTo(28, 10, 32, 16, 32, 22);
+  g.bezierCurveTo(32, 16, 36, 10, 44, 10);
+  g.bezierCurveTo(60, 10, 60, 36, 32, 56);
+  g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 const f = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
 const arr = (type, rows) => `${type}[${rows.length}](${rows.join(', ')})`;
 const vec = (r) => `vec${r.length}(${r.map(f).join(', ')})`;
@@ -178,7 +200,7 @@ vec3 petPaint(vec3 base, vec4 lk, vec3 lc, float part) {
   return col;
 }`;
 
-export function createPets({ scene, project, walk, doc, lite = false, reducedMotion = false, compile = null }) {
+export function createPets({ scene, project, walk, doc, lite = false, reducedMotion = false, compile = null, hud = null, t = (s) => s, language = 'en' }) {
   const cap = lite ? CAP_LITE : CAP;
   const uniforms = { uPetTime: { value: 0 }, uPetIdle: { value: reducedMotion ? 0 : 1 } };
   const geo = petGeometry();
@@ -226,7 +248,8 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
   const shapes = pets.map((p) => shapeOf(doc.breeds.find((b) => b.id === doc.residents[p.index].breed)));
 
   const state = {
-    shown: 0, cap, cpuMs: 0, compileMs: 0, programs: 0,
+    shown: 0, cap, cpuMs: 0, compileMs: 0, programs: 0, strokes: 0, lastFriend: null,
+    get near() { return near ? near.id : null; },
     get time() { return uniforms.uPetTime.value; },
     get idle() { return uniforms.uPetIdle.value; },
     get draw() { return group.visible && mesh.visible && mesh.count > 0 ? { calls: 1, tris: tris * mesh.count } : { calls: 0, tris: 0 }; },
@@ -260,9 +283,120 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
     iShape.needsUpdate = iLook.needsUpdate = iPose.needsUpdate = mesh.instanceColor.needsUpdate = true;
   }
 
+  const heartTex = heartTexture();
+  const heartMat = new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false });
+  const hearts = Array.from({ length: HEARTS }, () => {
+    const s = new THREE.Sprite(heartMat);
+    s.visible = false;
+    s.scale.setScalar(0.32 * S);
+    group.add(s);
+    return s;
+  });
+  let near = null;
+  let joy = null;
+  let lastWalker = null;
+  let walkerSpeed = 0;
+
+  function placePet(p, slot, lift = 0) {
+    const sh = shapes[p.index];
+    sc.set(sh.k * sh.fw * S, sh.k * S, sh.k * S);
+    q.setFromAxisAngle(up, Math.PI - p.yaw);
+    pos.set(p.x * S, p.y + lift * S, p.z * S);
+    m4.compose(pos, q, sc);
+    mesh.setMatrixAt(slot, m4);
+  }
+
+  const residentOf = (p) => doc.residents[p.index];
+  const fill = (row, p, extra = {}) => {
+    const r = residentOf(p);
+    const text = row?.[language] ?? row?.en ?? '';
+    return text.replace('{o}', r.sex === 'f' ? 'A' : 'O').replace('{name}', r.name).replace(/\{(\w+)\}/g, (_, k) => extra[k] ?? '');
+  };
+
+  function stroke(p) {
+    if (!p || joy) return false;
+    const r = residentOf(p);
+    if (r.shy && walkerSpeed > 0.6) {
+      hud?.say(fill(doc.ui.shy, p), { priority: 1, ms: 2600 });
+      return false;
+    }
+    const w = walk.position;
+    p.yaw = Math.atan2(w.x / S - p.x, -(w.z / S - p.z));
+    joy = { p, t: 0 };
+    hearts.forEach((h, i) => {
+      h.userData.dx = (Math.random() - 0.5) * 0.5;
+      h.userData.dz = (Math.random() - 0.5) * 0.5;
+      h.userData.delay = i * 0.12;
+    });
+    walk.audio?.animal?.(p.species);
+    let friend = null;
+    store.update((save) => {
+      const today = lisbonDay();
+      const e = save.pets[p.id] || { d: 0, n: 0, last: today };
+      e.n += 1;
+      if (e.d === 0 || e.last !== today) { e.d += 1; e.last = today; }
+      save.pets[p.id] = e;
+      friend = e;
+    });
+    const line = fill(doc.ui.liked, p);
+    const mood = fill(p.species === 'cat' ? doc.ui.purr : doc.ui.wag, p);
+    hud?.say([line, mood].filter(Boolean).join(' · '), { priority: 1, ms: 3200 });
+    state.strokes += 1;
+    state.lastFriend = friend ? { id: p.id, ...friend } : null;
+    return true;
+  }
+
+  function stepJoy(dt) {
+    if (!joy) return;
+    joy.t += dt;
+    const p = joy.p;
+    const k = joy.t / JOY_S;
+    const lift = p.slot >= 0 ? Math.max(0, Math.sin(Math.min(1, joy.t / 0.5) * Math.PI)) * 0.22 + Math.max(0, Math.sin(joy.t * 9)) * 0.04 * (1 - k) : 0;
+    if (p.slot >= 0) {
+      placePet(p, p.slot, lift);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    hearts.forEach((h) => {
+      const tt = joy.t - h.userData.delay;
+      h.visible = tt > 0 && tt < 1.2;
+      if (!h.visible) return;
+      const a = tt / 1.2;
+      h.position.set((p.x + h.userData.dx) * S, p.y + (0.5 + a * 0.9) * S, (p.z + h.userData.dz) * S);
+      h.material.opacity = 1 - a;
+    });
+    if (joy.t >= JOY_S) {
+      hearts.forEach((h) => { h.visible = false; });
+      if (p.slot >= 0) { placePet(p, p.slot, 0); mesh.instanceMatrix.needsUpdate = true; }
+      joy = null;
+    }
+  }
+
+  function syncNear() {
+    const w = walk.position;
+    let best = null, bestD = STROKE_M;
+    for (const p of list) {
+      const d = Math.hypot(p.x - w.x / S, p.z - w.z / S);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    near = walk.riding || walk.seated ? null : best;
+    if (!hud) return;
+    if (near) hud.action.set({ id: 'pet-stroke', label: t('Погладить'), name: residentOf(near).name, kbd: 'G', priority: 35, dist: Math.round(bestD * 10) / 10, onPress: () => stroke(near) });
+    else hud.action.clear('pet-stroke');
+  }
+
+  const onKey = (e) => {
+    if (hud || !walk.active || e.repeat || e.code !== 'KeyG' || !near || e.target?.closest?.('input, textarea')) return;
+    e.preventDefault();
+    stroke(near);
+  };
+  window.addEventListener('keydown', onKey);
+
   function tick() {
     ready = walk.state?.lanes > 0;
     if (!ready) return;
+    const wp = walk.position;
+    if (lastWalker) walkerSpeed = Math.hypot(wp.x - lastWalker.x, wp.z - lastWalker.z) / S / TICK_S;
+    lastWalker = { x: wp.x, z: wp.z };
     const w = walk.position;
     const next = pickShown(pets, { x: w.x / S, z: w.z / S }, cap, list);
     const same = next.length === list.length && next.every((p, i) => p === list[i]);
@@ -271,19 +405,15 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
     list.forEach((p, slot) => { p.slot = slot; });
     if (!same) writeRows();
     list.forEach((p, slot) => {
-      const g = walk.standAt(p.x * S, p.z * S);
-      p.y = g.y;
-      sc.set(shapes[p.index].k * shapes[p.index].fw * S, shapes[p.index].k * S, shapes[p.index].k * S);
-      q.setFromAxisAngle(up, Math.PI - p.yaw);
-      pos.set(p.x * S, g.y, p.z * S);
-      m4.compose(pos, q, sc);
-      mesh.setMatrixAt(slot, m4);
+      p.y = walk.standAt(p.x * S, p.z * S).y;
+      if (joy?.p !== p) placePet(p, slot);
     });
     mesh.instanceMatrix.needsUpdate = true;
     const had = mesh.count > 0;
     mesh.count = list.length;
     state.shown = list.length;
     if (had !== list.length > 0) mesh.visible = list.length > 0; // only on a 0 / more change, so a gate may hide the mesh
+    syncNear();
   }
 
   return {
@@ -292,6 +422,7 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
       if (!walk?.active) {
         group.visible = false;
         acc = TICK_S;
+        if (near) { near = null; hud?.action.clear('pet-stroke'); }
         return;
       }
       if (!reducedMotion) {
@@ -300,16 +431,22 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
       }
       acc += dt;
       if (acc >= TICK_S) { acc = 0; tick(); }
+      stepJoy(dt);
       group.visible = ready;
       costs.push(performance.now() - t0);
       if (costs.length > 60) costs.shift();
       state.cpuMs = costs.reduce((a, b) => a + b, 0) / costs.length;
     },
     state,
+    stroke: (id) => stroke(id ? list.find((p) => p.id === id) : near),
     dispose() {
+      window.removeEventListener('keydown', onKey);
+      hud?.action.clear('pet-stroke');
       scene.remove(group);
       geo.dispose();
       mat.dispose();
+      heartMat.dispose();
+      heartTex.dispose();
     },
   };
 }

@@ -21,6 +21,7 @@ import { prepareNight } from './walk-night.js';
 import { yawToward } from './walk-aim.js';
 import { loadCharacter } from './character-model.js';
 import { onVoices, pickVoice, speak } from './speech.js';
+import { createWalkAudio } from './walk-audio.js';
 
 // the walker: a textured model with idle, walk and run (assets/characters/3d/)
 const HERO = {
@@ -35,7 +36,10 @@ const SPEED = 1.4 * M; // walk, units per second
 const RUN = 4.2 * M;
 const BODY = 0.3 * M; // body radius: a slim person fits between a bollard and a table
 const FOV = 62; // the orbit camera's 38 degrees is a telephoto at eye level
-const LOOK = 0.0042; // radians per pixel
+const LOOK_MOUSE = 0.0024;
+const LOOK_TOUCH = 0.0032;
+const LOOK_EASE = 20;
+const TIGHT_LEAVE = 1.3;
 const PITCH = 1.25; // look up and down limit, radians
 const AHEAD = 12 * M; // the orbit target rides this far ahead
 const BACK = 4.6 * M; // third person: the camera's distance from the head
@@ -47,15 +51,20 @@ const TILT = 0.3; // third person: the camera sits this far above level, radians
 const CLOSE = 1.6 * M; // third person: with less room than this the camera looks from the eyes
 const PLACE_M = 25; // a place this near offers its card
 // riding an e-scooter (mount / dismount): arcade handling, metres and seconds
-const RIDE_MAX = 8.5 * M; // about 30 km/h
-const RIDE_BOOST = 11 * M; // Shift: about 40 km/h
-const RIDE_BACK = 3 * M; // reverse
-const RIDE_ACC = 6 * M; // per second
-const RIDE_BRAKE = 12 * M;
-const RIDE_DRAG = 0.9; // per second, rolling with no throttle
-const RIDE_TURN = 2.2; // radians per second at full speed
+const RIDE_MAX = 7.5 * M;
+const RIDE_BOOST = 10 * M;
+const RIDE_BACK = 1.5 * M;
+const RIDE_ACC = 4.5 * M;
+const RIDE_BRAKE = 7 * M;
+const RIDE_DRAG = 0.3;
+const RIDE_TURN = 2.4;
 const RIDE_BODY = 0.4 * M;
-const RIDE_DECK = 0.18 * M; // the rider stands on the deck
+const RIDE_DECK = 0.12 * M;
+const RIDE_STANCE = 0.3;
+const GRAVITY = 9.8;
+const JUMP_FOOT = 3.1;
+const JUMP_BOARD = 3.6;
+const STEP_EVERY = 0.75;
 const RIDE_CAM = 6.5 * M; // the chase camera's distance
 
 // distance from a point to an outline ([{x, z}]), world units
@@ -650,19 +659,62 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   stickEl.addEventListener('pointercancel', releaseStick);
   stickEl.addEventListener('lostpointercapture', releaseStick);
 
+  const radioEl = document.createElement('div');
+  radioEl.className = 'walk-radio';
+  radioEl.dataset.hudMode = 'walk';
+  radioEl.innerHTML = `
+    <button type="button" class="walk-radio-power" aria-pressed="false" title="R">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="8" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 8l9-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15.5" cy="14" r="2.6" fill="currentColor"/><path d="M6.5 12.5h4M6.5 15.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span class="walk-radio-label"></span>
+    </button>
+    <button type="button" class="walk-radio-next" title="N" aria-label="${t('Следующая станция')}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l8 6-8 6zM16 6h2v12h-2z" fill="currentColor"/></svg>
+    </button>
+    <button type="button" class="walk-sfx" aria-pressed="true" title="M" aria-label="${t('Звуки города')}">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="walk-sfx-wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>`;
+  const radioPower = radioEl.querySelector('.walk-radio-power');
+  const radioLabel = radioEl.querySelector('.walk-radio-label');
+  const sfxBtn = radioEl.querySelector('.walk-sfx');
+  const showRadio = (r) => {
+    radioPower.setAttribute('aria-pressed', String(r.on));
+    radioEl.dataset.state = r.state;
+    const status = r.state === 'tuning' ? ` · ${t('настройка…')}` : r.state === 'error' ? ` · ${t('нет сигнала')}` : '';
+    radioLabel.textContent = r.on ? `${r.station.name}${status}` : t('Радио');
+    radioPower.setAttribute('aria-label', r.on ? `${t('Выключить радио')}: ${r.station.name}` : t('Включить радио'));
+  };
+  const audio = createWalkAudio({ onRadioChange: showRadio });
+  const showSfx = () => {
+    sfxBtn.setAttribute('aria-pressed', String(!audio.sfxMuted));
+    radioEl.dataset.sfx = audio.sfxMuted ? 'off' : 'on';
+  };
+  showRadio(audio.radio);
+  showSfx();
+  radioPower.addEventListener('click', () => audio.toggleRadio());
+  radioEl.querySelector('.walk-radio-next').addEventListener('click', () => audio.nextStation());
+  sfxBtn.addEventListener('click', () => { audio.unlock(); audio.setSfxMuted(!audio.sfxMuted); showSfx(); });
+  if (hud) hud.slot('tl').appendChild(radioEl);
+  else root.appendChild(radioEl);
+
   // ------------------------------------------------------------ look
   let lookPointer = null;
+  let lookYaw = 0, lookPitch = 0;
+  let tightView = false;
+  const hop = { y: 0, v: 0 };
+  let stepGap = 0;
   let lastX = 0, lastY = 0;
   const onDown = (e) => {
     if (!active || lookPointer != null) return;
+    audio.unlock();
     lookPointer = e.pointerId;
     lastX = e.clientX;
     lastY = e.clientY;
   };
   const onMove = (e) => {
     if (!active || e.pointerId !== lookPointer) return;
-    yaw += (e.clientX - lastX) * LOOK;
-    pitch = THREE.MathUtils.clamp(pitch - (e.clientY - lastY) * LOOK, -PITCH, PITCH);
+    const gain = e.pointerType === 'mouse' ? LOOK_MOUSE : LOOK_TOUCH;
+    lookYaw += (e.clientX - lastX) * gain;
+    lookPitch -= (e.clientY - lastY) * gain;
     lastX = e.clientX;
     lastY = e.clientY;
   };
@@ -692,6 +744,28 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       return true;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    audio.unlock();
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (e.repeat) return true;
+      if (seat) standUp();
+      else jump();
+      return true;
+    }
+    if (e.code === 'KeyR' && !e.repeat) {
+      audio.toggleRadio();
+      return true;
+    }
+    if (e.code === 'KeyN' && !e.repeat) {
+      if (!audio.radio.on) audio.setRadio(true);
+      else audio.nextStation();
+      return true;
+    }
+    if (e.code === 'KeyM' && !e.repeat) {
+      audio.setSfxMuted(!audio.sfxMuted);
+      showSfx();
+      return true;
+    }
     if (e.code === 'KeyV' && !e.repeat) {
       setView(view === 'first' ? 'third' : 'first');
       return true;
@@ -728,6 +802,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       yaw = Math.hypot(dx, dz) > 1e-6 ? Math.atan2(dx, -dz) : 0;
     }
     pitch = 0;
+    lookYaw = lookPitch = 0;
+    hop.y = hop.v = 0;
+    stepGap = 0;
+    audio.start();
     vel.x = vel.z = 0;
     walked = 0;
     held.clear();
@@ -799,6 +877,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
 
   function stop() {
     if (!active) return;
+    standUp();
     dismount(); // the scooter stays parked where it stopped
     active = false;
     root.hidden = true;
@@ -807,6 +886,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     held.clear();
     releaseStick();
     lookPointer = null;
+    lookYaw = lookPitch = 0;
+    hop.y = hop.v = 0;
+    audio.stop();
+    audio.setRadio(false);
     camera.fov = fov0;
     camera.updateProjectionMatrix();
     rig.controls.enabled = true;
@@ -827,18 +910,23 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     eyeY = dt > 0 ? eyeY + (want - eyeY) * Math.min(1, dt * 12) : want;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw);
     camera.up.set(0, 1, 0);
+    if (seat) eyeY = seat.y + EYE;
     const feet = eyeY - EYE + (ride ? RIDE_DECK : 0);
-    figure.root.position.set(pos.x, feet, pos.z);
-    figure.root.rotation.y = -faceYaw;
+    const lift = hop.y * M;
+    const airborne = hop.y > 0;
+    figure.root.position.set(pos.x, feet + lift, pos.z);
+    figure.root.rotation.y = -faceYaw - (ride ? RIDE_STANCE : 0);
     nightFx.apply(night());
     if (ride) {
-      ride.mesh.position.set(pos.x, feet - RIDE_DECK, pos.z);
+      ride.mesh.rotation.order = 'YXZ';
+      ride.mesh.position.set(pos.x, feet - RIDE_DECK + lift, pos.z);
       ride.mesh.rotation.y = -ride.heading;
+      ride.mesh.rotation.x = airborne ? THREE.MathUtils.clamp(hop.v / JUMP_BOARD, -0.4, 1) * 0.4 : 0;
     }
     if (view === 'first') {
       const c = Math.cos(pitch);
-      camera.position.set(pos.x, eyeY, pos.z);
-      _look.set(pos.x + fx * c, eyeY + Math.sin(pitch), pos.z + fz * c);
+      camera.position.set(pos.x, eyeY + lift * 0.7, pos.z);
+      _look.set(pos.x + fx * c, eyeY + lift * 0.7 + Math.sin(pitch), pos.z + fz * c);
     } else {
       // the camera turns about the head: behind the walker, a little above
       // level; it comes closer when a house stands in the way
@@ -846,7 +934,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       const ce = Math.cos(e), se = Math.sin(e);
       const far = (ride ? RIDE_CAM : BACK) * zoom;
       let reach = far;
-      for (let k = 1; k <= 12; k++) {
+      for (let k = 1; k <= 12 && !seat; k++) {
         const d = (far * k) / 12;
         if (collider.blocked(pos.x - fx * ce * d, pos.z - fz * ce * d, BODY * 0.6)) {
           reach = Math.max(BODY, (far * (k - 1)) / 12);
@@ -858,7 +946,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       const headY = feet + HEAD;
       // a wall right behind: no room for the camera, so it looks from the
       // eyes and the figure hides until there is room again
-      const tight = back < CLOSE;
+      tightView = back < CLOSE * (tightView ? TIGHT_LEAVE : 1);
+      const tight = tightView;
       figure.root.visible = !tight;
       if (tight) {
         const c = Math.cos(pitch);
@@ -880,8 +969,31 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // brake, A / D steer, Shift boost. The camera chases from behind and turns
   // with the scooter. A wall stops it with a small bounce.
   let ride = null; // { mesh, speed, heading }
+  let seat = null;
+  function sit(at, leave) {
+    if (!active || ride || seat) return false;
+    hop.y = hop.v = 0;
+    vel.x = vel.z = 0;
+    held.clear();
+    seat = { at, leave, y: feetY ?? 0 };
+    setView('third');
+    return true;
+  }
+  function standUp() {
+    if (!seat) return false;
+    const s = seat;
+    seat = null;
+    const out = s.leave?.();
+    if (out) {
+      const free = collider.freeNear(out.x, out.z, BODY, 4 * M, 0.2 * M) || out;
+      pos.x = free.x;
+      pos.z = free.z;
+    }
+    feetY = null;
+    return true;
+  }
   function mount(mesh) {
-    if (!active || ride) return false;
+    if (!active || ride || seat) return false;
     ride = { mesh, speed: 0, heading: -mesh.rotation.y };
     pos.x = mesh.position.x;
     pos.z = mesh.position.z;
@@ -901,6 +1013,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (!ride) return null;
     const mesh = ride.mesh;
     ride = null;
+    mesh.rotation.x = 0;
+    hop.y = hop.v = 0;
+    audio.stopRoll();
     // step off to the right, or anywhere free
     const fx = Math.sin(yaw), fz = -Math.cos(yaw);
     const side = collider.freeNear(pos.x - fz * 0.9 * M, pos.z + fx * 0.9 * M, BODY) || collider.freeNear(pos.x, pos.z, BODY);
@@ -923,7 +1038,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       next.x = THREE.MathUtils.clamp(next.x, bounds.x0, bounds.x1);
       next.z = THREE.MathUtils.clamp(next.z, Math.min(bounds.zN, bounds.zS), Math.max(bounds.zN, bounds.zS));
     }
-    if (next.hit && Math.abs(s) > 2 * M) s *= -0.25; // a bump
+    if (next.hit && Math.abs(s) > 2 * M) {
+      audio.land(true, Math.min(1, Math.abs(s) / RIDE_MAX));
+      s *= -0.25;
+    }
     const stepM = Math.hypot(next.x - pos.x, next.z - pos.z) * METRES_PER_UNIT;
     walked += stepM;
     pos.x = next.x;
@@ -937,10 +1055,42 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     }
     faceYaw = ride.heading;
     figure.step(0, dt);
+    audio.rolling(s * METRES_PER_UNIT, hop.y > 0, dt);
+  }
+
+  function jump() {
+    if (!active || hop.y > 0 || hop.v > 0) return false;
+    hop.v = ride ? JUMP_BOARD : JUMP_FOOT;
+    audio.jump(!!ride);
+    return true;
+  }
+
+  function stepHop(dt) {
+    if (hop.y <= 0 && hop.v <= 0) return;
+    hop.v -= GRAVITY * dt;
+    hop.y += hop.v * dt;
+    if (hop.y <= 0) {
+      const impact = Math.min(1, -hop.v / 5);
+      hop.y = 0;
+      hop.v = 0;
+      audio.land(!!ride, impact);
+    }
+  }
+
+  function easeLook(dt) {
+    const k = reducedMotion || dt <= 0 ? 1 : 1 - Math.exp(-dt * LOOK_EASE);
+    const dy = lookYaw * k, dp = lookPitch * k;
+    yaw += dy;
+    pitch = THREE.MathUtils.clamp(pitch + dp, -PITCH, PITCH);
+    lookYaw -= dy;
+    lookPitch = pitch <= -PITCH || pitch >= PITCH ? 0 : lookPitch - dp;
   }
 
   function update(dt) {
     if (!active) return false;
+    easeLook(dt);
+    stepHop(dt);
+    audio.tick(dt);
     if (hud) stepInset(dt);
     let ix = stick.x, iz = stick.z;
     for (const code of held) {
@@ -952,6 +1102,25 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     const n = Math.hypot(ix, iz);
     if (n > 1) { ix /= n; iz /= n; }
     pumpSurface();
+    if (seat) {
+      if (n > 0.3) {
+        standUp();
+      } else {
+        const s = seat.at(dt);
+        pos.x = s.x;
+        pos.z = s.z;
+        seat.y = s.y;
+        faceYaw = s.face;
+        if (lookPointer == null && lookYaw === 0) {
+          const d = Math.atan2(Math.sin(s.view - yaw), Math.cos(s.view - yaw));
+          yaw += d * Math.min(1, dt * 2.5);
+          pitch += (0.12 - pitch) * Math.min(1, dt * 2);
+        }
+        figure.step(0, dt);
+        place(dt);
+        return true;
+      }
+    }
     if (ride) {
       rideStep(dt, ix, iz);
       surfClock -= dt;
@@ -996,7 +1165,15 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       const d = Math.atan2(Math.sin(want - faceYaw), Math.cos(want - faceYaw));
       faceYaw += d * Math.min(1, dt * 10);
     }
-    figure.step(stepM, dt, hud ? speed >= (SPEED + RUN) / 2 : speed === RUN);
+    const running = hud ? speed >= (SPEED + RUN) / 2 : speed === RUN;
+    figure.step(stepM, dt, running);
+    if (hop.y <= 0) {
+      stepGap += stepM;
+      if (stepGap >= STEP_EVERY * (running ? 1.3 : 1)) {
+        stepGap = 0;
+        audio.footstep(running);
+      }
+    }
     // the surface index follows the walker and what the scene has loaded
     surfClock -= dt;
     if (surfClock <= 0) {
@@ -1127,6 +1304,18 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     // an e-scooter (street-missions.js): ride it, step off it
     mount,
     dismount,
+    sit,
+    standUp,
+    get seated() {
+      return !!seat;
+    },
+    jump,
+    get audio() {
+      return audio;
+    },
+    get hop() {
+      return hop.y;
+    },
     get riding() {
       return ride ? { speedKmh: +((ride.speed / M) * 3.6).toFixed(1), heading: +ride.heading.toFixed(3) } : null;
     },
@@ -1167,6 +1356,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     turn(toYaw, toPitch = 0) {
       yaw = toYaw;
       pitch = toPitch;
+      lookYaw = lookPitch = 0;
     },
   };
 }

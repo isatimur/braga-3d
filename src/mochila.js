@@ -240,8 +240,16 @@ export function installMochila({
     if (model.friends.length) {
       const sec = section('friends', { have: model.friends.filter((f) => f.met).length, total: model.friends.length }), ul = sec.grid();
       const speciesOf = (id) => petsDoc.breeds.find((b) => b.id === petsDoc.residents.find((x) => x.id === id).breed).species;
+      const petLine = (row, n) => (row?.[language] ?? row?.en ?? '').replace('{n}', String(n));
       for (const f of model.friends) {
-        slot(sec, ul, { id: f.id, ic: speciesOf(f.id), held: f.met, name: t(TITLES.friends), cap: '?', fillDetail: (d) => d.append(el('p', 'mo-empty', empty)) });
+        const name = petsDoc.residents.find((x) => x.id === f.id)?.name ?? t(TITLES.friends);
+        slot(sec, ul, {
+          id: f.id, ic: speciesOf(f.id), held: f.met, name: f.met ? name : t(TITLES.friends), cap: f.met ? `♥ ${f.level}` : '?',
+          fillDetail: (d) => {
+            if (!f.met) return d.append(el('p', 'mo-empty', empty));
+            d.append(el('p', 'mo-pet-level', petLine(petsDoc.ui?.level, f.level)), el('p', 'mo-pet-days', petLine(petsDoc.ui?.days, f.d)));
+          },
+        });
       }
       sec.s.append(sec.d);
     }

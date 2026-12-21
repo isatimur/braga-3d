@@ -41,12 +41,13 @@ const REACH_M = 5; // a stop is reached within this
 const L = (o) => o[language] ?? o.en;
 const MOUNT_M = 2.5;
 
-// an e-scooter in metres (scaled to world units by the caller); forward is -z
+// a skateboard in metres (scaled to world units by the caller); forward is -z
 function scooterMesh() {
   const g = new THREE.Group();
   g.name = 'mission-scooter';
   const m = (c, r = 0.5, me = 0.2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: me });
-  const body = m(0x13a89e, 0.4, 0.3), dark = m(0x1c1f24, 0.8, 0.1), steel = m(0x9aa3ad, 0.35, 0.8);
+  const grip = m(0x17181b, 0.95, 0), ply = m(0xd8a25e, 0.6, 0), graphic = m(0xc8452c, 0.5, 0);
+  const steel = m(0xb7bec6, 0.3, 0.85), urethane = m(0xf1e6c8, 0.45, 0), bushing = m(0xe0b13a, 0.6, 0);
   const add = (geo, mat, x, y, z, rx = 0, rz = 0) => {
     const o = new THREE.Mesh(geo, mat);
     o.position.set(x, y, z);
@@ -55,12 +56,22 @@ function scooterMesh() {
     g.add(o);
     return o;
   };
-  add(new THREE.BoxGeometry(0.2, 0.06, 0.95), body, 0, 0.13, 0); // deck
-  for (const z of [-0.5, 0.48]) add(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 18), dark, 0, 0.11, z, 0, Math.PI / 2); // wheels
-  add(new THREE.CylinderGeometry(0.022, 0.022, 1.0, 10), steel, 0, 0.62, -0.53, -0.12); // stem
-  add(new THREE.CylinderGeometry(0.018, 0.018, 0.52, 10), steel, 0, 1.11, -0.59, 0, Math.PI / 2); // bar
-  for (const x of [-0.23, 0.23]) add(new THREE.CylinderGeometry(0.024, 0.024, 0.09, 10), dark, x, 1.11, -0.59, 0, Math.PI / 2); // grips
-  add(new THREE.BoxGeometry(0.08, 0.05, 0.03), m(0xfff3c4, 0.3, 0), 0, 0.98, -0.6); // lamp
+  const DECK_Y = 0.105, HALF = 0.31, KICK = 0.12, TILT = 0.32;
+  add(new THREE.BoxGeometry(0.205, 0.004, HALF * 2), grip, 0, DECK_Y + 0.008, 0);
+  add(new THREE.BoxGeometry(0.205, 0.012, HALF * 2), ply, 0, DECK_Y, 0);
+  add(new THREE.BoxGeometry(0.16, 0.002, HALF * 1.6), graphic, 0, DECK_Y - 0.007, 0);
+  for (const s of [-1, 1]) {
+    const zc = s * (HALF + Math.cos(TILT) * KICK * 0.5);
+    const yc = DECK_Y + Math.sin(TILT) * KICK * 0.5;
+    add(new THREE.BoxGeometry(0.205, 0.012, KICK), ply, 0, yc, zc, -s * TILT);
+    add(new THREE.BoxGeometry(0.205, 0.004, KICK), grip, 0, yc + 0.008 * Math.cos(TILT), zc - s * 0.008 * Math.sin(TILT), -s * TILT);
+    const tz = s * 0.22;
+    add(new THREE.BoxGeometry(0.06, 0.012, 0.08), steel, 0, DECK_Y - 0.012, tz);
+    add(new THREE.CylinderGeometry(0.018, 0.018, 0.025, 10), bushing, 0, DECK_Y - 0.03, tz);
+    add(new THREE.BoxGeometry(0.17, 0.02, 0.03), steel, 0, 0.05, tz);
+    add(new THREE.CylinderGeometry(0.005, 0.005, 0.2, 8), steel, 0, 0.028, tz, 0, Math.PI / 2);
+    for (const x of [-0.095, 0.095]) add(new THREE.CylinderGeometry(0.028, 0.028, 0.034, 16), urethane, x, 0.028, tz, 0, Math.PI / 2);
+  }
   return g;
 }
 
@@ -75,7 +86,7 @@ const UI = {
   next: { pt: 'Próximo', en: 'Next', ru: 'Дальше' },
   points: { pt: 'pontos', en: 'points', ru: 'очков' },
   again: { pt: 'Já cumprida. Outra vez?', en: 'Already passed. Again?', ru: 'Уже выполнена. Ещё раз?' },
-  ride: { pt: 'Andar de trotinete', en: 'Ride the scooter', ru: 'Сесть на самокат' },
+  ride: { pt: 'Andar de skate', en: 'Ride the skateboard', ru: 'Встать на скейт' },
   off: { pt: 'sair', en: 'get off', ru: 'сойти' },
 };
 

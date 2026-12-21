@@ -260,11 +260,7 @@ function carrossel(k, b, prop, { lite, drop = 0 }) {
   k.cyl(4.1, 4.1, 0.9, seg, 'cream', 0, 3.8, 0, { open: true }); // its rail, a solid band
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * TAU;
-    k.cyl(0.08, 0.08, 3.5, 6, 'gold', Math.cos(a) * 3.8, 0.4, Math.sin(a) * 3.8, NO);
-    if (keep(i, lite)) {
-      k.box(0.5, 0.8, 1.0, i % 2 ? 'terracotta' : 'cream', Math.cos(a) * 3.0, 0.9, Math.sin(a) * 3.0, { ry: -a }); // the long side along the tangent
-      k.box(0.45, 0.7, 0.9, i % 2 ? 'cream' : 'doorBlue', Math.cos(a + 0.4) * 3.2, 4.0, Math.sin(a + 0.4) * 3.2, { ry: -a - 0.4 }); // the upper deck
-    }
+    k.cyl(0.08, 0.08, 3.5, 6, 'gold', Math.cos(a) * 4.3, 0.4, Math.sin(a) * 4.3, NO);
   }
   k.cyl(4.75, 4.75, 0.8, seg, 'gold', 0, 4.4, 0, { ...NO, open: true }); // the frieze
   k.cyl(4.78, 4.78, 0.4, seg, 'foliageDark', 0, 4.6, 0, { open: true }); // the green panel in it
@@ -291,33 +287,12 @@ function carrossel(k, b, prop, { lite, drop = 0 }) {
 
 // ---- roda-gigante: circle 6. The ring plane is the local x-y plane; hub at
 // (0, 13, 0), ring radius 11.5 (top 24.5 m), 16 spokes, an A-frame, 16 cabins.
-function rodaGigante(k, b, prop, { lite, drop = 0 }) {
-  const cy = 22.0, R = 19.0, br = bulbR(lite) * 1.5; // a taller wheel (R 11.5 before), so it shows over the stalls from the praça
+function rodaGigante(k, b, prop, { drop = 0 }) {
+  const cy = 22.0;
   k.cyl(0.6, 0.6, 1.2, 12, 'gold', 0, cy - 0.6, 0, { ...NO, rx: Math.PI / 2 });
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * TAU;
-    if (!keep(i, lite)) continue;
-    k.add(new THREE.BoxGeometry(2.4, 0.3, 0.3), 'steel', { x: Math.cos(a) * R, y: cy + Math.sin(a) * R, z: 0, rz: a + Math.PI / 2 });
-    bulb(b, Math.cos(a) * (R + 0.05), cy + Math.sin(a) * (R + 0.05), 0, br);
-  }
-  // the lit rim by night: two open rings, so the wheel reads as a glowing circle from the praça
-  // (a flat cone band 0.7 m wide, so it shows face-on and not as a line; seen from both sides)
-  for (const f of [1, -1]) b.cyl(R + 0.35 * f, R - 0.35 * f, 0.1, lite ? 24 : 40, WARM, 0, cy - 0.05, 0.15 * f, { open: true, emit: 1, jit: 0, rx: Math.PI / 2 });
-  for (let s = 0; s < 16; s++) {
-    if (lite && s % 2) continue;
-    const a = (s / 16) * TAU, ex = Math.cos(a) * R, ey = cy + Math.sin(a) * R;
-    k.segment([0, cy, 0], [ex, ey, 0], 0.12, 0.12, 'steel');
-    for (const f of [1 / 3, 2 / 3]) bulb(b, ex * f, cy + (ey - cy) * f, 0, br);
-  }
   for (const x of [-5, 5]) for (const z of [-0.7, 0.7]) {
     k.box(1.2, 0.8 + drop, 1.2, 'granite', x, -SKIRT - drop, z);
     k.segment([x, 0.2, z], [0, cy, 0], 0.35, 0.35, 'steel');
-  }
-  const paint = ['flowerRed', 'flowerYellow', 'white', 'doorBlue'];
-  for (let i = 0; i < 16; i++) {
-    if (lite && i % 2) continue;
-    const a = (i / 16) * TAU;
-    k.box(1.2, 1.2, 1.2, paint[i % 4], Math.cos(a) * R, cy + Math.sin(a) * R - 0.9 - 0.6, 0);
   }
 }
 
