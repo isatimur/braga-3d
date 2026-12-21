@@ -71,6 +71,7 @@ const keep = (j, lite) => !lite || j % 2 === 0;
 // equally spaced along its path, turn it into a dense cone of lights.
 const TOP = 27.2, CONE_R = 6.5, TIERS = 8;
 const coneR = (y) => (y <= 0 ? CONE_R : y >= TOP ? 0 : CONE_R * Math.pow(1 - y / TOP, 0.8));
+export { TOP as TREE_TOP, coneR as treeConeR };
 // `n` points at equal arc length on a helix of `turns` turns over y0..y1, `off` m outside the cone
 function helix(n, turns, y0, y1, off) {
   const steps = 1600, pts = []; // 1 600 samples place the bulbs to a few centimetres, and cost under half the time of 4 000 (the phone build budget)
