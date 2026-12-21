@@ -2264,6 +2264,42 @@ body.is-walk #labels { display: none !important; } /* far names show through the
 body.is-walk canvas { cursor: grab; touch-action: none; }
 .walk-hud { position: fixed; inset: 0; z-index: 30; pointer-events: none; }
 .walk-hud[hidden] { display: none; }
+.walk-radio {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.walk-hud > .walk-radio { position: absolute; top: calc(68px + env(safe-area-inset-top, 0px)); left: 16px; }
+.walk-radio button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 10px;
+  font: 600 13px/1 var(--sans);
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.walk-radio button:hover { border-color: var(--gold); }
+.walk-radio button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.walk-radio svg { width: 20px; height: 20px; flex: none; }
+.walk-radio-label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.walk-radio-power[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+.walk-radio[data-state='tuning'] .walk-radio-power svg { animation: walk-radio-pulse 1s ease-in-out infinite; }
+.walk-radio[data-state='error'] .walk-radio-label { opacity: 0.7; }
+.walk-radio-next { width: 40px; padding: 0; }
+.walk-sfx { width: 40px; padding: 0; }
+.walk-radio[data-sfx='off'] .walk-sfx-wave { opacity: 0; }
+.walk-radio[data-sfx='off'] .walk-sfx { opacity: 0.65; }
+@keyframes walk-radio-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .walk-radio[data-state='tuning'] .walk-radio-power svg { animation: none; } }
+@media (max-width: 520px) { .walk-radio-label { max-width: 120px; } }
 .walk-exit {
   position: absolute;
   top: calc(14px + env(safe-area-inset-top, 0px));

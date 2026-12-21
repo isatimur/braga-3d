@@ -173,7 +173,7 @@ async function start() {
   let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
-  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false;
+  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false, carousel = null, ferris = null;
   // play v3, part mochila, Phase 4: the postcard tick (src/play3-walk.js) and its burst, which is
   // createGameVfx (src/game-vfx.js) loaded outside the gate of the part (P4-D1, P4-D17)
   let mochilaDocLoad = null, play3Walk = null, play3WalkLoad = null, vfxLoad = null, vfxMod = null, play3Vfx = null, walkEntries = 0;
@@ -205,6 +205,8 @@ async function start() {
   if (play3.size) {
     debug.play3 = {
       get dressing() { return dressing; },
+      get carousel() { return carousel; },
+      get ferris() { return ferris; },
       get mochila() { return mochila; },
       get walk() { return play3Walk; },
       get burst() { return play3Vfx?.points ?? null; },
@@ -936,6 +938,7 @@ async function start() {
   // (classes that draw straight to the canvas never allocate the post targets
   // until the user turns the effects on: effects.js `lazy`)
   const fx = createEffects(renderer, scene, camera, { reducedMotion, lazy: !perf.cfg.fx });
+  debug.fxLab = (text) => fx.setLab(text);
   const fxParam = new URLSearchParams(location.search).get('fx');
   let fxSaved = null;
   try {
@@ -1095,6 +1098,17 @@ async function start() {
   let game = null; // the Azulejo discovery game (game.js)
   let gameLoad = null;
   let walk = null; // walk mode: the street at eye height (walk.js)
+  const loadDressing = () => {
+    if (!play3.has('dress') || dressingLoad || !walk) return;
+    dressingLoad = import('./dressing.js')
+      .then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug }))
+      .then((d) => { dressing = d; return Promise.all([import('./carousel.js'), import('./ferris.js')]); })
+      .then(([{ createCarousel }, { createFerris }]) => {
+        carousel = createCarousel({ scene, dressing, walk, hud, lite: LITE });
+        ferris = createFerris({ scene, dressing, walk, hud, lite: LITE });
+      })
+      .catch((e) => { console.warn('[braga] play3 dress off', e); });
+  };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
   let missionsLoad = null;
@@ -1812,7 +1826,7 @@ async function start() {
             // festas (play-mobile-v2 6.8): tokens, beam, pickup; outside the PLAY test
             if (FESTAS && !festasLoad) festasLoad = netLater().then(() => import('./festas.js')).then(({ createFestas }) => createFestas({ scene, walk, hud, project, landmarks, now: festasNow, docLoad: festasDocLoad, calendar: calendarLoad, play: PLAY, reducedMotion, onEvent: (name, d) => { festasEmit(name, d); if ((name === 'festa_find' && d.type === 'find') || (name === 'daily_done' && d.type === 'word')) learn?.syncWords(); }, openCaderneta: (s, id) => cadernetaLoad.then((c) => c?.open(s, id)), debug })).then((f) => { festas = f; learn?.syncWords(); }).catch(() => { festasLoad = null; });
             // play v3, part dress: the city wears the festival of the scene date; a failed load leaves the part off
-            if (play3.has('dress') && !dressingLoad) dressingLoad = import('./dressing.js').then(({ createDressing }) => createDressing({ scene, project, heightAt, material: marks.material, walk, entries: calendarLoad, sceneClock, lite: LITE, reducedMotion, debug })).then((d) => { dressing = d; }).catch((e) => { console.warn('[braga] play3 dress off', e); });
+            loadDressing();
             // play v3, part mochila, Phase 4: the postcard tick; the burst chunk is not awaited (P4-D1)
             walkEntries++;
             if (MOCHILA) loadVfx();
@@ -1820,7 +1834,7 @@ async function start() {
             // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry.
             // Desktop renders through the fx target (srgb-linear): a compile builds the other variant and a second
             // program appears (spec R1), so only the phone compiles at load; on desktop the first frame builds it.
-            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([netLater().then(() => import('./pets.js')), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: LITE ? compilePets : null }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
+            if (play3.has('pets') && !petsLoad) petsLoad = Promise.all([netLater().then(() => import('./pets.js')), loadPetsDoc()]).then(([m, doc]) => { if (!doc) throw new Error('no pets.json'); pets = m.createPets({ scene, project, walk, doc, lite: LITE, reducedMotion, compile: LITE ? compilePets : null, hud, t, language }); }).catch((e) => { console.warn('[braga] play3 pets off', e); });
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
@@ -2511,7 +2525,9 @@ async function start() {
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
     festas?.update(dt);
-    dressing?.update(dt);
+    dressing?.update(dt, walk?.active || game?.active || intro?.active ? null : rig.controls.target);
+    carousel?.update(dt);
+    ferris?.update(dt);
     if (dressing) { // the Natal stage over the Praça fountain: hide the basin and the jet while it stands
       fountainCover ??= createFountainCover({ items: marks.items, onCover: (on) => { fountainCovered = on; } });
       fountainCover.sync(dressing.state.covers);

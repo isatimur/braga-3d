@@ -116,7 +116,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
       BUILD[prop.kind](body, bulbs, prop, opts);
       body.pop();
       bulbs.pop();
-      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM });
+      props.push({ site: p.site.id, kind: prop.kind, x: at.x, z: at.z, y, dropM, ry: o.ry });
       if (shape) offs.push(walk.addBlocker(shape));
       if (b) {
         props.push({ site: p.site.id, kind: prop.kind, x: b.at.x, z: b.at.z, y: b.y, dropM: b.dropM });
@@ -167,7 +167,20 @@ export async function createDressing({ scene, project, walk, material, entries, 
     state.covers = group.visible ? props.filter((p) => p.kind === 'palco-arvore').map((p) => ({ x: p.x, z: p.z, r: COVER_M * S })) : [];
   }
 
-  function tick() {
+  const propCache = new Map();
+  function propPoints(p) {
+    let pts = propCache.get(p.site.id);
+    if (!pts) {
+      pts = (p.site.props || []).filter((prop) => prop.solid_r || prop.solid_wd).map((prop) => {
+        const at = put(p.site, prop);
+        return { xm: at.x / S, zm: at.z / S };
+      });
+      propCache.set(p.site.id, pts);
+    }
+    return pts;
+  }
+
+  function tick(focus = null) {
     const clk = sceneClock?.();
     const on = clk && calendar ? setsAt(doc, calendar, clk.ymd) : [];
     state.sets = on.map((x) => x.set.id);
@@ -179,8 +192,17 @@ export async function createDressing({ scene, project, walk, material, entries, 
         if (idx.length) live.set(site.id, { idx, entry });
       }
     }
-    const pos = walk.position;
-    const want = sitesNear([...live.keys()].map((id) => placed.get(id)), { x: pos.x / S, z: pos.z / S }, [...shown.keys()], { max: lite ? 1 : 2 });
+    const pos = focus || walk.position;
+    const here = { x: pos.x / S, z: pos.z / S };
+    const nearestPoint = (p) => {
+      let best = p, bestD = Math.hypot(p.xm - here.x, p.zm - here.z);
+      for (const pt of propPoints(p)) {
+        const d = Math.hypot(pt.xm - here.x, pt.zm - here.z);
+        if (d < bestD) { bestD = d; best = pt; }
+      }
+      return { ...p, xm: best.xm, zm: best.zm };
+    };
+    const want = sitesNear([...live.keys()].map((id) => nearestPoint(placed.get(id))), here, [...shown.keys()], { max: focus ? (lite ? 2 : 4) : lite ? 1 : 2 });
     const wantIds = new Set(want.map((s) => s.id));
     // (2) leave: a shown site that is out of range or has no prop on is disposed, no limit per tick
     for (const id of [...shown.keys()]) if (!wantIds.has(id)) drop(id);
@@ -198,18 +220,19 @@ export async function createDressing({ scene, project, walk, material, entries, 
   }
 
   return {
-    update(dt) {
-      if (!walk?.active) {
+    update(dt, focus = null) {
+      if (!walk?.active && !focus) {
         if (group.visible) { group.visible = false; count(); }
         clock = TICK_S;
         return;
       }
-      if (!(walk.state?.lanes > 0)) return; // the street layer is not in yet: the ground is bare terrain
+      if (!(walk.state?.lanes > 0)) return;
+      const wasVisible = group.visible;
       group.visible = true;
       clock += dt;
-      if (clock < TICK_S) return;
+      if (clock < TICK_S && wasVisible) return;
       clock = 0;
-      tick();
+      tick(walk.active ? null : focus);
     },
     state,
     // tests only: the solid props of every site of every set, on or not, in

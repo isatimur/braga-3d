@@ -114,6 +114,16 @@ export const messages = {
   'Сесть': ['Montar', 'Ride'],
   'Смотреть': ['Ver', 'Look'], // learn-look (learn.js, play-mobile-v1.md 3.15)
   'Звук': ['Som', 'Sound'],
+  'Радио': ['Rádio', 'Radio'],
+  'Карусель': ['Carrossel', 'Carousel'],
+  'Колесо': ['Roda', 'Wheel'],
+  'Погладить': ['Afagar', 'Stroke'],
+  'Включить радио': ['Ligar o rádio', 'Turn the radio on'],
+  'Выключить радио': ['Desligar o rádio', 'Turn the radio off'],
+  'Следующая станция': ['Próxima estação', 'Next station'],
+  'Звуки города': ['Sons da cidade', 'City sounds'],
+  'настройка…': ['a sintonizar…', 'tuning…'],
+  'нет сигнала': ['sem sinal', 'no signal'],
   'Здесь нет улицы рядом. Выберите другое место.': ['Não há rua aqui perto. Escolha outro local.', 'No street near this point. Choose another place.'],
   'Не удалось загрузить прогулку': ['Não foi possível carregar o passeio', 'The walk could not load'],
   // Azulejo game mode (game.js)
