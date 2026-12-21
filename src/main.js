@@ -173,7 +173,7 @@ async function start() {
   let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
   // first walk entry; __braga.play3 exists only with the flag
-  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false, carousel = null, ferris = null, dressingModels = null;
+  let dressing = null, dressingLoad = null, fountainCover = null, fountainCovered = false, carousel = null, ferris = null, dressingModels = null, oneTree = null;
   // play v3, part mochila, Phase 4: the postcard tick (src/play3-walk.js) and its burst, which is
   // createGameVfx (src/game-vfx.js) loaded outside the gate of the part (P4-D1, P4-D17)
   let mochilaDocLoad = null, play3Walk = null, play3WalkLoad = null, vfxLoad = null, vfxMod = null, play3Vfx = null, walkEntries = 0;
@@ -208,6 +208,7 @@ async function start() {
       get carousel() { return carousel; },
       get ferris() { return ferris; },
       get models() { return dressingModels; },
+      get oneTree() { return oneTree; },
       get mochila() { return mochila; },
       get walk() { return play3Walk; },
       get burst() { return play3Vfx?.points ?? null; },
@@ -1113,6 +1114,10 @@ async function start() {
       .then(([{ createCarousel }, { createFerris }]) => {
         carousel = createCarousel({ scene, dressing, walk, hud, lite: LITE });
         ferris = createFerris({ scene, dressing, walk, hud, lite: LITE });
+        return import('./one-tree.js');
+      })
+      .then(({ createOneTree }) => {
+        oneTree = createOneTree({ scene, dressing, walk, hud, lite: LITE, toast: (m, ms) => ui.toast(m, ms), getViewer: () => (walk?.active ? walk.position : camera.position), onEvent: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });
       })
       .catch((e) => { console.warn('[braga] play3 dress off', e); });
   };
@@ -2536,6 +2541,7 @@ async function start() {
     dressingModels?.update(dt);
     carousel?.update(dt);
     ferris?.update(dt);
+    oneTree?.update(dt);
     if (dressing) { // the Natal stage over the Praça fountain: hide the basin and the jet while it stands
       fountainCover ??= createFountainCover({ items: marks.items, onCover: (on) => { fountainCovered = on; } });
       fountainCover.sync(dressing.state.covers);
