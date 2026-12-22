@@ -70,6 +70,14 @@ export const LIMITS = {
   poseSaveMs: 2 * SEC,
   peakMs: 2 * MIN,
   viewMax: 24,
+  climbs: [12, MIN],
+  climbStartM: 30,
+  climbCrowdM: 45,
+  climbCountdownMs: 8 * SEC,
+  climbJoinMs: 1.5 * SEC,
+  climbLateMs: 1.5 * SEC,
+  climbEarlyMs: 250,
+  climbers: 4,
   hysteresis: 10, // m, on distance and on the nearest-view edge (4c)
 };
 
@@ -136,7 +144,7 @@ function b64url(bytes) {
   return out;
 }
 
-export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx, version = 'dev' }) {
+export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx, version = 'dev', judge = null }) {
   const mpu = city.mpu;
   const box = city.box;
   const cellW = R.cell / mpu; // world units
@@ -214,6 +222,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       jumpAt: 0,
       settleUntil: 0,
       held: null,
+      climb: null,
       lastPoseAt: 0,
       lastMsgAt: t,
       joinedAt: 0,
@@ -242,6 +251,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
         report: win(L.report),
         invite: win(L.invite),
         ice: win(L.ice),
+        climb: win(L.climbs),
         mint: win(L.mint),
       },
     };
@@ -279,6 +289,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       jumpAt: c.jumpAt,
       settleUntil: c.settleUntil,
       held: c.held,
+      climb: c.climb,
       lastPoseAt: c.lastPoseAt,
       lastMsgAt: c.lastMsgAt,
       joinedAt: c.joinedAt,
@@ -551,6 +562,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       for (const o of next) {
         if (!c.seen.has(o.id)) {
           send(c, joinMsg(o));
+          if (o.climb && !o.climb.over) send(c, climbMsg(o, t));
           changed = true;
           if (c.fullOwed) list.push(psEntry(o));
         } else if (c.fullOwed || o.moved) list.push(psEntry(o));
@@ -755,6 +767,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       mpu,
       exp: invite ? exp : null,
       count,
+      ...(judge && { climb: 1 }),
     });
     save(c, t);
     log('welcome', 0, helloCount);
@@ -914,6 +927,64 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       );
   }
 
+  const climbMsg = (o, t) => ({ t: 'climb', id: o.id, race: o.climb.race, in: o.climb.at - t, hold: o.climb.hold, ms: o.climb.ms });
+
+  function tellClimb(c, msg) {
+    send(c, msg);
+    for (const o of byId.values()) if (o.seen.has(c.id) && !blocked(c, o, now())) send(o, msg);
+  }
+
+  function endClimb(c, over, t) {
+    c.climb.over = over;
+    tellClimb(c, { t: 'climb', id: c.id, race: c.climb.race, over, ms: c.climb.ms });
+    save(c, t);
+  }
+
+  const towerM = (c) => Math.hypot(c.x - city.tower.x, c.z - city.tower.z) * mpu;
+
+  function openRace(c, ymd, t) {
+    const runners = new Map();
+    for (const o of byId.values()) {
+      if (o === c || !o.climb || o.climb.at < t + L.climbJoinMs || o.climb.ymd !== ymd) continue;
+      runners.set(o.climb.race, [...(runners.get(o.climb.race) || []), o]);
+    }
+    for (const [race, list] of runners) {
+      if (list.length < L.climbers && !list.some((o) => blocked(c, o, t))) return { race, at: list[0].climb.at };
+    }
+    return null;
+  }
+
+  function startClimb(c, ymd, t) {
+    const refuse = () => send(c, { t: 'climb', id: c.id, over: 'off' });
+    if (c.climb && !c.climb.over) endClimb(c, 'fall', t);
+    if (!c.w.climb.hit(t) || c.x === null || towerM(c) > L.climbStartM || !judge.isToday(ymd, t)) return refuse();
+    const climb = judge.start(ymd);
+    if (!climb) return refuse();
+    const crowd = [...byId.values()].some((o) => o !== c && o.x !== null && towerM(o) <= L.climbCrowdM && !(o.climb && !o.climb.over && o.climb.at <= t) && !blocked(c, o, t));
+    const race = openRace(c, ymd, t) || { race: `${c.id}-${t}`, at: crowd ? t + L.climbCountdownMs : t };
+    c.climb = { ...climb, ...race };
+    tellClimb(c, climbMsg(c, t));
+    save(c, t);
+  }
+
+  function onClimb(c, m, t) {
+    if (!judge) return violation(c);
+    if (Number.isInteger(m.day)) return startClimb(c, m.day, t);
+    const climb = c.climb;
+    if (m.end === true) {
+      if (climb && !climb.over) endClimb(c, 'fall', t);
+      return;
+    }
+    if (!Number.isInteger(m.hold) || !Number.isInteger(m.ms)) return violation(c);
+    if (!climb || climb.over) return;
+    const since = t - climb.at;
+    const onTime = m.ms <= since + L.climbEarlyMs && m.ms >= since - L.climbLateMs;
+    if (!onTime || !judge.move(climb, m.hold, m.ms)) return endClimb(c, 'off', t);
+    tellClimb(c, { t: 'climb', id: c.id, race: climb.race, hold: m.hold, ms: m.ms });
+    if (climb.over) endClimb(c, climb.over, t);
+    else save(c, t);
+  }
+
   // ---- the contract (11a) --------------------------------------------------
 
   return {
@@ -987,6 +1058,8 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
           return onReport(c, m, t);
         case 'invite':
           return onInvite(c, t);
+        case 'climb':
+          return onClimb(c, m, t);
         default:
           return violation(c); // a second hello, or an unknown t
       }
@@ -1004,7 +1077,7 @@ export function createRoom({ city, kind, cap, caps, exp = null, now, random, fx,
       for (const { key, att } of list) {
         if (!att || conns.has(key)) continue;
         const c = newConn(key, att.net, t);
-        for (const f of ['id', 'name', 'resume', 'resumed', 'stats', 'x', 'z', 'yaw', 'ride', 'voice', 'ack16', 'view', 'iceAt', 'blocks', 'blockedNets', 'lines', 'reports', 'jumpAt', 'settleUntil', 'held', 'lastPoseAt', 'lastMsgAt', 'joinedAt', 'savedAt']) {
+        for (const f of ['id', 'name', 'resume', 'resumed', 'stats', 'x', 'z', 'yaw', 'ride', 'voice', 'ack16', 'view', 'iceAt', 'blocks', 'blockedNets', 'lines', 'reports', 'jumpAt', 'settleUntil', 'held', 'climb', 'lastPoseAt', 'lastMsgAt', 'joinedAt', 'savedAt']) {
           if (att[f] !== undefined) c[f] = att[f];
         }
         c.blocks = [...(c.blocks || [])];

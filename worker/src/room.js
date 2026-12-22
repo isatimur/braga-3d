@@ -30,6 +30,10 @@ import { createRoom, INVITE_CAP } from './room-core.js';
 import { CITIES } from './cities.js';
 import { mintInvite, ALPHABET } from './keys.js';
 import { telegram as botApi } from '../../api/_telegram.js';
+import { createClimbJudge } from './climb-judge.js';
+import holdRows from '../../assets/rodovia/holds.json';
+
+const judge = createClimbJudge(holdRows);
 
 const DAY = 86_400_000;
 const STAT_FIELDS = new Set(['peak', 'sessions', 'full', 'reports', 'report_fail', 'bans', 'invites']);
@@ -142,6 +146,7 @@ export class Room extends DurableObject {
       random: randomBytes,
       fx: this.effects(meta),
       version: env.VERSION || 'dev',
+      judge: meta.city === 'braga' ? judge : null,
     });
     this.socks.clear();
     const list = [];

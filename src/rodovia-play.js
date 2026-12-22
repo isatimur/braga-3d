@@ -23,7 +23,7 @@ const SPOTS = {
 };
 const WORD_COLOR = 0x5cc8ff;
 
-export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk, hud, doc, mark, store, now, onWords = () => {} }) {
+export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk, hud, doc, mark, store, now, onWords = () => {}, link = null, night = () => 0 }) {
   const response = await netFetch(assetUrl('assets/rodovia/holds.json'));
   if (!response.ok) throw new Error(`holds.json: HTTP ${response.status}`);
   const holds = readHolds(await response.json());
@@ -55,6 +55,18 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     return { id, b, at: spot.at };
   });
   const wordBeams = Array.from({ length: WORD_BEAMS }, () => column(WORD_COLOR, 0.35, 6));
+
+  const live = link && (await import('./rodovia-live.js')).createLiveClimb({
+    link, scene, holds, world, night, whereAmI: () => game?.where?.(),
+    onInvite: (name) => { if (nearPark()) hud.say(text(doc.live.open, { name }), { priority: 2, ms: 6000 }); },
+    onTop: (name, seconds, own) => {
+      if (own || !nearPark()) return;
+      sound.medal('gold');
+      hud.say(text(doc.live.top, { name, time: seconds.toFixed(1) }), { priority: 1, ms: 3500 });
+    },
+    onLost: () => hud.say(text(doc.live.lost), { priority: 1, ms: 3500 }),
+  });
+  const nearPark = () => walk.active && zone.contains(walk.position.x, walk.position.z);
 
   let game = null, gameId = null, starting = false, clock = 0, tick = 0, welcomed = false;
   const here = () => zone.toPark(walk.position.x, walk.position.z);
@@ -98,14 +110,15 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     if (walk.seated) walk.standUp();
     else stop();
   }
-  function result(id, { won, value = null, trail = null }) {
+  const rankLine = ({ place, total }) => (place === 1 ? text(doc.live.first) : text(doc.live.place, { n: place, total }));
+  function result(id, { won, value = null, trail = null, rank = null }) {
     const lines = doc.games[id];
     const old = save.best[id];
     const better = value !== null && (won || id !== 'climb') && (old === null || (id === 'climb' ? value < old : value > old));
     if (better) save.best[id] = value;
     if (trail && (save.ghost?.ymd !== today() || value < save.ghost.time)) save.ghost = { ymd: today(), time: value, trail };
     const shown = id === 'climb' ? `${save.best[id]} s` : save.best[id];
-    const small = better && old !== null ? text(doc.ui.record) : save.best[id] === null ? '' : text(doc.ui.best, { n: shown });
+    const small = rank?.total > 1 ? rankLine(rank) : better && old !== null ? text(doc.ui.record) : save.best[id] === null ? '' : text(doc.ui.best, { n: shown });
     hud.banner(text(won ? lines.win : lines.lose), small, { s: 2.6, kind: won ? 'win' : 'fail' });
     if (won) sound.chain();
     else sound.nudge();
@@ -123,12 +136,25 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
       const free = walk.freeNear(w.x, w.z, 4);
       if (free) walk.teleport(free.x, free.z);
     }
+    let race = null;
     try {
-      const made = await SPOTS[id].make({
-        scene, camera, dom, zone, walk, world, holds, links, text, lines, sound, leave, end,
+      race = id === 'climb' && live ? await live.join(today()) : null;
+      const made = !walk.active ? null : await SPOTS[id].make({
+        scene, camera, dom, zone, walk, world, holds, links, text, lines, sound, leave, end, race,
+        count: (n) => {
+          sound.nudge();
+          hud.banner(String(n), '', { s: 0.9 });
+        },
+        go: () => {
+          sound.chain();
+          hud.banner(text(doc.live.go), '', { s: 0.9 });
+        },
         ymd: today(), ghost: save.ghost, result: (r) => result(id, r), note: (line) => hud.say(line, { priority: 1, ms: 1500 }),
       });
-      if (!made) return false;
+      if (!made) {
+        race?.end();
+        return false;
+      }
       game = made;
       gameId = id;
     } finally {
@@ -220,10 +246,12 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     look,
     get game() { return game; },
     get gameId() { return gameId; },
+    live,
     get save() { return structuredClone(save); },
     group,
     update(dt) {
       group.visible = walk.active;
+      live?.update(dt);
       if (!walk.active) {
         stop();
         return;
@@ -251,6 +279,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     },
     dispose() {
       end();
+      live?.dispose();
       offVoices();
       hud.action.clear('rodovia-play');
       hud.action.clear('rodovia-word');

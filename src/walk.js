@@ -24,7 +24,7 @@ import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
 
 // the walker: a textured model with idle, walk and run (assets/characters/3d/)
-const HERO = {
+export const HERO = {
   url: 'assets/characters/3d/heroi.glb',
   clips: { idle: 'assets/characters/3d/heroi-idle.glb', walk: 'own', run: 'assets/characters/3d/heroi-run.glb' },
 };

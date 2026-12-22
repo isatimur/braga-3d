@@ -1135,27 +1135,39 @@ async function start() {
   let rodoviaText = null;
   let rodoviaPlay = null;
   let rodoviaPlayLoad = null;
+  let meetInPark = RODOVIA && !!hud && params.get('meet') === 'parque';
   const rodoviaTextLoad = RODOVIA && hud
-    ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js')])
-      .then(async ([m, core]) => {
+    ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js'), import('./rodovia-live-core.js')])
+      .then(async ([m, core, { meetingParams }]) => {
         const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), dev: import.meta.env.DEV === true, host: location.hostname, params });
         if (!doc) return null;
         rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords };
+        rodoviaText.meeting = () => meetingParams(params, !!walk?.active && rodoviaZone.contains(walk.position.x, walk.position.z));
+        rodoviaText.arrive = () => core.walkIntoPark(walk, rodoviaZone);
         hud.menu.add({ id: 'rodovia', label: doc.ui.title[language] ?? doc.ui.title.en, icon: PARK_SVG, group: 'play', order: 6, modes: ['walk'], onPress: () => core.walkIntoPark(walk, rodoviaZone) });
         return rodoviaText;
       })
       .catch((e) => { console.warn('[braga] rodovia games off', e); return null; })
+      .then((found) => {
+        if (!found) meetInPark = false;
+        return found;
+      })
     : null;
   const rodoviaWords = () => (rodoviaText ? rodoviaText.words(rodoviaText.store.read(), rodoviaText.doc) : []);
   const loadRodoviaPlay = () => {
     rodoviaPlayLoad ??= Promise.all([rodoviaTextLoad, import('./rodovia-play.js')])
       .then(async ([found, { createRodoviaPlay }]) => {
         if (!found) return;
-        rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, now: festasNow, onWords: () => learn?.syncWords() });      })
+        rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, now: festasNow, onWords: () => learn?.syncWords(), link: social?.live ?? null, night: () => atmosphere.night });
+      })
       .catch((e) => { console.warn('[braga] rodovia games off', e); });
   };
   const updateRodovia = (dt) => {
     if (!rodoviaZone) return;
+    if (meetInPark && rodoviaText && debug.ready && walk?.active) {
+      rodoviaText.arrive();
+      meetInPark = false;
+    }
     if (!rodoviaLoad && debug.ready && rodoviaZone.distanceM(camera.position.x, camera.position.z) < RODOVIA_LOAD_M) {
       rodoviaLoad = import('./rodovia.js')
         .then(({ createRodovia }) => createRodovia({ scene, zone: rodoviaZone, ground, atmosphere, lite: LITE }))
@@ -1209,7 +1221,7 @@ async function start() {
   const report = installReport({ cityId: CITY.id, proj, getTarget: () => rig.controls.target, getWalk: () => walk, language });
   debug.report = report;
   // "Walk together" (src/social.js): null unless the URL has ?social=1
-  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud });
+  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud, inviteParams: () => rodoviaText?.meeting() ?? {}, arrived: () => !meetInPark });
   debug.social = social;
   // "You are here" (src/locate.js): asks for the position only after a tap; nothing stored or sent
   debug.locate = installLocate({ scene, camera, rig, project, heightAt, city: CITY, origin: CITY.origin, toast: (m, ms) => ui.toast(m, ms), lang: language, emit: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });

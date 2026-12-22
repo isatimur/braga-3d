@@ -93,11 +93,14 @@ export function createAvatars({ scene, camera, lite, mpu = 4, onTag }) {
     }
     order.sort((a, b) => a.d - b.d);
     const n = Math.min(cap, order.length);
+    let drawn = 0;
     for (let i = 0; i < n; i++) {
       const p = order[i];
-      pool.set(i, p.x, p.y, p.z, p.yaw, p.speedMs, idSeed(p.id));
+      if (p.hidden) continue;
+      pool.set(drawn, p.x, p.y, p.z, p.yaw, p.speedMs, idSeed(p.id));
+      drawn += 1;
     }
-    pool.count = n;
+    pool.count = drawn;
 
     // tags: the 8 nearest within 40 m, in front of the camera
     camera.updateMatrixWorld();

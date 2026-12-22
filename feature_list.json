@@ -1597,6 +1597,24 @@
       "notes": "The texts of data/rodovia.json wait for a pt-PT reviewer; the live site hides them without ?unreviewed=1. Open: a real phone, live play."
     },
     {
+      "id": "braga-079",
+      "priority": 78,
+      "area": "play",
+      "title": "Live climbing in Parque da Rodovia (docs/specs/rodovia-games-v1.md, stage 3)",
+      "user_visible_behavior": "With ?rodovia=1&social=1 up to four friends share a countdown and race up the tower, see each other climb, and read their place at the top. When the network fails, the climb goes on alone.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/rodovia-live.test.mjs",
+        "node scripts/check-rodovia-live.mjs",
+        "node scripts/check-rodovia-live.mjs --wrangler",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-22: check-rodovia-live, a desktop and a phone-size page finish one race on the local server; a climb whose server stops goes on to the top"
+      ],
+      "notes": "The Worker is not deployed and SOCIAL_ON is 0. Blocked on the owner: privacy name and contact, Cloudflare plan, the word to switch it on. Open: real phones on mobile data."
+    },
+    {
       "id": "ms-roof-gate",
       "priority": 77,
       "area": "data",

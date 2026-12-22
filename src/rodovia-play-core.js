@@ -14,12 +14,13 @@ const HOLD_BIG_M = 0.23;
 const DRAIN_SMALL = 0.085;
 const DRAIN_BIG = 0.035;
 const REST_GAIN = 0.2;
-const MOVE_COST = 0.045;
+export const MOVE_COST = 0.045;
 const SIDE_M = 0.22;
 const PLAYER_WAIT_S = 1.1;
 const ROUTE_TRIES = 60;
 
 const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+export const atTop = (hold) => hold.y >= TOP_M;
 const turnBetween = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 export const readHolds = (rows) => rows.map(([x, y, z, size, angle], id) => ({ id, x, y, z, size, angle }));
