@@ -33,13 +33,27 @@
       "lose": { "pt": "Caíste. Tenta outra vez!", "en": "You fell. Try again!", "ru": "Падение. Попробуй ещё раз!", "reviewed": false },
       "status": { "pt": "Força {grip} · {height} m · {time} s", "en": "Grip {grip} · {height} m · {time} s", "ru": "Силы {grip} · {height} м · {time} с", "reviewed": false }
     },
-    "line": {
+    "skate": {
       "name": { "pt": "A Linha", "en": "The Line", "ru": "Линия", "reviewed": false },
-      "help": { "pt": "Passa pelos arcos por ordem. Salta para os dourados.", "en": "Ride through the rings in order. Jump for the gold ones.", "ru": "Проезжай кольца по порядку. К золотым прыгай.", "reviewed": false },
-      "win": { "pt": "Linha completa!", "en": "Line complete!", "ru": "Линия пройдена!", "reviewed": false },
-      "lose": { "pt": "O tempo acabou. Tenta outra vez!", "en": "Time ran out. Try again!", "ru": "Время вышло. Попробуй ещё раз!", "reviewed": false },
+      "help": { "pt": "Salta e, no ar, faz uma manobra. Junta manobras diferentes. Rola com calma para guardar os pontos.", "en": "Jump, then do a trick in the air. Link different tricks. Roll calmly to keep the points.", "ru": "Прыгни и сделай трюк в воздухе. Соединяй разные трюки. Спокойно катись, чтобы сохранить очки.", "reviewed": false },
+      "win": { "pt": "Que linha!", "en": "What a line!", "ru": "Вот это линия!", "reviewed": false },
+      "lose": { "pt": "Faz uma linha de 1500 pontos.", "en": "Make a line of 1500 points.", "ru": "Собери линию на 1500 очков.", "reviewed": false },
       "jump": { "pt": "Salta!", "en": "Jump!", "ru": "Прыгай!", "reviewed": false },
-      "status": { "pt": "Arco {n}/{total} · {points} · x{combo} · {time} s", "en": "Ring {n}/{total} · {points} · x{combo} · {time} s", "ru": "Кольцо {n}/{total} · {points} · x{combo} · {time} с", "reviewed": false }
+      "trick": { "pt": "Manobra!", "en": "Trick!", "ru": "Трюк!", "reviewed": false },
+      "banked": { "pt": "Guardaste {n} pontos", "en": "{n} points kept", "ru": "Сохранено очков: {n}", "reviewed": false },
+      "record": { "pt": "A melhor linha: {n} pontos!", "en": "Best line: {n} points!", "ru": "Лучшая линия, очков: {n}!", "reviewed": false },
+      "dropped": { "pt": "Caíste. Perdeste {n} pontos.", "en": "You fell. {n} points lost.", "ru": "Падение. Потеряно очков: {n}.", "reviewed": false },
+      "status": { "pt": "{points} × {combo} · Melhor: {best} · {time} s", "en": "{points} × {combo} · Best: {best} · {time} s", "ru": "{points} × {combo} · Лучшая: {best} · {time} с", "reviewed": false },
+      "tricks": {
+        "ollie": { "pt": "Ollie", "en": "Ollie", "ru": "Олли", "reviewed": false },
+        "kickflip": { "pt": "Kickflip", "en": "Kickflip", "ru": "Кикфлип", "reviewed": false },
+        "heelflip": { "pt": "Heelflip", "en": "Heelflip", "ru": "Хилфлип", "reviewed": false },
+        "shove": { "pt": "Shove-it", "en": "Shove-it", "ru": "Шовит", "reviewed": false },
+        "grab": { "pt": "Grab", "en": "Grab", "ru": "Грэб", "reviewed": false },
+        "air": { "pt": "Voo", "en": "Air", "ru": "Вылет", "reviewed": false },
+        "grind": { "pt": "Grind", "en": "Grind", "ru": "Грайнд", "reviewed": false },
+        "slide": { "pt": "Slide", "en": "Slide", "ru": "Слайд", "reviewed": false }
+      }
     },
     "penalty": {
       "name": { "pt": "Penáltis", "en": "Penalties", "ru": "Пенальти", "reviewed": false },
@@ -64,10 +78,10 @@
     },
     {
       "id": "skate",
-      "rule": "line",
+      "rule": "skate",
       "word": { "pt": "o skate", "en": "skateboard", "ru": "скейт", "reviewed": false },
       "sentence": { "pt": "Vou andar de skate no parque.", "en": "I am going skateboarding in the park.", "ru": "Я еду кататься на скейте в парке.", "reviewed": false },
-      "hint": { "pt": "Completa A Linha no skate parque.", "en": "Complete The Line in the skate park.", "ru": "Пройди Линию в скейт-парке.", "reviewed": false }
+      "hint": { "pt": "Faz uma linha de 1500 pontos no skate parque.", "en": "Make a line of 1500 points in the skate park.", "ru": "Собери линию на 1500 очков в скейт-парке.", "reviewed": false }
     },
     {
       "id": "bola",

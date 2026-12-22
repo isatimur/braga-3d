@@ -22,6 +22,7 @@ import { yawToward } from './walk-aim.js';
 import { loadCharacter } from './character-model.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
+import { createPadReader } from './gamepad.js';
 
 // the walker: a textured model with idle, walk and run (assets/characters/3d/)
 export const HERO = {
@@ -39,6 +40,9 @@ const FOV = 62; // the orbit camera's 38 degrees is a telephoto at eye level
 const LOOK_MOUSE = 0.0024;
 const LOOK_TOUCH = 0.0032;
 const LOOK_EASE = 20;
+const PAD_TURN = 2.7;
+const PAD_TILT = 1.7;
+const PAD_ZOOM = 1.4;
 const TIGHT_LEAVE = 1.3;
 const PITCH = 1.25; // look up and down limit, radians
 const AHEAD = 12 * M; // the orbit target rides this far ahead
@@ -732,6 +736,65 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onUp);
 
+  function pressJump() {
+    if (seat?.hold) seat.hold.jump();
+    else if (seat) standUp();
+    else jump();
+  }
+  function playNextStation() {
+    if (!audio.radio.on) audio.setRadio(true);
+    else audio.nextStation();
+  }
+  function toggleSounds() {
+    audio.setSfxMuted(!audio.sfxMuted);
+    showSfx();
+  }
+  const switchView = () => setView(view === 'first' ? 'third' : 'first');
+
+  const padReader = createPadReader();
+  const PAD_IDLE = { x: 0, z: 0, run: 0, looking: false };
+  let pad = PAD_IDLE;
+  const padButtons = {
+    cross: pressJump,
+    circle: () => { if (seat && !seat.hold) standUp(); },
+    triangle: switchView,
+    r3: () => {
+      lookYaw = Math.atan2(Math.sin(faceYaw - yaw), Math.cos(faceYaw - yaw));
+      lookPitch = -pitch;
+    },
+    up: () => audio.toggleRadio(),
+    right: playNextStation,
+    down: toggleSounds,
+  };
+  function readPad(dt) {
+    const now = padReader.read();
+    if (!now || now.lost) {
+      if (now) {
+        hud?.setPad(null);
+        hud?.say(t('Геймпад отключён'));
+      }
+      pad = PAD_IDLE;
+      return;
+    }
+    if (now.joined) {
+      hud?.setPad(now.playstation ? '□' : 'X');
+      hud?.say(now.playstation
+        ? t('Геймпад: левый стик — идти, правый — смотреть, R2 — бегом, ✕ — прыжок, □ — действие, Options — меню')
+        : t('Геймпад: левый стик — идти, правый — смотреть, RT — бегом, A — прыжок, X — действие, Menu — меню'), { ms: 9000, priority: 1 });
+    }
+    for (const name of now.pressed) {
+      audio.unlock();
+      if (!hud?.padPress(name)) padButtons[name]?.();
+    }
+    const { look } = now;
+    const looking = look.x !== 0 || look.y !== 0;
+    lookYaw += look.x * Math.abs(look.x) * PAD_TURN * dt;
+    lookPitch -= look.y * Math.abs(look.y) * PAD_TILT * dt;
+    if (pad.looking && !looking && lookPointer == null) lookYaw = lookPitch = 0;
+    if (now.zoom && view !== 'first') zoom = THREE.MathUtils.clamp(zoom * Math.exp(now.zoom * PAD_ZOOM * dt), ZOOM_MIN, ZOOM_MAX);
+    pad = { x: now.move.x, z: -now.move.y, run: now.run, looking };
+  }
+
   // ------------------------------------------------------------ keys
   // keyup is read here always, so a key never sticks; keydown comes from
   // the dispatcher in main.js (onKey), after the dialogs had their turn
@@ -748,9 +811,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return true;
-      if (seat?.hold) seat.hold.jump();
-      else if (seat) standUp();
-      else jump();
+      pressJump();
       return true;
     }
     if (e.code === 'KeyR' && !e.repeat) {
@@ -758,17 +819,15 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       return true;
     }
     if (e.code === 'KeyN' && !e.repeat) {
-      if (!audio.radio.on) audio.setRadio(true);
-      else audio.nextStation();
+      playNextStation();
       return true;
     }
     if (e.code === 'KeyM' && !e.repeat) {
-      audio.setSfxMuted(!audio.sfxMuted);
-      showSfx();
+      toggleSounds();
       return true;
     }
     if (e.code === 'KeyV' && !e.repeat) {
-      setView(view === 'first' ? 'third' : 'first');
+      switchView();
       return true;
     }
     if (KEYS[e.code] || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -1024,7 +1083,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     return mesh;
   }
   function rideStep(dt, ix, iz) {
-    const boost = held.has('ShiftLeft') || held.has('ShiftRight');
+    const boost = held.has('ShiftLeft') || held.has('ShiftRight') || pad.run > 0.5;
     const max = boost ? RIDE_BOOST : RIDE_MAX;
     let s = ride.speed;
     if (iz > 0.1) s += RIDE_ACC * iz * dt * (s < 0 ? 3 : 1);
@@ -1041,6 +1100,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     }
     if (next.hit && Math.abs(s) > 2 * M) {
       audio.land(true, Math.min(1, Math.abs(s) / RIDE_MAX));
+      padReader.rumble(Math.abs(s) / RIDE_MAX);
       s *= -0.25;
     }
     const stepM = Math.hypot(next.x - pos.x, next.z - pos.z) * METRES_PER_UNIT;
@@ -1049,7 +1109,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     pos.z = next.z;
     ride.speed = s;
     // the chase camera swings in behind the scooter; a drag still looks around
-    if (lookPointer == null) {
+    if (lookPointer == null && !pad.looking) {
       const d = Math.atan2(Math.sin(ride.heading - yaw), Math.cos(ride.heading - yaw));
       yaw += d * Math.min(1, dt * 3);
       pitch += (-0.12 - pitch) * Math.min(1, dt * 2);
@@ -1075,6 +1135,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       hop.y = 0;
       hop.v = 0;
       audio.land(!!ride, impact);
+      padReader.rumble(impact * 0.5, 80);
     }
   }
 
@@ -1089,11 +1150,13 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
 
   function update(dt) {
     if (!active) return false;
+    readPad(dt);
+    if (!active) return false;
     easeLook(dt);
     stepHop(dt);
     audio.tick(dt);
     if (hud) stepInset(dt);
-    let ix = stick.x, iz = stick.z;
+    let ix = stick.x + pad.x, iz = stick.z + pad.z;
     for (const code of held) {
       const k = KEYS[code];
       if (!k) continue;
@@ -1119,7 +1182,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         pos.z = s.z;
         seat.y = s.y;
         faceYaw = s.face;
-        if (lookPointer == null && lookYaw === 0) {
+        if (lookPointer == null && !pad.looking && lookYaw === 0) {
           const d = Math.atan2(Math.sin(s.view - yaw), Math.cos(s.view - yaw));
           yaw += d * Math.min(1, dt * 2.5);
           pitch += ((s.pitch ?? 0.12) - pitch) * Math.min(1, dt * 2);
@@ -1145,7 +1208,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     // HUD v2: past the stick ring the speed ramps from SPEED to RUN at 1.5
     // radii (spec 3.5); without hud, today's speed
     const touch = hud != null && stickPointer != null;
-    const speed = shift ? RUN : touch ? SPEED + (RUN - SPEED) * THREE.MathUtils.clamp((stick.r - 1) / 0.5, 0, 1) : SPEED;
+    const hurry = Math.max(pad.run, touch ? THREE.MathUtils.clamp((stick.r - 1) / 0.5, 0, 1) : 0);
+    const speed = shift ? RUN : SPEED + (RUN - SPEED) * hurry;
     const fx = Math.sin(yaw), fz = -Math.cos(yaw);
     // forward (fx, fz); right (-fz, fx)
     const wx = (fx * iz - fz * ix) * speed;

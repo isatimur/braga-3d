@@ -483,12 +483,12 @@ function festao(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
 
 // ---- tunel-luz: two anchors, 4 to 20 m apart (circle 0.35 at each). One run of the
 // light tunnel to the wheel: n = round(len / 2.25) hoop arches of warm bulbs, each
-// 6.4 m wide and 4.6 m to the crown, standing across the run. A and B are the foot
+// 5.2 m wide and 4.0 m to the crown, standing across the run. A and B are the foot
 // posts (3.2 m, steel) of the first and last arch on the left edge; the tunnel
-// centre lies 3.2 m to the +z side. 15 bulbs per arch (4 on the legs, 11 on the
+// centre lies 2.6 m to the +z side. 15 bulbs per arch (4 on the legs, 11 on the
 // arc); `lite` draws every second arch. The bulbs face back toward A.
 function tunelLuz(k, b, prop, { lite, drop = 0, span = SPAN18 }) {
-  const { len, dy, dropB } = span, sides = lite ? 6 : 8, W = 3.2;
+  const { len, dy, dropB } = span, sides = lite ? 6 : 8, W = 2.6;
   for (const [x, base, skirt] of [[0, 0, drop], [len, dy, dropB]]) k.cyl(0.1, 0.13, 3.2 + SKIRT + skirt, sides, 'steel', x, base - SKIRT - skirt, 0);
   const n = Math.round(len / 2.25);
   for (let i = 0; i < n; i++) {

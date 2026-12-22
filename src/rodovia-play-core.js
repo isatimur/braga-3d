@@ -138,51 +138,7 @@ export function ghostAt(trail, time) {
   return { from, to: trail[i][1], k };
 }
 
-export const LINE_RINGS = [
-  [-236, 280.5], [-242, 283], [-248, 278], [-253, 269], [-252.5, 260], [-244, 257.5], [-234, 259], [-229, 265], [-231, 273], [-234, 279],
-];
-export const LINE_START = [-233, 288];
-export const LINE_S = 60;
-export const RING_R_M = 1.5;
-export const RING_HIGH_M = 0.25;
-const COMBO_S = 4.5;
-const COMBO_MAX = 5;
-const HIGH_SHARE = 3;
-
-export function dailyLine(ymd) {
-  const rings = LINE_RINGS.map(([x, z]) => ({ x, z, high: false }));
-  if (hash01(1, ymd) < 0.5) rings.reverse();
-  rings.slice(1, -1).map((ring, i) => ({ ring, roll: hash01(i + 20, ymd) })).sort((a, b) => a.roll - b.roll).slice(0, HIGH_SHARE).forEach(({ ring }) => { ring.high = true; });
-  return rings;
-}
-
-export function createLine(rings) {
-  const state = { next: 0, points: 0, combo: 1, left: LINE_S, since: 0, over: null };
-  return {
-    state,
-    step(dt, x, z, liftM) {
-      if (state.over) return null;
-      state.left = Math.max(0, state.left - dt);
-      state.since += dt;
-      const ring = rings[state.next];
-      const inside = Math.hypot(x - ring.x, z - ring.z) <= RING_R_M;
-      if (inside && (!ring.high || liftM >= RING_HIGH_M)) {
-        state.combo = state.next > 0 && state.since <= COMBO_S ? Math.min(COMBO_MAX, state.combo + 1) : 1;
-        const gain = (ring.high ? 200 : 100) * state.combo;
-        state.points += gain;
-        state.next++;
-        state.since = 0;
-        if (state.next === rings.length) {
-          state.points += Math.round(state.left) * 10;
-          state.over = 'win';
-        }
-        return { gain, high: ring.high };
-      }
-      if (state.left === 0) state.over = 'lose';
-      return null;
-    },
-  };
-}
+export const SKATE_SPOT = [-233, 288];
 
 export const PENALTY_GOAL = { x: 5.135, z: 9.84, yaw: 2.0774 };
 export const PENALTY_SPOT = [13.8, 5.1];
@@ -273,7 +229,7 @@ export function bridgeAt(crossings, x, z) {
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const count = (v, high) => (Number.isFinite(v) && v >= 0 && v <= high ? v : null);
 
-export const emptySave = () => ({ v: 1, best: { climb: null, line: null, penalty: null }, ghost: null, words: [], bridges: [], gifts: {} });
+export const emptySave = () => ({ v: 1, best: { climb: null, skate: null, penalty: null }, ghost: null, line: null, words: [], bridges: [], gifts: {} });
 
 export function readSave(raw, doc) {
   const save = emptySave();
@@ -286,11 +242,14 @@ export function readSave(raw, doc) {
   if (!isObject(old) || old.v !== 1) return save;
   if (isObject(old.best)) {
     save.best.climb = count(old.best.climb, 3600);
-    save.best.line = count(old.best.line, 100000);
+    save.best.skate = count(old.best.skate, 1000000);
     save.best.penalty = count(old.best.penalty, SHOTS);
   }
   const g = old.ghost;
   if (isObject(g) && Number.isInteger(g.ymd) && Array.isArray(g.trail) && g.trail.length <= 400 && g.trail.every((t) => Array.isArray(t) && count(t[0], 3600) !== null && Number.isInteger(t[1]) && t[1] >= 0)) save.ghost = { ymd: g.ymd, time: count(g.time, 3600) ?? 0, trail: g.trail.map(([t, id]) => [t, id]) };
+  const { line } = old;
+  const onSlab = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => Number.isFinite(v) && Math.abs(v) < 1000);
+  if (isObject(line) && Number.isInteger(line.ymd) && count(line.points, 1000000) && Array.isArray(line.trail) && line.trail.length <= 500 && line.trail.every(onSlab)) save.line = { ymd: line.ymd, points: line.points, trail: line.trail };
   const words = new Set(doc.words.map((w) => w.id));
   if (Array.isArray(old.words)) save.words = [...new Set(old.words)].filter((id) => words.has(id));
   if (Array.isArray(old.bridges)) save.bridges = [...new Set(old.bridges)].filter((i) => Number.isInteger(i) && i >= 0 && i < 4);
@@ -323,7 +282,7 @@ export function openStore(doc, storage = () => globalThis.localStorage) {
 export function newGifts(save, doc, won, ymd) {
   const earned = {
     climb: won === 'climb',
-    line: won === 'line',
+    skate: won === 'skate',
     penalty: won === 'penalty',
     words: save.words.length >= doc.words.length,
     bridges: save.bridges.length >= 4,

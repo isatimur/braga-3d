@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { inOutline } from '../src/rodovia-core.js';
 import {
-  bridgeAt, climbOptions, createClimb, createLine, createPenalty, dailyLine, dailyRoute, emptySave, ghostAt, holdLinks, keeperDive,
-  LINE_RINGS, LINE_START, newGifts, openStore, parkWords, PENALTY_GOAL, PENALTY_SPOT, readHolds, readSave, REACH_M, RING_R_M, shotResult, sweepHeight, sweepSide,
+  bridgeAt, climbOptions, createClimb, createPenalty, dailyRoute, emptySave, ghostAt, holdLinks, keeperDive,
+  newGifts, openStore, parkWords, PENALTY_GOAL, PENALTY_SPOT, readHolds, readSave, REACH_M, shotResult, SKATE_SPOT, sweepHeight, sweepSide,
 } from '../src/rodovia-play-core.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
@@ -80,30 +80,8 @@ test('the ghost follows the recorded climb', () => {
   assert.deepEqual(ghostAt(trail, 60), { from: 9, to: 11, k: 1 });
 });
 
-test('every ring and the way between the rings is open ground', () => {
-  const stops = [LINE_START, ...LINE_RINGS, LINE_RINGS[0]];
-  for (const [x, z] of LINE_RINGS) assert.ok(gap(x, z) >= RING_R_M, `ring ${x}, ${z} is ${gap(x, z).toFixed(2)} m from a wall`);
-  for (let i = 1; i < stops.length; i++) {
-    const [ax, az] = stops[i - 1], [bx, bz] = stops[i];
-    for (let k = 0; k <= 1; k += 0.05) assert.ok(gap(ax + (bx - ax) * k, az + (bz - az) * k) > 0.7, `a wall between ring ${i - 1} and ${i}`);
-  }
-});
-
-test('the line pays for order, jumps and speed', () => {
-  const rings = dailyLine(20270101);
-  assert.equal(rings.filter((r) => r.high).length, 3);
-  const line = createLine(rings);
-  assert.equal(line.step(0.1, rings[1].x + 9, rings[1].z, 0), null);
-  for (const r of rings) {
-    line.step(1, 0, 0, 0);
-    if (r.high) assert.equal(line.step(0.1, r.x, r.z, 0), null, 'a gold ring needs a jump');
-    assert.ok(line.step(0.1, r.x, r.z, 0.5));
-  }
-  assert.equal(line.state.over, 'win');
-  assert.equal(line.state.combo, 5);
-  const slow = createLine(rings);
-  for (let i = 0; i < 700; i++) slow.step(0.1, 0, 0, 0);
-  assert.equal(slow.state.over, 'lose');
+test('the skater steps off the board on open ground', () => {
+  assert.ok(gap(...SKATE_SPOT) > 0.7);
 });
 
 test('a high corner beats the keeper, the middle does not, a wild shot misses', () => {
@@ -155,7 +133,7 @@ test('each gift is given once and the medal needs the other five', () => {
   const save = emptySave();
   assert.deepEqual(newGifts(save, doc, 'climb', 20270101), ['magnesio']);
   assert.deepEqual(newGifts(save, doc, 'climb', 20270102), []);
-  newGifts(save, doc, 'line', 20270102);
+  newGifts(save, doc, 'skate', 20270102);
   newGifts(save, doc, 'penalty', 20270102);
   save.words = doc.words.map((w) => w.id);
   assert.deepEqual(newGifts(save, doc, null, 20270103), ['caderno']);
@@ -165,8 +143,8 @@ test('each gift is given once and the medal needs the other five', () => {
 });
 
 test('a broken or old save never breaks the park', () => {
-  for (const raw of [null, '', '{', '[]', '{"v":9}', '{"v":1,"best":7,"ghost":{"ymd":1,"trail":[["x"]]},"words":[3,"nope"],"bridges":["a",9],"gifts":[]}']) assert.deepEqual(readSave(raw, doc), emptySave());
-  const good = { ...emptySave(), words: ['rio'], bridges: [2], gifts: { bola: 20270101 }, ghost: { ymd: 20270101, time: 9, trail: [[0, 4]] } };
+  for (const raw of [null, '', '{', '[]', '{"v":9}', '{"v":1,"best":7,"ghost":{"ymd":1,"trail":[["x"]]},"words":[3,"nope"],"bridges":["a",9],"gifts":[]}', '{"v":1,"line":{"ymd":20270101,"points":9,"trail":[[1,2]]}}', '{"v":1,"best":{"line":900}}']) assert.deepEqual(readSave(raw, doc), emptySave());
+  const good = { ...emptySave(), words: ['rio'], bridges: [2], gifts: { bola: 20270101 }, ghost: { ymd: 20270101, time: 9, trail: [[0, 4]] }, line: { ymd: 20270101, points: 1800, trail: [[-240, 0.1, 270], [-241, 0.1, 270]] } };
   assert.deepEqual(readSave(JSON.stringify(good), doc), good);
 });
 
