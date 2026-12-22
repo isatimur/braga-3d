@@ -26,6 +26,11 @@ updates it automatically.
 - Checks: `node --test scripts/rodovia-live.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-live.mjs` (about 1 minute; `--wrangler` runs the real Worker on this machine, after `npm ci` in `worker/`). Do not run it beside the unit suite: a race runs on the real clock, and an overloaded machine makes the climbers fall.
 - Not live: `SOCIAL_ON` is `"0"`, the Worker is not deployed and `cities/braga.json` has no `social.url`. The owner must decide the privacy contact, the Cloudflare plan and the moment. Not verified: real phones on mobile data.
 
+### The Christmas market stands on the paving (2026-12-22, branch natal-market)
+- Owner's ask: the stalls and the string poles of the Avenida Central stood on the lawns. All 30 stalls, 25 strings and the light tunnel follow the paved walkway now. The table is in `docs/specs/natal-v2.md`, "Market on the paving".
+- Rule 20 of `src/dressing-check.js` covers stalls, strings and the tunnel, so `npm run check:play3` fails when one stands on green ground again.
+- A desktop draws two sites at a time (the budget is four draw calls). East of the wheel it draws the wheel and the south row, not the middle rows.
+
 ### Rodovia park, solo games, words and gifts (2026-12-22, branch rodovia-play)
 - Three solo games under `?rodovia=1`: Torre Viva (a daily route over the 599 real holds, grip, ghost of the own best climb), A Linha (10 rings on the skateboard, 60 s, combo), Penáltis (5 shots, a keeper who learns the favourite side). Eight word spots, four bridges and six gifts. The HUD menu entry "Parque da Rodovia" brings the walker there.
 - `src/rodovia-play-core.js` holds the rules and the save (`braga-parque-v1`). `src/rodovia-games.js` draws the games, `src/rodovia-play.js` holds the spots, cards and gifts, `src/figure-pose.js` puts hands and feet on the holds. `walk.sit` takes a third argument for a game that reads the stick and poses the figure.

@@ -503,4 +503,17 @@ These asks override the placement table above where they differ.
 | The Ferris wheel closer, visible from the praça | The wheel joined `natal/republica` at dx 4, dz 180 (about 190 m from the tree; it stood 310 m off, in `natal/avenida`, a site that never shows from the praça on a phone). |
 | Decorations and the night | A two-deck carousel with a striped canopy and lit strips; a red drum with a rail, steps and a lit side; ten glowing wire spheres on the tree; a garlanded gate with a large red bow; municipal red for the stage, gate and bows. Bulbs, the star and the spheres use emit 1, which the landmark shader now lifts to three times the clamp so the bloom pass (threshold 1.5) takes them. |
 
-Budgets after the round: `natal/republica` 21 568 triangles on desktop (cap 30 000) and 11 384 on a phone (cap 12 000); the dressing chunk is 8 313 bytes gzip (cap 9 000). The per-kind rows in `scripts/dressing.test.mjs` grew for the tree, the stage and the gate. Place-pets moved Bolacha off the stage (`data/pets.json`, the evidence file).
+## Market on the paving (2026-12-22): the owner's ask of the same day
+
+The owner's screenshot showed stalls on the lawn and in the middle of the walkway, and string poles in the grass. The rows of the placement table stood parallel to the site heading. The paved walkway of the Avenida Central is about 10 m wide and runs 4.7 degrees off that heading, so 35 of 50 string poles and 23 of 30 stalls stood on green ground.
+
+| What | Where it stands now |
+|---|---|
+| 22 stalls of `natal/republica` and `natal/mercado` | In two rows, each with its back at the kerb and its front to the walkway (ry 95 and -85) |
+| String poles | Between two stalls, 0.5 m inside the kerb. The two strings of the east lawn hang over the open square (mercado dz -72 and -61) |
+| `tunel-luz` | On the axis of the walkway. The arches are 5.2 m wide (they were 6.4 m), so they clear the stall fronts |
+| 8 stalls and 6 strings of `natal/avenida` | On the south pavement (dx 23.1, dz -2 to 54), with their backs to the lawn, more than 60 m from the Congregados church (rule 9) |
+
+Rule 20 now also covers `banca` (at most 10 % of its footprint) and `festao` and `tunel-luz` (0 %). A stall is solid as its own rectangle of 3 by 2 m (it was a circle of 1.8 m, which reached over the kerb and lifted the stall). The table above is history; `data/dressing.json` is the source.
+
+Budgets after the dream round: `natal/republica` 21 568 triangles on desktop (cap 30 000) and 11 384 on a phone (cap 12 000); the dressing chunk is 8 313 bytes gzip (cap 9 000). The per-kind rows in `scripts/dressing.test.mjs` grew for the tree, the stage and the gate. Place-pets moved Bolacha off the stage (`data/pets.json`, the evidence file).
