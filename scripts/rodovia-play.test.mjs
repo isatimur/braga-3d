@@ -144,7 +144,7 @@ test('each gift is given once and the medal needs the other five', () => {
 
 test('a broken or old save never breaks the park', () => {
   for (const raw of [null, '', '{', '[]', '{"v":9}', '{"v":1,"best":7,"ghost":{"ymd":1,"trail":[["x"]]},"words":[3,"nope"],"bridges":["a",9],"gifts":[]}', '{"v":1,"line":{"ymd":20270101,"points":9,"trail":[[1,2]]}}', '{"v":1,"best":{"line":900}}']) assert.deepEqual(readSave(raw, doc), emptySave());
-  const good = { ...emptySave(), words: ['rio'], bridges: [2], gifts: { bola: 20270101 }, ghost: { ymd: 20270101, time: 9, trail: [[0, 4]] }, line: { ymd: 20270101, points: 1800, trail: [[-240, 0.1, 270], [-241, 0.1, 270]] } };
+  const good = { ...emptySave(), crux: [null, { points: 1200, stars: 2 }, null], words: ['rio'], bridges: [2], gifts: { bola: 20270101 }, ghost: { ymd: 20270101, time: 9, trail: [[0, 4]] }, line: { ymd: 20270101, points: 1800, trail: [[-240, 0.1, 270], [-241, 0.1, 270]] } };
   assert.deepEqual(readSave(JSON.stringify(good), doc), good);
 });
 

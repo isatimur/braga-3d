@@ -167,6 +167,7 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
   white-space: nowrap;
   font: 500 14px/1.25 var(--sans);
 }
+html[data-hud='phone-p'] #hud .hud-status { white-space: normal; }
 html[data-hud='phone-p'] #hud .hud-toast,
 html[data-hud='tablet'] #hud .hud-toast { min-height: 44px; white-space: normal; }
 /* phone-l, desktop: an open sheet narrows bc; a long toast (the walk hint) wraps, never cut */

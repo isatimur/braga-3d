@@ -72,6 +72,8 @@ The owner answered "ok" to the recommendation of A on 2026-12-22. The Rust proje
 - Alone: you race your own best ghost, and the best ghosts of the day.
 - The bell rings for everyone near the tower.
 
+**Routes, limb by limb (added on 2026-12-22, after the owner's Rodovia-Crux):** three fixed routes on three faces of the same tower: Rio Este (easy), A Cobra (medium) and O Teto (hard). The player moves one hand or one foot at a time. Feet give strength back, red holds are slippery for hands, gold holds give points. The rope is clipped at rows 7 and 13; a clip counts when both hands reach the row. A fall ends at the last clip, or at the start before the first one, and the third fall ends the climb. The easy route proposes the next move; on the other two the player picks every hold. The player can let go at any time. Three stars: no fall, all the gold with a hand, and the time (60, 50 and 40 s). The daily route and the race stay as they are.
+
 ## Skate: A Linha
 
 **Feel:** flow. One mistake ends the line, so every trick is a choice.

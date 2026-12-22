@@ -22,6 +22,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const DOC = read('../data/rodovia.json');
 const LAYOUT = read('../assets/rodovia/layout.json');
+const CRUX = read('../assets/rodovia/crux.json');
 const HOLDS = readHolds(read('../assets/rodovia/holds.json'));
 const ROUTE = dailyRoute(HOLDS, holdLinks(HOLDS), lisbonDay(new Date()).ymd);
 const LEARN_TEXT = JSON.stringify(read('../data/learn.json')).toLowerCase();
@@ -161,6 +162,134 @@ async function checkClimb(browser, phone) {
     }
   }
   await closePark(opened, 'the climb');
+}
+
+function holdOnScreen({ level, hold }) {
+  const { camera, rodoviaPlay } = window.__braga;
+  const wall = rodoviaPlay.group.getObjectByName('crux-holds');
+  const at = wall.matrixWorld.clone();
+  wall.getMatrixAt(level * CRUX_HOLDS_EACH + hold, at);
+  const v = camera.position.clone().setFromMatrixPosition(at).project(camera);
+  const box = document.querySelector('canvas').getBoundingClientRect();
+  return [box.left + ((v.x + 1) / 2) * box.width, box.top + ((1 - v.y) / 2) * box.height];
+}
+
+async function climbByHints(page, rows) {
+  return page.evaluate(async (goal) => {
+    const { game } = window.__braga.rodoviaPlay;
+    for (let i = 0; i < 80 && game.phase() === 'climb' && Math.min(...game.state.rows.slice(0, 2)) < goal; i++) {
+      game.go(game.crux.hint());
+      await window.__play.pause(120);
+    }
+    return { phase: game.phase(), rows: [...game.state.rows], clips: game.state.clips };
+  }, rows);
+}
+
+async function fallOnce(page) {
+  return page.evaluate(async () => {
+    const { game } = window.__braga.rodoviaPlay;
+    game.state.energy = 0.001;
+    await window.__play.until(() => game.phase() !== 'climb', 3);
+    const fell = game.phase();
+    if (fell === 'caught') await window.__play.until(() => game.phase() === 'climb', 4);
+    return { fell, rows: [...game.state.rows], energy: game.state.energy, falls: game.state.falls };
+  });
+}
+
+async function checkCrux(browser, phone) {
+  const level = phone ? 0 : 1, id = `crux-${['easy', 'middle', 'hard'][level]}`;
+  const opened = await openGames(browser, CRUX[level].foot, { phone });
+  const { page, who, shot } = opened;
+  await page.evaluate(`window.__holdOnScreen = ${String(holdOnScreen).replace('CRUX_HOLDS_EACH', CRUX[0].holds.length)}`);
+  const route = DOC.games.crux.routes[['easy', 'middle', 'hard'][level]].en;
+  const named = await page.waitForFunction((name) => { const el = document.querySelector('.hud-status'); return el && !el.hidden && el.textContent.includes(name); }, route, { timeout: 12000 }).then(() => true, () => false);
+  report(named, `${who}: the screen names the route before the start ("${route}")`);
+  await shot('crux-before');
+  if (await pressPlay(opened, id, phone)) {
+    await page.waitForTimeout(1300);
+    await shot('crux-start');
+    const whole = await page.evaluate(() => { const el = document.querySelector('.hud-objective-text'); return el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1; });
+    report(whole, `${who}: the help fits the screen`);
+    const rows = () => page.evaluate(() => window.__braga.rodoviaPlay.game.state.rows.join());
+    const before = await rows();
+    if (!phone) {
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(200);
+      report(await rows() === before, `${who}: the button alone climbs nothing on this route`);
+      await page.keyboard.down('KeyW');
+      await page.evaluate(() => window.__play.until(() => window.__braga.rodoviaPlay.game.chosen(), 2));
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      await page.keyboard.press('KeyX');
+      await page.keyboard.up('KeyW');
+    } else await page.locator('.hud-act').tap();
+    await page.waitForTimeout(500);
+    const pressed = await rows();
+    report(pressed !== before, `${who}: the button ${phone ? '' : 'right after a direction '}moves one limb (${before} to ${pressed})`);
+    const [far, near, want] = await page.evaluate((lvl) => {
+      const { crux } = window.__braga.rodoviaPlay.game;
+      const { hold } = crux.hint();
+      const top = Math.max(...crux.moves().map((m) => m.hold.row));
+      return [window.__holdOnScreen({ level: lvl, hold: (top + 1) * 2 }), window.__holdOnScreen({ level: lvl, hold: hold.id }), hold.row];
+    }, level);
+    const tapAt = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    await tapAt(far);
+    await page.waitForTimeout(200);
+    report(await rows() === pressed, `${who}: a tap on a hold out of reach takes nothing`);
+    await tapAt(near);
+    await page.waitForTimeout(400);
+    const tapped = await rows();
+    report(tapped !== pressed && tapped.split(',').includes(String(want)), `${who}: a tap on a hold takes it (${pressed} to ${tapped})`);
+    const middle = await climbByHints(page, 9);
+    await page.waitForTimeout(500);
+    await shot('crux-middle');
+    report(middle.clips === 1, `${who}: the rope is clipped at row 7`);
+    const fallen = page.evaluate(() => window.__play.until(() => window.__braga.rodoviaPlay.game.phase() === 'caught', 4));
+    const fall = fallOnce(page);
+    await fallen;
+    const told = DOC.games.crux.caught.en.replace('{n}', '1');
+    const said = await page.waitForFunction((want) => { const el = document.querySelector('.hud-status'); return el && !el.hidden && el.textContent.includes(want); }, told, { timeout: 3000 }).then(() => true, () => false);
+    report(said, `${who}: the screen tells of the fall ("${told}")`);
+    await shot('crux-fall');
+    const caught = await fall;
+    report(caught.fell === 'caught' && Math.min(...caught.rows.slice(0, 2)) >= 7 && caught.energy > 90, `${who}: the rope holds a fall and gives the clip back (${caught.rows.join()})`);
+    const top = await climbByHints(page, 99);
+    await page.waitForTimeout(600);
+    await shot('crux-top');
+    const down = await page.evaluate(() => window.__play.until(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, 12));
+    const save = await savedPark(page);
+    report(!!save.gifts.magnesio, `${who}: a route to the top gives the chalk`);
+    report(top.phase === 'won' && save.crux[level]?.points > 0 && save.crux[level].stars < 3, `${who}: the top leaves ${save.crux[level]?.points} points and ${save.crux[level]?.stars} stars after a fall`);
+    report(down && !(await page.evaluate(() => window.__braga.walk.state.blocked)), `${who}: the rope brings the climber down to free ground`);
+    await page.evaluate((p) => window.__play.place(p), CRUX[level].foot);
+    await page.waitForTimeout(600);
+    if (await pressPlay(opened, id, phone)) {
+      await climbByHints(page, 5);
+      if (phone) await page.locator('.rp-off').tap();
+      else await page.keyboard.press('KeyQ');
+      const free = await page.evaluate(() => window.__play.until(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, 5));
+      const same = await savedPark(page);
+      report(free && same.crux[level].points === save.crux[level].points && !(await page.locator('.rp-off').count()), `${who}: letting go brings the climber down and keeps the best result`);
+    }
+    if (!phone) {
+      await page.evaluate((p) => window.__play.place(p), CRUX[2].foot);
+      await page.waitForTimeout(600);
+      if (await pressPlay(opened, 'crux-hard', phone)) {
+        await climbByHints(page, 6);
+        await fallOnce(page);
+        await fallOnce(page);
+        const last = await fallOnce(page);
+        report(last.fell === 'lost' && await page.evaluate(() => window.__play.until(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, 8)), `${who}: the third fall ends the climb`);
+      }
+      await page.evaluate((p) => window.__play.place(p), CRUX[0].foot);
+      await page.waitForTimeout(600);
+      if (await pressPlay(opened, 'crux-easy', phone)) {
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Escape');
+        report(await page.evaluate(() => window.__play.until(() => !window.__braga.walk.active && !window.__braga.rodoviaPlay.game, 4)), `${who}: Escape on a route leaves no game behind`);
+      }
+    }
+  }
+  await closePark(opened, 'the three routes');
 }
 
 function watchSkate() {
@@ -376,7 +505,7 @@ async function checkSpots(browser) {
       }
     }
     return spots.filter(([, p]) => seen[cell(p)] !== 1).map(([name]) => name);
-  }, [['climb', TOWER_SPOT], ['skate', SKATE_SPOT], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
+  }, [['climb', TOWER_SPOT], ...CRUX.map(({ foot }, i) => [`crux ${i + 1}`, foot]), ['skate', SKATE_SPOT], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
   report(shut.length === 0, `${who}: a path joins every game and every word${shut.length ? ` (closed: ${shut.join(', ')})` : ''}`);
   await closePark(opened, 'the walk between the spots');
 }
@@ -391,12 +520,18 @@ async function checkNoText(browser) {
   await closePark(opened, 'the park with no text');
 }
 
+async function checkNoRoutes(browser) {
+  const opened = await openGames(browser, TOWER_SPOT, { prepare: (p) => p.route('**/assets/rodovia/crux.json*', (r) => r.fulfill({ status: 404, body: '' })) });
+  report(await pressPlay(opened, 'climb', false), 'no route file: the daily climb still starts');
+  await closePark(opened, 'the park with no route file');
+}
+
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const TOGETHER = 3;
 const tasks = {
-  climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
+  climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), crux: () => checkCrux(browser, false), cruxPhone: () => checkCrux(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
-  menu: () => checkMenu(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser),
+  menu: () => checkMenu(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);
 try {

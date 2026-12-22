@@ -4,4 +4,5 @@
 .rp-gloss, .rp-count { font-size: 14px; color: var(--text-2); }
 .rp-sentence { font-size: 17px; }
 .rp-say { min-height: 44px; margin: 6px 0; padding: 8px 14px; font: 600 14px/1 var(--sans); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.rp-off { pointer-events: auto; min-height: 44px; padding: 8px 14px; font: 600 14px/1 var(--sans); color: var(--text); background: var(--glass-strong); border: 1px solid var(--line); border-radius: 22px; cursor: pointer; }
 .rp-mark { font-size: 14px; font-style: italic; color: var(--text-2); }
