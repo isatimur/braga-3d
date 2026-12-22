@@ -1,18 +1,13 @@
 import * as THREE from 'three';
+import { besideHold, createClimbBody, HANDS_UP_M, headingOf, OFF_WALL_M, smooth } from './climb-body.js';
 import { createPose } from './figure-pose.js';
 import { createFigure } from './walk-figure.js';
 import {
-  createClimb, createLine, createPenalty, dailyLine, dailyRoute, ghostAt, GOAL_HALF_M, GOAL_TOP_M, LINE_START, MOVE_S, PENALTY_GOAL, RING_R_M, SHOTS,
+  createClimb, createLine, createPenalty, dailyLine, dailyRoute, ghostAt, GOAL_HALF_M, GOAL_TOP_M, LINE_START, PENALTY_GOAL, RING_R_M, SHOTS,
 } from './rodovia-play-core.js';
 
-const HANDS_UP_M = 1.85;
-const OFF_WALL_M = 0.42;
-const HANG_M = 1.62;
-const STANCE_M = 0.17;
-const FOOT_FIND_M = 0.6;
-const FALL_G = 9.8;
-const LOWER_MPS = 3.4;
 const CHEER_S = 1.4;
+const COUNT_FROM_S = 3;
 const STICK_ON = 0.55;
 const STICK_OFF = 0.25;
 const TAP_PX = 56;
@@ -22,9 +17,6 @@ const SPOT_M = 9;
 const FLY_S = 0.55;
 const RESULT_S = 1.7;
 const COLORS = { rest: 0x7dffa1, hold: 0xffd76a, high: 0xffc531, ring: 0x46d6ff, later: 0x9fb4bd, aim: 0xffe27a };
-
-const smooth = (k) => k * k * (3 - 2 * k);
-const headingOf = (dx, dz) => Math.atan2(dx, -dz);
 
 function arrowSprite(turn) {
   const canvas = document.createElement('canvas');
@@ -92,38 +84,17 @@ export function climbGame(ctx) {
   const ghost = ctx.ghost?.ymd === ymd ? ghostFigure(S) : null;
   if (ghost) group.add(ghost.root);
 
-  const point = (h, off = 0) => new THREE.Vector3(h.x + Math.cos(h.angle) * off, h.y, h.z + Math.sin(h.angle) * off);
-  const start = holds[route.start];
-  const hands = { left: point(start, 0.05), right: point(start, 0.05) };
-  const from = { left: hands.left.clone(), right: hands.right.clone() };
-  const feet = { left: null, right: null };
-  const body = { anchor: point(start), angle: start.angle, lift: 0 };
-  let mover = 'right', armed = false, phase = 'climb', wait = 0, speed = 0, pose, clock = 0, shadow = null;
+  const { race } = ctx;
+  const sinceStart = () => (performance.now() - race.startAt) / 1000;
+  const body = createClimbBody(holds, route.start, world);
+  let armed = false, phase = race && sinceStart() < 0 ? 'wait' : 'climb', cheer = 0, pose, clock = 0, shadow = null, counted = COUNT_FROM_S + 1;
 
-  const rightOf = (angle) => [Math.sin(angle), -Math.cos(angle)];
-  const footSpot = (side) => {
-    const [rx, rz] = rightOf(body.angle);
-    const want = new THREE.Vector3(body.anchor.x + rx * STANCE_M * side, body.anchor.y - HANG_M, body.anchor.z + rz * STANCE_M * side);
-    let best = null, near = FOOT_FIND_M;
-    for (const h of holds) {
-      const far = Math.hypot(h.x - want.x, h.y - want.y, h.z - want.z);
-      if (far < near) { near = far; best = h; }
-    }
-    if (best) return point(best, 0.08);
-    want.x += Math.cos(body.angle) * 0.22;
-    want.z += Math.sin(body.angle) * 0.22;
-    want.y = Math.max(0.08, want.y);
-    return want;
-  };
   const take = (id) => {
     if (id === null || id === undefined || phase !== 'climb') return false;
     const target = holds[id], old = holds[state.at];
     if (!climb.move(id)) return false;
-    const [rx, rz] = rightOf(old.angle);
-    const side = (target.x - old.x) * rx + (target.z - old.z) * rz;
-    mover = Math.abs(side) > 0.25 ? (side > 0 ? 'right' : 'left') : mover === 'right' ? 'left' : 'right';
-    from.left.copy(hands.left);
-    from.right.copy(hands.right);
+    race?.hold(id, Math.round(state.time * 1000));
+    body.reachFrom(old, target);
     sound.scan(Math.min(1, target.y / 9));
     return true;
   };
@@ -150,61 +121,53 @@ export function climbGame(ctx) {
       const id = phase === 'climb' && state.moving === 0 ? options[way] : null;
       arrow.visible = id !== null;
       if (id === null) continue;
-      arrow.position.copy(world(point(holds[id], 0.16)));
+      arrow.position.copy(world(besideHold(holds[id], 0.16)));
       arrow.scale.setScalar((0.34 + Math.sin(clock * 5) * 0.02) * S);
       arrow.material.color.setHex(route.rests.has(id) ? COLORS.rest : COLORS.hold);
     }
   };
-  const moveBody = (dt) => {
-    const target = holds[state.at];
-    if (state.moving > 0) {
-      const k = smooth(1 - state.moving / MOVE_S);
-      const goal = point(target, 0.05), other = mover === 'left' ? 'right' : 'left';
-      hands[mover].lerpVectors(from[mover], goal, k);
-      hands[mover].x += Math.cos(target.angle) * Math.sin(k * Math.PI) * 0.12;
-      hands[mover].z += Math.sin(target.angle) * Math.sin(k * Math.PI) * 0.12;
-      if (hands[other].distanceTo(goal) > 0.95) hands[other].lerp(goal, Math.min(1, dt * 5));
-    }
-    const middle = hands.left.clone().lerp(hands.right, 0.5);
-    middle.y = Math.max(hands.left.y, hands.right.y) * 0.7 + Math.min(hands.left.y, hands.right.y) * 0.3;
-    const ease = 1 - Math.exp(-dt * 9);
-    body.anchor.lerp(middle, ease);
-    body.angle += Math.atan2(Math.sin(target.angle - body.angle), Math.cos(target.angle - body.angle)) * ease;
-    for (const [name, side] of [['left', -1], ['right', 1]]) {
-      const spot = footSpot(side);
-      if (feet[name]) feet[name].lerp(spot, 1 - Math.exp(-dt * 7));
-      else feet[name] = spot;
-    }
+  const countDown = () => {
+    const left = Math.ceil(-sinceStart());
+    if (left >= counted) return;
+    counted = left;
+    if (left > 0) ctx.count(left);
   };
-  const step = (dt) => {
+  const stepAndLand = (dt) => {
     clock += dt;
-    const climbing = phase === 'climb';
-    if (climbing) climb.step(dt);
-    if (climbing && state.over === 'top') {
-      phase = 'cheer';
-      ctx.result({ won: true, value: +state.time.toFixed(1), trail: state.trail });
-    } else if (climbing && state.over === 'fall') {
-      phase = 'fall';
-      ctx.result({ won: false });
+    if (phase === 'wait') {
+      countDown();
+      if (state.over) phase = 'fall';
+      else if (sinceStart() >= 0) {
+        phase = 'climb';
+        ctx.go();
+      }
     }
-    if (phase === 'climb' || phase === 'cheer') moveBody(dt);
+    if (phase === 'climb') {
+      climb.step(race ? Math.max(0, sinceStart() - state.time) : dt);
+      if (state.over === 'top') {
+        phase = 'cheer';
+        ctx.result({ won: true, value: +state.time.toFixed(1), trail: state.trail, rank: race?.rank(state.trail.at(-1)[0] * 1000) });
+      } else if (state.over === 'fall') {
+        phase = 'fall';
+        ctx.result({ won: false });
+      }
+    }
+    if (phase === 'fall') race?.end();
     if (phase === 'cheer') {
-      wait += dt;
-      if (wait > CHEER_S) phase = 'lower';
+      cheer += dt;
+      if (cheer > CHEER_S) phase = 'lower';
     }
-    if (phase === 'fall') speed += FALL_G * dt;
-    if (phase === 'lower') speed = LOWER_MPS;
-    if (phase === 'fall' || phase === 'lower') body.lift -= speed * dt;
+    if (phase === 'fall' || phase === 'lower') return body.drop(dt, phase === 'fall');
+    body.move(dt, holds[state.at], state.moving);
+    return false;
   };
-  const feetY = () => Math.max(0.02, body.anchor.y - HANDS_UP_M + body.lift);
-  const spot = (off) => ({ x: body.anchor.x + Math.cos(body.angle) * off, z: body.anchor.z + Math.sin(body.angle) * off });
   const placeGhost = () => {
     if (!ghost) return;
     const g = ghostAt(ctx.ghost.trail, state.time);
     const a = holds[g.from], b = holds[g.to];
     ghost.root.visible = !!a && !!b && phase === 'climb';
     if (!ghost.root.visible) return;
-    const p = point(a, OFF_WALL_M).lerp(point(b, OFF_WALL_M), smooth(g.k));
+    const p = besideHold(a, OFF_WALL_M).lerp(besideHold(b, OFF_WALL_M), smooth(g.k));
     p.y = Math.max(0, p.y - HANDS_UP_M);
     ghost.root.position.copy(world(p));
     ghost.root.rotation.y = -headingOf(-Math.cos(b.angle), -Math.sin(b.angle));
@@ -227,30 +190,19 @@ export function climbGame(ctx) {
     farther: 1.4,
     pose(root) {
       shadow = root.getObjectByName('walk-contact-blob');
-      if (shadow) shadow.visible = feetY() < 0.1;
+      if (shadow) shadow.visible = body.feetY() < 0.1;
       if (pose === undefined || pose?.root !== root) {
         const made = createPose(root);
         pose = made && Object.assign(made, { root });
       }
-      if (!pose || phase === 'fall') return;
-      pose.refresh();
-      const out = new THREE.Vector3(Math.cos(body.angle), 0, Math.sin(body.angle));
-      const down = new THREE.Vector3(0, -1, 0).addScaledVector(out, 0.9);
-      const drop = new THREE.Vector3(0, body.lift, 0);
-      for (const name of ['left', 'right']) {
-        const [rx, rz] = rightOf(body.angle), side = name === 'left' ? -1 : 1;
-        const aside = new THREE.Vector3(rx * side, 0, rz * side);
-        if (phase !== 'lower') pose.reach(`${name}Arm`, world(hands[name].clone().addScaledVector(aside, 0.06)), down.clone().add(aside));
-        if (feet[name]) pose.reach(`${name}Leg`, world(feet[name].clone().add(drop)), out.clone().multiplyScalar(-0.5).add(aside).setY(0.3));
-      }
+      if (pose && phase !== 'fall') body.pose(pose, phase !== 'lower');
     },
   };
   const at = (dt) => {
-    step(dt);
-    const y = feetY(), p = spot(OFF_WALL_M + (phase === 'fall' ? Math.min(0.8, -body.lift * 0.3) : 0));
-    const w = world({ x: p.x, y, z: p.z });
-    if ((phase === 'fall' || phase === 'lower') && y <= 0.03) ctx.end();
-    const face = headingOf(-Math.cos(body.angle), -Math.sin(body.angle));
+    const landed = stepAndLand(dt);
+    const w = body.place(phase === 'fall');
+    if (landed) ctx.end();
+    const face = body.face();
     showArrows();
     placeGhost();
     return { x: w.x, y: w.y, z: w.z, face, view: face, pitch: 0.24 };
@@ -264,11 +216,13 @@ export function climbGame(ctx) {
     climb,
     take,
     phase: () => phase,
+    where: body.where,
     action: () => (phase === 'climb' && climb.options().up !== null ? { label: text(ctx.lines.act), press: () => take(climb.options().up) } : null),
-    status: () => text(ctx.lines.status, { grip: '▮'.repeat(Math.ceil(state.grip * 8)).padEnd(8, '▯'), height: Math.max(0, body.anchor.y - HANDS_UP_M).toFixed(1), time: state.time.toFixed(0) }),
-    exit: () => { const p = spot(1.5); return zone.toWorld(p.x, p.z); },
+    status: () => text(ctx.lines.status, { grip: '▮'.repeat(Math.ceil(state.grip * 8)).padEnd(8, '▯'), height: body.height().toFixed(1), time: state.time.toFixed(0) }),
+    exit: () => { const p = body.spot(1.5); return zone.toWorld(p.x, p.z); },
     update() {},
     dispose() {
+      race?.end();
       if (shadow) shadow.visible = true;
       dom.removeEventListener('pointerdown', onDown);
       dom.removeEventListener('pointerup', onUp);

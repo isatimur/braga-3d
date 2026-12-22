@@ -128,7 +128,7 @@ function saidLines(m, language) {
 // hud (HUD v2, ?hud=2; play-mobile-v1 3.6, 4.3): the column mounts in the
 // `rc` slot, the People and Chat panels open as HUD sheets, toasts go to the
 // HUD toast line, and the HUD owns --vvh.
-export function installSocial({ city, scene, camera, getWalk, language, lite, hud = null }) {
+export function installSocial({ city, scene, camera, getWalk, language, lite, hud = null, inviteParams = () => ({}), arrived = () => true }) {
   const base = socialUrl(location.search, location.hostname, city);
   if (!base) return null;
   const q = new URLSearchParams(location.search);
@@ -151,6 +151,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     id: null,
     name: null,
     caps: { text: false, voice: false },
+    climb: false,
     view: lite ? 16 : 24,
     inviteUrl: null,
     n: 0,
@@ -201,6 +202,18 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
 
   // presence store: id -> { name, voice, ring: [{ at, x, z, yaw, ride }], ... }
   const peers = new Map();
+  const climbFns = new Set();
+  const live = {
+    place: null,
+    get open() { return state.conn === 'open' && state.climb; },
+    get id() { return state.id; },
+    name: (id) => peers.get(id)?.name ?? null,
+    send: (m) => send({ t: 'climb', ...m }),
+    on(fn) {
+      climbFns.add(fn);
+      return () => climbFns.delete(fn);
+    },
+  };
   const offsets = [];
   let offset = null; // server ms - performance.now(), the smallest of the last 20
 
@@ -926,7 +939,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
 
   function onInvite(m) {
     if (room || typeof m.code !== 'string' || !CODE_RE.test(m.code)) return;
-    const url = `${location.origin}/play?social=1&room=${m.code}&lang=${language}#walk`;
+    const query = new URLSearchParams({ social: '1', room: m.code, lang: language, ...inviteParams() });
+    const url = `${location.origin}/play?${query}#walk`;
     state.inviteUrl = url;
     inviteLine = 'copy';
     const copy = navigator.clipboard?.writeText ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false);
@@ -1269,6 +1283,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
         state.id = m.id;
         state.name = m.name;
         state.caps = { text: !!m.caps?.text, voice: !!m.caps?.voice };
+        state.climb = m.climb === 1;
         if (Number.isFinite(m.mpu) && m.mpu > 0) mpu = m.mpu;
         state.n = m.count?.n ?? 0;
         state.near = m.count?.near ?? null;
@@ -1370,6 +1385,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
         }
         return;
       }
+      case 'climb':
+        if (typeof m.id === 'string' && !store.blocked.includes(m.id)) for (const fn of climbFns) fn(m);
+        return;
       case 'ice':
         // a TURN set (3b): kept for the next pair; live calls restart ICE
         if (!Array.isArray(m.servers)) return;
@@ -1487,7 +1505,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
         p.yz = p.cz;
       }
       const speaking = !!voice && !store.muted.includes(id) && voice.speaking(id);
-      drawList.push({ id, name: p.name, voice: p.voice, speaking, x: p.cx, y: p.y, z: p.cz, yaw: p.cyaw, speedMs: Math.min(p.speed, 12) });
+      drawList.push({ id, name: p.name, voice: p.voice, speaking, x: p.cx, y: p.y, z: p.cz, yaw: p.cyaw, speedMs: Math.min(p.speed, 12), ...live.place?.(id) });
     }
     const tagged = avatars.sync(drawList, w.position, dt);
     for (const [id, p] of peers) p.tag = tagged.has(id);
@@ -1604,7 +1622,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   let hudClock = 0;
   function update(dt) {
     const w = getWalk();
-    const active = !!w?.active;
+    const active = !!w?.active && arrived();
     if (active !== wasActive) {
       wasActive = active;
       if (active) onWalkStart();
@@ -1650,6 +1668,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
       };
     },
     send,
+    live,
     openPanel,
     openChat,
     closePanel,

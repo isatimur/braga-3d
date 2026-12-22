@@ -27,6 +27,9 @@ import { CITIES } from '../worker/src/cities.js';
 import { netHash, mintInvite, checkInvite, CODE_RE } from '../worker/src/keys.js';
 import { forwardRequest } from '../worker/src/forward.js';
 import { PHRASES } from '../worker/src/phrases.js';
+import { createClimbJudge } from '../worker/src/climb-judge.js';
+
+const judge = createClimbJudge(JSON.parse(readFileSync(new URL('../assets/rodovia/holds.json', import.meta.url), 'utf8')));
 
 const SECRET = 'social-dev-server: a fixed local value, not a secret';
 const STATS_TOKEN = 'dev';
@@ -174,6 +177,7 @@ function main() {
       random: randomBytes,
       fx,
       version: 'dev',
+      judge: meta.city === 'braga' ? judge : null,
     });
     if (!open) {
       // the DO's exp alarm (2d): close every socket with 4011 and drop the room

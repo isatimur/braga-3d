@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### Live climbing, stage 3 (2026-12-22, branch rodovia-live)
+- With `?rodovia=1&social=1` friends race up Torre Viva. The first climber near other walkers opens a race with an 8 s countdown; up to four join with the same Play button. A climber with nobody near starts at once. Each page shows the others as climbing figures with their own jacket colour, and the place at the top.
+- New message `climb`, only after a welcome with `climb: 1`, so old pages and old servers are not affected. Page to server: `{day}`, `{hold, ms}`, `{end}`. Server to page: `{id, race, in, hold, ms}` at a start, `{id, race, hold, ms}` for each hold, `{id, race, over, ms}` with `top`, `fall` or `off`.
+- `worker/src/climb-judge.js` checks each hold: reach, move time, grip and the day's route. The room checks the clock (1.5 s of lag at most) and the distance to the tower. A refused climb goes on alone on the page. The state sits in the socket attachment, so it survives hibernation. Nothing new is stored after a visit.
+- `src/rodovia-live.js` follows the others, `src/climb-body.js` is the climbing body of the hero and of the friends, `src/jacket.js` recolours the yellow jacket.
+- An invitation made in the park carries `meet=parque`: the friend arrives beside the tower, and the live link opens only after the arrival, because the room refuses a second jump within 10 s.
+- Checks: `node --test scripts/rodovia-live.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-live.mjs` (about 1 minute; `--wrangler` runs the real Worker on this machine, after `npm ci` in `worker/`). Do not run it beside the unit suite: a race runs on the real clock, and an overloaded machine makes the climbers fall.
+- Not live: `SOCIAL_ON` is `"0"`, the Worker is not deployed and `cities/braga.json` has no `social.url`. The owner must decide the privacy contact, the Cloudflare plan and the moment. Not verified: real phones on mobile data.
+
 ### Rodovia park, solo games, words and gifts (2026-12-22, branch rodovia-play)
 - Three solo games under `?rodovia=1`: Torre Viva (a daily route over the 599 real holds, grip, ghost of the own best climb), A Linha (10 rings on the skateboard, 60 s, combo), Penáltis (5 shots, a keeper who learns the favourite side). Eight word spots, four bridges and six gifts. The HUD menu entry "Parque da Rodovia" brings the walker there.
 - `src/rodovia-play-core.js` holds the rules and the save (`braga-parque-v1`). `src/rodovia-games.js` draws the games, `src/rodovia-play.js` holds the spots, cards and gifts, `src/figure-pose.js` puts hands and feet on the holds. `walk.sit` takes a third argument for a game that reads the stick and poses the figure.

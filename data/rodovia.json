@@ -15,6 +15,15 @@
     "word": { "pt": "Palavra {n} de {total}", "en": "Word {n} of {total}", "ru": "Слово {n} из {total}", "reviewed": false },
     "bridge": { "pt": "Ponte {n} de {total}", "en": "Bridge {n} of {total}", "ru": "Мост {n} из {total}", "reviewed": false }
   },
+  "live": {
+    "open": { "pt": "{name} vai subir a torre. Junta-te à corrida!", "en": "{name} is about to climb the tower. Join the race!", "ru": "{name}: старт на башне. Присоединяйся к гонке!", "reviewed": false },
+    "soon": { "pt": "Partida em {n}", "en": "Start in {n}", "ru": "Старт через {n}", "reviewed": false },
+    "go": { "pt": "Sobe!", "en": "Climb!", "ru": "Вверх!", "reviewed": false },
+    "top": { "pt": "{name} chegou ao topo em {time} s", "en": "{name} reached the top in {time} s", "ru": "{name}: вершина за {time} с", "reviewed": false },
+    "first": { "pt": "Ganhaste a corrida!", "en": "You won the race!", "ru": "Ты победил в гонке!", "reviewed": false },
+    "place": { "pt": "Lugar {n} de {total}", "en": "Place {n} of {total}", "ru": "Место {n} из {total}", "reviewed": false },
+    "lost": { "pt": "Sem ligação aos outros. A tua subida continua.", "en": "No link to the others. Your climb goes on.", "ru": "Нет связи с другими. Твой подъём продолжается.", "reviewed": false }
+  },
   "games": {
     "climb": {
       "name": { "pt": "Torre Viva", "en": "Living Tower", "ru": "Живая башня", "reviewed": false },
