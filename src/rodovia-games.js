@@ -16,6 +16,7 @@ const BALL_R_M = 0.15;
 const SPOT_M = 9;
 const FLY_S = 0.55;
 const RESULT_S = 1.7;
+const FALL_G = 9.8;
 const COLORS = { rest: 0x7dffa1, hold: 0xffd76a, high: 0xffc531, ring: 0x46d6ff, later: 0x9fb4bd, aim: 0xffe27a };
 
 function arrowSprite(turn) {
