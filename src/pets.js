@@ -313,11 +313,13 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
     return text.replace('{o}', r.sex === 'f' ? 'A' : 'O').replace('{name}', r.name).replace(/\{(\w+)\}/g, (_, k) => extra[k] ?? '');
   };
 
+  const withMark = (line) => (doc.review?.status === 'reviewed' ? line : `${line} · ${t('Не проверено')}`);
+
   function stroke(p) {
     if (!p || joy) return false;
     const r = residentOf(p);
     if (r.shy && walkerSpeed > 0.6) {
-      hud?.say(fill(doc.ui.shy, p), { priority: 1, ms: 2600 });
+      hud?.say(withMark(fill(doc.ui.shy, p)), { priority: 1, ms: 2600 });
       return false;
     }
     const w = walk.position;
@@ -340,7 +342,7 @@ export function createPets({ scene, project, walk, doc, lite = false, reducedMot
     });
     const line = fill(doc.ui.liked, p);
     const mood = fill(p.species === 'cat' ? doc.ui.purr : doc.ui.wag, p);
-    hud?.say([line, mood].filter(Boolean).join(' · '), { priority: 1, ms: 3200 });
+    hud?.say(withMark([line, mood].filter(Boolean).join(' · ')), { priority: 1, ms: 3200 });
     state.strokes += 1;
     state.lastFriend = friend ? { id: p.id, ...friend } : null;
     return true;

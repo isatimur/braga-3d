@@ -8,7 +8,7 @@ import { learnAllowed } from './learn-core.js';
 
 // the doc, once per page: { doc, mark }; doc null on a gate refusal or a
 // failed fetch (non-OK, not JSON), with one console.info
-export async function loadFestasDoc({ url, dev, host, params }) {
+export async function loadFestasDoc({ url, dev, host, params, open = false }) {
   let doc;
   try {
     const r = await fetch(url); // main.js passes assetUrl(...): the URL carries the data version
@@ -19,7 +19,7 @@ export async function loadFestasDoc({ url, dev, host, params }) {
     console.info(`[braga] festas: no data (${e?.message || e})`);
     return { doc: null, mark: false };
   }
-  const gate = learnAllowed({ reviewed: doc.review?.status === 'reviewed', dev, host, params });
+  const gate = learnAllowed({ reviewed: doc.review?.status === 'reviewed', dev, host, params, open });
   if (!gate.start) {
     console.info('[braga] festas: not reviewed');
     return { doc: null, mark: false };

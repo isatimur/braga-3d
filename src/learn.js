@@ -75,9 +75,9 @@ async function loadData() {
   return r.json();
 }
 
-export async function createLearn({ walk, missions, street, landmarks, now, params, debug, hud = null, festasWords = null }) {
+export async function createLearn({ walk, missions, street, landmarks, now, textGate, debug, hud = null, festasWords = null }) {
   const data = await loadData();
-  const gate = learnAllowed({ reviewed: data.review?.status === 'reviewed', dev: import.meta.env.DEV === true, host: location.hostname, params });
+  const gate = learnAllowed({ reviewed: data.review?.status === 'reviewed', ...textGate });
   if (!gate.start) {
     console.info('[braga] learn: not reviewed');
     return null;
@@ -462,7 +462,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, para
     current = riding ? null : pickNearest(candidates(), walk.position);
     const g = current && entries[current.id];
     if (hud) {
-      if (g) hud.action.set({ id: 'learn-look', label: t('Смотреть'), name: g.line.pt, kbd: 'L', priority: 10, sheet: 'learn', dist: Math.round(current.d * 10) / 10, onPress: () => current && openCard(current.id) });
+      if (g) hud.action.set({ id: 'learn-look', label: t('Смотреть'), name: gate.mark ? '' : g.line.pt, kbd: 'L', priority: 10, sheet: 'learn', dist: Math.round(current.d * 10) / 10, onPress: () => current && openCard(current.id) });
       else hud.action.clear('learn-look');
       return;
     }

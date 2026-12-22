@@ -55,6 +55,7 @@ export const messages = {
   'Золото: {n}': ['Ouro: {n}', 'Gold: {n}'],
   'Задание выполнено': ['Tarefa feita', 'Task done'],
   'Задание дня': ['Tarefa do dia', 'Daily task'],
+  'Не проверено': ['Não revisto', 'Not reviewed'],
   'Находки': ['Achados', 'Finds'],
   'Штамп {year}': ['Carimbo de {year}', '{year} stamp'],
   'Золотой штамп': ['Carimbo de ouro', 'Gold stamp'],

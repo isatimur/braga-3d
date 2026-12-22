@@ -21,4 +21,4 @@ export function glyphFor(id) {
   if (id.startsWith('book-')) return 'book';
   return { stamp: 'stamp', postcard: 'postcard' }[id] ?? 'souvenir';   // souvenir ids, martelinho, cat, dog, any unknown id
 }
-export const BAG_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6h8l.7 8H3.3zM6 6V4.8a2 2 0 0 1 4 0V6" /></svg>';
+export const BAG_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4V3.2a2 2 0 0 1 4 0V4M3.5 14V7.5A3.5 3.5 0 0 1 7 4h2a3.5 3.5 0 0 1 3.5 3.5V14zM5.5 14v-3.5h5V14M6.5 7.3h3" /></svg>';

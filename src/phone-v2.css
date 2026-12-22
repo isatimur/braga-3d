@@ -287,6 +287,7 @@
 @media (max-width: 600px) {
   html[data-hud] #hud .walk-exit,
   html[data-hud] #hud .hud-menu-btn,
+  html[data-hud] #hud .hud-bag,
   html[data-hud] #hud .walk-view,
   html[data-hud] #hud .walk-place,
   html[data-hud] #hud .walk-place-say {
@@ -294,6 +295,7 @@
   }
   html[data-hud] #hud .walk-exit:hover,
   html[data-hud] #hud .hud-menu-btn:hover,
+  html[data-hud] #hud .hud-bag:hover,
   html[data-hud] #hud .walk-view:hover,
   html[data-hud] #hud .walk-place:hover,
   html[data-hud] #hud .walk-place-say:hover { border-color: var(--braga-red-press); background: rgba(26, 26, 26, 0.9); }

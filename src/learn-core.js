@@ -21,8 +21,9 @@ export function dayNo(ms) {
 
 // ---- the review gate (1): the first matching row wins
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-export function learnAllowed({ reviewed, dev, host, params }) {
+export function learnAllowed({ reviewed, dev, host, params, open = false }) {
   if (reviewed === true) return { start: true, mark: false };
+  if (open && params?.get?.('unreviewed') !== '0') return { start: true, mark: true };
   if (LOCAL_HOSTS.has(host) || dev === true) return { start: true, mark: true };
   if (params?.get?.('unreviewed') === '1') return { start: true, mark: true };
   return { start: false, mark: false };

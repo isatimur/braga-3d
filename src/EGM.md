@@ -177,7 +177,7 @@ in `scripts/` import them.
   returns `{ pair, unpair, close, sig, setIce, update, size, live, ids,
   speaking, info, stop }`.
 - `learn.js` (lazy chunk, only with `?learn=1` on Braga's `/play`) -
-  `createLearn({ walk, missions, street, landmarks, now, params, debug, hud })`
+  `createLearn({ walk, missions, street, landmarks, now, textGate, debug, hud })`
   resolves to `{ update, dispose }`, or to `null` when the review gate refuses
   (`docs/specs/learn-v1.md` 3). Under the HUD v2 shell it uses the
   `learn-look` action, the `learn` sheet, a menu item and the `tr` slot.
@@ -254,7 +254,7 @@ in `scripts/` import them.
   `festasWarnings`, `readFestasSave`, `windowsAt`, `stampQuiz`, `quizOrder`,
   `cadernetaModel` (`docs/specs/play-mobile-v2.md` 6.3).
 - `festas-store.js` (imports only `festas-core.js`, `learn-core.js`) -
-  `loadFestasDoc({ url, dev, host, params })`, `store` (`read`, `update`).
+  `loadFestasDoc({ url, dev, host, params, open })`, `store` (`read`, `update`).
 - `caderneta.js` (lazy chunk, only with `?festas=1`) -
   `installCaderneta({ hud, city, mountTool, docLoad, now, onEvent })` returns
   `{ open(section, id), model, buildModel, dispose }`; `buildModel()` is the
@@ -303,10 +303,16 @@ in `scripts/` import them.
 - `mochila-check.js` (node only, never requested by the browser) -
   `mochilaErrors` (rules M1-M13 and S1-S8) and `mochilaNotices`, run by
   `scripts/check-play3.mjs`.
-- `mochila.js` (lazy chunk, only with `?play3=mochila`) - `installMochila`
+- `play-flags.js` (pure) - `PLAY3_PARTS`, `playFlags(city, params, onPlayPage)`:
+  which parts load, from the city file and the address. Braga turns on the
+  Mochila, festas and the Caderneta everywhere and learn on `/play`; where this
+  file says "only with `?play3=`, `?festas=1` or `?learn=1`", the Braga default
+  counts too. `play3=0`, `festas=0`, `learn=0` switch off.
+- `mochila.js` (lazy chunk, with the part `mochila`) - `installMochila`
   (`docs/specs/play-mobile-v3-phase-3.md`): the HUD sheet `mochila` with seven
   sections (books, souvenirs, finds, stamps, postcards, words, badges), the menu
-  item (key B) and the tools button `#mochila-toggle`. It reads the Caderneta
+  item (key B), the walk button `.hud-bag` in the `tr` slot and the tools
+  button `#mochila-toggle`. It reads the Caderneta
   through `buildModel()` and `mochilaModel`, and writes no save. `main.js` loads
   it after `data/mochila.json` passes `loadFestasDoc`; `__braga.play3.mochila`
   is its handle, or null.

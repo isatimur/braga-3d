@@ -124,7 +124,7 @@ async function goNear(page, target, metres = 2, minM = metres - 1) {
 }
 
 async function openPlay(page, query, hash = HASH) {
-  await page.goto(`${BASE}play?intro=0&${query}#walk&${hash}`, { waitUntil: 'load' });
+  await page.goto(`${BASE}play?intro=0&hud=1&${query}#walk&${hash}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__braga?.walk?.active, null, { timeout: 120000 });
   await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 180000 });
   await page.waitForFunction(() => window.__braga?.missions, null, { timeout: 30000 });

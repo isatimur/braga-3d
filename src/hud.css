@@ -83,6 +83,7 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
 #hud button, #hud-sheets button { font: 600 14px/1.1 var(--sans); }
 .hud-surface,
 #hud .hud-menu-btn,
+#hud .hud-bag,
 #hud .walk-exit,
 #hud .walk-view,
 #hud .walk-place,
@@ -106,8 +107,9 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
   cursor: pointer;
 }
 #hud .walk-exit { max-width: 96px; padding: 0 16px; height: var(--tap); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#hud .hud-menu-btn { width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; cursor: pointer; }
-#hud .hud-menu-btn svg, #hud .walk-view svg { width: 22px; height: 22px; }
+#hud .hud-menu-btn, #hud .hud-bag { width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; cursor: pointer; }
+#hud .hud-bag svg { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+#hud .hud-menu-btn svg, #hud .hud-bag svg, #hud .walk-view svg { width: 22px; height: 22px; }
 #hud .walk-view { width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; }
 /* the speaker beside the place chip: it says the Portuguese name (walk.js; only with a pt-PT voice) */
 #hud .walk-place-say { flex: none; width: var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; cursor: pointer; }
@@ -189,6 +191,7 @@ html[data-hud='desktop'] #hud .hud-slot[data-slot='tc'] { min-height: 48px; }
 html[data-hud='phone-l'] #hud .hud-objective-text { -webkit-line-clamp: 1; }
 #hud .hud-objective-more { flex: none; margin-left: 8px; font: 700 13px/1 var(--sans); color: var(--gold); }
 /* a tappable objective takes the tap over its whole box, not only its text */
+#hud[data-mode='walk'] .hud-slot[data-slot='tc']:has(> .hud-objective-text) { width: fit-content; }
 #hud .hud-slot[data-slot='tc'][role='button'] { cursor: pointer; pointer-events: auto; }
 html[data-hud='phone-l'] #hud .hud-slot[data-slot='tc'][role='button'] { min-height: 44px; }
 
@@ -274,6 +277,10 @@ html[data-hud='phone-p'] .hud-sheet:has(.hud-sheet-body :focus) { max-height: ca
 /* phone-p: an open sheet hides slots (3.6 Shape) */
 html[data-hud='phone-p'] #hud[data-sheet] .hud-slot[data-slot='bc'],
 html[data-hud='phone-p'] #hud[data-sheet] .hud-slot[data-slot='rc'] { visibility: hidden; }
+html[data-hud-any='coarse'] #hud .walk-radio button { height: 44px; min-width: 44px; }
+html[data-hud='phone-l'] #hud .walk-radio-power[aria-pressed='false'] .walk-radio-label,
+html[data-hud='phone-p'] #hud[data-sheet] .walk-radio,
+html[data-hud='phone-l'] #hud[data-sheet] .walk-radio { display: none; }
 html[data-hud='phone-p'] #hud[data-sheet='full'] .hud-slot[data-slot='bl'],
 html[data-hud='phone-p'] #hud[data-sheet='full'] .hud-slot[data-slot='br'],
 html[data-hud='phone-p'] #hud[data-sheet='full'] .hud-slot[data-slot='tc'] { visibility: hidden; }

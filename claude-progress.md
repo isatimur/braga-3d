@@ -17,6 +17,17 @@ updates it automatically.
 
 ## Session Log
 
+### The backpack for every visitor (2026-12-22, branch backpack-for-everyone)
+- The owner did not find the backpack on braga-3d.com. Two causes: `main.js` ignored the city's `play3_default` for festas, learn and the Mochila, and the review gate hid their texts on the public host.
+- `src/play-flags.js` now decides every part from the city file and the address, with tests. The city key `show_unreviewed` opens the gate, always with the "not reviewed" mark. No text was marked as reviewed.
+- The walk has a backpack button next to "⋯". Before, the backpack was only in the menu and on key B.
+- On phones the radio buttons are 44 px, the radio hides under an open sheet, and the task pill is as wide as its text. This keeps the hero visible and the screen coverage inside the limits.
+- `check-hud`: the default menu now holds Mochila, Caderneta and the phrase book; the festas states switch the default parts off. The 404 routes match the `?v=` addresses again.
+- `check-learn` tests the old HUD, so it now asks for `hud=1`; without it 21 checks failed since the new HUD became the default. `check-hud` covers learn in the new HUD.
+- Toasts with unreviewed lines (Natal, a visit, a sight, a pet) end with "Not reviewed". A film, story or route closes an open sheet on the map. The park texts stay behind `rodovia=1&unreviewed=1`.
+- Results: `check-hud` 1778 and 877 assertions OK; `check-walk --budget only`: desktop 252 of 329 calls and 3.05 M of 3.36 M triangles, phone 114 of 191 and 1.25 M of 1.59 M.
+- Not verified: a real phone. The Portuguese texts still need a native reader.
+
 ### Three climbing routes, limb by limb (2026-12-22, branch rodovia-crux)
 - Torre Viva has three fixed routes next to the daily one: Rio Este, A Cobra, O Teto. The idea comes from the owner's Rodovia-Crux; the code is new. One move is one hand or one foot. Tap a hold, or pick it with the stick and press the button.
 - `src/crux-core.js` holds the rules (no three.js), `src/crux-game.js` the holds, the rope and the body. `scripts/make-crux.mjs` puts the holds on the tower mesh and writes `assets/rodovia/crux.json`; `--check` compares.
