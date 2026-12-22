@@ -5,8 +5,9 @@ import { lisbonDay } from './festas-core.js';
 import { createGameAudio } from './game-audio.js';
 import { language, t } from './i18n.js';
 import { netFetch } from './net-adapt.js';
-import { climbGame, lineGame, penaltyGame } from './rodovia-games.js';
-import { bridgeAt, holdLinks, LINE_START, newGifts, PENALTY_SPOT, readHolds } from './rodovia-play-core.js';
+import { climbGame, penaltyGame } from './rodovia-games.js';
+import { bridgeAt, holdLinks, newGifts, PENALTY_SPOT, readHolds, SKATE_SPOT } from './rodovia-play-core.js';
+import { createSkateTrail } from './skate-trail.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import './rodovia-play.css';
 
@@ -18,7 +19,7 @@ const WORD_BEAMS = 2;
 const TICK_S = 0.2;
 const SPOTS = {
   climb: { at: [-212, 203], color: 0xff8a3d, make: climbGame },
-  line: { at: LINE_START, color: 0xffc531, make: lineGame },
+  skate: { at: SKATE_SPOT, color: 0xffc531, make: async (ctx) => (await import('./skate-game.js')).skateGame({ ...ctx, home: SKATE_SPOT }) },
   penalty: { at: PENALTY_SPOT, color: 0x5dff9b, make: penaltyGame },
 };
 const WORD_COLOR = 0x5cc8ff;
@@ -55,6 +56,8 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     return { id, b, at: spot.at };
   });
   const wordBeams = Array.from({ length: WORD_BEAMS }, () => column(WORD_COLOR, 0.35, 6));
+  const trail = createSkateTrail(group, world);
+  if (save.line?.ymd === today()) trail.show(save.line.trail);
 
   const live = link && (await import('./rodovia-live.js')).createLiveClimb({
     link, scene, holds, world, night, whereAmI: () => game?.where?.(),
@@ -111,12 +114,18 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     else stop();
   }
   const rankLine = ({ place, total }) => (place === 1 ? text(doc.live.first) : text(doc.live.place, { n: place, total }));
-  function result(id, { won, value = null, trail = null, rank = null }) {
+  function keepLine({ points, trail: path }) {
+    if (save.line?.ymd === today() && save.line.points >= points) return;
+    save.line = { ymd: today(), points, trail: path };
+    trail.show(path);
+  }
+  function result(id, { won, value = null, trail: climbed = null, rank = null, line = null }) {
     const lines = doc.games[id];
     const old = save.best[id];
     const better = value !== null && (won || id !== 'climb') && (old === null || (id === 'climb' ? value < old : value > old));
     if (better) save.best[id] = value;
-    if (trail && (save.ghost?.ymd !== today() || value < save.ghost.time)) save.ghost = { ymd: today(), time: value, trail };
+    if (climbed && (save.ghost?.ymd !== today() || value < save.ghost.time)) save.ghost = { ymd: today(), time: value, trail: climbed };
+    if (line) keepLine(line);
     const shown = id === 'climb' ? `${save.best[id]} s` : save.best[id];
     const small = rank?.total > 1 ? rankLine(rank) : better && old !== null ? text(doc.ui.record) : save.best[id] === null ? '' : text(doc.ui.best, { n: shown });
     hud.banner(text(won ? lines.win : lines.lose), small, { s: 2.6, kind: won ? 'win' : 'fail' });
@@ -131,11 +140,6 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     sound.setMuted(!!walk.audio?.sfxMuted);
     sound.resume();
     const lines = doc.games[id];
-    if (id === 'line') {
-      const w = zone.toWorld(...LINE_START);
-      const free = walk.freeNear(w.x, w.z, 4);
-      if (free) walk.teleport(free.x, free.z);
-    }
     let race = null;
     try {
       race = id === 'climb' && live ? await live.join(today()) : null;
@@ -259,6 +263,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
       clock += dt;
       for (const { b } of gameBeams) b.material.uniforms.uTime.value = clock;
       for (const b of wordBeams) b.material.uniforms.uTime.value = clock;
+      trail.update(dt);
       game?.update(dt);
       tick -= dt;
       if (tick > 0) return;
@@ -280,6 +285,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     dispose() {
       end();
       live?.dispose();
+      trail.dispose();
       offVoices();
       hud.action.clear('rodovia-play');
       hud.action.clear('rodovia-word');

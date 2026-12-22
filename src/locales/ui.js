@@ -95,7 +95,10 @@ export const messages = {
   'От первого лица': ['Na primeira pessoa', 'First person'],
   'WASD — идти, мышь — смотреть, Shift — бегом, V — вид': ['WASD para andar, rato para olhar, Shift para correr, V muda a vista', 'WASD to walk, drag to look, Shift to run, V changes the view'],
   'Стик — идти, проведите по экрану — смотреть': ['Manípulo para andar, deslize para olhar', 'Stick to walk, drag to look'],
-  'Направление шага': ['Direção do passo', 'Walking direction'],
+  'Геймпад: левый стик — идти, правый — смотреть, R2 — бегом, ✕ — прыжок, □ — действие, Options — меню': ['Comando: manípulo esquerdo para andar, direito para olhar, R2 para correr, ✕ para saltar, □ para agir, Options para o menu', 'Gamepad: left stick to walk, right stick to look, R2 to run, ✕ to jump, □ to act, Options for the menu'],
+  'Геймпад: левый стик — идти, правый — смотреть, RT — бегом, A — прыжок, X — действие, Menu — меню': ['Comando: manípulo esquerdo para andar, direito para olhar, RT para correr, A para saltar, X para agir, Menu para o menu', 'Gamepad: left stick to walk, right stick to look, RT to run, A to jump, X to act, Menu for the menu'],
+  'Геймпад отключён': ['Comando desligado', 'Gamepad disconnected'],
+  'Направление шага':['Direção do passo', 'Walking direction'],
   // HUD v2 (src/hud.js, ?hud=2; docs/specs/play-mobile-v1.md 3.15)
   'Другие действия': ['Mais ações', 'More actions'],
   'Для левши': ['Modo canhoto', 'Left-handed'],

@@ -3,7 +3,7 @@ import { besideHold, createClimbBody, HANDS_UP_M, headingOf, OFF_WALL_M, smooth 
 import { createPose } from './figure-pose.js';
 import { createFigure } from './walk-figure.js';
 import {
-  createClimb, createLine, createPenalty, dailyLine, dailyRoute, ghostAt, GOAL_HALF_M, GOAL_TOP_M, LINE_START, PENALTY_GOAL, RING_R_M, SHOTS,
+  createClimb, createPenalty, dailyRoute, ghostAt, GOAL_HALF_M, GOAL_TOP_M, PENALTY_GOAL, SHOTS,
 } from './rodovia-play-core.js';
 
 const CHEER_S = 1.4;
@@ -17,7 +17,7 @@ const SPOT_M = 9;
 const FLY_S = 0.55;
 const RESULT_S = 1.7;
 const FALL_G = 9.8;
-const COLORS = { rest: 0x7dffa1, hold: 0xffd76a, high: 0xffc531, ring: 0x46d6ff, later: 0x9fb4bd, aim: 0xffe27a };
+const COLORS = { rest: 0x7dffa1, hold: 0xffd76a, aim: 0xffe27a };
 
 function arrowSprite(turn) {
   const canvas = document.createElement('canvas');
@@ -227,78 +227,6 @@ export function climbGame(ctx) {
       if (shadow) shadow.visible = true;
       dom.removeEventListener('pointerdown', onDown);
       dom.removeEventListener('pointerup', onUp);
-      disposeTree(group);
-    },
-  };
-}
-
-export async function lineGame(ctx) {
-  const { world, zone, walk, ymd, text, sound } = ctx;
-  const { scooterMesh } = await import('./street-missions.js');
-  const S = zone.S;
-  const rings = dailyLine(ymd);
-  const line = createLine(rings);
-  const group = new THREE.Group();
-  ctx.scene.add(group);
-  const board = scooterMesh();
-  board.scale.setScalar(S);
-  const [sx, sz] = LINE_START;
-  const home = walk.freeNear(...Object.values(zone.toWorld(sx, sz)), 4) || zone.toWorld(sx, sz);
-  board.position.set(home.x, zone.floorY(sx, sz), home.z);
-  board.rotation.y = -headingOf(rings[0].x - sx, rings[0].z - sz);
-  group.add(board);
-  const ringMesh = () => {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(RING_R_M, 0.085, 10, 40), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false }));
-    m.scale.setScalar(S);
-    group.add(m);
-    return m;
-  };
-  const shown = [ringMesh(), ringMesh()];
-  let clock = 0, over = false, shownFor = -1;
-  const showRings = () => {
-    shown.forEach((m, k) => {
-      const i = line.state.next + k, ring = rings[i];
-      m.visible = !!ring && !line.state.over;
-      if (!m.visible) return;
-      const before = i ? rings[i - 1] : { x: sx, z: sz }, after = rings[i + 1] || ring;
-      m.position.copy(world({ x: ring.x, y: ring.high ? 2.3 : 1.62, z: ring.z }));
-      m.rotation.y = Math.atan2(after.x - before.x, after.z - before.z);
-      m.material.color.setHex(ring.high ? COLORS.high : k ? COLORS.later : COLORS.ring);
-      m.material.opacity = k ? 0.35 : 0.95;
-    });
-  };
-  if (!walk.mount(board)) {
-    disposeTree(group);
-    return null;
-  }
-  return {
-    state: line.state,
-    rings,
-    action: () => ({ label: text(ctx.lines.jump), press: () => walk.jump() }),
-    status: () => text(ctx.lines.status, { n: Math.min(line.state.next + 1, rings.length), total: rings.length, points: line.state.points, combo: line.state.combo, time: Math.ceil(line.state.left) }),
-    update(dt) {
-      if (over) return;
-      if (!walk.riding) {
-        over = true;
-        ctx.end();
-        return;
-      }
-      clock += dt;
-      const p = zone.toPark(walk.position.x, walk.position.z);
-      const hit = line.step(dt, p.x, p.z, walk.hop);
-      if (hit) sound.ring(line.state.combo + (hit.high ? 3 : 0));
-      if (shownFor !== line.state.next) {
-        shownFor = line.state.next;
-        showRings();
-      }
-      shown[0].scale.setScalar(S * (1 + Math.sin(clock * 5) * 0.03));
-      if (!line.state.over) return;
-      over = true;
-      ctx.result({ won: line.state.over === 'win', value: line.state.points });
-      ctx.end();
-    },
-    dispose() {
-      if (walk.riding) walk.dismount();
       disposeTree(group);
     },
   };

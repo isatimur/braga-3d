@@ -1615,6 +1615,40 @@
       "notes": "The Worker is not deployed and SOCIAL_ON is 0. Blocked on the owner: privacy name and contact, Cloudflare plan, the word to switch it on. Open: real phones on mobile data."
     },
     {
+      "id": "braga-081",
+      "priority": 78,
+      "area": "play",
+      "title": "Walk and play with a gamepad (DualSense and any pad with the standard layout)",
+      "user_visible_behavior": "A visitor connects a DualSense, presses a button, reads a short hint and then walks, runs, looks, jumps, opens the menu and plays the park games with the pad.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/gamepad.test.mjs",
+        "node scripts/check-gamepad.mjs",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-22: check-gamepad all passed in Chrome with a simulated DualSense: walk, run, look, jump, view, menu, and four holds on the tower"
+      ],
+      "notes": "Open: a real DualSense, and a native reader for the Portuguese hint."
+    },
+    {
+      "id": "braga-080",
+      "priority": 78,
+      "area": "play",
+      "title": "Skate game in Parque da Rodovia (docs/specs/rodovia-games-v1.md, stage 4, solo part)",
+      "user_visible_behavior": "With ?rodovia=1 a visitor rides the real ramps, rails and ledges of the park for 90 s, does tricks with one button and the stick, builds a line that multiplies, and leaves the best line of the day as a glowing trail.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/skate-core.test.mjs",
+        "node scripts/check-rodovia-play.mjs --only skate,skatePhone",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-22: a bot rides a line of ledge, rail and tricks on desktop and phone sizes"
+      ],
+      "notes": "The texts wait for a pt-PT reviewer. Open: the live part (other skaters, a server judge, copy me) and a real phone."
+    },
+    {
       "id": "ms-roof-gate",
       "priority": 77,
       "area": "data",

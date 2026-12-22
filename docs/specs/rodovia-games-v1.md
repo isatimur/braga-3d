@@ -81,6 +81,7 @@ The owner answered "ok" to the recommendation of A on 2026-12-22. The Rust proje
 - The best line of the day stays on the concrete as a glowing trail. Others can ride along it.
 - Together: "copy me". One player does a trick, the others copy it. Five misses and you are out.
 - The skateboard needs real slopes: today's ride code has flat ground and simple jumps only.
+- Built on 2026-12-22, solo: one button is enough (jump on the ground, trick in the air), so the same game works on a phone. A ride lasts 90 s. Not built yet: other skaters, the server judge and "copy me".
 
 ## Football: Três contra Três
 

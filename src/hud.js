@@ -248,13 +248,14 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   const actions = new Map();
   let actSeq = 0;
   let shown = null;
+  let padMark = null;
   const fineQ = matchMedia('(pointer: fine)');
   function renderAction() {
     const a = mode === 'walk' || mode === 'game' ? pickAction([...actions.values()], openId) : null;
     const key = a ? `${a.id}|${a.label}|${a.name}|${a.kbd}` : '';
     if (key === shown) return;
     shown = key;
-    const chip = chipFor(a);
+    const chip = chipFor(a && padMark ? { ...a, kbd: padMark } : a);
     actBtn.hidden = !a;
     keyChip.hidden = chip.hidden;
     if (!a) return;
@@ -664,6 +665,38 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   };
   window.addEventListener('keydown', onKey, true);
 
+  function setPad(mark) {
+    padMark = mark;
+    document.documentElement.toggleAttribute('data-pad', !!mark);
+    shown = null;
+    renderAction();
+  }
+  function openPanel() {
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) return { el: dialog, close: () => { if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close(); } };
+    if (menuOpen) return { el: menuEl, close: () => closeMenu() };
+    if (openId && open_) return { el: open_.el, close: () => close(openId) };
+    return null;
+  }
+  const PAD_STEPS = { up: -1, left: -1, down: 1, right: 1 };
+  function padInPanel(panel, name) {
+    if (name === 'circle' || name === 'options') return void panel.close();
+    const targets = [...panel.el.querySelectorAll('button, a[href], input, select, summary')].filter((el) => !el.disabled && el.getClientRects().length);
+    const at = targets.indexOf(document.activeElement);
+    if (name === 'cross' && at >= 0) return void targets[at].click();
+    const step = PAD_STEPS[name] ?? 0;
+    if (!targets.length || (!step && name !== 'cross')) return;
+    targets[at < 0 ? 0 : (at + step + targets.length) % targets.length].focus();
+  }
+  function padPress(name) {
+    const panel = openPanel();
+    if (panel) padInPanel(panel, name);
+    else if (name === 'square') fire();
+    else if (name === 'options') openMenu();
+    else return false;
+    return true;
+  }
+
   // ------------------------------------------------------------ mode
   function setMode(next) {
     closeMenu(false);
@@ -710,6 +743,8 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     banner: showBanner,
     action,
     objective,
+    setPad,
+    padPress,
     setMode,
     get mode() {
       return mode;

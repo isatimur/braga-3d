@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### The skate park, stage 4, solo part (2026-12-22, branch rodovia-skate, on top of rodovia-live)
+- "A Linha" is a real skate game now: 90 s on the ramps, the rail and the ledge of the park model. The stick pushes, brakes and steers. One button jumps on the ground and does a trick in the air: the stick picks a kickflip, a heelflip, a shove or a grab. Grinds start when the board comes down on a rail. Different tricks in one line multiply; a fall loses the line. The ring game is gone.
+- The best line of the day stays on the concrete as a glowing trail, also outside the game. `best.skate` and `line` in the park save hold it.
+- `src/skate-park.js` is the exact shape of the park, `src/skate-core.js` the physics and the score (no three.js), `src/skate-game.js` the rider, the camera and the sound, `src/skate-trail.js` the trail.
+- The texts of the game are new and not reviewed; the review gate of `data/rodovia.json` holds them.
+- Checks: `node --test scripts/skate-core.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-play.mjs --only skate,skatePhone` (a bot rides a line of ledge, rail and tricks).
+- Not built: the live part of stage 4 (other skaters' tricks, a server judge, "copy me"). Not verified: a real phone, and how the game feels to a person. In the park model `rail_a` runs through the funbox.
+
 ### Live climbing, stage 3 (2026-12-22, branch rodovia-live)
 - With `?rodovia=1&social=1` friends race up Torre Viva. The first climber near other walkers opens a race with an 8 s countdown; up to four join with the same Play button. A climber with nobody near starts at once. Each page shows the others as climbing figures with their own jacket colour, and the place at the top.
 - New message `climb`, only after a welcome with `climb: 1`, so old pages and old servers are not affected. Page to server: `{day}`, `{hold, ms}`, `{end}`. Server to page: `{id, race, in, hold, ms}` at a start, `{id, race, hold, ms}` for each hold, `{id, race, over, ms}` with `top`, `fall` or `off`.
@@ -25,6 +33,19 @@ updates it automatically.
 - An invitation made in the park carries `meet=parque`: the friend arrives beside the tower, and the live link opens only after the arrival, because the room refuses a second jump within 10 s.
 - Checks: `node --test scripts/rodovia-live.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-live.mjs` (about 1 minute; `--wrangler` runs the real Worker on this machine, after `npm ci` in `worker/`). Do not run it beside the unit suite: a race runs on the real clock, and an overloaded machine makes the climbers fall.
 - Not live: `SOCIAL_ON` is `"0"`, the Worker is not deployed and `cities/braga.json` has no `social.url`. The owner must decide the privacy contact, the Cloudflare plan and the moment. Not verified: real phones on mobile data.
+
+### The Christmas market stands on the paving (2026-12-22, branch natal-market)
+- Owner's ask: the stalls and the string poles of the Avenida Central stood on the lawns. All 30 stalls, 25 strings and the light tunnel follow the paved walkway now. The table is in `docs/specs/natal-v2.md`, "Market on the paving".
+- Rule 20 of `src/dressing-check.js` covers stalls, strings and the tunnel, so `npm run check:play3` fails when one stands on green ground again.
+- A desktop draws two sites at a time (the budget is four draw calls). East of the wheel it draws the wheel and the south row, not the middle rows.
+
+### Gamepad control in walk mode (2026-12-22, branch gamepad)
+- Owner's ask: walk with a DualSense. Any pad with the browser's standard layout works: left stick walks, right stick looks, R2 runs by its depth, L3 keeps the run, L1 and R1 zoom, R3 looks ahead of the walker.
+- Buttons: cross jumps (and is the one button of every park game), square does the action of the chip, triangle changes the view, Options opens the menu, circle closes a panel or stands up. D-pad: up radio, right next station, down sounds; in a menu it moves the focus and the cross picks.
+- `src/gamepad.js` reads the pad (dead zone, one press per push, rumble). `readPad` in `src/walk.js` turns it into the inputs the keys already use. `hud.setPad` and `hud.padPress` own the chip and the panels.
+- The browser shows a pad to the page only after its first button press, so that press never acts.
+- Checks: `node --test scripts/gamepad.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-gamepad.mjs --base <url>` (a simulated DualSense).
+- Not verified: a real DualSense. The three hint lines in Portuguese need a native reader.
 
 ### Rodovia park, solo games, words and gifts (2026-12-22, branch rodovia-play)
 - Three solo games under `?rodovia=1`: Torre Viva (a daily route over the 599 real holds, grip, ghost of the own best climb), A Linha (10 rings on the skateboard, 60 s, combo), Penáltis (5 shots, a keeper who learns the favourite side). Eight word spots, four bridges and six gifts. The HUD menu entry "Parque da Rodovia" brings the walker there.

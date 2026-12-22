@@ -126,6 +126,8 @@ export const greenWaived = (prop) => typeof prop.green_ok === 'string' && !!prop
 export const OVER_FOUNTAIN_KINDS = ['arvore-natal', 'palco-arvore'];
 export const overFountainOk = (prop) => typeof prop.over_fountain === 'string' && !!prop.over_fountain.trim() && OVER_FOUNTAIN_KINDS.includes(prop.kind);
 export const GREEN_MAX = 0.1; // the footprint share on green ground
+export const MARKET_GREEN_MAX = { banca: GREEN_MAX, festao: 0, 'tunel-luz': 0 };
+export const greenLimit = (kind) => MARKET_GREEN_MAX[kind] ?? (LARGE_KINDS.includes(kind) ? GREEN_MAX : 1);
 const GREEN_STEP_M = 0.5;
 // the share (0 to 1) of a footprint lying on green ground, by a 0.5 m lattice
 export function greenShare(shape, green) {
@@ -166,9 +168,10 @@ export function placementViolations(doc, world, lat0) {
           const b = (world.polys || []).filter((q) => polyHitsShape(shape, q.xy)).map((q) => q.id).filter((q) => !(overFountainOk(prop) && / water#\d+$/.test(q)));
           if (b.length) out.push({ id, rule: 18, reason: `overlaps ${b.length} building or landmark outline(s): ${b.slice(0, 3).join(', ')}` });
           // a claim:true row names a real thing at a real place; a non-empty green_ok says why it stays on green ground
-          if (LARGE_KINDS.includes(prop.kind) && world.green?.length && !greenWaived(prop)) {
+          const limit = greenLimit(prop.kind);
+          if (limit < 1 && world.green?.length && !greenWaived(prop)) {
             const g = greenShare(shape, world.green);
-            if (g > GREEN_MAX) out.push({ id, rule: 20, reason: `${Math.round(g * 100)} % of the footprint on an OSM grass, garden or park area (limit ${GREEN_MAX * 100} %)` });
+            if (g > limit) out.push({ id, rule: 20, reason: `${Math.round(g * 100)} % of the footprint on an OSM grass, garden or park area (limit ${limit * 100} %)` });
           }
         });
       });

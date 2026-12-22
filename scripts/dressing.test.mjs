@@ -347,14 +347,14 @@ test('dressingErrors rule 9: 60 m from religious landmarks and avoid points', ()
   assert.ok(!errorsOf((d, s) => { atVinha(d, s); s.sites[2].near_ok = [{ landmark: 'populo', source: 'natal-braga' }]; }).some((e) => /^\[9\]/.test(e)));
   has(errorsOf((d, s) => { atVinha(d, s); s.sites[2].near_ok = [{ landmark: 'populo', source: 'no-source' }]; }), /^\[9\] site natal\/municipal: near_ok needs/);
   // The spec (Phase 1 unit tests) says the market on the avenida landmark
-  // point fails rule 9. On the real data its nearest stall is 62.6 m from the
-  // Congregados centre, so it passes by 2.6 m (a deviation, in the evidence);
+  // point fails rule 9. On the real data its nearest stall is 60.9 m from the
+  // Congregados centre, so it passes by 0.9 m (a deviation, in the evidence);
   // 5 m nearer it fails.
   const avenida = LANDMARKS.find((l) => l.id === 'avenida-central');
   const church = LANDMARKS.find((l) => l.id === 'congregados');
-  assert.deepEqual(errorsOf((d, s) => { s.sites[1].at = [avenida.lat, avenida.lon]; }), []);
+  assert.deepEqual(errorsOf((d, s) => { s.sites[1].at = [avenida.lat, avenida.lon]; }).filter((e) => /^\[9\]/.test(e)), []);
   has(errorsOf((d, s) => { s.sites[1].at = [avenida.lat - 5 / 110574, avenida.lon]; }), /^\[9\] site natal\/avenida prop \d+ \(.*\): under 60 m from congregados/);
-  // where the site stands, the nearest prop keeps 96 m (the spec's measure)
+  // where the site stands, the nearest prop keeps 143 m (the spec's measure)
   const real = Math.min(...DOC.sets[0].sites[1].props.map((p) => planeM(propAt(DOC.sets[0].sites[1], p, LAT0), [church.lat, church.lon], LAT0)));
   assert.ok(real > 90, `nearest prop ${real.toFixed(1)} m`);
   // an avoid point
@@ -434,8 +434,8 @@ test('data/dressing.json: the Natal table of the spec', () => {
   assert.deepEqual(garden.filter((p) => p.kind === 'rena').map((p) => p.coat), ['white', 'brown', 'white', 'brown']);
   const tunnel = sites['natal/mercado'].props.filter((p) => p.kind === 'festao' && p.dz2 !== p.dz);
   assert.equal(tunnel.length, 12);
-  for (const p of tunnel) assert.ok(Math.abs(Math.hypot(p.dx2 - p.dx, p.dz2 - p.dz) - 18.39) < 0.01, 'a tunnel row is 18.39 m');
-  assert.deepEqual([...new Set(tunnel.map((p) => Math.min(p.dz, p.dz2)))], [-48, -34, -20, -6, 8, 22]);
+  for (const p of tunnel) assert.ok(Math.abs(p.dx2 - p.dx) < 10.3, 'a tunnel row spans the paved walkway, not the lawns');
+  assert.deepEqual([...new Set(tunnel.map((p) => Math.min(p.dz, p.dz2)))], [-52, -38, -24, -10, 4, 18]);
   // every new row: claim:false on the festival source, with the market window
   for (const p of [...sites['natal/mercado'].props, ...sites['natal/avenida'].props.filter((q) => q.kind === 'festao')]) {
     assert.deepEqual([p.claim, p.source, p.year, p.when.day.to], [false, 'natal-braga', 2026, '2027-01-06']);
@@ -857,8 +857,12 @@ test('placement rule 20: a large solid prop keeps 10 % or less of its footprint 
   assert.deepEqual(hit([lawn(-30, -30, 30, 30, 1), lawn(-8, -12, 8, 12, 1)]), [], 'the rink stands in the hole');
   // two separate areas do not cancel each other
   assert.equal(hit([lawn(-30, -30, 30, 30, 1), lawn(-8, -12, 8, 12, 2)])[0].rule, 20);
-  // a prop that is not a large kind is not tested
-  assert.deepEqual(hit([lawn(-30, -30, 30, 30)], { kind: 'banca', solid_r: 1.8 }), []);
+  assert.deepEqual(hit([lawn(-30, -30, 30, 30)], { kind: 'rena', solid_r: 0.9 }), []);
+  const stall = { kind: 'banca', solid_wd: [2, 3] }, string = { kind: 'festao', solid_r: 0.35, dx: 0, dz: 0, dx2: 9, dz2: 0 };
+  assert.equal(hit([lawn(-30, -30, 30, 30)], stall)[0].rule, 20, 'a stall on the lawn');
+  assert.deepEqual(hit([lawn(1, -30, 30, 30)], stall), [], 'a stall with its back at the kerb');
+  assert.deepEqual(hit([lawn(8, -30, 30, 30)], string).map((x) => x.id.endsWith('anchor B')), [true], 'one pole of a string on the lawn');
+  assert.deepEqual(hit([lawn(9.5, -30, 30, 30)], string), [], 'both poles inside the kerb');
   // each anchor of the gate is tested: only B on the lawn names anchor B
   const gate = { kind: 'portico-mercado', solid_r: 1.6, dx: 0, dz: 0, dx2: 12, dz2: 0 };
   const v = hit([lawn(8, -5, 30, 5)], gate);
@@ -873,6 +877,10 @@ test('rule 20 on the real data: the carousel, the gate, the stage and the wheel 
   assert.ok(world.green.length > 500, 'the OSM green areas loaded');
   const bad = placementViolations(DOC, world, LAT0).filter((v) => v.rule === 20);
   assert.deepEqual(bad, []);
+  const market = clone(DOC);
+  const stalls = market.sets[0].sites.find((s) => s.id === 'natal/mercado').props;
+  [stalls[1].dx, stalls[1].dz] = [6, -42];
+  assert.deepEqual(placementViolations(market, world, LAT0).map((v) => [v.rule, v.id]), [[20, 'natal/mercado prop 1 (banca)']], 'the lawn spot of the owner screenshot of 2026-12-22');
   // the old carousel spot (dx 14, dz 39) stood on a garden bed
   const old = clone(DOC);
   const car = old.sets[0].sites[0].props.find((p) => p.kind === 'carrossel');

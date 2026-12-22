@@ -2,7 +2,8 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { lisbonDay } from '../src/festas-core.js';
-import { ARRIVAL, dailyRoute,holdLinks, LINE_START, PENALTY_SPOT, readHolds, SAVE_KEY } from '../src/rodovia-play-core.js';
+import { ARRIVAL, dailyRoute, holdLinks, PENALTY_SPOT, readHolds, SAVE_KEY, SKATE_SPOT } from '../src/rodovia-play-core.js';
+import { createSkateBot } from './skate-bot.mjs';
 
 const arg = (key, fallback) => {
   const i = process.argv.indexOf(`--${key}`);
@@ -162,40 +163,105 @@ async function checkClimb(browser, phone) {
   await closePark(opened, 'the climb');
 }
 
-async function checkLine(browser, phone) {
-  const opened = await openGames(browser, LINE_START, { phone });
+function watchSkate() {
+  const { game } = window.__braga.rodoviaPlay;
+  const { walk } = window.__braga;
+  const turn = (a, b) => [0.223 * a + 0.975 * b, 0.975 * a - 0.223 * b];
+  const bot = window.__makeSkateBot((x, z) => turn(x + 267.2, z - 233.6));
+  const real = game.session.step;
+  const seen = [], moments = [];
+  let pressNext = false;
+  const skate = window.__skate = { seen, frozen: null, wait: [], bot: false, across: false };
+  game.session.step = (dt, x, z) => {
+    if (skate.frozen) return [];
+    if (skate.across) {
+      const { body } = game.skater;
+      if (body.mode === 'roll' && body.speed > 3) game.press();
+      const events = real(dt, body.mode === 'air' && body.spin < Math.PI / 2 ? 1 : 0, 1);
+      seen.push(...events);
+      if (body.mode === 'fall' && body.fall < 0.7) skate.frozen = 'fall';
+      return events;
+    }
+    if (skate.bot) {
+      if (pressNext) game.press();
+      const hands = bot.next(game.skater.body);
+      pressNext = hands.press;
+      walk.setInput(hands.x, hands.z);
+    }
+    const events = real(dt, x, z);
+    seen.push(...events);
+    const { body } = game.skater;
+    const now = body.mode === 'grind' ? 'grind' : body.trick && body.trickLeft < 0.24 ? 'flip' : body.vert && body.vy < 1 ? 'air' : null;
+    if (now && skate.wait.includes(now) && !moments.includes(now)) {
+      moments.push(now);
+      skate.frozen = now;
+    }
+    return events;
+  };
+}
+
+async function installSkateBot(page) {
+  await page.evaluate(`window.__makeSkateBot = ${createSkateBot}`);
+  await page.evaluate(watchSkate);
+}
+
+async function checkSkate(browser, phone) {
+  const opened = await openGames(browser, SKATE_SPOT, { phone });
   const { page, who, shot } = opened;
-  if (await pressPlay(opened, 'line', phone)) {
-    await page.waitForTimeout(600);
-    await shot('line-start');
-    const ride = page.evaluate(async () => {
-      const b = window.__braga, p = window.__play, { rings, state } = b.rodoviaPlay.game;
-      await p.until(() => {
-        const ring = rings[state.next], riding = b.walk.riding;
-        if (state.over || !ring || !riding) return true;
-        const [x, z] = p.here();
-        const far = Math.hypot(ring.x - x, ring.z - z);
-        const want = Math.atan2(ring.x - x, -(ring.z - z));
-        const off = Math.atan2(Math.sin(want - riding.heading), Math.cos(want - riding.heading));
-        const fast = riding.speedKmh > 17 || (Math.abs(off) > 0.7 && riding.speedKmh > 8);
-        b.walk.setInput(Math.max(-1, Math.min(1, off * 2.5)), fast ? -0.3 : 0.8);
-        if (ring.high && far < 2.4) b.walk.jump();
-        return false;
-      }, 62);
-      b.walk.setInput(0, 0);
-      return { over: state.over, next: state.next, points: state.points, left: state.left, total: rings.length };
+  if (await pressPlay(opened, 'skate', phone)) {
+    await installSkateBot(page);
+    await page.waitForTimeout(900);
+    await shot('skate-start');
+    if (phone) await page.locator('.hud-act').tap();
+    else await page.keyboard.press('Space');
+    report(await page.evaluate(() => window.__play.until(() => window.__skate.seen.some((e) => e.id === 'jump'), 2)), `${who}: the button makes the board jump`);
+    await page.evaluate(() => window.__play.until(() => window.__braga.rodoviaPlay.game.skater.body.mode === 'roll', 2));
+    await page.evaluate(() => { Object.assign(window.__skate, { bot: true, wait: ['grind', 'flip', 'air'] }); });
+    for (const moment of ['grind', 'flip', 'air']) {
+      const came = await page.waitForFunction((want) => window.__skate.frozen === want, moment, { timeout: 20000 }).then(() => true, () => false);
+      report(came, `${who}: the line has a ${moment}`);
+      if (!came) break;
+      await page.waitForTimeout(700);
+      await shot(`skate-${moment}`);
+      await page.evaluate(() => { window.__skate.frozen = null; });
+    }
+    const end = await page.evaluate(async () => {
+      const { game } = window.__braga.rodoviaPlay;
+      await window.__play.until(() => game.state.best > 100, 15);
+      window.__skate.bot = false;
+      window.__braga.walk.setInput(0, 0);
+      const { best } = game.state;
+      game.state.left = Math.min(game.state.left, 0.3);
+      await window.__play.until(() => game.state.over, 5);
+      return { best, over: game.state.over, tricks: window.__skate.seen.filter((e) => e.id === 'land').flatMap((e) => e.tricks.map((x) => x.id)) };
     });
-    await page.waitForTimeout(3500);
-    await shot('line-ride');
-    const end = await ride;
     await page.waitForTimeout(500);
-    await shot('line-end');
+    await shot('skate-end');
+    const off = await page.evaluate(() => window.__play.until(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, 6));
     const save = await savedPark(page);
-    report(end.over === 'win', `${who}: a rider passes ${end.next} of ${end.total} rings (${end.points} points, ${Math.round(end.left)} s left)`);
-    report(save.best.line === end.points && !!save.gifts.skate, `${who}: the line leaves the points and the skateboard`);
-    report(await page.evaluate(() => !window.__braga.walk.riding && !window.__braga.walk.state.blocked), `${who}: the rider steps off on free ground`);
+    report(end.over === 'win', `${who}: the line gives ${end.best} points (${end.tricks.join(', ')})`);
+    report(save.best.skate === end.best && save.line?.points === end.best && !!save.gifts.skate, `${who}: the line leaves the points, the glow and the skateboard`);
+    report(off && !(await page.evaluate(() => window.__braga.walk.state.blocked)), `${who}: the rider steps off on free ground`);
+    await page.evaluate(() => window.__play.face([-245, 266]));
+    await page.waitForTimeout(900);
+    report(await page.evaluate(() => window.__braga.rodoviaPlay.group.getObjectByName('skate-trail').visible), `${who}: the best line of the day glows on the concrete`);
+    await shot('skate-glow');
+    if (!phone) {
+      await page.evaluate((p) => window.__play.place(p), SKATE_SPOT);
+      await page.waitForTimeout(500);
+      if (await pressPlay(opened, 'skate', phone)) {
+        await installSkateBot(page);
+        await page.evaluate(() => { window.__skate.across = true; });
+        report(await page.waitForFunction(() => window.__skate.frozen === 'fall', null, { timeout: 9000 }).then(() => true, () => false), `${who}: a landing across the board is a fall`);
+        await page.waitForTimeout(400);
+        await shot('skate-fall');
+        await page.evaluate(() => { Object.assign(window.__skate, { frozen: null, across: false }); });
+        await page.keyboard.press('Escape');
+        report(await page.evaluate(() => window.__play.until(() => !window.__braga.walk.active && !window.__braga.rodoviaPlay.game, 4)), `${who}: Escape in the middle of a ride leaves no game behind`);
+      }
+    }
   }
-  await closePark(opened, 'the line');
+  await closePark(opened, 'the skate park');
 }
 
 async function checkPenalty(browser, phone) {
@@ -238,7 +304,7 @@ async function checkPenalty(browser, phone) {
 }
 
 async function checkWords(browser, phone) {
-  const almost = { v: 1, best: { climb: 20, line: 900, penalty: 3 }, ghost: null, words: DOC.words.slice(1).map((w) => w.id), bridges: [0, 1, 2], gifts: { magnesio: 20261220, skate: 20261220, bola: 20261221 } };
+  const almost = { v: 1, best: { climb: 20, skate: 900, penalty: 3 }, ghost: null, words: DOC.words.slice(1).map((w) => w.id), bridges: [0, 1, 2], gifts: { magnesio: 20261220, skate: 20261220, bola: 20261221 } };
   const [first] = DOC.words;
   const opened = await openGames(browser, first.at, { phone, path: 'play', query: '&play3=1', save: almost });
   const { page, who, shot } = opened;
@@ -310,7 +376,7 @@ async function checkSpots(browser) {
       }
     }
     return spots.filter(([, p]) => seen[cell(p)] !== 1).map(([name]) => name);
-  }, [['climb', TOWER_SPOT], ['line', LINE_START], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
+  }, [['climb', TOWER_SPOT], ['skate', SKATE_SPOT], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
   report(shut.length === 0, `${who}: a path joins every game and every word${shut.length ? ` (closed: ${shut.join(', ')})` : ''}`);
   await closePark(opened, 'the walk between the spots');
 }
@@ -328,7 +394,7 @@ async function checkNoText(browser) {
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const TOGETHER = 3;
 const tasks = {
-  climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), line: () => checkLine(browser, false), linePhone: () => checkLine(browser, true),
+  climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
   menu: () => checkMenu(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser),
 };

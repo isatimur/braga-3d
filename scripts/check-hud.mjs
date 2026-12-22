@@ -3852,7 +3852,7 @@ async function gateDressNatal(sizeId, lang, tag) {
   P = await play3Open(sizeId, lang, tag, '&play3=dress', 'dress-natal-1');
   try {
     const { page } = P;
-    const shots = [['market', 'natal/avenida', poses['avenida-central']]];
+    const shots = [];
     // a pose in the frame of a site (+z along its heading, +x to its right, metres), looking at (tdx, tdz); free ground within 10 m
     const sitePose = (id, dx, dz, tdx, tdz, pitch) => page.evaluate(([id, dx, dz, tdx, tdz, pitch]) => {
       const B = window.__braga, S = 0.25, t = B.play3.dressing.state.siteAt[id], h = (82 * Math.PI) / 180;
@@ -3860,6 +3860,8 @@ async function gateDressNatal(sizeId, lang, tag) {
       const p = at(dx, dz), q = at(tdx, tdz), f = B.walk.freeNear(p.x, p.z, 10) || p;
       return { x: f.x, z: f.z, yaw: Math.atan2(q.x - f.x, -(q.z - f.z)), pitch };
     }, [id, dx, dz, tdx, tdz, pitch]);
+    shots.push(['market', 'natal/republica', await sitePose('natal/republica', -10.8, 20, -9, 60, 0.05)]);
+    shots.push(['south-row', 'natal/avenida', await sitePose('natal/avenida', 25.4, -14, 24.5, 30, 0.05)]);
     // the tunnel of crossed strings (natal-v2.md, Gate edits step 6): 8 m before the first X pair (site dx 0, dz -56), looking east
     shots.push(['tunnel', 'natal/mercado', { x: -38.627, z: -29.399, yaw: 1.4312, pitch: 0.3 }]);
     // the north garden (natal-v2.md, Gate edits step 6, v2c): on the promenade (site dx -4, dz 0), looking at the middle of the garden (dx -21, dz 15)
