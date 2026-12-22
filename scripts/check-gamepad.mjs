@@ -156,6 +156,24 @@ try {
   report(new Set(visited).size === 5, `the left stick climbs four holds (${visited.join(' -> ')})`);
   await shot('climb');
 
+  await page.evaluate(async () => {
+    const { walk, rodoviaPlay } = window.__braga;
+    walk.standUp();
+    await rodoviaPlay.start('crux-middle');
+  });
+  await page.waitForTimeout(800);
+  const rows = () => page.evaluate(() => window.__braga.rodoviaPlay.game?.state.rows.join() ?? null);
+  const from = await rows();
+  await sticks([0, -1, 0, 0]);
+  await frames(4);
+  await sticks([0, 0, 0, 0]);
+  await frames(4);
+  await press('cross');
+  const moved = await rows();
+  report(!!moved && moved !== from, `the stick and the cross move one limb on a route (${from} to ${moved})`);
+  await press('circle');
+  report(await page.waitForFunction(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, null, { timeout: 5000 }).then(() => true, () => false), 'the circle lets go of the wall');
+
   await page.evaluate(() => { window.__padIn = false; });
   await page.waitForTimeout(400);
   report(!(await page.evaluate(() => document.documentElement.hasAttribute('data-pad'))), 'the HUD goes back to keys when the pad leaves');

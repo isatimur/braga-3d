@@ -9,7 +9,7 @@ const solidAt = (x, z) => layout.solids.some(([sx, sz, w, d]) => x >= sx && x <=
 
 test('the park download is at most 4 MB and holds only known files', () => {
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files, ['depth.png', 'ground.jpg', 'holds.json', 'layout.json', 'leaf.png', 'mesh.png', 'mirror-height.png', 'mirror.jpg', 'parts.bin', 'pitches.png']);
+  assert.deepEqual(files, ['crux.json', 'depth.png', 'ground.jpg', 'holds.json', 'layout.json', 'leaf.png', 'mesh.png', 'mirror-height.png', 'mirror.jpg', 'parts.bin', 'pitches.png']);
   const total = files.reduce((sum, f) => sum + statSync(new URL(f, dir)).size, 0);
   assert.ok(total <= 4 * 1024 * 1024, `${(total / 1048576).toFixed(2)} MB`);
 });

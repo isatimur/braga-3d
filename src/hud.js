@@ -11,6 +11,7 @@ import { t } from './i18n.js';
 import { layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
+const URGENT = 3;
 const SLOTS = ['tl', 'tr', 'tc', 'rc', 'bl', 'br', 'bc'];
 // the mode each sheet opens in (spec 3.6); setMode closes the others
 const SHEET_MODES = { mission: 'walk', chat: 'walk', people: 'walk', place: 'walk', coder: 'walk', learn: 'walk', 'festa-card': 'walk', 'game-help': 'game', 'game-finale': 'game', 'game-clue': 'game' };
@@ -182,10 +183,10 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   const statuses = []; // [{ key, value, anchor }] newest last
   function renderBc() {
     const cur = queue.current();
-    const toast = !!cur;
+    const st = statuses[statuses.length - 1] || null;
+    const toast = !!cur && (!st?.first || cur.priority >= URGENT);
     toastEl.hidden = !toast;
     if (toast && toastEl.textContent !== cur.text) toastEl.textContent = cur.text;
-    const st = statuses[statuses.length - 1] || null;
     statusEl.hidden = toast || !st;
     // the status line holds one value: text, or a mounted node
     const want = st ? st.value : null;
@@ -219,16 +220,16 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     renderBc();
     armToast();
   }
-  function status(key, value) {
+  function status(key, value, { first = false } = {}) {
     const i = statuses.findIndex((s) => s.key === key);
     if (i >= 0) {
       const old = statuses[i];
-      if (old.value === value) return;
+      if (old.value === value && old.first === first) return;
       unmountStatus(old);
       statuses.splice(i, 1);
     }
     if (value != null && value !== '') {
-      const entry = { key, value: value instanceof Node ? value : String(value), anchor: null };
+      const entry = { key, value: value instanceof Node ? value : String(value), anchor: null, first };
       if (entry.value instanceof Node && entry.value.parentNode) {
         entry.anchor = document.createComment(`hud-status ${key}`);
         entry.value.parentNode.insertBefore(entry.anchor, entry.value);

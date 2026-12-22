@@ -17,6 +17,16 @@ updates it automatically.
 
 ## Session Log
 
+### Three climbing routes, limb by limb (2026-12-22, branch rodovia-crux)
+- Torre Viva has three fixed routes next to the daily one: Rio Este, A Cobra, O Teto. The idea comes from the owner's Rodovia-Crux; the code is new. One move is one hand or one foot. Tap a hold, or pick it with the stick and press the button.
+- `src/crux-core.js` holds the rules (no three.js), `src/crux-game.js` the holds, the rope and the body. `scripts/make-crux.mjs` puts the holds on the tower mesh and writes `assets/rodovia/crux.json`; `--check` compares.
+- The holds are one instanced mesh of 120, always on the tower. The save keeps the best points and stars in `crux`.
+- The easy route proposes the next move; on the other two the player picks every hold. "Let go", Q or the pad circle ends a climb.
+- When two games are in reach, the Play button now offers the nearest one, and the status line names it.
+- `hud.status(..., { first: true })` keeps the strength above ordinary toasts. The action button of a park game is refreshed every frame: with the old 0.2 s tick, a press right after a direction was lost.
+- Checks: `node --test scripts/crux-core.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-play.mjs --only crux,cruxPhone,spots`.
+- Not verified: a real phone, a real pad, and how hard the routes feel to a person. The texts are not reviewed.
+
 ### The skate park, stage 4, solo part (2026-12-22, branch rodovia-skate, on top of rodovia-live)
 - "A Linha" is a real skate game now: 90 s on the ramps, the rail and the ledge of the park model. The stick pushes, brakes and steers. One button jumps on the ground and does a trick in the air: the stick picks a kickflip, a heelflip, a shove or a grab. Grinds start when the board comes down on a rail. Different tricks in one line multiply; a fall loses the line. The ring game is gone.
 - The best line of the day stays on the concrete as a glowing trail, also outside the game. `best.skate` and `line` in the park save hold it.

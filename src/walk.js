@@ -741,6 +741,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     else if (seat) standUp();
     else jump();
   }
+  function letGo() {
+    if (seat?.hold) seat.hold.letGo?.();
+    else if (seat) standUp();
+  }
   function playNextStation() {
     if (!audio.radio.on) audio.setRadio(true);
     else audio.nextStation();
@@ -756,7 +760,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   let pad = PAD_IDLE;
   const padButtons = {
     cross: pressJump,
-    circle: () => { if (seat && !seat.hold) standUp(); },
+    circle: letGo,
     triangle: switchView,
     r3: () => {
       lookYaw = Math.atan2(Math.sin(faceYaw - yaw), Math.cos(faceYaw - yaw));
@@ -771,7 +775,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (!now || now.lost) {
       if (now) {
         hud?.setPad(null);
-        hud?.say(t('Геймпад отключён'));
+        hud?.say(t('Геймпад отключён'), { priority: 3 });
       }
       pad = PAD_IDLE;
       return;
@@ -812,6 +816,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       e.preventDefault();
       if (e.repeat) return true;
       pressJump();
+      return true;
+    }
+    if (e.code === 'KeyQ' && !e.repeat && seat?.hold?.letGo) {
+      letGo();
       return true;
     }
     if (e.code === 'KeyR' && !e.repeat) {

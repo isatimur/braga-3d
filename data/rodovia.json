@@ -55,6 +55,33 @@
         "slide": { "pt": "Slide", "en": "Slide", "ru": "Слайд", "reviewed": false }
       }
     },
+    "crux": {
+      "name": { "pt": "Torre Viva: vias", "en": "Living Tower: routes", "ru": "Живая башня: трассы", "reviewed": false },
+      "help": { "pt": "Toca num anel. Os pés dão força, o ouro é para as mãos, o vermelho escorrega.", "en": "Tap a ring. Feet give strength, gold is for hands, red is slippery.", "ru": "Жми на кольцо. Ноги дают силы, золото берут рукой, красное скользит.", "reviewed": false },
+      "helpKeys": { "pt": "Clica num anel, ou WASD e X. Pés dão força, ouro com a mão, vermelho escorrega.", "en": "Click a ring, or WASD then X. Feet give strength, gold is for hands, red slips.", "ru": "Кликни кольцо, или WASD и X. Ноги дают силы, золото рукой, красное скользит.", "reviewed": false },
+      "win": { "pt": "Chegaste ao topo!", "en": "You reached the top!", "ru": "Ты на вершине!", "reviewed": false },
+      "lose": { "pt": "Três quedas. Tenta outra vez!", "en": "Three falls. Try again!", "ru": "Три срыва. Попробуй ещё раз!", "reviewed": false },
+      "again": { "pt": "Sobe os pés: esticado, gastas mais força.", "en": "Bring your feet up: a long stretch burns strength.", "ru": "Подтягивай ноги: растянутым устаёшь быстрее.", "reviewed": false },
+      "score": { "pt": "{points} pontos · {clean} sem quedas · {gold} ouro · {fast} tempo", "en": "{points} points · {clean} no falls · {gold} gold · {fast} time", "ru": "{points} очков · {clean} без срывов · {gold} золото · {fast} время", "reviewed": false },
+      "caught": { "pt": "A corda segura-te! Queda {n} de 3", "en": "The rope holds you! Fall {n} of 3", "ru": "Верёвка держит! Срыв {n} из 3", "reviewed": false },
+      "clip": { "pt": "Corda presa: podes cair até aqui", "en": "Clipped in: a fall ends here", "ru": "Страховка: ниже не упадёшь", "reviewed": false },
+      "slip": { "pt": "Escorrega! Aqui só com o pé", "en": "Slippery! Use a foot here", "ru": "Скользко! Сюда лучше ногой", "reviewed": false },
+      "gold": { "pt": "Ouro {n} de {total}", "en": "Gold {n} of {total}", "ru": "Золото {n} из {total}", "reviewed": false },
+      "status": { "pt": "Força {grip} · Ouro {gold}/{total} · {time}/{limit} s", "en": "Strength {grip} · Gold {gold}/{total} · {time}/{limit} s", "ru": "Силы {grip} · Золото {gold}/{total} · {time}/{limit} с", "reviewed": false },
+      "off": { "pt": "Largar", "en": "Let go", "ru": "Отпустить", "reviewed": false },
+      "told": { "pt": "Força {grip} · {line}", "en": "Strength {grip} · {line}", "ru": "Силы {grip} · {line}", "reviewed": false },
+      "limbs": {
+        "leftHand": { "pt": "Mão esquerda", "en": "Left hand", "ru": "Левая рука", "reviewed": false },
+        "rightHand": { "pt": "Mão direita", "en": "Right hand", "ru": "Правая рука", "reviewed": false },
+        "leftFoot": { "pt": "Pé esquerdo", "en": "Left foot", "ru": "Левая нога", "reviewed": false },
+        "rightFoot": { "pt": "Pé direito", "en": "Right foot", "ru": "Правая нога", "reviewed": false }
+      },
+      "routes": {
+        "easy": { "pt": "Rio Este, fácil", "en": "River Este, easy", "ru": "Река Эште, легко", "reviewed": false },
+        "middle": { "pt": "A Cobra, média", "en": "The Snake, medium", "ru": "Змейка, средне", "reviewed": false },
+        "hard": { "pt": "O Teto, difícil", "en": "The Roof, hard", "ru": "Нависание, сложно", "reviewed": false }
+      }
+    },
     "penalty": {
       "name": { "pt": "Penáltis", "en": "Penalties", "ru": "Пенальти", "reviewed": false },
       "help": { "pt": "Primeiro o lado, depois a altura. Tens cinco remates.", "en": "First the side, then the height. You have five shots.", "ru": "Сначала сторона, потом высота. У тебя пять ударов.", "reviewed": false },
