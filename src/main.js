@@ -105,6 +105,7 @@ const PLAY = /^\/play\/?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
 const RODOVIA = CITY.id === 'braga' && params.get('rodovia') === '1';
 const RODOVIA_LOAD_M = 700;
+const PARK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V9M8 9.5a3.6 3.6 0 1 1 0-7 3.6 3.6 0 0 1 0 7M3 14h10" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
@@ -1131,6 +1132,28 @@ async function start() {
   let rodovia = null;
   let rodoviaLoad = null;
   let rodoviaSolid = false;
+  let rodoviaText = null;
+  let rodoviaPlay = null;
+  let rodoviaPlayLoad = null;
+  const rodoviaTextLoad = RODOVIA && hud
+    ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js')])
+      .then(async ([m, core]) => {
+        const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), dev: import.meta.env.DEV === true, host: location.hostname, params });
+        if (!doc) return null;
+        rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords };
+        hud.menu.add({ id: 'rodovia', label: doc.ui.title[language] ?? doc.ui.title.en, icon: PARK_SVG, group: 'play', order: 6, modes: ['walk'], onPress: () => core.walkIntoPark(walk, rodoviaZone) });
+        return rodoviaText;
+      })
+      .catch((e) => { console.warn('[braga] rodovia games off', e); return null; })
+    : null;
+  const rodoviaWords = () => (rodoviaText ? rodoviaText.words(rodoviaText.store.read(), rodoviaText.doc) : []);
+  const loadRodoviaPlay = () => {
+    rodoviaPlayLoad ??= Promise.all([rodoviaTextLoad, import('./rodovia-play.js')])
+      .then(async ([found, { createRodoviaPlay }]) => {
+        if (!found) return;
+        rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, now: festasNow, onWords: () => learn?.syncWords() });      })
+      .catch((e) => { console.warn('[braga] rodovia games off', e); });
+  };
   const updateRodovia = (dt) => {
     if (!rodoviaZone) return;
     if (!rodoviaLoad && debug.ready && rodoviaZone.distanceM(camera.position.x, camera.position.z) < RODOVIA_LOAD_M) {
@@ -1142,8 +1165,10 @@ async function start() {
     if (rodovia && walk && !rodoviaSolid) {
       rodoviaSolid = true;
       walk.addSolids(rodovia.solids);
+      if (hud) loadRodoviaPlay();
     }
     rodovia?.update(dt, camera);
+    rodoviaPlay?.update(dt);
   };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
@@ -1851,7 +1876,7 @@ async function start() {
                 debug.missions = missions;
                 learnMod?.then((m) => m && m.createLearn({
                   walk, missions, debug, hud,
-                  festasWords: () => festas?.words() ?? [],
+                  festasWords: () => [...(festas?.words() ?? []), ...rodoviaWords()],
                   street: () => (life?.street?.object?.visible ? life.street.built : null),
                   landmarks: () => marks.items.map((it, i) => ({ id: it.data.id, outline: outlines[i] ?? null })),
                   now: () => life?.live.now() ?? new Date(),
@@ -1922,6 +1947,7 @@ async function start() {
         hud, mountTool, doc: r.doc, mark: r.mark, festasDoc: fd?.doc ?? null, caderneta: cad, landmarks, petsDoc: pd,
         getLearn: () => learn, goMap: () => { if (walk?.active) walk.stop(); },
         assetUrl, isVisit: () => !!visit, onEvent: festasEmit,
+        getPark: async () => { const found = await rodoviaTextLoad; return found && { doc: found.doc, save: found.store.read() }; },
       });
     }).then((m) => { mochila = m; }).catch((e) => { mochila = null; console.warn('[braga] mochila off', e); });
   }

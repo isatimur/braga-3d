@@ -1577,7 +1577,24 @@
         "2026-12-22: npm test 1058/1058; npm run verify OK; check-rodovia all passed on desktop and phone sizes",
         "2026-12-22: budget at rodovia-east desktop 276 calls of 329 and 3.09 M triangles of 3.36 M; phone 133 of 191 and 1.36 M of 1.59 M"
       ],
-      "notes": "Branch rodovia-games. Open: a real phone, and the games of stages 2 to 6."
+      "notes": "Merged as PR #30. Open: a real phone, and the live games."
+    },
+    {
+      "id": "braga-078",
+      "priority": 78,
+      "area": "play",
+      "title": "Parque da Rodovia, solo games, words and gifts (docs/specs/rodovia-games-v1.md)",
+      "user_visible_behavior": "With ?rodovia=1 a visitor climbs the tower, rides the ring line and shoots penalties, finds eight Portuguese words and four bridges, and sees six park gifts in the backpack.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/rodovia-play.test.mjs",
+        "node scripts/check-rodovia-play.mjs",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-22: check-rodovia-play plays every game on desktop and phone sizes"
+      ],
+      "notes": "The texts of data/rodovia.json wait for a pt-PT reviewer; the live site hides them without ?unreviewed=1. Open: a real phone, live play."
     },
     {
       "id": "ms-roof-gate",

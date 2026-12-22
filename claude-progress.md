@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### Rodovia park, solo games, words and gifts (2026-12-22, branch rodovia-play)
+- Three solo games under `?rodovia=1`: Torre Viva (a daily route over the 599 real holds, grip, ghost of the own best climb), A Linha (10 rings on the skateboard, 60 s, combo), Penáltis (5 shots, a keeper who learns the favourite side). Eight word spots, four bridges and six gifts. The HUD menu entry "Parque da Rodovia" brings the walker there.
+- `src/rodovia-play-core.js` holds the rules and the save (`braga-parque-v1`). `src/rodovia-games.js` draws the games, `src/rodovia-play.js` holds the spots, cards and gifts, `src/figure-pose.js` puts hands and feet on the holds. `walk.sit` takes a third argument for a game that reads the stick and poses the figure.
+- Texts are in `data/rodovia.json` with the same review gate as `learn.json`. They are not reviewed, so on the live site the games need `?unreviewed=1`. Do not set `reviewed` without a native reader.
+- The backpack shows a park section; the phrase book gets the park words with the key prefix `r:`. `mochila.json` did not change.
+- `node scripts/export-rodovia-holds.mjs` writes `assets/rodovia/holds.json` from the workshop project.
+- Checks: `node --test scripts/rodovia-play.test.mjs`, `PLAYWRIGHT_CORE=... node scripts/check-rodovia-play.mjs`.
+- Not verified: a real phone, and how hard the games feel to a person (a script played them). Next: live play, stage 3.
+
 ### Rodovia park, stage 1 of the games plan (2026-12-22, worktree braga-3d-wt-rodovia, branch rodovia-games)
 - `?rodovia=1` puts Parque da Rodovia in the city: climbing tower, skate park, 10 pitches, pond and river, 4 bridges, 178 trees, lamps. Without the flag the city asks for no park file. Spec: `docs/specs/rodovia-games-v1.md`. Plan: `docs/superpowers/plans/2026-12-22-rodovia-park.md`.
 - `src/rodovia-core.js` holds the outline, the sloped floor and the rules that clear old paths, squares, trees and water inside the park. Buildings are never removed from the list, because facade colours depend on the index; `keepClear` masks them. `streetscape.js` fetches its own data, so it takes a `clearStreet` function through `life.js`.

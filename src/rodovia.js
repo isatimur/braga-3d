@@ -12,6 +12,8 @@ const INSIDE_PX = 1024;
 const GROUND_LIFTED = new Set(['streetlamp', 'bench']);
 const LAWN_EYE_M = 12;
 const LAWN_BLADE_SCALE = 0.2;
+const FLOOR_CELL_M = 0.25;
+const FLOOR_TOP_M = 0.3;
 const LAMP_REACH_M = 17;
 const TINTS =[[0.11, 0.17, 0.035], [0.17, 0.2, 0.04], [0.32, 0.27, 0.045], [0.42, 0.22, 0.035], [0.34, 0.1, 0.03]];
 const TINT_SHARE = [38, 65, 82, 94, 101];
@@ -236,7 +238,25 @@ function scatter(geometry, material, spots, name) {
   return mesh;
 }
 
-function createLawn(material, layout, heightAt, radius, cell, blades) {
+function thinFloors({ positions, normals, indices }) {
+  const cells = new Set();
+  const cellOf = (x, z) => Math.floor(x / FLOOR_CELL_M) * 65536 + Math.floor(z / FLOOR_CELL_M);
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => Array.from(positions.slice(indices[t + k] * 3, indices[t + k] * 3 + 3)));
+    if (normals[indices[t] * 3 + 1] < 0.9 || Math.max(a[1], b[1], c[1]) > FLOOR_TOP_M) continue;
+    const longest = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2]));
+    const steps = Math.ceil((longest / FLOOR_CELL_M) * 1.5);
+    for (let i = 0; i <= steps; i++) {
+      for (let j = 0; j <= steps - i; j++) {
+        const u = i / steps, v = j / steps, w = 1 - u - v;
+        cells.add(cellOf(a[0] * w + b[0] * u + c[0] * v, a[2] * w + b[2] * u + c[2] * v));
+      }
+    }
+  }
+  return (x, z) => cells.has(cellOf(x, z));
+}
+
+function createLawn(material, layout, heightAt, floored, radius, cell, blades) {
   const reach = Math.ceil(radius / cell), most = Math.ceil(Math.PI * (reach + 1) ** 2);
   const mesh = new THREE.InstancedMesh(bladeClump(2718, blades, [1, 1, 1], [1, 1, 1], (cell * 0.75) / LAWN_BLADE_SCALE), material, most);
   mesh.name = 'rodovia-lawn';
@@ -262,7 +282,7 @@ function createLawn(material, layout, heightAt, radius, cell, blades) {
         for (let j = cj - reach; j <= cj + reach; j++) {
           if ((i - ci) ** 2 + (j - cj) ** 2 > reach * reach) continue;
           const x = (i + chance(i, j, 1)) * cell, z = (j + chance(i, j, 2)) * cell;
-          if (!inOutline(x, z) || onPitch(x, z)) continue;
+          if (!inOutline(x, z) || onPitch(x, z) || floored(x, z)) continue;
           const y = heightAt(x, z);
           if (y < -1.3) continue;
           mesh.setMatrixAt(count++, matrixOf(x, y - 0.01, z, chance(i, j, 3) * 6.28, LAWN_BLADE_SCALE, 0.05 + chance(i, j, 4) ** 2 * 0.06));
@@ -477,7 +497,7 @@ export async function createRodovia({ scene, zone, ground, atmosphere, lite = fa
   put(litterGeometry(layout.trees, heightAt, lite ? 0.35 : 1), surfaces.litter, 'rodovia-litter');
   await nextTask();
 
-  const lawn = createLawn(surfaces.lawn, layout, heightAt, shared.uLawnRadius.value, 0.24, lite ? 8 : 12);
+  const lawn = createLawn(surfaces.lawn, layout, heightAt, thinFloors(still), shared.uLawnRadius.value, 0.24, lite ? 8 : 12);
   group.add(lawn.mesh);
 
   const bushes = bank.filter(([, y], i) => i % (lite ? 26 : 34) === 0 && y > -1.1);
