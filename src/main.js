@@ -103,6 +103,8 @@ if (LITE || perf.cfg.waterLite) {
 // e-scooters (street-missions.js). The map at / has none of them.
 const PLAY = /^\/play\/?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
+const RODOVIA = CITY.id === 'braga' && params.get('rodovia') === '1';
+const RODOVIA_LOAD_M = 700;
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
@@ -372,6 +374,9 @@ async function start() {
     }
   }
   mark('fits');
+  const rodoviaCore = RODOVIA ? await import('./rodovia-core.js') : null;
+  const rodoviaZone = rodoviaCore?.createZone(project, proj.S) ?? null;
+  if (rodoviaZone) terrain.addPad(rodoviaZone.pad);
   for (const f of fits) if (!f.fallback) terrain.addPad(padFor(f));
   ground.userData.applyPads();
   mark('pads');
@@ -405,6 +410,7 @@ async function start() {
 
   // the rest of the data (roads, buildings, nature, tables)
   if (earlyData) loaded = await dataLoad.all;
+  if (rodoviaZone) loaded = { ...rodoviaCore.clearCity(loaded, rodoviaZone, project), netPre: null };
   mark('dataAll');
   const { routes, roads, status, buildings } = loaded;
   debug.dataStatus = status;
@@ -463,6 +469,7 @@ async function start() {
   loader.set(0.72, t('Возводим здания'));
   await nextFrame();
   const outlines = landmarks.map((l) => footprints?.[l.id]?.outline?.map((q) => project(q[0], q[1])) ?? null);
+  const keepClear = [...outlines.filter(Boolean), ...(rodoviaZone ? [rodoviaZone.outline] : [])];
   // the pools of a landmark (its OSM water parts, a fountain basin): the
   // walker and the crowd keep out of them, also on an open square
   const pools = landmarks.map((l) => (footprints?.[l.id]?.parts || []).filter((p) => p.tag === 'water' && p.pts?.length > 2).map((p) => p.pts.map((q) => project(q[0], q[1]))));
@@ -512,7 +519,7 @@ async function start() {
   const buildingPlans = fits.filter(planned).map(planOf);
   debug.buildingPlans = buildingPlans; // checks: which house a model box masks, and why
   const city = buildBuildings(buildings, project, heightAt, {
-    outlines: outlines.filter(Boolean),
+    outlines: keepClear,
     plans: buildingPlans,
   }, loaded.passages, nearFirst ? { region: { x: startAt.x, z: startAt.z, r0: 0, r1: nearU } } : {});
   scene.add(city.group);
@@ -546,7 +553,7 @@ async function start() {
       heightAt,
       material: marks.material,
       nature: loaded.nature,
-      holes: [...city.footprints, ...outlines.filter(Boolean)],
+      holes: [...city.footprints, ...keepClear],
       lite: !!perf.caps.mobile,
     });
     scene.add(schools.group);
@@ -619,7 +626,7 @@ async function start() {
       for (const m of [900, Infinity]) {
         await idle();
         const before = city.solids.length;
-        buildBuildings(buildings, project, heightAt, { outlines: outlines.filter(Boolean), plans }, loaded.passages, { region: { x: startAt.x, z: startAt.z, r0, r1: m * proj.S }, into: city });
+        buildBuildings(buildings, project, heightAt, { outlines: keepClear, plans }, loaded.passages, { region: { x: startAt.x, z: startAt.z, r0, r1: m * proj.S }, into: city });
         lightenForPhone();
         const added = city.solids.slice(before);
         for (const p of added) solidPolys.push(p);
@@ -708,7 +715,7 @@ async function start() {
       roads,
       buildings: city.footprints,
       avoid: {
-        outlines: outlines.filter(Boolean),
+        outlines: keepClear,
         plans: fits.filter((f) => !f.fallback).map((f) => f.plan),
         boxes: marks.items.map((it) => it.realBox || it.box).filter(Boolean),
       },
@@ -1120,6 +1127,23 @@ async function start() {
         oneTree = createOneTree({ scene, dressing, walk, hud, lite: LITE, toast: (m, ms) => ui.toast(m, ms), getViewer: () => (walk?.active ? walk.position : camera.position), onEvent: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });
       })
       .catch((e) => { console.warn('[braga] play3 dress off', e); });
+  };
+  let rodovia = null;
+  let rodoviaLoad = null;
+  let rodoviaSolid = false;
+  const updateRodovia = (dt) => {
+    if (!rodoviaZone) return;
+    if (!rodoviaLoad && debug.ready && rodoviaZone.distanceM(camera.position.x, camera.position.z) < RODOVIA_LOAD_M) {
+      rodoviaLoad = import('./rodovia.js')
+        .then(({ createRodovia }) => createRodovia({ scene, zone: rodoviaZone, ground, atmosphere, lite: LITE }))
+        .then((park) => { rodovia = debug.rodovia = park; })
+        .catch((e) => { console.warn('[braga] rodovia off', e); });
+    }
+    if (rodovia && walk && !rodoviaSolid) {
+      rodoviaSolid = true;
+      walk.addSolids(rodovia.solids);
+    }
+    rodovia?.update(dt, camera);
   };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
@@ -2552,6 +2576,7 @@ async function start() {
     pets?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
+    updateRodovia(dt);
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)
     const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active ? 0.38 : 2);
@@ -2789,7 +2814,7 @@ async function start() {
     await step('nature', buildNatureLayer);
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: calendarCrowdAt, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: calendarCrowdAt, clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

@@ -580,7 +580,7 @@ export function createStreetscape(ctx) {
   const ready = Promise.all([fetchStreet(), loadPois()])
     .then(([doc, pois]) => {
       try {
-        built = build(ctx, group, doc, pois, stats);
+        built = build(ctx, group, ctx.clearStreet ? ctx.clearStreet(doc) : doc, pois, stats);
         stats.status = 'ready';
         stats.buildMs = Math.round(performance.now() - t0);
         return true;
