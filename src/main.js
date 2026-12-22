@@ -63,6 +63,7 @@ import { setTrafficAxes } from './traffic-model.js';
 import { installPois } from './pois.js';
 import { createLayers } from './layers.js';
 import { createLayersUI } from './layers-ui.js';
+import { PLAY3_PARTS, playFlags } from './play-flags.js';
 
 initLanguage();
 
@@ -135,28 +136,12 @@ async function start() {
   }
   loader.set(0.08, t('Загружаем данные'));
 
-  // HUD v2 (src/hud.js, docs/specs/play-mobile-v1.md 4.4): ?hud=2, or the
-  // city key hud_default (off unless a city sets it); ?hud=1 keeps today's
-  // HUD. Without it nothing loads and the page is as before.
-  // play v3 (docs/specs/play-mobile-v3.md, D1): ?play3=1 is every part,
-  // ?play3=dress,pets a list, ?play3=0 off; else the city key play3_default
-  // (absent today). Braga only. A list from the query with a part other
-  // than `dress` implies hud=2, festas=1 and, on /play, learn=1; `dress`
-  // alone implies nothing. Without the flag nothing loads.
-  const PLAY3_PARTS = ['dress', 'mochila', 'words', 'pets', 'sorte'];
-  const play3Query = params.get('play3');
-  const play3 = new Set(CITY.id !== 'braga' || play3Query === '0' ? [] : play3Query === '1' ? PLAY3_PARTS : (play3Query ? play3Query.split(',') : Array.isArray(CITY.play3_default) ? CITY.play3_default : []).filter((p) => PLAY3_PARTS.includes(p)));
-  if (play3Query && play3Query !== '0' && play3Query !== '1' && play3Query.split(',').some((p) => !PLAY3_PARTS.includes(p))) console.warn(`[braga] play3: unknown part in "${play3Query}" (known: ${PLAY3_PARTS.join(', ')})`);
-  // `pets` and `sorte` also imply `dress`: the quiet rule of D25 reads the dressing data
-  if (play3.has('pets') || play3.has('sorte')) play3.add('dress');
-  const PLAY3_MORE = !!play3Query && [...play3].some((p) => p !== 'dress');
-  const HUD_DEFAULT = CITY.hud_default === true;
-  const HUD2 = params.get('hud') === '2' || PLAY3_MORE || (HUD_DEFAULT && params.get('hud') !== '1');
-  // learning v1 (src/learn.js, docs/specs/learn-v1.md 1): Braga's /play with
-  // ?learn=1 only; not saved. Without it learn.js and data/learn.json never load.
-  const LEARN = PLAY && CITY.id === 'braga' && (params.get('learn') === '1' || PLAY3_MORE);
+  const flags = playFlags(CITY, params, PLAY);
+  const play3 = flags.parts;
+  if (flags.unknown.length) console.warn(`[braga] play3: unknown part in "${params.get('play3')}" (known: ${PLAY3_PARTS.join(', ')})`);
+  const textGate = { dev: import.meta.env.DEV === true, host: location.hostname, params, open: CITY.show_unreviewed === true };
   let hud = null;
-  if (HUD2) {
+  if (flags.hud) {
     // safe areas come alive on iOS (3.8); phase 4 moves this into index.html
     const meta = document.querySelector('meta[name=viewport]');
     if (meta && !/viewport-fit/.test(meta.content)) meta.content += ', viewport-fit=cover';
@@ -168,10 +153,9 @@ async function start() {
     }
   }
   debug.hud = hud;
-  // festas and the Caderneta (docs/specs/play-mobile-v2.md 6.8): ?festas=1
-  // under the HUD v2 shell, Braga only. Without it nothing loads.
-  const FESTAS = !!hud && CITY.id === 'braga' && (params.get('festas') === '1' || PLAY3_MORE || (CITY.festas_default === true && params.get('festas') !== '0'));
-  const MOCHILA = FESTAS && play3.has('mochila');
+  const LEARN = flags.learn && (!!hud || params.get('learn') === '1');
+  const FESTAS = !!hud && flags.festas;
+  const MOCHILA = !!hud && flags.mochila;
   let festas = null, festasLoad = null, festasDocLoad = null, cadernetaLoad = null;
   let mochila = null, mochilaLoad = null;
   // play v3: the seasonal dressing (src/dressing.js), a lazy chunk on the
@@ -1139,7 +1123,7 @@ async function start() {
   const rodoviaTextLoad = RODOVIA && hud
     ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js'), import('./rodovia-live-core.js')])
       .then(async ([m, core, { meetingParams }]) => {
-        const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), dev: import.meta.env.DEV === true, host: location.hostname, params });
+        const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), ...textGate, open: false });
         if (!doc) return null;
         rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords };
         rodoviaText.meeting = () => meetingParams(params, !!walk?.active && rodoviaZone.contains(walk.position.x, walk.position.z));
@@ -1892,7 +1876,7 @@ async function start() {
                   street: () => (life?.street?.object?.visible ? life.street.built : null),
                   landmarks: () => marks.items.map((it, i) => ({ id: it.data.id, outline: outlines[i] ?? null })),
                   now: () => life?.live.now() ?? new Date(),
-                  params: new URLSearchParams(location.search),
+                  textGate,
                 })).then((l) => { learn = l ?? null; }).catch((e) => { console.warn('[braga] learn off', e); });
               }).catch(() => { missionsLoad = null; });
             }
@@ -1903,7 +1887,7 @@ async function start() {
             // play v3, part mochila, Phase 4: the postcard tick; the burst chunk is not awaited (P4-D1)
             walkEntries++;
             if (MOCHILA) loadVfx();
-            if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, landmarkR: r.doc.landmark_r_m || {}, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
+            if (MOCHILA && mochilaDocLoad && !play3WalkLoad) play3WalkLoad = Promise.all([mochilaDocLoad, import('./play3-walk.js')]).then(([r, w]) => { if (!r?.doc) return; play3Walk = w.createPlay3Walk({ walk, hud, project, landmarks, sights: r.doc.sights, landmarkR: r.doc.landmark_r_m || {}, ui: r.doc.ui, wallNow: festasNow, isVisit: () => !!visit, dressing: () => dressing, burst: burstAt, onEvent: festasEmit, entry: () => walkEntries, nowMs: () => performance.now(), t, lang: language, M, mark: r.mark }); }).catch((e) => { play3Walk = null; console.warn('[braga] play3 walk off', e); });
             // play v3, part pets: beside the dressing, not after it; onEnter runs on every walk entry.
             // Desktop renders through the fx target (srgb-linear): a compile builds the other variant and a second
             // program appears (spec R1), so only the phone compiles at load; on desktop the first frame builds it.
@@ -1940,12 +1924,12 @@ async function start() {
   walkBtn.addEventListener('click', () => (walk?.active ? walk.stop() : startMode('walk')));
   // the Caderneta: the HUD menu in walk mode and a tools button, also in map mode on /
   if (FESTAS) {
-    festasDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/festas.json'), dev: import.meta.env.DEV === true, host: location.hostname, params })).catch(() => ({ doc: null, mark: false }));
+    festasDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/festas.json'), ...textGate })).catch(() => ({ doc: null, mark: false }));
     cadernetaLoad = import('./caderneta.js').then((m) => (debug.caderneta = m.installCaderneta({ hud, city: CITY.id, mountTool, docLoad: festasDocLoad, now: festasNow, onEvent: festasEmit, openPhraseBook: () => learn?.openBook(), hasPhraseBook: () => !!learn && hud.mode === 'walk' }))).catch(() => null);
   }
   // the Mochila sheet (play3=mochila): installs only when data/mochila.json loads and is reviewed
   if (MOCHILA) {
-    mochilaDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), dev: import.meta.env.DEV === true, host: location.hostname, params }));
+    mochilaDocLoad = import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/mochila.json'), ...textGate }));
     mochilaLoad = Promise.all([
       mochilaDocLoad,
       festasDocLoad,
@@ -2025,6 +2009,7 @@ async function start() {
   // whether the walk started (false on a newer request or a load error).
   function startMode(name, arg) {
     const request = ++modeRequest;
+    closeSheet();
     cal?.close({ focus: false }); // walk mode hides #tools-toggle: no focus move
     modeLoading = name === 'cinema' ? null : name;
     if (intro?.active) intro.skip();

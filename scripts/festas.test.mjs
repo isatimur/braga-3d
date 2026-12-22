@@ -264,6 +264,9 @@ test('festas-store: loadFestasDoc follows the learn gate', async () => {
     assert.equal(open.doc.v, 1);
     const reviewed = await loadFestasDoc({ url: 'x', dev: false, host: 'example.com', params: new URLSearchParams('') });
     assert.equal(reviewed.doc, null);
+    const cityOpen = await loadFestasDoc({ url: 'x', dev: false, host: 'example.com', params: new URLSearchParams(''), open: true });
+    assert.equal(cityOpen.mark, true);
+    assert.equal(cityOpen.doc.v, 1);
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ ...DOC, review: { status: 'reviewed', reviewer: 'r', reviewed_on: '2026-12-01' } }) });
     assert.equal((await loadFestasDoc({ url: 'x', dev: false, host: 'example.com', params: new URLSearchParams('') })).mark, false);
     globalThis.fetch = async () => ({ ok: false, status: 404 });

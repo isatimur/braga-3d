@@ -35,7 +35,7 @@ function build(over = {}) {
   const mod = createPlay3Walk({
     walk, hud, project, landmarks: lms, sights: over.sights || [], ui: { entry_natal: { pt: 'N', en: 'Natal line' }, visit_line: { pt: 'V', en: 'Visit line' } },
     wallNow: () => new Date('2026-10-14T12:00:00+01:00'), isVisit: over.isVisit || (() => false), dressing: over.dressing || (() => null), burst, onEvent,
-    entry: over.entry || (() => 1), nowMs: () => clock, t: (k) => 'T:' + k, lang: 'en', M,
+    entry: over.entry || (() => 1), nowMs: () => clock, t: (k) => 'T:' + k, lang: 'en', M, mark: over.mark,
   });
   return { walk, mod };
 }
@@ -159,6 +159,16 @@ test('lines: the shape is (text, { ms: 3200 }) with no rank key, and the hud is 
   const { mod } = build({ landmarks: [lm('park', 0, 0)] });
   tick(mod);
   for (const e of log.filter((x) => x[0] === 'say')) assert.deepEqual(e[2], { ms: 3200 });
+});
+
+test('lines of a document with no native review carry the mark; the landmark names do not', () => {
+  const natal = () => ({ state: { sets: ['natal'] } });
+  const sight = { id: 'sx', name: { pt: 'Sx', en: 'Sx en', ru: 'С' }, at: at(500, 500), religious: true, r_m: 20 };
+  const { mod, walk } = build({ landmarks: [lm('park', 0, 0)], sights: [sight], dressing: natal, mark: true });
+  tick(mod);
+  walk.position = { x: 505, z: 500, yaw: 0 };
+  tick(mod);
+  assert.deepEqual(log.filter((e) => e[0] === 'say').map((e) => e[1]), ['Natal line · T:Не проверено', 'T:Новая открытка: PARK', 'T:Новая открытка: Sx en · T:Не проверено']);
 });
 
 test('order in one tick: Natal, then the postcard; Natal, then visit; visit then Natal across ticks', () => {

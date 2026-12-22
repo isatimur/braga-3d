@@ -33,7 +33,7 @@ Built from open data (OpenStreetMap buildings first, Copernicus DEM, DGT orthoph
 ## Capabilities and Constraints
 
 - Phone build must hold the draw-call budget (`perf/budgets.json`, phone ≤ 191 calls at the /play start) and the HUD gates (`scripts/check-hud.mjs`).
-- Feature flags: `hud_default`, `play3_default` per city (HUD One is on by default for Braga since the phone-app-v2 red build; `?hud=1` keeps the old HUD. Play v3 is built, off by default).
+- Feature flags: `hud_default`, `play3_default` per city (HUD One is on by default for Braga since the phone-app-v2 red build; `?hud=1` keeps the old HUD. Play v3, with the backpack, the Caderneta and the phrase book, is on by default for Braga since 2026-12-22; `?play3=0` turns it off). `show_unreviewed` shows texts that no native speaker has checked, always with a mark.
 - Signing and App Store need the owner's Apple Developer account (not available yet).
 
 ## Brand Commitments

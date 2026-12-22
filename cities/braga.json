@@ -38,6 +38,7 @@
   "timezone": "Europe/Lisbon",
   "default_live": true,
   "hud_default": true,
+  "show_unreviewed": true,
   "play3_default": ["dress", "mochila", "words", "pets", "sorte"],
   "walk_open_landmarks": ["praca-republica", "avenida-central", "santa-barbara", "parque-ponte", "bom-jesus", "termas-romanas"],
   "walk_solid_parts": {

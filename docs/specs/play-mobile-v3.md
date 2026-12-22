@@ -1267,6 +1267,8 @@ One line each. The phase spec wins where it differs from the text above. A point
 
 State on 2026-12-21: `dress` shipped at ship-look (PR #26). The owner then asked for the whole game on `main`, and PR #28 set `play3_default` to all five parts before ship-text. The pt-PT review of `learn.json`, `pets.json` and `mochila.json` is still owed; until it is signed, the Portuguese lines of those parts are public unreviewed. To take a part back, remove its name from `play3_default`.
 
+State on 2026-12-22: PR #28 did not do what the line above says. The parts were on in the city file, but the Mochila, the Caderneta and the phrase book still waited for `play3=` in the address, and the review gate hid their texts. Now the city default turns them on (`src/play-flags.js`): the Mochila and the Caderneta on every page, the phrase book on `/play`. The city key `show_unreviewed` opens the review gate, always with the "not reviewed" mark. `play3=0`, `festas=0`, `learn=0` and `unreviewed=0` turn things off for one visit. The Mochila has its own button next to "⋯" in the walk.
+
 ## Open questions for the owner
 
 The owner said "don't ask". Each question below has its default taken; the build does not wait for an answer. An answer changes one Decision row.

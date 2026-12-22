@@ -1491,7 +1491,7 @@
       "priority": 73,
       "area": "walk",
       "title": "Play v3 phase 3: the Mochila sheet, key B, menu entry, Caderneta buildModel",
-      "user_visible_behavior": "With ?play3=mochila: a backpack sheet (7 sections, empty slots, details), opened by key B, the menu entry or the map tools button",
+      "user_visible_behavior": "Every visitor of Braga has a backpack sheet (7 sections, empty slots, details), opened by the backpack button of the walk, key B, the menu entry or the map tools button; ?play3=0 turns it off",
       "status": "in-progress",
       "verification": [
         "npm test",

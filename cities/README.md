@@ -36,6 +36,8 @@ One JSON per city. `src/` and `scripts/` read every place-specific constant from
 | `ms_roof` | `off`, `shadow` or `on`: the `fetch-ms-buildings` roof gate (absent = `off`; `--roof` overrides) |
 | `description {pt,en,ru}` (optional), `country {pt,en,ru}` (optional) | meta description, postcard subtitle (defaults: the Braga templates, "Португалия") |
 | `landmark_candidates` | the landmark agents |
+| `hud_default`, `play3_default`, `festas_default` (optional) | `src/play-flags.js`: what a visitor gets with no flag in the address. `play3_default` lists parts (`dress`, `mochila`, `words`, `pets`, `sorte`); any part but `dress` also turns on festas and, on `/play`, learn |
+| `show_unreviewed` (optional) | `true` shows texts with no native review to every visitor, always with the "not reviewed" mark (`learnAllowed` in `src/learn-core.js`) |
 | `social {url}` (optional) | "Walk together" (`src/social.js`, `docs/specs/social-v1.md`): the `wss://` address of the `p3d-social` Worker, pasted after its first deploy (phase 6). Without it a page off `localhost` has no social server, so `?social=1` does nothing there; a `localhost` page uses `ws://localhost:8787` (`npm run social:dev`) or `?socialUrl=ws://localhost:<port>`, and `?socialUrl=prod` picks this address. |
 
 ## Pipeline

@@ -504,7 +504,9 @@ const STATE_FLAGS = {
 };
 const gateUrl = (state, lang) => {
   const festas = FESTAS_STATES.includes(state) && state !== 'festas-off' ? 'festas=1&unreviewed=1' : '';
-  const q = ['hud=2', QUERY, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas, STATE_FLAGS[state] || ''].filter(Boolean).join('&');
+  const ownParts = STATE_FLAGS[state]?.includes('play3=');
+  const withoutParts = !ownParts && (state === 'walk-menu-learn' || FESTAS_STATES.includes(state)) ? 'play3=0' : '';
+  const q = ['hud=2', QUERY, withoutParts, state === 'talk' || state === 'game' ? 'report=1' : '', state === 'chat' ? `social=1&socialUrl=ws://localhost:${SOCIAL_PORT}` : '', state === 'learn' ? 'learn=1' : '', festas, STATE_FLAGS[state] || ''].filter(Boolean).join('&');
   if (state === 'map' || state === 'map-caderneta') return `${BASE}?intro=0&lang=${lang}&${q}#${HASH}`;
   if (state === 'map-place' || state === 'map-guide' || state === 'map-calendar' || state === 'map-mochila') return `${BASE}?intro=0&lang=${lang}&${q}#place=se-braga&${HASH}`;
   if (state === 'game') return `${BASE}?intro=0&lang=${lang}&${q}#game&${HASH}`;
@@ -803,12 +805,12 @@ const GROUP_TITLE = { play: { en: 'Play', pt: 'Jogar', ru: 'Играть' }, cit
 // Phase 4: "In the city" (city 10) joins both, with no flag (the calendar
 // mounts when data/calendar.json has entries)
 const MENU_GROUPS_OF = {
-  'walk-menu': [['city', ['calendar']], ['settings', ['hand', 'offline']]],
+  'walk-menu': [['play', ['mochila', 'caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
   'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
 };
 const menuSeq = (state, lang) => {
   const groups = MENU_GROUPS_OF[state];
-  const seq = state === 'walk-menu-learn' ? [`note:${MENU_NOTE[lang]}`] : [];
+  const seq = [`note:${MENU_NOTE[lang]}`];
   for (const [g, ids] of groups) {
     if (groups.length > 1) seq.push(`title:${GROUP_TITLE[g][lang]}`);
     for (const id of ids) seq.push(`item:${id}`);
@@ -816,10 +818,9 @@ const menuSeq = (state, lang) => {
   return seq;
 };
 async function gateMenu(page, tag, sizeId, touch, lang, state = 'walk-menu') {
-  if (state === 'walk-menu-learn') {
-    ok(await until(page, () => !!window.__braga.learn && !!window.__braga.caderneta, null, 30000), `${tag}: learn and the Caderneta are up`);
-    await page.waitForTimeout(300);
-  }
+  ok(await until(page, () => !!window.__braga.learn && !!window.__braga.caderneta, null, 30000), `${tag}: learn and the Caderneta are up`);
+  if (state === 'walk-menu') ok(await until(page, () => !!window.__braga.play3?.mochila, null, 30000), `${tag}: the Mochila is up`);
+  await page.waitForTimeout(300);
   ok(await until(page, () => !!document.getElementById('calendar-toggle'), null, 30000), `${tag}: the calendar is mounted (its tool and menu item)`);
   await page.click('.hud-menu-btn');
   await page.waitForTimeout(250);
@@ -837,7 +838,7 @@ async function gateMenu(page, tag, sizeId, touch, lang, state = 'walk-menu') {
   });
   const want = menuSeq(state, lang);
   ok(JSON.stringify(m.seq) === JSON.stringify(want), `${tag}: [F5] menu groups and items ${JSON.stringify(m.seq)}${JSON.stringify(m.seq) === JSON.stringify(want) ? '' : ' — want ' + JSON.stringify(want)}`);
-  ok(m.notes === (state === 'walk-menu-learn' ? 1 : 0), `${tag}: [F8] ${m.notes} .hud-menu-note`);
+  ok(m.notes === 1, `${tag}: [F8] ${m.notes} .hud-menu-note`);
   ok(m.trW <= 104, `${tag}: [F8] the tr box is ${m.trW} px wide (≤ 104)`);
   if (touch) ok(m.minH >= 44 && m.minW >= 44, `${tag}: [1] menu items ${m.minW}x${m.minH} px or more (≥ 44)`);
   // F14: the menu box stays inside the viewport; the last item is reachable by scroll
@@ -1053,6 +1054,7 @@ async function until(page, fn, a = null, ms = 5000) {
 const hudSt = (page) => page.evaluate(() => window.__braga.hud.state);
 // a tap on touch sizes, a mouse click elsewhere
 async function tapSel(G, sel) {
+  if (sel.startsWith('#hud-menu ')) await G.page.locator(sel).first().scrollIntoViewIfNeeded({ timeout: 5000 });
   const b = await G.page.locator(sel).first().boundingBox();
   if (!b) throw new Error(`${sel} is not on screen`);
   if (G.touch) await G.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
@@ -1841,13 +1843,13 @@ async function runFestas(sizeId, lang, state, tag) {
   const G = { page, tag, sizeId, touch, lang, errors, urls };
   try {
     await page.clock.setFixedTime(new Date(FESTAS_CLOCK[state]));
-    if (state === 'mochila-nodoc') await page.route('**/data/mochila.json', (r) => r.fulfill({ status: 404, body: '' }));
+    if (state === 'mochila-nodoc') await page.route('**/data/mochila.json*',(r) => r.fulfill({ status: 404, body: '' }));
     // festas-stamp: the calendar answer waits until the check lets it go
     // (the spec's 2 s hold ends before the walk is up, so the hold is open-ended)
     let release = () => {};
     if (state === 'festas-stamp') {
       const held = new Promise((r) => { release = r; });
-      await page.route('**/data/calendar.json', async (route) => { await held; await route.continue(); });
+      await page.route('**/data/calendar.json*', async (route) => { await held; await route.continue(); });
     }
     G.release = () => release();
     await page.goto(gateUrl(state, lang), { waitUntil: 'load', timeout: 90000 });
@@ -1959,6 +1961,7 @@ const MO_DOC = JSON.parse(readFileSync(join(ROOT, 'data/mochila.json'), 'utf8'))
 // Phase 4: the raw landmark rows (id, name_pt, name_ru, lat, lon, category) and the pt and en locale names
 const LANDMARKS = JSON.parse(readFileSync(join(ROOT, 'data/landmarks.json'), 'utf8'));
 const LOC = { en: (await import(pathToFileURL(join(ROOT, 'src/locales/en.js')).href)).landmarks, pt: (await import(pathToFileURL(join(ROOT, 'src/locales/pt.js')).href)).landmarks };
+const NOT_REVIEWED = { pt: ' · Não revisto', en: ' · Not reviewed', ru: ' · Не проверено' };
 const PLAY3_POSTAL = { pt: 'Postal novo: ', en: 'New postcard: ', ru: 'Новая открытка: ' };
 const MO_TITLE = { en: 'Backpack', pt: 'Mochila', ru: 'Рюкзак' };
 const MO_SECS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'words', 'badges'];
@@ -2235,6 +2238,11 @@ async function gateMochila(G, pets = false) {
   await page.waitForTimeout(400);
   await common(page, tag, sizeId, touch, ' (mochila sheet)');
   await shot(page, `mochila.${sizeId}.${lang}`);
+  await tapSel(G, sizeId === 'phone-l' ? '#hud-sheets .hud-sheet-close' : '#hud .hud-bag');
+  ok(await until(page, () => window.__braga.hud.openId === null, null, 8000), `${tag}: [13] the Mochila closes from its button`);
+  ok(await page.locator('#hud .hud-bag').isVisible(), `${tag}: [13] the backpack button shows in the walk`);
+  await tapSel(G, '#hud .hud-bag');
+  ok(await until(page, () => window.__braga.hud.openId === 'mochila', null, 8000), `${tag}: [13] the backpack button opens the Mochila`);
   // 14. last: the Mapa book ends the walk
   await tapIn(G, '.mo-slot[data-id="mapa"]');
   ok(await until(page, () => !window.__braga.walk?.active && window.__braga.hud.state.mode === 'map', null, 15000), `${tag}: [14] the Mapa book ends the walk (map mode)`);
@@ -2282,7 +2290,7 @@ async function gateMochilaNoDoc(G, ctx) {
   const errs = [];
   p2.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
   await p2.clock.setFixedTime(new Date(FESTAS_CLOCK['mochila-nodoc']));
-  await p2.route('**/data/festas.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await p2.route('**/data/festas.json*',(r) => r.fulfill({ status: 404, body: '' }));
   await p2.goto(gateUrl('mochila', G.lang), { waitUntil: 'load', timeout: 90000 });
   await waitPage(p2, 'walk');
   const G2 = { ...G, page: p2 };
@@ -2989,7 +2997,7 @@ function play3Name(id, lang) {
   const l = LANDMARKS.find((x) => x.id === id);
   return LOC[lang]?.[id]?.name || (lang === 'ru' ? l.name_ru : l.name_pt || l.name_ru || id);
 }
-const play3Text = (id, lang) => PLAY3_POSTAL[lang] + play3Name(id, lang);
+const play3Text = (id, lang) => PLAY3_POSTAL[lang] + play3Name(id, lang) + (MO_DOC.sights.some((s) => s.id === id) ? NOT_REVIEWED[lang] : '');
 // [{ id, x, z, r, religious }] in metres: landmarks in file order, then the sights
 const play3Places = (page) => page.evaluate(({ lms, sights, lr }) => {
   const B = window.__braga, mpu = B.projection.metresPerUnit, out = [];
@@ -3332,7 +3340,7 @@ const has2 = (id) => LANDMARKS.some((l) => l.id === id) || MO_DOC.sights.some((s
 
 async function gateNatalEntry(sizeId, lang, tag) {
   const en = lang === 'en', S = (n, w) => `${tag} step ${n}: ${w}`;
-  const line = moLine(MO_DOC.ui.entry_natal, lang);
+  const line = moLine(MO_DOC.ui.entry_natal, lang) + NOT_REVIEWED[lang];
   const EXTRA = '&hud=2&festas=1&learn=1&play3=dress,mochila&unreviewed=1';
   const countOf = (page, t) => page.evaluate((x) => window.__toastRec.filter((e) => e.text === x).length, t);
   // ---- 1 (and 2): the entry line
@@ -3393,7 +3401,7 @@ async function gateNatalEntry(sizeId, lang, tag) {
       ok(await until(page, (t) => window.__toastRec.some((e) => e.text === t), line, 40000) && (await countOf(page, line)) === 1 && (await play3WalkState(page)).entry === 1, S(6, 'the Natal line once'));
       const places = await play3Places(page);
       await play3StandAt(page, places, 'se-braga', 35, 'in');
-      const vl = moLine(MO_DOC.ui.visit_line, 'en');
+      const vl = moLine(MO_DOC.ui.visit_line, 'en') + NOT_REVIEWED.en;
       ok(await until(page, () => window.__braga.play3.walk.state.visitLine === 1, null, 10000), S(6, 'the visit line was said'));
       ok((await countOf(page, vl)) === 1, S(6, `the visit line is recorded once (${await countOf(page, vl)})`));
       const raw = await page.evaluate(() => [localStorage.getItem('braga-mochila-v1'), localStorage.getItem('braga-mochila-v1-bad')]);
@@ -3559,7 +3567,7 @@ async function gatePetsScene(sizeId, lang, tag) {
 // CUJ 12, dress part: without the flag nothing of play3 loads. Structure only
 // (the absolute limits of the default check-walk run cover the draw count).
 async function gatePlay3Off(sizeId, lang, tag) {
-  const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1', 'play3-off');
+  const P = await play3Open(sizeId, lang, tag, '&hud=2&festas=1&learn=1&play3=0', 'play3-off');
   try {
     await P.page.waitForTimeout(3000);
     const bad = P.urls.filter((u) => /\/(dressing|mochila|pets)/.test(u));

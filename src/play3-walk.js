@@ -21,8 +21,9 @@ export function nearestPlace(places, x, z, held) {
   return best;
 }
 
-export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], landmarkR = {}, ui, wallNow, isVisit, dressing, burst, onEvent, entry, nowMs, t, lang, M }) {
+export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], landmarkR = {}, ui, wallNow, isVisit, dressing, burst, onEvent, entry, nowMs, t, lang, M, mark = false }) {
   setVisitGuard(isVisit);
+  const withMark = (line) => (mark ? `${line} · ${t('Не проверено')}` : line);
   const L = (l) => l[lang] || l.en || '';
   const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
   const places = [];
@@ -32,7 +33,7 @@ export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], la
   }
   for (const s of sights) {
     const q = project(s.at[0], s.at[1]);
-    places.push({ id: s.id, x: q.x / M, z: q.z / M, r: s.r_m ?? VISIT_M, religious: s.religious, name: L(s.name) });
+    places.push({ id: s.id, x: q.x / M, z: q.z / M, r: s.r_m ?? VISIT_M, religious: s.religious, name: withMark(L(s.name)) });
   }
   const held = new Set(Object.keys(store.read().places));
   const SAY = { ms: LINE_MS }; // no rank key: the lines queue behind the others and replace none (P4-D4)
@@ -51,14 +52,14 @@ export function createPlay3Walk({ walk, hud, project, landmarks, sights = [], la
     if (!entrySaid && laneAt >= 0 && now - laneAt <= ENTRY_WINDOW_MS && dressing()?.state.sets.includes('natal')) {
       entrySaid = true;
       state.entry++;
-      hud.say(L(ui.entry_natal), SAY);
+      hud.say(withMark(L(ui.entry_natal)), SAY);
     }
     // 2. the place step
     const pos = walk.position;
     const p = nearestPlace(places, pos.x / M, pos.z / M, held);
     if (!p) return;
     if (isVisit()) {
-      if (!visitSaid) { visitSaid = true; state.visitLine++; hud.say(L(ui.visit_line), SAY); }
+      if (!visitSaid) { visitSaid = true; state.visitLine++; hud.say(withMark(L(ui.visit_line)), SAY); }
       return;
     }
     const ok = store.update((s) => visit(s, p.id, lisbonDay(wallNow()).ymd));

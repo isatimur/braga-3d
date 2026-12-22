@@ -96,6 +96,7 @@ When `LEARN` is true, `learn.js` fetches the data and then applies the gate. `le
 | `reviewed` is true | yes | no |
 | `host` is `localhost`, `127.0.0.1` or `[::1]` (the value of `location.hostname` for IPv6), or `dev` is true | yes | yes |
 | `params.get('unreviewed') === '1'` (any host, for the owner's phone and preview deploys) | yes | yes |
+| `open` is true (the city key `show_unreviewed`, Braga since 2026-12-22) and `unreviewed` is not `0` | yes | yes |
 | none of these | no: `createLearn` logs one `console.info('[braga] learn: not reviewed')` and resolves to `null`; the missions run without the errand | — |
 
 The mark is a pill `.learn-badge` above the phrase-book button (ui key `badge_unreviewed`) and the footer line `not_reviewed` on every learn card and on the errand dialogue. Both stay while the gate gave "mark". Tiago's lines (the mission `ask`, `done`, `giveup`, `dropped`) and the mission bar go through the old `say()` path of `street-missions.js` and carry no footer; the badge stays on screen for the whole walk, so the mark is still visible while they show.

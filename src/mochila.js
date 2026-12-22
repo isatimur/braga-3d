@@ -40,6 +40,14 @@ export function installMochila({
   btn.querySelector('.mode-label').textContent = t('Рюкзак');
   mountTool(btn, 'modes', { closes: true });
   btn.addEventListener('click', () => { open(); });
+  const walkBtn = el('button', 'hud-bag');
+  walkBtn.type = 'button';
+  walkBtn.dataset.hudMode = 'walk';
+  walkBtn.title = t('Рюкзак');
+  walkBtn.setAttribute('aria-label', t('Рюкзак'));
+  walkBtn.innerHTML = BAG_SVG;
+  walkBtn.addEventListener('click', () => { if (hud.openId === 'mochila') hud.close('mochila'); else open(); });
+  hud.slot('tr').prepend(walkBtn);
 
   const canBook = () => hud.mode === 'walk' && typeof getLearn()?.openBook === 'function';
   const landmark = (id) => landmarks.find((l) => l.id === id);
@@ -326,6 +334,7 @@ export function installMochila({
       offMenu();
       offVoices();
       btn.remove();
+      walkBtn.remove();
       if (hud.openId === 'mochila') hud.close('mochila');
     },
   };

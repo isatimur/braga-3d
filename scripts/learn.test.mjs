@@ -41,6 +41,9 @@ test('gate: reviewed, then local or dev, then unreviewed=1, else no start', () =
   assert.deepEqual(learnAllowed({ reviewed: false, dev: false, host: 'braga-3d.com', params: new URLSearchParams('unreviewed=1') }), { start: true, mark: true });
   assert.deepEqual(learnAllowed({ reviewed: false, dev: false, host: 'braga-3d.com', params: new URLSearchParams('unreviewed=0') }), { start: false, mark: false });
   assert.deepEqual(learnAllowed({ reviewed: false, dev: false, host: 'braga-3d.com', params: none }), { start: false, mark: false });
+  assert.deepEqual(learnAllowed({ reviewed: false, dev: false, host: 'braga-3d.com', params: none, open: true }), { start: true, mark: true });
+  assert.deepEqual(learnAllowed({ reviewed: true, dev: false, host: 'braga-3d.com', params: none, open: true }), { start: true, mark: false });
+  assert.deepEqual(learnAllowed({ reviewed: false, dev: false, host: 'braga-3d.com', params: new URLSearchParams('unreviewed=0'), open: true }), { start: false, mark: false });
 });
 test('gate: learn-core.js reads no import.meta', () => {
   const src = readFileSync(new URL('src/learn-core.js', root), 'utf8');
