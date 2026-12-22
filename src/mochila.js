@@ -26,10 +26,10 @@ const el = (tag, cls, text) => {
 };
 
 export function installMochila({
-  hud, mountTool, doc, mark, festasDoc, caderneta, landmarks, getLearn, goMap, assetUrl, isVisit, onEvent, petsDoc = null,
+  hud, mountTool, doc, mark, festasDoc, caderneta, landmarks, getLearn, goMap, assetUrl, isVisit, onEvent, petsDoc = null, getPark = async () => null,
 }) {
   setVisitGuard(isVisit);
-  let voice = null, model = null, busy = false, disposed = false;
+  let voice = null, model = null, park = null, busy = false, disposed = false;
   const offVoices = onVoices((vs) => { voice = pickVoice(vs, 'pt-PT'); });
   const offMenu = hud.menu.add({ id: 'mochila', label: t('Рюкзак'), icon: BAG_SVG, group: 'play', order: 5, kbd: 'B', modes: ['walk'], onPress: () => { open(); } });
   const btn = el('button', 'tool mode-btn');
@@ -92,10 +92,10 @@ export function installMochila({
       for (const x of root.querySelectorAll('.mo-slot[aria-pressed]')) x.setAttribute('aria-pressed', 'false');
     };
     const ui = doc.ui, empty = L(ui.empty);
-    const section = (id, count) => {
+    const section = (id, count, title = t(TITLES[id])) => {
       const s = el('section', 'mo-sec'), h = el('h3', 'mo-h', null);
       s.dataset.sec = id;
-      h.append(el('span', 'mo-title', t(TITLES[id])));
+      h.append(el('span', 'mo-title', title));
       if (count) h.append(el('span', 'mo-count', fill(t('{have} из {total}'), count)));
       const d = el('div', 'mo-detail');
       d.setAttribute('role', 'status');
@@ -165,6 +165,23 @@ export function installMochila({
             if (it.years.length) d.append(el('p', 'mo-years', fill(L(ui.years), { list: it.years.join(', ') })));
             sourceLink(d, doc.sources, row.source);
             say(d, row.word.pt, row.sentence.pt);
+          },
+        });
+      }
+      sec.s.append(sec.d);
+    }
+    if (park) {
+      const { gifts, ui: parkUi } = park.doc, held = park.save.gifts;
+      const sec = section('park', { have: gifts.filter((g) => held[g.id]).length, total: gifts.length }, L(parkUi.title)), ul = sec.grid();
+      for (const g of gifts) {
+        slot(sec, ul, {
+          id: g.id, ic: `park-${g.id}`, held: !!held[g.id], name: g.word.pt,
+          fillDetail: (d) => {
+            if (!held[g.id]) { d.append(el('p', 'mo-empty', empty), el('p', 'mo-hint', L(g.hint))); return; }
+            d.append(el('p', 'mo-word', g.word.pt), el('p', 'mo-sent', g.sentence.pt));
+            tr(d, g.word, g.sentence);
+            d.append(el('p', 'mo-date', dateText(held[g.id])));
+            say(d, g.word.pt, g.sentence.pt);
           },
         });
       }
@@ -289,8 +306,10 @@ export function installMochila({
       // buildModel() never rejects, but a stalled quest fetch would hold the sheet: 4 s at most
       const cm = caderneta ? await Promise.race([caderneta.buildModel(), new Promise((r) => setTimeout(r, 4000, null))]) : null;
       if (disposed || (hud.openId && hud.openId !== before && hud.openId !== 'mochila')) return;
+      park = await getPark().catch(() => null);
+      if (disposed) return;
       const learn = getLearn();
-      model = mochilaModel({ doc, save: store.read(), caderneta: cm, learn: learn ? (learn.summary?.() ?? STAND_IN) : null, petsDoc, festasDoc, landmarks });
+      model =mochilaModel({ doc, save: store.read(), caderneta: cm, learn: learn ? (learn.summary?.() ?? STAND_IN) : null, petsDoc, festasDoc, landmarks });
       const body = render();
       hud.open('mochila', body, { height: 'full', title: t('Рюкзак'), focus: true });
       const known = SECTIONS.includes(section);

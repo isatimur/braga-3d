@@ -1,0 +1,142 @@
+{
+  "v": 1,
+  "review": { "status": "not-reviewed", "reviewer": null, "reviewed_on": null },
+  "ui": {
+    "title": { "pt": "Parque da Rodovia", "en": "Parque da Rodovia", "ru": "Парк Родовия", "reviewed": false },
+    "go": { "pt": "Ir ao Parque da Rodovia", "en": "Go to Parque da Rodovia", "ru": "В парк Родовия", "reviewed": false },
+    "welcome": { "pt": "Procura as luzes: há jogos e palavras no parque.", "en": "Look for the lights: the park has games and words.", "ru": "Ищи огни: в парке есть игры и слова.", "reviewed": false },
+    "look": { "pt": "Ver", "en": "Look", "ru": "Смотреть", "reviewed": false },
+    "play": { "pt": "Jogar", "en": "Play", "ru": "Играть", "reviewed": false },
+    "stop": { "pt": "Parar", "en": "Stop", "ru": "Закончить", "reviewed": false },
+    "listen": { "pt": "Ouvir", "en": "Listen", "ru": "Послушать", "reviewed": false },
+    "record": { "pt": "Novo recorde!", "en": "New record!", "ru": "Новый рекорд!", "reviewed": false },
+    "best": { "pt": "Melhor: {n}", "en": "Best: {n}", "ru": "Лучший: {n}", "reviewed": false },
+    "gift": { "pt": "Na mochila: {name}", "en": "In the backpack: {name}", "ru": "В рюкзаке: {name}", "reviewed": false },
+    "word": { "pt": "Palavra {n} de {total}", "en": "Word {n} of {total}", "ru": "Слово {n} из {total}", "reviewed": false },
+    "bridge": { "pt": "Ponte {n} de {total}", "en": "Bridge {n} of {total}", "ru": "Мост {n} из {total}", "reviewed": false }
+  },
+  "games": {
+    "climb": {
+      "name": { "pt": "Torre Viva", "en": "Living Tower", "ru": "Живая башня", "reviewed": false },
+      "help": { "pt": "Escolhe a presa: esquerda, cima ou direita. As verdes dão descanso.", "en": "Pick a hold: left, up or right. Green ones let you rest.", "ru": "Выбирай зацепку: влево, вверх или вправо. На зелёных можно отдохнуть.", "reviewed": false },
+      "act": { "pt": "Agarrar", "en": "Grab", "ru": "Схватить", "reviewed": false },
+      "win": { "pt": "Chegaste ao topo!", "en": "You reached the top!", "ru": "Ты на вершине!", "reviewed": false },
+      "lose": { "pt": "Caíste. Tenta outra vez!", "en": "You fell. Try again!", "ru": "Падение. Попробуй ещё раз!", "reviewed": false },
+      "status": { "pt": "Força {grip} · {height} m · {time} s", "en": "Grip {grip} · {height} m · {time} s", "ru": "Силы {grip} · {height} м · {time} с", "reviewed": false }
+    },
+    "line": {
+      "name": { "pt": "A Linha", "en": "The Line", "ru": "Линия", "reviewed": false },
+      "help": { "pt": "Passa pelos arcos por ordem. Salta para os dourados.", "en": "Ride through the rings in order. Jump for the gold ones.", "ru": "Проезжай кольца по порядку. К золотым прыгай.", "reviewed": false },
+      "win": { "pt": "Linha completa!", "en": "Line complete!", "ru": "Линия пройдена!", "reviewed": false },
+      "lose": { "pt": "O tempo acabou. Tenta outra vez!", "en": "Time ran out. Try again!", "ru": "Время вышло. Попробуй ещё раз!", "reviewed": false },
+      "jump": { "pt": "Salta!", "en": "Jump!", "ru": "Прыгай!", "reviewed": false },
+      "status": { "pt": "Arco {n}/{total} · {points} · x{combo} · {time} s", "en": "Ring {n}/{total} · {points} · x{combo} · {time} s", "ru": "Кольцо {n}/{total} · {points} · x{combo} · {time} с", "reviewed": false }
+    },
+    "penalty": {
+      "name": { "pt": "Penáltis", "en": "Penalties", "ru": "Пенальти", "reviewed": false },
+      "help": { "pt": "Primeiro o lado, depois a altura. Tens cinco remates.", "en": "First the side, then the height. You have five shots.", "ru": "Сначала сторона, потом высота. У тебя пять ударов.", "reviewed": false },
+      "aim": { "pt": "Lado", "en": "Side", "ru": "Сторона", "reviewed": false },
+      "shoot": { "pt": "Rematar", "en": "Shoot", "ru": "Бить", "reviewed": false },
+      "goal": { "pt": "Golo!", "en": "Goal!", "ru": "Гол!", "reviewed": false },
+      "saved": { "pt": "Defesa!", "en": "Saved!", "ru": "Вратарь взял!", "reviewed": false },
+      "out": { "pt": "Para fora!", "en": "Off target!", "ru": "Мимо!", "reviewed": false },
+      "win": { "pt": "Grande jogo!", "en": "Great game!", "ru": "Отличная игра!", "reviewed": false },
+      "lose": { "pt": "Marca três para ganhar.", "en": "Score three to win.", "ru": "Забей три, чтобы победить.", "reviewed": false },
+      "status": { "pt": "Remate {n}/{total} · Golos {goals}", "en": "Shot {n}/{total} · Goals {goals}", "ru": "Удар {n}/{total} · Голы {goals}", "reviewed": false }
+    }
+  },
+  "gifts": [
+    {
+      "id": "magnesio",
+      "rule": "climb",
+      "word": { "pt": "o magnésio", "en": "climbing chalk", "ru": "магнезия", "reviewed": false },
+      "sentence": { "pt": "O magnésio seca as mãos.", "en": "Chalk dries your hands.", "ru": "Магнезия сушит руки.", "reviewed": false },
+      "hint": { "pt": "Chega ao topo da Torre Viva.", "en": "Reach the top of the Living Tower.", "ru": "Поднимись на вершину Живой башни.", "reviewed": false }
+    },
+    {
+      "id": "skate",
+      "rule": "line",
+      "word": { "pt": "o skate", "en": "skateboard", "ru": "скейт", "reviewed": false },
+      "sentence": { "pt": "Vou andar de skate no parque.", "en": "I am going skateboarding in the park.", "ru": "Я еду кататься на скейте в парке.", "reviewed": false },
+      "hint": { "pt": "Completa A Linha no skate parque.", "en": "Complete The Line in the skate park.", "ru": "Пройди Линию в скейт-парке.", "reviewed": false }
+    },
+    {
+      "id": "bola",
+      "rule": "penalty",
+      "word": { "pt": "a bola", "en": "ball", "ru": "мяч", "reviewed": false },
+      "sentence": { "pt": "Passa a bola!", "en": "Pass the ball!", "ru": "Передай мяч!", "reviewed": false },
+      "hint": { "pt": "Marca três penáltis.", "en": "Score three penalties.", "ru": "Забей три пенальти.", "reviewed": false }
+    },
+    {
+      "id": "caderno",
+      "rule": "words",
+      "word": { "pt": "o caderno", "en": "notebook", "ru": "тетрадь", "reviewed": false },
+      "sentence": { "pt": "Escrevo as palavras novas no caderno.", "en": "I write the new words in my notebook.", "ru": "Я пишу новые слова в тетрадь.", "reviewed": false },
+      "hint": { "pt": "Encontra as oito palavras do parque.", "en": "Find the eight words in the park.", "ru": "Найди в парке восемь слов.", "reviewed": false }
+    },
+    {
+      "id": "folha",
+      "rule": "bridges",
+      "word": { "pt": "a folha", "en": "leaf", "ru": "лист", "reviewed": false },
+      "sentence": { "pt": "A folha caiu ao rio.", "en": "The leaf fell into the river.", "ru": "Лист упал в реку.", "reviewed": false },
+      "hint": { "pt": "Atravessa as quatro pontes.", "en": "Cross the four bridges.", "ru": "Перейди четыре моста.", "reviewed": false }
+    },
+    {
+      "id": "medalha",
+      "rule": "all",
+      "word": { "pt": "a medalha", "en": "medal", "ru": "медаль", "reviewed": false },
+      "sentence": { "pt": "Ganhei uma medalha no parque.", "en": "I won a medal in the park.", "ru": "Я выиграл медаль в парке.", "reviewed": false },
+      "hint": { "pt": "Junta as outras cinco lembranças do parque.", "en": "Collect the other five park souvenirs.", "ru": "Собери остальные пять сувениров парка.", "reviewed": false }
+    }
+  ],
+  "words": [
+    {
+      "id": "torre",
+      "at": [-221, 205.5],
+      "word": { "pt": "a torre", "en": "tower", "ru": "башня", "reviewed": false },
+      "sentence": { "pt": "A torre é alta.", "en": "The tower is tall.", "ru": "Башня высокая.", "reviewed": false }
+    },
+    {
+      "id": "relva",
+      "at": [-180, 205],
+      "word": { "pt": "a relva", "en": "grass", "ru": "трава", "reviewed": false },
+      "sentence": { "pt": "A relva está molhada.", "en": "The grass is wet.", "ru": "Трава мокрая.", "reviewed": false }
+    },
+    {
+      "id": "banco",
+      "at": [-156.5, 204.5],
+      "word": { "pt": "o banco", "en": "bench", "ru": "скамейка", "reviewed": false },
+      "sentence": { "pt": "Sento-me no banco.", "en": "I sit down on the bench.", "ru": "Я сажусь на скамейку.", "reviewed": false }
+    },
+    {
+      "id": "ponte",
+      "at": [-103.2, 188.2],
+      "word": { "pt": "a ponte", "en": "bridge", "ru": "мост", "reviewed": false },
+      "sentence": { "pt": "Atravesso a ponte a pé.", "en": "I cross the bridge on foot.", "ru": "Я перехожу мост пешком.", "reviewed": false }
+    },
+    {
+      "id": "arvore",
+      "at": [-70, 112],
+      "word": { "pt": "a árvore", "en": "tree", "ru": "дерево", "reviewed": false },
+      "sentence": { "pt": "A árvore perde as folhas no outono.", "en": "The tree loses its leaves in autumn.", "ru": "Осенью дерево теряет листья.", "reviewed": false }
+    },
+    {
+      "id": "rio",
+      "at": [-6, 64],
+      "word": { "pt": "o rio", "en": "river", "ru": "река", "reviewed": false },
+      "sentence": { "pt": "O rio Este passa por Braga.", "en": "The river Este runs through Braga.", "ru": "Река Эште течёт через Брагу.", "reviewed": false }
+    },
+    {
+      "id": "baliza",
+      "at": [-14, -20],
+      "word": { "pt": "a baliza", "en": "goal", "ru": "ворота", "reviewed": false },
+      "sentence": { "pt": "A bola entrou na baliza.", "en": "The ball went into the goal.", "ru": "Мяч влетел в ворота.", "reviewed": false }
+    },
+    {
+      "id": "sombra",
+      "at": [146, -38],
+      "word": { "pt": "a sombra", "en": "shade", "ru": "тень", "reviewed": false },
+      "sentence": { "pt": "Descansamos à sombra.", "en": "We rest in the shade.", "ru": "Мы отдыхаем в тени.", "reviewed": false }
+    }
+  ]
+}

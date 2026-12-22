@@ -43,7 +43,7 @@ const L = (o) => o[language] ?? o.en;
 const MOUNT_M = 2.5;
 
 // a skateboard in metres (scaled to world units by the caller); forward is -z
-function scooterMesh() {
+export function scooterMesh() {
   const g = new THREE.Group();
   g.name = 'mission-scooter';
   const grip = 0x17181b, ply = 0xd8a25e, graphic = 0xc8452c, urethane = 0xf1e6c8, bushing = 0xe0b13a, steel = 0xb7bec6;

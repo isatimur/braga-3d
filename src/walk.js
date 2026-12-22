@@ -748,7 +748,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (e.code === 'Space') {
       e.preventDefault();
       if (e.repeat) return true;
-      if (seat) standUp();
+      if (seat?.hold) seat.hold.jump();
+      else if (seat) standUp();
       else jump();
       return true;
     }
@@ -932,7 +933,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       // level; it comes closer when a house stands in the way
       const e = THREE.MathUtils.clamp(TILT - pitch, 0.02, 1.3);
       const ce = Math.cos(e), se = Math.sin(e);
-      const far = (ride ? RIDE_CAM : BACK) * zoom;
+      const far = (ride ? RIDE_CAM : BACK) * zoom * (seat?.hold?.farther ?? 1);
       let reach = far;
       for (let k = 1; k <= 12 && !seat; k++) {
         const d = (far * k) / 12;
@@ -956,7 +957,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       } else {
         const cx = pos.x - fx * ce * back, cz = pos.z - fz * ce * back;
         camera.position.set(cx, Math.max(headY + se * back, ground(cx, cz) + 0.3), cz);
-        _look.set(pos.x, feet + 1.3 * M, pos.z); // the chest: the whole figure stays in view
+        _look.set(pos.x, feet + (1.3 + (seat?.hold?.lookUpM ?? 0)) * M, pos.z); // the chest: the whole figure stays in view
       }
     }
     camera.lookAt(_look);
@@ -970,12 +971,12 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // with the scooter. A wall stops it with a small bounce.
   let ride = null; // { mesh, speed, heading }
   let seat = null;
-  function sit(at, leave) {
+  function sit(at, leave, hold = null) {
     if (!active || ride || seat) return false;
     hop.y = hop.v = 0;
     vel.x = vel.z = 0;
     held.clear();
-    seat = { at, leave, y: feetY ?? 0 };
+    seat = { at, leave, hold, y: feetY ?? 0 };
     setView('third');
     return true;
   }
@@ -1103,10 +1104,17 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (n > 1) { ix /= n; iz /= n; }
     pumpSurface();
     if (seat) {
-      if (n > 0.3) {
+      if (n > 0.3 && !seat.hold) {
         standUp();
       } else {
+        const { hold } = seat;
+        hold?.input(ix, iz);
         const s = seat.at(dt);
+        if (!seat) {
+          figure.step(0, dt);
+          place(dt);
+          return true;
+        }
         pos.x = s.x;
         pos.z = s.z;
         seat.y = s.y;
@@ -1114,10 +1122,11 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
         if (lookPointer == null && lookYaw === 0) {
           const d = Math.atan2(Math.sin(s.view - yaw), Math.cos(s.view - yaw));
           yaw += d * Math.min(1, dt * 2.5);
-          pitch += (0.12 - pitch) * Math.min(1, dt * 2);
+          pitch += ((s.pitch ?? 0.12) - pitch) * Math.min(1, dt * 2);
         }
         figure.step(0, dt);
         place(dt);
+        hold?.pose(figure.root);
         return true;
       }
     }
