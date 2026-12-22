@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### Rodovia park, stage 1 of the games plan (2026-12-22, worktree braga-3d-wt-rodovia, branch rodovia-games)
+- `?rodovia=1` puts Parque da Rodovia in the city: climbing tower, skate park, 10 pitches, pond and river, 4 bridges, 178 trees, lamps. Without the flag the city asks for no park file. Spec: `docs/specs/rodovia-games-v1.md`. Plan: `docs/superpowers/plans/2026-12-22-rodovia-park.md`.
+- `src/rodovia-core.js` holds the outline, the sloped floor and the rules that clear old paths, squares, trees and water inside the park. Buildings are never removed from the list, because facade colours depend on the index; `keepClear` masks them. `streetscape.js` fetches its own data, so it takes a `clearStreet` function through `life.js`.
+- `node scripts/export-rodovia.mjs` makes `assets/rodovia/` (2.4 MB) from the workshop project `~/Dev/rodovia-3d`. No reference photo ships.
+- `PLAYWRIGHT_CORE=... node scripts/check-rodovia.mjs` walks the park on desktop and phone sizes. `perf/budgets.json` has two new poses, `rodovia-west` and `rodovia-east`; the limits did not change.
+- Not verified: a real phone. Next: stage 2, climbing.
+
 ### Trust pages, review fixes (2026-12-14, PR #11, branch feat/trust-pages)
 - About, Privacy and Accessibility pages in pt-PT, en and ru. `/privacy#support`, `#apoio` and `#podderzhka` scroll to the support heading of the chosen language (`public/trust/lang.js`, tested). Privacy now names the campaign labels, the opt-in TomTom flow and the outside links. In-app links use explicit file paths.
 - `scripts/trust-pages.test.mjs` fails on purpose until the owner fills in the operator details on the About page. Do not merge before that.

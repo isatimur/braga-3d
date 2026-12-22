@@ -1561,6 +1561,25 @@
       "notes": "Branch feat/ms-gates. S1, S3, S4 and S2 (report-only crown gate) are in. Not pushed."
     },
     {
+      "id": "braga-077",
+      "priority": 77,
+      "area": "scene",
+      "title": "Parque da Rodovia, stage 1: the park in the city (docs/specs/rodovia-games-v1.md)",
+      "user_visible_behavior": "With ?rodovia=1 a visitor walks through the park: tower, skate park, pitches, river and bridges, by day, at sunset, at night and in rain. Without the flag nothing changes.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/rodovia-core.test.mjs scripts/rodovia-assets.test.mjs",
+        "node scripts/check-rodovia.mjs",
+        "node scripts/check-walk.mjs --budget only --query rodovia=1 --site rodovia-east",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-22: npm test 1058/1058; npm run verify OK; check-rodovia all passed on desktop and phone sizes",
+        "2026-12-22: budget at rodovia-east desktop 276 calls of 329 and 3.09 M triangles of 3.36 M; phone 133 of 191 and 1.36 M of 1.59 M"
+      ],
+      "notes": "Branch rodovia-games. Open: a real phone, and the games of stages 2 to 6."
+    },
+    {
       "id": "ms-roof-gate",
       "priority": 77,
       "area": "data",

@@ -1095,6 +1095,21 @@ float demOutside(vec2 p) {
 varying vec3 vTNormal;
 `;
 
+const CUT_PARS = /* glsl */ `
+#ifdef BRG_CUT
+uniform sampler2D tCut;
+uniform vec3 uCutOrigin;
+uniform vec4 uCutRect;
+#endif
+`;
+const CUT_TEST = /* glsl */ `
+#ifdef BRG_CUT
+{
+  vec2 cut = ((vTWorld.xz - uCutOrigin.xy) / uCutOrigin.z - uCutRect.xy) / (uCutRect.zw - uCutRect.xy);
+  if (cut.x > 0.0 && cut.x < 1.0 && cut.y > 0.0 && cut.y < 1.0 && texture2D(tCut, cut).r > 0.5) discard;
+}
+#endif
+`;
 const GROUND_COLOR = /* glsl */ `
 {
   vec3 W = vTWorld;
@@ -1383,8 +1398,8 @@ export function createGround(terrain, opts = {}) {
         '#include <begin_vertex>\nvTWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTNormal = normalize(mat3(modelMatrix) * objectNormal);',
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\n${GROUND_PARS}`)
-      .replace('#include <color_fragment>', GROUND_COLOR)
+      .replace('#include <common>', `#include <common>\n${GROUND_PARS}\n${CUT_PARS}`)
+      .replace('#include <color_fragment>', `${CUT_TEST}\n${GROUND_COLOR}`)
       .replace('#include <normal_fragment_maps>', GROUND_NORMAL);
   };
   const mesh = new THREE.Mesh(geo, mat);
@@ -1495,6 +1510,13 @@ export function createGround(terrain, opts = {}) {
     uniforms.tLand.value = tex;
     uniforms.uLandRect.value.set(rect.x0, rect.z0, 1 / rect.w, 1 / rect.d);
     uniforms.uHasLand.value = 1;
+  };
+  mesh.userData.setCut = ({ texture, origin, S: scale, rect }) => {
+    uniforms.tCut = { value: texture };
+    uniforms.uCutOrigin = { value: new THREE.Vector3(origin.x, origin.z, scale) };
+    uniforms.uCutRect = { value: new THREE.Vector4(...rect) };
+    mat.defines.BRG_CUT = '';
+    mat.needsUpdate = true;
   };
   // the streamed land cover around the core (src/tiles.js); rect in world
   // units: { x0, z0 (north edge), w, d }
