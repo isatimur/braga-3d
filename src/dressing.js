@@ -233,6 +233,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
       group.visible = true;
       clock += dt;
       if (clock < TICK_S && wasVisible) return;
+      if (!walk.active && !walk.prepareGround(focus.x, focus.z)) return;
       clock = 0;
       tick(walk.active ? null : focus);
     },

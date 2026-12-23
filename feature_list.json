@@ -1438,7 +1438,7 @@
         "npm test",
         "npm run verify",
         "node scripts/check-play3.mjs",
-        "node scripts/check-hud.mjs --base <url> --states play3-off,dress-natal --sizes phone-p,desktop",
+        "node scripts/check-hud.mjs --base <url> --states play3-off,dress-natal,dress-map --sizes phone-p,desktop",
         "node scripts/check-walk.mjs --base <url> --budget only --query 'play3=dress' [--site <id>] --date <d> --time night",
         "node scripts/check-walk.mjs --base <url>"
       ],

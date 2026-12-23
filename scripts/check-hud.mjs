@@ -484,7 +484,7 @@ const FESTAS_STATES = ['festas-off', 'caderneta', 'map-caderneta', 'festas-find'
 // play-mobile-v3 Phase 1: play3-off (no flag: nothing of play3 loads) and
 // dress-natal (?play3=dress on Natal nights). Their own runner, runPlay3,
 // builds its URL without hud=2 and without the fixed HASH (gateUrl is not used).
-const PLAY3_STATES = ['play3-off', 'dress-natal', 'postal', 'natal-entry', 'pets-scene'];
+const PLAY3_STATES = ['play3-off', 'dress-natal', 'dress-map', 'postal', 'natal-entry', 'pets-scene'];
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn', 'calendar', 'map-calendar', ...PLAY3_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
@@ -3423,6 +3423,64 @@ async function gateNatalEntry(sizeId, lang, tag) {
   }
 }
 
+async function gateDressMap(sizeId, lang, tag) {
+  const visit = async (clock, check) => {
+    const ctx = await newCtx(browser, sizeId, {});
+    const page = await ctx.newPage();
+    const errors = [], files = [];
+    page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
+    page.on('request', (r) => { if (/\/(dressing-models|carousel|ferris)[-.]/.test(r.url())) files.push(r.url()); });
+    await page.clock.setFixedTime(new Date(clock));
+    try {
+      await page.goto(`${BASE}?intro=0&lang=${lang}#time=night&weather=clear&live=0`, { waitUntil: 'load', timeout: 90000 });
+      await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 180000 });
+      await check(page, files);
+      ok(errors.length === 0, `${tag}: no page error${errors.length ? ' — ' + errors[0] : ''}`);
+    } finally {
+      await ctx.close();
+    }
+  };
+  const flyToTheSquare = (page) => page.evaluate(() => {
+    const { rig, project } = window.__braga;
+    const { x, z } = project(41.551283, -8.422872);
+    const V = rig.controls.target.constructor;
+    rig.flyTo(new V(x, 30, z + 40), new V(x, 2, z), 0.2);
+  });
+  const squareIsDressed = (page) => until(page, () => {
+    const { scene, play3 } = window.__braga;
+    let node = scene.getObjectByName('dress-natal/republica');
+    if (!node) return false;
+    for (; node; node = node.parent) if (!node.visible) return false;
+    return !!play3.carousel?.state.site && !!play3.ferris?.state.site;
+  }, null, 40000);
+
+  await visit('2026-12-10T18:30:00+00:00', async (page, files) => {
+    await page.waitForTimeout(3000);
+    ok(files.length === 0, `${tag}: the whole-city view loads no festive file`);
+    await flyToTheSquare(page);
+    ok(await squareIsDressed(page), `${tag}: with no walk before, the tree, the carousel and the wheel stand on the map`);
+    ok(!(await page.evaluate(() => window.__braga.walk?.active)), `${tag}: the page is still the map`);
+    ok(files.length > 0, `${tag}: the festive files load at the square`);
+    const heights = () => page.evaluate(() => window.__braga.play3.dressing.state.props.filter((p) => p.site === 'natal/republica').map((p) => p.y));
+    const walkTo = (lat, lon) => page.evaluate(([lat, lon]) => { const { walk, project } = window.__braga, { x, z } = project(lat, lon); walk.teleport(x + 6, z + 6); }, [lat, lon]);
+    const fromMap = await heights();
+    await page.evaluate(() => document.getElementById('walk-toggle').click());
+    await until(page, () => window.__braga.walk?.active && window.__braga.walk.state.lanes > 0, null, 60000);
+    await walkTo(41.55375, -8.40262);
+    ok(await until(page, () => !window.__braga.play3.dressing.state.sites.includes('natal/republica'), null, 15000), `${tag}: the square leaves when the walker is far`);
+    await walkTo(41.551283, -8.422872);
+    await squareIsDressed(page);
+    const fromWalk = await heights();
+    const worstM = Math.max(...fromMap.map((y, i) => Math.abs(y - fromWalk[i]) * 4));
+    ok(fromMap.length > 0 && fromMap.length === fromWalk.length && worstM < 0.05, `${tag}: the map and the walk put every prop at the same height (${fromMap.length} props, worst ${worstM.toFixed(2)} m)`);
+  });
+  await visit('2026-05-13T12:00:00+01:00', async (page, files) => {
+    await flyToTheSquare(page);
+    await page.waitForTimeout(6000);
+    ok(files.length === 0, `${tag}: in May the square loads no festive file`);
+  });
+}
+
 async function runPlay3(sizeId, lang, state, tag) {
   if (state === 'postal' || state === 'natal-entry') {
     if (!POSTAL_CELLS.some(([s, l]) => s === sizeId && l === lang)) return;
@@ -3437,6 +3495,7 @@ async function runPlay3(sizeId, lang, state, tag) {
   try {
     if (state === 'play3-off') await gatePlay3Off(sizeId, lang, tag);
     else if (state === 'pets-scene') await gatePetsScene(sizeId, lang, tag);
+    else if (state === 'dress-map') await gateDressMap(sizeId, lang, tag);
     else await gateDressNatal(sizeId, lang, tag);
   } catch (e) {
     ok(false, `${tag}: ${String(e).slice(0, 200)}`);

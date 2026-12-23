@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### The Christmas square stands on the map (2026-12-23, branch natal-on-the-map)
+- The owner reported that the tree, the wheel and the carousel were gone. They stood in walk mode, but the map only drew them after a first walk: `loadDressing` ran from the walk entry alone, so a visitor who opened the map saw a plain square.
+- `src/dressing-map.js` now loads them when the map view comes within 700 m of the Praça and the camera within 1600 m, on a date with a festive set. The whole-city view and the rest of the year load nothing.
+- `walk.prepareGround` reads the paving in slices before the first prop is built, so the map and the walk put the props at the same height.
+- New state `dress-map` in `scripts/check-hud.mjs`. It fails on the build before this change and passes on this one, phone and desktop.
+
 ### The park and the games for every visitor (2026-12-23, branch rodovia-for-everyone)
 - Owner's ask: everything in the main interface. The city key `rodovia_default` puts the park in Braga with no flag; `?rodovia=0` takes it away. The park texts pass the same open gate as the backpack, with the "not reviewed" mark.
 - New Games sheet, `src/games-menu.js`: a walk button (above the view button on phones, under the radio on a desktop; the top right corner keeps its 104 px limit), key J, the first line of the walk menu and a tool on the map. It lists the park games with the best results, the azulejo game and the history routes. One tap loads the park and puts the walker at the Play button of that game (`rodoviaPlay.visit`).
