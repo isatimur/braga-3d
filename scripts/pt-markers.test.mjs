@@ -91,6 +91,9 @@ test('isFramed: bare word and phrase paths only', () => {
   assert.equal(isFramed('data/learn.json.ui.mark_til'), true);
   assert.equal(isFramed('data/learn.json.ui.fb_mark_entry'), false);
   assert.equal(isFramed('data/pets.json.breeds[4].label'), true);
+  assert.equal(isFramed('data/locals.json.ui.left'), true);
+  assert.equal(isFramed('data/locals.json.ui.next'), false);
+  assert.equal(isFramed('data/locals.json.people[0].role'), false);
   assert.equal(isFramed('data/learn.json.errand.farewell.line'), false);
   assert.equal(isFramed('data/mochila.json.items[0].hint'), false);
   assert.equal(isFramed('data/pets.json.breeds[4].name'), false);

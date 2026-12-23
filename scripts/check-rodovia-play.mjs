@@ -77,7 +77,7 @@ async function openPark(browser, { phone = false, path = '', query = '', plain =
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  page.on('console', (m) => { if (/rodovia games? off|shader|GLSL/i.test(m.text()) && m.type() !== 'info') errors.push(m.text().slice(0, 200)); });
+  page.on('console', (m) => { if (/rodovia games? off|locals (off|failed)|local figure off|shader|GLSL/i.test(m.text()) && m.type() !== 'info') errors.push(m.text().slice(0, 200)); });
   if (save) await page.addInitScript(([key, value]) => { localStorage.getItem(key) || localStorage.setItem(key, value); }, [SAVE_KEY, JSON.stringify(save)]);
   await prepare(page);
   await page.goto(`${BASE}${path}?intro=0&lang=en${plain ? '' : '&rodovia=1'}${query}#${map ? '' : 'walk&'}time=day&weather=clear&live=0`, { waitUntil: 'load' });
@@ -557,7 +557,7 @@ async function checkMenu(browser) {
   await page.locator('#hud .hud-games').tap();
   await page.waitForTimeout(600);
   await shot('games-sheet');
-  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 2, `${who}: the games sheet opens in the old town with every game`);
+  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 3, `${who}: the games sheet opens in the old town with every game`);
   for (const [id, at, name] of DOORS) {
     if (!(await page.locator('.gm').isVisible())) await page.locator('#hud .hud-games').tap();
     await page.locator(`.gm [data-game="${id}"]`).tap();
@@ -589,6 +589,65 @@ async function checkMapGames(browser) {
   await shot('map-to-skate');
   report(came, `${who}: a game picked on the map starts the walk at that game`);
   await closePark(opened, 'the way from the map');
+}
+
+const NEIGHBOUR_IDS = JSON.parse(readFileSync(new URL('../data/locals.json', import.meta.url), 'utf8')).people.map((p) => p.id);
+const focusStays = (page) => page.evaluate(() => !!document.activeElement.closest('.lc'));
+const NEIGHBOUR_GAMES = {
+  async musica(page) {
+    await page.locator('.lc .is-main').first().click();
+    return page.evaluate(async () => {
+      const clap = document.querySelector('.lc .is-big');
+      const dots = [...document.querySelectorAll('.lc-beats i')];
+      for (const dot of dots) {
+        await window.__play.until(() => dot.classList.contains('is-now'), 9);
+        clap.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true }));
+      }
+      await window.__play.until(() => !window.__braga.locals.state.busy, 9);
+      document.querySelector('.lc .is-main').click();
+      return !window.__braga.locals.state.busy && /^Spot on! [5-8] of 8/.test(document.querySelector('.lc-line').textContent);
+    });
+  },
+  async castanhas(page) {
+    await page.locator('.lc .is-main').first().click();
+    for (let nut = 0; nut < 6; nut++) await page.locator('.lc-nut:not(:disabled)').first().click();
+    return focusStays(page);
+  },
+  async estudante(page) {
+    await page.locator('.lc .is-main').first().click();
+    await page.locator('.lc-stage .lc-btn').first().click();
+    return await page.locator('.lc .is-right').count() === 1 && await focusStays(page);
+  },
+};
+async function checkNeighbours(browser, phone) {
+  const opened = await openPark(browser, { phone, map: true, plain: true });
+  const { page, who, shot } = opened;
+  if (!(await page.locator('#games-toggle').isVisible())) await page.locator('#tools-toggle').click();
+  await page.locator('#games-toggle').click();
+  await page.locator('.gm [data-game="neighbours"]').click();
+  await page.waitForFunction(() => window.__braga.walk?.active && window.__braga.locals, null, { timeout: 60000 });
+  const met = [];
+  for (let n = 0; n < NEIGHBOUR_IDS.length; n++) {
+    if (n) {
+      await page.locator('#hud .hud-games').click();
+      await page.locator('.gm [data-game="neighbours"]').click();
+    }
+    const id = await page.waitForFunction((known) => { const { near, people } = window.__braga.locals.state; return near && !known.includes(near) && people.find((p) => p.id === near).rich && near; }, met, { timeout: 25000 }).then((h) => h.jsonValue(), () => null);
+    if (!id) { report(false, `${who}: neighbour ${n + 1} is within reach after one tap`); break; }
+    met.push(id);
+    await page.waitForTimeout(500);
+    await shot(`neighbour-${id}`);
+    if (phone) await page.locator('.hud-act').tap();
+    else await page.keyboard.press('KeyH');
+    await page.waitForSelector('.lc', { timeout: 5000 });
+    if (NEIGHBOUR_GAMES[id]) {
+      report(await NEIGHBOUR_GAMES[id](page), `${who}: the game of "${id}" ends well`);
+      await shot(`neighbour-${id}-end`);
+    }
+    await page.evaluate(() => window.__braga.hud.close('local'));
+  }
+  report(met.length === NEIGHBOUR_IDS.length && await page.evaluate(() => window.__play.until(() => window.__braga.locals.state.save.party, 5)), `${who}: "Neighbours" in the sheet leads to all ${met.length}, one tap each, and the party starts`);
+  await closePark(opened, 'the neighbours');
 }
 
 async function checkBadLine(browser) {
@@ -671,7 +730,7 @@ const TOGETHER = 3;
 const tasks = {
   climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), crux: () => checkCrux(browser, false), cruxPhone: () => checkCrux(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
-  workout: () => checkWorkout(browser, false), workoutPhone: () => checkWorkout(browser, true), pushUps: () => checkLetGo(browser, 1), legRaises: () => checkLetGo(browser, 2), natal: () => checkNatal(browser),
+  workout: () => checkWorkout(browser, false), workoutPhone: () => checkWorkout(browser, true), pushUps: () => checkLetGo(browser, 1), legRaises: () => checkLetGo(browser, 2), natal: () => checkNatal(browser), neighbours: () => checkNeighbours(browser, false), neighboursPhone: () => checkNeighbours(browser, true),
   menu: () => checkMenu(browser), mapGames: () => checkMapGames(browser), badLine: () => checkBadLine(browser), off: () => checkSwitchedOff(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);

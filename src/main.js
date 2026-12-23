@@ -109,7 +109,8 @@ const params = new URLSearchParams(location.search);
 const RODOVIA_LOAD_M = 700;
 const VISIT_STAY_M = 25;
 const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
-const QUEST_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
+const NEIGHBOURS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3a2.2 2.2 0 1 0 .01 0M1.8 13c.2-2.8 1.500-4.200 3.700-4.200S9 10.200 9.200 13M8.800 2.500h5.400v3.800h-2.700L9.800 7.800V6.300h-1" /></svg>';
+const QUEST_SVG ='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
@@ -1215,6 +1216,7 @@ async function start() {
           natalPlay(doc.natal).catch((e) => { console.warn('[braga] christmas games off', e); return null; }),
         ]);
         debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, others: [
+          ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour }] : []),
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
         ] });
@@ -1279,6 +1281,49 @@ async function start() {
     openRodovia();
     rodovia?.update(dt, camera);
     rodoviaPlay?.update(dt);
+  };
+  const LOCALS = hud && params.get('locals') !== '0' ? CITY.locals : null;
+  let locals = null;
+  let localsLoad = null;
+  let localsWait = null;
+  const LOCALS_RETRY_MS = 30000;
+  const retryLocals = () => setTimeout(() => { localsLoad = null; }, LOCALS_RETRY_MS);
+  const loadLocals = () => {
+    localsLoad ??= Promise.all([import('./locals.js'), import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/locals.json'), ...textGate }))])
+      .then(([{ createLocals }, { doc, mark: unreviewed }]) => {
+        if (!doc) throw new Error('no locals.json');
+        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit });
+      })
+      .catch((e) => {
+        console.warn('[braga] locals off', e);
+        retryLocals();
+      });
+    return localsLoad;
+  };
+  const stepLocals = (dt) => {
+    try {
+      locals.update(dt);
+    } catch (e) {
+      console.error('[braga] locals failed', e);
+      try { locals.dispose(); } catch (again) { console.error('[braga] locals failed to close', again); }
+      locals = debug.locals = null;
+      retryLocals();
+    }
+  };
+  const updateLocals = (dt) => {
+    if (locals) return stepLocals(dt);
+    if (!LOCALS || localsWait || localsLoad || !walk?.active || !debug.ready) return;
+    const centre = project(...LOCALS.centre);
+    if (Math.hypot(centre.x - walk.position.x, centre.z - walk.position.z) > LOCALS.load_m * M) return;
+    localsWait = netLater().then(loadLocals).finally(() => { localsWait = null; });
+  };
+  const visitNeighbour = async () => {
+    if (!walk?.active && !(await startMode('walk', { at: project(...LOCALS.centre) }))) return;
+    const { x, z } = walk.position, riding = !!walk.riding, seated = !!walk.seated, request = modeRequest;
+    await loadLocals();
+    const movedOn = !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > VISIT_STAY_M * M;
+    if (movedOn) return;
+    if (!locals?.visitNext()) hud.say(rodoviaText.doc.ui.away[language] ?? rodoviaText.doc.ui.away.en, { priority: 2, ms: 4000 });
   };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
@@ -2758,6 +2803,7 @@ async function start() {
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);
     updateRodovia(dt);
+    updateLocals(dt);
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)
     const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active ? 0.38 : 2);

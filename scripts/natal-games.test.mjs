@@ -19,7 +19,7 @@ function square({ active = true, start = async () => true, ready = () => true, d
     active, seated: false, riding: false, position: { x: 14, z: 20 },
     dismount() { log.push('get off'); walk.riding = false; },
     standUp() { log.push('stand up'); walk.seated = false; },
-    freeNear: (x, z) => ({ x, z }),
+    freeNear: (x, z, metres) => { log.push(['search', metres]); return { x, z }; },
     teleport(x, z) { log.push(['go', x, z]); return true; },
     turn(yaw, pitch) { log.push(['turn', yaw, pitch]); },
   };
@@ -61,6 +61,7 @@ test('one tap takes the walker to the ride and starts it', async () => {
   const { games, log } = square();
   assert.equal(await games.visit('carousel', () => true), true);
   assert.deepEqual(log.filter((x) => typeof x === 'string'), ['load', 'start carousel']);
+  assert.deepEqual(log.find(([what]) => what === 'search'), ['search', 8]);
 });
 
 test('from the map it starts a walk; a walk that does not start ends the visit quietly', async () => {

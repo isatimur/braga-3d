@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### Six neighbours in the old town (2026-12-23, branch local-people)
+- Six invented characters stand in the centre, and each has a small game: Marta (clap to the cavaquinho), Avô Albino (feed the pigeons, get a proverb), Fausto (a cone of chestnuts), Duarte (a history question), Dona Lurdes (directions with a column of light) and Dinis (keep-ups). Meet all six for a small celebration. No character is a real person.
+- The Games sheet has a "Neighbours" line. One tap brings the visitor to the nearest character they have not met.
+- On the phone map the Games button stood only in the menu behind the brand tile. It is now the first button of the right column.
+- `src/locals.js` with `locals-core.js`, `locals-figures.js`, `locals-talk.js` and `locals.css`; texts and places in `data/locals.json`. The city key `locals` sets the centre and the load radius; `?locals=0` switches them off. Key H talks. Save: `braga-locals-v1`.
+- They use the crowd models that are already in the build, with code-built props. Desktop shows up to six within 75 m, a phone up to two within 45 m. A phone loads only those two; a figure 150 m away is freed. One character in view adds 2 to 7 draw calls.
+- All texts are `reviewed: false` and show the "not reviewed" mark in the sheet. They need a native reader.
+- `cities/braga.json` is an input of the fits hash, so the build wrote new hashes into `data/landmark-fits.json` and `data/network-pre.json`. The data in both files is the same.
+
 ### Workouts on the park bars (2026-12-23, branch park-workout)
 - Owner's ask: the bars next to the climbing tower should work. OpenStreetMap has the place (way 1324390113) and the park model already had the bars, so the three stations use the measured bars; a test holds the hands to them.
 - `src/workout-core.js` has the rhythm rules, `src/workout-game.js` the poses. The Games sheet lists the three exercises with their stars. "Let go" (Q, circle) ends a set early and keeps its count.

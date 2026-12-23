@@ -1,0 +1,165 @@
+{
+  "_about": "Six invented neighbours of the historic centre for walk mode (src/locals.js). None of them is, or stands for, a real person. `at` is [lat, lon]; `face_deg` is the compass heading the person looks along. A quiz `answer` is the index in `choices`; `fact` names the landmark of data/landmarks.json that holds the answer.",
+  "v": 1,
+  "fiction": true,
+  "review": { "status": "unreviewed" },
+  "ui": {
+    "talk": { "pt": "Falar", "en": "Talk", "ru": "Привет!", "reviewed": false },
+    "more": { "pt": "Conta mais", "en": "Tell me more", "ru": "Расскажи ещё", "reviewed": false },
+    "met": { "pt": "Vizinhos: {n} de {total}", "en": "Neighbours: {n} of {total}", "ru": "Соседи: {n} из {total}", "reviewed": false },
+    "next": { "pt": "Falta conhecer: {name}. {m} m em linha reta, {side}.", "en": "Still to meet: {name}. {m} m in a straight line, {side}.", "ru": "Ещё не знакомы: {name}. {m} м по прямой, {side}.", "reviewed": false },
+    "all": { "pt": "Já conheces os seis vizinhos!", "en": "You know all six neighbours!", "ru": "Теперь ты знаешь всех шестерых соседей!", "reviewed": false },
+    "all_big": { "pt": "6 de 6!", "en": "6 of 6!", "ru": "6 из 6!", "reviewed": false },
+    "ahead": { "pt": "em frente", "en": "straight ahead", "ru": "прямо", "reviewed": false },
+    "right": { "pt": "à tua direita", "en": "to your right", "ru": "справа от тебя", "reviewed": false },
+    "behind": { "pt": "atrás de ti", "en": "behind you", "ru": "позади тебя", "reviewed": false },
+    "left": { "pt": "à tua esquerda", "en": "to your left", "ru": "слева от тебя", "reviewed": false }
+  },
+  "people": [
+    {
+      "id": "musica",
+      "at": [41.549958, -8.425266],
+      "face_deg": 170,
+      "name": { "pt": "Marta", "en": "Marta", "ru": "Марта", "reviewed": false },
+      "role": { "pt": "Toca cavaquinho na rua", "en": "Plays the cavaquinho in the street", "ru": "Играет на кавакинью на улице", "reviewed": false },
+      "hail": { "pt": "Chega aqui, falta-me alguém nas palmas!", "en": "Come here, I need someone to clap!", "ru": "Иди сюда, мне не хватает хлопков!", "reviewed": false },
+      "lines": [
+        { "pt": "O cavaquinho só tem quatro cordas, mas enche a praça toda.", "en": "A cavaquinho has only four strings, but it fills the whole square.", "ru": "У кавакинью всего четыре струны, но звучит на всю площадь.", "reviewed": false },
+        { "pt": "Esta música é minha. Ainda não tem nome. Aceito ideias!", "en": "This tune is mine. It has no name yet. I take ideas!", "ru": "Эту мелодию сочинила я. Названия пока нет. Жду идей!", "reviewed": false },
+        { "pt": "Quando faz frio, toco mais depressa. Aquece os dedos.", "en": "When it is cold, I play faster. It warms my fingers.", "ru": "В холод я играю быстрее. Так пальцы греются.", "reviewed": false },
+        { "pt": "O melhor público são os pombos. Nunca pedem outra.", "en": "Pigeons are the best audience. They never ask for another one.", "ru": "Лучшая публика — голуби. Никогда не просят сыграть ещё.", "reviewed": false }
+      ],
+      "play": {
+        "kind": "clap",
+        "start": { "pt": "Bater palmas", "en": "Clap along", "ru": "Хлопать в такт", "reviewed": false },
+        "tap": { "pt": "Palma!", "en": "Clap!", "ru": "Хлоп!", "reviewed": false },
+        "listen": { "pt": "Escuta quatro tempos e bate palmas nos oito seguintes.", "en": "Listen for four beats, then clap on the next eight.", "ru": "Послушай четыре доли и хлопай на следующие восемь.", "reviewed": false },
+        "win": { "pt": "Certinho! {n} de {total} no tempo. Ficas na banda.", "en": "Spot on! {n} of {total} on the beat. You are in the band.", "ru": "Точно в такт! {n} из {total}. Беру тебя в группу.", "reviewed": false },
+        "again": { "pt": "{n} de {total} no tempo. Ouve o ritmo e tenta outra vez!", "en": "{n} of {total} on the beat. Listen to the rhythm and try again!", "ru": "{n} из {total} в такт. Послушай ритм и попробуй ещё раз!", "reviewed": false }
+      }
+    },
+    {
+      "id": "avo",
+      "at": [41.551353, -8.425474],
+      "face_deg": 90,
+      "name": { "pt": "Avô Albino", "en": "Grandpa Albino", "ru": "Дедушка Албину", "reviewed": false },
+      "role": { "pt": "Amigo dos pombos do jardim", "en": "Friend of the garden pigeons", "ru": "Друг голубей у сада", "reviewed": false },
+      "hail": { "pt": "Vem devagar, que os pombos estão a almoçar!", "en": "Walk softly, the pigeons are having lunch!", "ru": "Иди тихонько, у голубей обед!", "reviewed": false },
+      "lines": [
+        { "pt": "Venho todos os dias. Se me atraso, os pombos reclamam.", "en": "I come every day. If I am late, the pigeons complain.", "ru": "Я прихожу каждый день. Если опаздываю, голуби ворчат.", "reviewed": false },
+        { "pt": "Aquele ali é o Presidente. Come primeiro e não agradece.", "en": "That one is the President. He eats first and never says thank you.", "ru": "Вон тот — Президент. Ест первым и спасибо не говорит.", "reviewed": false },
+        { "pt": "Tenho um ditado para tudo. Até para o que não sei.", "en": "I have a saying for everything. Even for what I do not know.", "ru": "У меня есть поговорка на всё. Даже на то, чего я не знаю.", "reviewed": false },
+        { "pt": "Senta-te um bocadinho. A pressa não vai a lado nenhum.", "en": "Rest a little. Hurry is not going anywhere.", "ru": "Отдохни немного. Спешка никуда не денется.", "reviewed": false }
+      ],
+      "play": {
+        "kind": "proverb",
+        "start": { "pt": "Dar migalhas", "en": "Give crumbs", "ru": "Бросить крошек", "reviewed": false },
+        "thanks": { "pt": "Os pombos agradecem. Toma lá um ditado:", "en": "The pigeons thank you. Here is a saying:", "ru": "Голуби благодарят. Держи поговорку:", "reviewed": false },
+        "proverbs": [
+          { "say": "Grão a grão, enche a galinha o papo.", "pt": "Aos poucos, chega-se longe.", "en": "Grain by grain, the hen fills her crop: small steps add up.", "ru": "Зёрнышко к зёрнышку — и курица сыта: из малого складывается большое.", "reviewed": false },
+          { "say": "Mais vale um pássaro na mão do que dois a voar.", "pt": "O que já tens vale mais do que uma promessa.", "en": "Better one bird in the hand than two in the air: keep what you have.", "ru": "Лучше одна птица в руке, чем две в небе: цени то, что есть.", "reviewed": false },
+          { "say": "Devagar se vai ao longe.", "pt": "Com calma também se chega.", "en": "Slowly one goes far: take your time.", "ru": "Тише едешь — дальше будешь.", "reviewed": false },
+          { "say": "Quem não arrisca não petisca.", "pt": "Sem tentar, não se ganha nada.", "en": "Who does not dare does not get a snack: try, or you win nothing.", "ru": "Кто не рискует, тот не лакомится: без попытки нет и награды.", "reviewed": false }
+        ]
+      }
+    },
+    {
+      "id": "castanhas",
+      "at": [41.551269, -8.423788],
+      "face_deg": 200,
+      "name": { "pt": "Fausto", "en": "Fausto", "ru": "Фаушту", "reviewed": false },
+      "role": { "pt": "Vende castanhas assadas", "en": "Sells roast chestnuts", "ru": "Продаёт жареные каштаны", "reviewed": false },
+      "hail": { "pt": "Quentes e boas!", "en": "Quentes e boas! Hot and good!", "ru": "«Quentes e boas!» Горячие, вкусные!", "reviewed": false },
+      "lines": [
+        { "pt": "Cheiras o fumo? É o melhor anúncio que há.", "en": "Can you smell the smoke? It is the best advert there is.", "ru": "Чувствуешь дымок? Лучшей рекламы не бывает.", "reviewed": false },
+        { "pt": "Dou sempre um golpe na casca. Senão, a castanha salta!", "en": "I always cut the shell. If not, the chestnut jumps!", "ru": "Я всегда надрезаю скорлупу. Иначе каштан выстрелит!", "reviewed": false },
+        { "pt": "Um cartucho aquece as mãos e a conversa.", "en": "A paper cone warms your hands and the conversation.", "ru": "Кулёк каштанов греет и руки, и разговор.", "reviewed": false },
+        { "pt": "O segredo? Lume brando e um olho em cada castanha.", "en": "The secret? A low fire and one eye on each chestnut.", "ru": "Секрет? Слабый огонь и глаз за каждым каштаном.", "reviewed": false }
+      ],
+      "play": {
+        "kind": "cone",
+        "start": { "pt": "Quero um cartucho", "en": "A paper cone, please", "ru": "Мне один кулёк", "reviewed": false },
+        "gift": { "pt": "Toma, oferta da casa. Descasca uma a uma!", "en": "Here, on the house. Peel them one by one!", "ru": "Держи, угощаю. Чисти по одному!", "reviewed": false },
+        "nut": { "pt": "Castanha {n}", "en": "Chestnut {n}", "ru": "Каштан {n}", "reviewed": false },
+        "eaten": { "pt": "Estaladiça! Ainda há {n}.", "en": "Crisp! {n} left.", "ru": "Хрустит! Осталось: {n}.", "reviewed": false },
+        "done": { "pt": "Cartucho vazio, barriga contente. Volta sempre!", "en": "Empty cone, happy belly. Come back soon!", "ru": "Кулёк пуст, живот доволен. Заходи ещё!", "reviewed": false }
+      }
+    },
+    {
+      "id": "estudante",
+      "at": [41.550676, -8.426494],
+      "face_deg": 150,
+      "name": { "pt": "Duarte", "en": "Duarte", "ru": "Дуарте", "reviewed": false },
+      "role": { "pt": "Estudante de capa preta", "en": "Student in a black cape", "ru": "Студент в чёрной мантии", "reviewed": false },
+      "hail": { "pt": "Ei! Tens um minuto para uma pergunta?", "en": "Hey! Do you have a minute for a question?", "ru": "Эй! Есть минутка на один вопрос?", "reviewed": false },
+      "lines": [
+        { "pt": "A capa pesa, mas no inverno agradeço.", "en": "The cape is heavy, but in winter I am glad of it.", "ru": "Мантия тяжёлая, но зимой я ей рад.", "reviewed": false },
+        { "pt": "Tenho exame de História. Ajudas-me a estudar?", "en": "I have a History exam. Will you help me study?", "ru": "У меня экзамен по истории. Поможешь подготовиться?", "reviewed": false },
+        { "pt": "Estudo melhor na rua. Aqui, as datas estão nas paredes.", "en": "I study better outdoors. Here the dates are on the walls.", "ru": "На улице мне учится лучше. Тут даты прямо на стенах.", "reviewed": false },
+        { "pt": "Já bebi três cafés. Agora faço perguntas a toda a gente!", "en": "I have had three coffees. Now I ask everyone questions!", "ru": "Я выпил три кофе. Теперь задаю вопросы всем подряд!", "reviewed": false }
+      ],
+      "play": {
+        "kind": "quiz",
+        "start": { "pt": "Faz-me uma pergunta", "en": "Ask me a question", "ru": "Задай мне вопрос", "reviewed": false },
+        "right": { "pt": "Certo! Vais ser tu a fazer o exame por mim.", "en": "Right! You should take the exam for me.", "ru": "Верно! Иди сдавать экзамен вместо меня.", "reviewed": false },
+        "wrong": { "pt": "Quase! A resposta certa é {answer}.", "en": "Close! The right answer is {answer}.", "ru": "Почти! Правильный ответ: {answer}.", "reviewed": false },
+        "questions": [
+          { "id": "arco", "fact": "arco-porta-nova", "choices": ["1512", "1772", "1915"], "answer": 1, "ask": { "pt": "De que ano é o Arco da Porta Nova que vemos hoje?", "en": "What year is the Arco da Porta Nova we see today from?", "ru": "Какого года арка Порта-Нова, которую мы видим сегодня?", "reviewed": false } },
+          { "id": "se", "fact": "se-braga", "choices": ["1089", "1300", "1625"], "answer": 0, "ask": { "pt": "Em que ano foi consagrada a Sé de Braga?", "en": "In what year was Braga Cathedral consecrated?", "ru": "В каком году освятили собор Браги?", "reviewed": false } },
+          { "id": "theatro", "fact": "theatro-circo", "choices": ["1754", "1866", "1915"], "answer": 2, "ask": { "pt": "Em que ano abriu o Theatro Circo?", "en": "In what year did the Theatro Circo open?", "ru": "В каком году открылся Театру Сирку?", "reviewed": false } },
+          { "id": "castelo", "fact": "torre-menagem", "choices": ["1369", "1905", "1955"], "answer": 1, "ask": { "pt": "Em que ano demoliram o castelo de Braga?", "en": "In what year was the castle of Braga pulled down?", "ru": "В каком году снесли замок Браги?", "reviewed": false } }
+        ]
+      }
+    },
+    {
+      "id": "vizinha",
+      "at": [41.549807, -8.427074],
+      "face_deg": 180,
+      "name": { "pt": "Dona Lurdes", "en": "Dona Lurdes", "ru": "Дона Лурдеш", "reviewed": false },
+      "role": { "pt": "Sabe tudo o que se passa na rua", "en": "Knows everything that happens in the street", "ru": "Знает всё, что творится на улице", "reviewed": false },
+      "hail": { "pt": "Andas perdido? Pergunta-me a mim!", "en": "Are you lost? Ask me!", "ru": "Не знаешь дороги? Спроси меня!", "reviewed": false },
+      "lines": [
+        { "pt": "Eu não sou coscuvilheira. Só varro muito devagar.", "en": "I am not a gossip. I just sweep very slowly.", "ru": "Я не сплетница. Просто очень медленно подметаю.", "reviewed": false },
+        { "pt": "Diz-se que a Marta anda a escrever uma canção sobre pombos.", "en": "They say Marta is writing a song about pigeons.", "ru": "Говорят, Марта пишет песню про голубей.", "reviewed": false },
+        { "pt": "O Fausto põe sempre uma castanha a mais. Mas eu não disse nada!", "en": "Fausto always adds one extra chestnut. But I said nothing!", "ru": "Фаушту всегда кладёт лишний каштан. Но я ничего не говорила!", "reviewed": false },
+        { "pt": "Quem tem boca vai a Roma. E quem pergunta à Lurdes chega primeiro.", "en": "Ask and you will get to Rome. Ask Lurdes and you will get there first.", "ru": "Язык до Рима доведёт. А кто спросит Лурдеш, придёт первым.", "reviewed": false }
+      ],
+      "play": {
+        "kind": "way",
+        "start": { "pt": "Perguntar o caminho", "en": "Ask the way", "ru": "Спросить дорогу", "reviewed": false },
+        "where": { "pt": "Para onde queres ir?", "en": "Where do you want to go?", "ru": "Куда хочешь пойти?", "reviewed": false },
+        "answer": { "pt": "{m} m em linha reta, {side}. Segue a coluna de luz.", "en": "{m} m in a straight line, {side}. Follow the column of light.", "ru": "{m} м по прямой, {side}. Иди на столб света.", "reviewed": false },
+        "arrived": { "pt": "Chegaste: {place}. A Dona Lurdes já sabe.", "en": "You are here: {place}. Dona Lurdes already knows.", "ru": "Ты на месте: {place}. Дона Лурдеш уже в курсе.", "reviewed": false },
+        "places": [
+          { "landmark": "arco-porta-nova", "name": { "pt": "Arco da Porta Nova", "en": "Arco da Porta Nova", "ru": "Арка Порта-Нова", "reviewed": false }, "gossip": { "pt": "Esse arco nunca teve portas. Imagina as correntes de ar!", "en": "That arch never had doors. Imagine the draught!", "ru": "У этой арки никогда не было дверей. Представь, какой сквозняк!", "reviewed": false } },
+          { "landmark": "santa-barbara", "name": { "pt": "Jardim de Santa Bárbara", "en": "Santa Bárbara Garden", "ru": "Сад Санта-Барбара", "reviewed": false }, "gossip": { "pt": "A fonte veio de um convento. Mudou de casa, como toda a gente.", "en": "The fountain came from a convent. It moved house, like everyone.", "ru": "Фонтан стоял раньше в монастыре. Переехал, как все.", "reviewed": false } },
+          { "landmark": "coimbras", "name": { "pt": "Casa dos Coimbras", "en": "Coimbras House", "ru": "Дом Коимбраш", "reviewed": false }, "gossip": { "pt": "Desmontaram a casa e só voltaram a montá-la em 1924. Que trabalheira!", "en": "They took the house apart and only put it up again in 1924. What a job!", "ru": "Дом разобрали, а собрали заново только в 1924 году. Вот это работа!", "reviewed": false } }
+        ]
+      }
+    },
+    {
+      "id": "bola",
+      "at": [41.551293, -8.427788],
+      "face_deg": 180,
+      "name": { "pt": "Dinis", "en": "Dinis", "ru": "Диниш", "reviewed": false },
+      "role": { "pt": "Futuro campeão do bairro", "en": "Future champion of the neighbourhood", "ru": "Будущий чемпион района", "reviewed": false },
+      "hail": { "pt": "Aposto que não dás cinco toques!", "en": "Bet you cannot do five keep-ups!", "ru": "Спорим, не набьёшь мяч пять раз!", "reviewed": false },
+      "lines": [
+        { "pt": "O meu recorde é onze. Doze, se contares o joelho.", "en": "My record is eleven. Twelve, if you count the knee.", "ru": "Мой рекорд — одиннадцать. Двенадцать, если считать колено.", "reviewed": false },
+        { "pt": "Este cachecol dá sorte. Nunca o lavo antes de um jogo!", "en": "This scarf is lucky. I never wash it before a match!", "ru": "Этот шарф приносит удачу. Перед матчем не стираю!", "reviewed": false },
+        { "pt": "A praça é o melhor estádio. A entrada é grátis.", "en": "The square is the best stadium. Entry is free.", "ru": "Площадь — лучший стадион. Вход бесплатный.", "reviewed": false },
+        { "pt": "Quando for grande, quero ser guarda-redes. Ou astronauta.", "en": "When I grow up I want to be a goalkeeper. Or an astronaut.", "ru": "Вырасту — стану вратарём. Или космонавтом.", "reviewed": false }
+      ],
+      "play": {
+        "kind": "keepups",
+        "goal": 5,
+        "start": { "pt": "Aceito o desafio", "en": "Challenge accepted", "ru": "Принимаю вызов", "reviewed": false },
+        "tap": { "pt": "Toca!", "en": "Kick!", "ru": "Бей!", "reviewed": false },
+        "how": { "pt": "Toca quando a bola chegar à linha.", "en": "Kick when the ball reaches the line.", "ru": "Бей, когда мяч дойдёт до линии.", "reviewed": false },
+        "count": { "pt": "Toques: {n}", "en": "Keep-ups: {n}", "ru": "Набито: {n}", "reviewed": false },
+        "win": { "pt": "{n} toques! Ensina-me isso! Recorde: {best}.", "en": "{n} keep-ups! Teach me that! Best: {best}.", "ru": "Набито: {n}! Научи меня! Рекорд: {best}.", "reviewed": false },
+        "again": { "pt": "A bola fugiu aos {n}. São precisos {goal}. Outra vez!", "en": "The ball got away at {n}. You need {goal}. Again!", "ru": "Мяч убежал на счёте {n}. Нужно {goal}. Давай ещё!", "reviewed": false }
+      }
+    }
+  ]
+}
