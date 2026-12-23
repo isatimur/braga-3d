@@ -17,6 +17,7 @@ import { padFor, setDims } from '../src/fit.js';
 import { liteFit } from '../src/fit-pre.js';
 import { buildNetwork } from '../src/road-network.js';
 import { packCuts } from '../src/network-pre.js';
+import { clearCity, createZone } from '../src/rodovia-core.js';
 import { fitsHash } from './fits-hash.mjs';
 import { networkHash } from './network-hash.mjs';
 
@@ -36,8 +37,10 @@ export function bootWorld(fitsFile) {
   const proj = createProjection(roads.origin, roads.bbox, landmarks, { ...terrain, walkDistricts: city.walk_districts || [] });
   const ctx = { project: proj.project, rawAt: proj.terrain.rawAt, heightAt: proj.terrain.heightAtNoPads, footprints };
   const fits = landmarks.map((l) => liteFit(l, ctx, fitsFile.fits[l.id]));
+  const park = city.rodovia_default === true ? createZone(proj.project, proj.S) : null;
+  if (park) proj.terrain.addPad(park.pad);
   for (const f of fits) if (!f.fallback) proj.terrain.addPad(padFor(f));
-  return { roads, proj };
+  return { roads: park ? clearCity({ roads }, park, proj.project).roads : roads, proj };
 }
 
 export function computeNetworkPre(fitsFile) {

@@ -5,7 +5,7 @@ import { PLAY3_PARTS, playFlags } from '../src/play-flags.js';
 
 const BRAGA = { id: 'braga', ...JSON.parse(readFileSync(new URL('../cities/braga.json', import.meta.url))) };
 const flags = (query, city = BRAGA, onPlayPage = true) => {
-  const { parts, ...rest } = playFlags(city, new URLSearchParams(query), onPlayPage);
+  const { parts, rodovia, ...rest } = playFlags(city, new URLSearchParams(query), onPlayPage);
   return { ...rest, parts: [...parts].sort() };
 };
 const ALL = [...PLAY3_PARTS].sort();
@@ -38,4 +38,11 @@ test('parts named in the address bring the HUD and the books with them', () => {
 test('another city gets none of it', () => {
   const { parts, learn, festas, mochila } = flags('play3=1', { id: 'porto', hud_default: true });
   assert.deepEqual({ parts, learn, festas, mochila }, { parts: [], learn: false, festas: false, mochila: false });
+});
+
+test('the park stands in Braga by default, and the address can take it away', () => {
+  const park = (query, city) => playFlags(city, new URLSearchParams(query), true).rodovia;
+  assert.deepEqual([park('', BRAGA), park('rodovia=1', BRAGA), park('rodovia=0', BRAGA)], [true, true, false]);
+  assert.deepEqual([park('', { id: 'braga' }), park('rodovia=1', { id: 'braga' })], [false, true]);
+  assert.equal(park('rodovia=1', { id: 'porto', rodovia_default: true }), false);
 });

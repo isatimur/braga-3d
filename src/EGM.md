@@ -316,6 +316,11 @@ in `scripts/` import them.
   through `buildModel()` and `mochilaModel`, and writes no save. `main.js` loads
   it after `data/mochila.json` passes `loadFestasDoc`; `__braga.play3.mochila`
   is its handle, or null.
+- `games-menu.js` (lazy chunk, with the park texts) - `installGamesMenu`: the HUD
+  sheet `games`, its menu item (key J), the walk button `.hud-games` (slot `br`,
+  or `tl` on a desktop with a mouse) and the tools button `#games-toggle`. A tap
+  calls `visitGame` in `main.js`, which loads the park and then
+  `rodoviaPlay.visit(id)`. `__braga.gamesMenu` is its handle.
 - `mochila-icons.js` - `GLYPHS` (the fallback glyph of an icon image that fails),
   `glyphFor`, `BAG_SVG`. The images are `assets/mochila/<id>.webp?v=<icon_v>`.
 - `mochila.css` - the sheet styles, loaded with the chunk.

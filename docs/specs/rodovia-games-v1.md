@@ -127,7 +127,9 @@ The game rules live in pure modules with no browser and no Cloudflare code. The 
 
 ## Build order
 
-Each stage ships by itself, behind `?rodovia=1` until the owner has tried it.
+Each stage ships by itself. On 2026-12-23 the owner asked for everything in the main interface: the park and its solo games are on for every visitor (`rodovia_default` in `cities/braga.json`), and `?rodovia=0` takes them away. Live play stays behind `?social=1`.
+
+The way in is the Games sheet (`src/games-menu.js`): a walk button (above the view button on phones, under the radio on a desktop), key J, the first line of the walk menu, and a tool on the map. One tap on a game loads the park and puts the walker at that game's Play button. The sheet also opens the azulejo game and the history routes.
 
 | Stage | Result | Done when |
 |---|---|---|

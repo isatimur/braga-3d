@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fitsHash } from './fits-hash.mjs';
 
-const FILES = ['src/road-network.js', 'src/tunnel-cuts.js', 'src/network-pre.js'];
+const FILES = ['src/road-network.js', 'src/tunnel-cuts.js', 'src/network-pre.js', 'src/rodovia-core.js'];
 
 export function networkHash(root) {
   const h = createHash('sha1');

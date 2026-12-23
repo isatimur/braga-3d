@@ -8,23 +8,22 @@ import { netFetch } from './net-adapt.js';
 import { climbGame, penaltyGame } from './rodovia-games.js';
 import { starCount } from './crux-core.js';
 import { createCruxWall, cruxGame, ROUTE_COLORS } from './crux-game.js';
-import { bridgeAt, holdLinks, newGifts, PENALTY_SPOT, readHolds, SKATE_SPOT } from './rodovia-play-core.js';
+import { bridgeAt, CRUX_ROUTES, holdLinks, newGifts, PENALTY_GOAL, PENALTY_SPOT, readHolds, SKATE_CENTRE, SKATE_SPOT, TOWER, walkIntoPark } from './rodovia-play-core.js';
 import { createSkateTrail } from './skate-trail.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import './rodovia-play.css';
 
 const GAME_NEAR_M = 4.5;
 const CRUX_NEAR_M = 1.6;
-const CRUX_ROUTES = ['easy', 'middle', 'hard'];
 const WORD_NEAR_M = 3;
 const BEAM_FAR_M = 170;
 const BEAM_CLEAR_M = 22;
 const WORD_BEAMS = 2;
 const TICK_S = 0.2;
 const SPOTS = {
-  climb: { at: [-212, 203], color: 0xff8a3d, make: climbGame },
-  skate: { at: SKATE_SPOT, color: 0xffc531, make: async (ctx) => (await import('./skate-game.js')).skateGame({ ...ctx, home: SKATE_SPOT }) },
-  penalty: { at: PENALTY_SPOT, color: 0x5dff9b, make: penaltyGame },
+  climb: { at: [-212, 203], color: 0xff8a3d, look: TOWER, make: climbGame },
+  skate: { at: SKATE_SPOT, look: SKATE_CENTRE, color: 0xffc531, make: async (ctx) => (await import('./skate-game.js')).skateGame({ ...ctx, home: SKATE_SPOT }) },
+  penalty: { at: PENALTY_SPOT, look: [PENALTY_GOAL.x, PENALTY_GOAL.z], color: 0x5dff9b, make: penaltyGame },
 };
 const WORD_COLOR = 0x5cc8ff;
 
@@ -38,6 +37,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     console.warn('[braga] climbing routes off', e);
     return [];
   })]);
+  const liveClimb = link && (await import('./rodovia-live.js'));
   const holds = readHolds(holdRows);
   const links = holdLinks(holds);
   const S = zone.S;
@@ -63,7 +63,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     return b;
   };
   const cruxSpots = routes.map((route, level) => [`crux-${CRUX_ROUTES[level]}`, {
-    at: route.foot, color: ROUTE_COLORS[level], near: CRUX_NEAR_M, wide: 0.4, high: 3.2, lines: 'crux', route: CRUX_ROUTES[level], level,
+    at: route.foot, look: TOWER, color: ROUTE_COLORS[level], near: CRUX_NEAR_M, wide: 0.4, high: 3.2, lines: 'crux', route: CRUX_ROUTES[level], level,
     make: (ctx) => cruxGame(ctx, { level, route, wall }),
   }]);
   const spots = Object.fromEntries([...Object.entries(SPOTS), ...cruxSpots]);
@@ -85,9 +85,9 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
   const trail = createSkateTrail(group, world);
   if (save.line?.ymd === today()) trail.show(save.line.trail);
 
-  const live = link && (await import('./rodovia-live.js')).createLiveClimb({
+  const live = liveClimb && liveClimb.createLiveClimb({
     link, scene, holds, world, night, whereAmI: () => game?.where?.(),
-    onInvite: (name) => { if (nearPark()) hud.say(text(doc.live.open, { name }), { priority: 2, ms: 6000 }); },
+    onInvite: (name) => { if (nearPark()) hud.say(text(doc.live.open, { name }), { priority: 3, ms: 6000 }); },
     onTop: (name, seconds, own) => {
       if (own || !nearPark()) return;
       sound.medal('gold');
@@ -104,7 +104,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
   function celebrate(ids) {
     for (const id of ids) {
       const gift = doc.gifts.find((g) => g.id === id);
-      hud.say(text(doc.ui.gift, { name: gift.word.pt }), { priority: 2, ms: 4200 });
+      hud.say(text(doc.ui.gift, { name: gift.word.pt }), { priority: 3, ms: 4200 });
     }
     if (ids.length) {
       sound.complete();
@@ -117,6 +117,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     celebrate(fresh);
   }
 
+  const showPlaying = (on) => hud.slot('br').parentElement.classList.toggle('is-playing', on);
   function clearHud() {
     hud.action.clear('rodovia-act');
     hud.objective.clear('rodovia');
@@ -127,6 +128,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     const old = game;
     game = null;
     gameId = null;
+    showPlaying(false);
     clearHud();
     old.dispose();
   }
@@ -152,7 +154,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     if (better) save.best[id] = value;
     if (climbed && (save.ghost?.ymd !== today() || value < save.ghost.time)) save.ghost = { ymd: today(), time: value, trail: climbed };
     if (line) keepLine(line);
-    const shown = id === 'climb' ? `${save.best[id]} s` : save.best[id];
+    const shown = id === 'climb' ? text(doc.ui.seconds, { n: save.best[id] }) : save.best[id];
     const small = rank?.total > 1 ? rankLine(rank) : better && old !== null ? text(doc.ui.record) : save.best[id] === null ? '' : text(doc.ui.best, { n: shown });
     hud.banner(text(won ? lines.win : lines.lose), small, { s: 2.6, kind: won ? 'win' : 'fail' });
     if (won) sound.chain();
@@ -197,6 +199,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
       }
       game = made;
       gameId = id;
+      showPlaying(true);
     } finally {
       starting = false;
     }
@@ -270,7 +273,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     const spot = busy ? null : gameBeams.filter(({ at, near }) => farM(at, p) < near).sort((a, b) => farM(a.at, p) - farM(b.at, p))[0];
     if (spot) hud.action.set({ id: 'rodovia-play', label: text(doc.ui.play), name: nameOf(spot.id), kbd: 'X', priority: 30, dist: 0, onPress: () => { start(spot.id).catch((e) => console.warn('[braga] rodovia game off', e)); } });
     else hud.action.clear('rodovia-play');
-    hud.status('rodovia', spot ? nameOf(spot.id) : null);
+    hud.status('rodovia', spot ? nameOf(spot.id) : null, { first: !!spot });
     const word = busy ? null : doc.words.find((w) => farM(w.at, p) < WORD_NEAR_M);
     if (word) hud.action.set({ id: 'rodovia-word', label: text(doc.ui.look), name: word.word.pt, kbd: 'X', priority: 22, dist: 0, sheet: 'rodovia-word', onPress: () => look(word) });
     else hud.action.clear('rodovia-word');
@@ -283,6 +286,11 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
 
   return {
     start,
+    visit: (id) => {
+      if (starting) return null;
+      const { at, look: ahead } = spots[id] ?? spots.climb;
+      return walkIntoPark(walk, zone, at, ahead);
+    },
     look,
     get game() { return game; },
     get gameId() { return gameId; },

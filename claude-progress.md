@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### The park and the games for every visitor (2026-12-23, branch rodovia-for-everyone)
+- Owner's ask: everything in the main interface. The city key `rodovia_default` puts the park in Braga with no flag; `?rodovia=0` takes it away. The park texts pass the same open gate as the backpack, with the "not reviewed" mark.
+- New Games sheet, `src/games-menu.js`: a walk button (above the view button on phones, under the radio on a desktop; the top right corner keeps its 104 px limit), key J, the first line of the walk menu and a tool on the map. It lists the park games with the best results, the azulejo game and the history routes. One tap loads the park and puts the walker at the Play button of that game (`rodoviaPlay.visit`).
+- `data/network-pre.json` is now computed with the park in place (`bootWorld`), so the boot keeps its precomputed streets. With `?rodovia=0` the page computes them itself.
+- On the map the park loads by the point the visitor looks at, not only by the camera. Before, a high tilted view showed an empty lawn.
+- A failed park download can be tried again from the sheet. Closing the sheet, or walking away, cancels the visit.
+
 ### The backpack for every visitor (2026-12-22, branch backpack-for-everyone)
 - The owner did not find the backpack on braga-3d.com. Two causes: `main.js` ignored the city's `play3_default` for festas, learn and the Mochila, and the review gate hid their texts on the public host.
 - `src/play-flags.js` now decides every part from the city file and the address, with tests. The city key `show_unreviewed` opens the gate, always with the "not reviewed" mark. No text was marked as reviewed.

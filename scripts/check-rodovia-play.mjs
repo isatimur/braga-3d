@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { lisbonDay } from '../src/festas-core.js';
-import { ARRIVAL, dailyRoute, holdLinks, PENALTY_SPOT, readHolds, SAVE_KEY, SKATE_SPOT } from '../src/rodovia-play-core.js';
+import { dailyRoute, holdLinks, PENALTY_SPOT, readHolds, SAVE_KEY, SKATE_SPOT } from '../src/rodovia-play-core.js';
 import { createSkateBot } from './skate-bot.mjs';
 
 const arg = (key, fallback) => {
@@ -71,7 +71,7 @@ function installTools() {
   window.__play = { here, pause, until, place, face, walkTo, toWorld };
 }
 
-async function openPark(browser, { phone = false, path = '', query = '', save = null, prepare = async () => {} } = {}) {
+async function openPark(browser, { phone = false, path = '', query = '', plain = false, map = false, save = null, prepare = async () => {} } = {}) {
   const context = await browser.newContext(phone ? { ...devices['Pixel 7'], serviceWorkers: 'block' } : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors = [];
@@ -79,8 +79,8 @@ async function openPark(browser, { phone = false, path = '', query = '', save = 
   page.on('console', (m) => { if (/rodovia games? off|shader|GLSL/i.test(m.text()) && m.type() !== 'info') errors.push(m.text().slice(0, 200)); });
   if (save) await page.addInitScript(([key, value]) => { localStorage.getItem(key) || localStorage.setItem(key, value); }, [SAVE_KEY, JSON.stringify(save)]);
   await prepare(page);
-  await page.goto(`${BASE}${path}?intro=0&lang=en&rodovia=1${query}#walk&time=day&weather=clear&live=0`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__braga?.ready === true && window.__braga.walk?.active === true, null, { timeout: 90000 });
+  await page.goto(`${BASE}${path}?intro=0&lang=en${plain ? '' : '&rodovia=1'}${query}#${map ? '' : 'walk&'}time=day&weather=clear&live=0`, { waitUntil: 'load' });
+  await page.waitForFunction((onMap) => window.__braga?.ready === true && (onMap ? !!document.querySelector('#games-toggle') : window.__braga.walk?.active === true), map, { timeout: 90000 });
   await page.evaluate(installTools);
   const who = phone ? 'phone' : 'desktop';
   const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${who}-${name}.png` }); };
@@ -474,16 +474,81 @@ async function checkWords(browser, phone) {
   await closePark(opened, 'the words and the backpack');
 }
 
+const DOORS = [['climb', TOWER_SPOT, 'Living Tower'], ...['easy', 'middle', 'hard'].map((route, i) => [`crux-${route}`, CRUX[i].foot, DOC.games.crux.routes[route].en]), ['skate', SKATE_SPOT, 'The Line'], ['penalty', PENALTY_SPOT, 'Penalties']];
 async function checkMenu(browser) {
-  const opened = await openPark(browser, { phone: true, path: 'play' });
-  const { page, who } = opened;
+  const opened = await openPark(browser, { phone: true, path: 'play', plain: true });
+  const { page, who, shot } = opened;
   const far = await page.evaluate(() => { const [x, z] = window.__play.here(); return !window.__braga.rodovia && Math.hypot(x, z) > 700; });
-  await page.locator('.hud-menu-btn').tap();
-  await page.locator('#hud-menu').getByText('Parque da Rodovia').tap();
-  const came = await page.evaluate((to) => { const [x, z] = window.__play.here(); return Math.hypot(x - to[0], z - to[1]) < 8; }, ARRIVAL);
-  const ready = await page.waitForFunction(() => window.__braga.rodoviaPlay, null, { timeout: 60000 }).then(() => true, () => false);
-  report(far && came && ready, `${who}: the menu brings a walker from the old town to the games`);
+  await page.locator('#hud .hud-games').tap();
+  await page.waitForTimeout(600);
+  await shot('games-sheet');
+  report(far && await page.locator('.gm [data-game]').count() === DOORS.length + 2, `${who}: the games sheet opens in the old town with every game`);
+  for (const [id, at, name] of DOORS) {
+    if (!(await page.locator('.gm').isVisible())) await page.locator('#hud .hud-games').tap();
+    await page.locator(`.gm [data-game="${id}"]`).tap();
+    await page.waitForFunction(() => !window.__braga.hud.openId, null, { timeout: 60000 });
+    const label = await page.waitForFunction((want) => { const { action, status } = window.__braga.hud.state; return action === 'rodovia-play' && status?.includes(want); }, name, { timeout: 8000 }).then(() => true, () => false);
+    const gap = await page.evaluate((to) => { const [x, z] = window.__play.here(); return Math.hypot(x - to[0], z - to[1]); }, at);
+    await page.waitForTimeout(700);
+    await shot(`door-${id}`);
+    report(label && gap < 4.5, `${who}: "${id}" in the sheet brings the walker to its Play button (${gap.toFixed(1)} m)`);
+  }
   await closePark(opened, 'the way from the old town');
+}
+
+async function checkMapGames(browser) {
+  const opened = await openPark(browser, { map: true, plain: true });
+  const { page, who, shot } = opened;
+  if (!(await page.locator('#games-toggle').isVisible())) await page.locator('#tools-toggle').click();
+  await page.locator('#games-toggle').click();
+  await page.waitForTimeout(600);
+  await shot('map-games');
+  await page.locator('.gm [data-game="skate"]').click();
+  const came = await page.waitForFunction(([x, z]) => {
+    const b = window.__braga;
+    if (!b.walk?.active || !b.rodoviaPlay) return false;
+    const [hx, hz] = window.__play.here();
+    return Math.hypot(hx - x, hz - z) < 4.5;
+  }, SKATE_SPOT, { timeout: 60000 }).then(() => true, () => false);
+  await page.waitForTimeout(900);
+  await shot('map-to-skate');
+  report(came, `${who}: a game picked on the map starts the walk at that game`);
+  await closePark(opened, 'the way from the map');
+}
+
+async function checkBadLine(browser) {
+  const parts = '**/assets/rodovia/parts.bin*';
+  const opened = await openPark(browser, { path: 'play', plain: true, prepare: (p) => p.route(parts, (r) => r.abort()) });
+  const { page, context, who } = opened;
+  await page.keyboard.press('KeyJ');
+  report(await page.evaluate(() => window.__braga.hud.openId === 'games' && !!document.activeElement.closest('#hud-sheets')), `${who}: J opens the games sheet and the focus goes into it`);
+  await page.locator('.gm [data-game="climb"]').click();
+  const told = await page.waitForFunction((line) => window.__braga.hud.state.toast === line, DOC.ui.closed.en, { timeout: 15000 }).then(() => true, () => false);
+  report(told && await page.evaluate(() => !window.__braga.rodovia), `${who}: with no park file the visitor stays and reads why`);
+  await page.unroute(parts);
+  await page.route(parts, async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.continue(); });
+  const before = await page.evaluate(() => window.__play.here());
+  await page.locator('#hud .hud-games').click();
+  await page.locator('.gm [data-game="climb"]').click();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  const loaded = await page.waitForFunction(() => window.__braga.rodoviaPlay, null, { timeout: 30000 }).then(() => true, () => false);
+  await page.waitForTimeout(500);
+  const after = await page.evaluate(() => window.__play.here());
+  report(loaded && Math.hypot(before[0] - after[0], before[1] - after[1]) < 3, `${who}: the second try loads the park, and a closed sheet keeps the visitor where they are`);
+  await page.locator('#hud .hud-games').click();
+  await page.locator('.gm [data-game="climb"]').click();
+  await page.waitForFunction(() => window.__braga.hud.state.action === 'rodovia-play', null, { timeout: 8000 }).then(() => report(true, `${who}: the third tap goes to the tower`), () => report(false, `${who}: the third tap goes to the tower`));
+  await context.close();
+}
+
+async function checkSwitchedOff(browser) {
+  const opened = await openPark(browser, { plain: true, query: '&rodovia=0' });
+  const { page } = opened;
+  await page.evaluate((p) => window.__play.place(p), TOWER_SPOT);
+  await page.waitForTimeout(3000);
+  report(await page.evaluate(() => !window.__braga.rodovia && !document.querySelector('.hud-games') && !document.querySelector('#games-toggle')), 'rodovia=0: no park and no games button');
+  await closePark(opened, 'the city with no park');
 }
 
 async function checkSpots(browser) {
@@ -531,7 +596,7 @@ const TOGETHER = 3;
 const tasks = {
   climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), crux: () => checkCrux(browser, false), cruxPhone: () => checkCrux(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
-  menu: () => checkMenu(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
+  menu: () => checkMenu(browser), mapGames: () => checkMapGames(browser), badLine: () => checkBadLine(browser), off: () => checkSwitchedOff(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);
 try {

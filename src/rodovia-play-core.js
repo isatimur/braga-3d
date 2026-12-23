@@ -212,13 +212,16 @@ export function createPenalty(random) {
 export const TOWER = [-218.6, 196.4];
 export const ARRIVAL = [-207, 208];
 
-export function walkIntoPark(walk, zone) {
+export const SKATE_CENTRE = [-251, 250];
+export const CRUX_ROUTES = ['easy', 'middle', 'hard'];
+
+export function walkIntoPark(walk, zone, at = ARRIVAL, look = TOWER) {
   if (walk.riding) walk.dismount();
   if (walk.seated) walk.standUp();
-  const w = zone.toWorld(...ARRIVAL);
+  const w = zone.toWorld(...at);
   const free = walk.freeNear(w.x, w.z, 6);
   if (!free || !walk.teleport(free.x, free.z)) return false;
-  walk.turn(Math.atan2(TOWER[0] - ARRIVAL[0], ARRIVAL[1] - TOWER[1]), 0);
+  walk.turn(Math.atan2(look[0] - at[0], at[1] - look[1]), 0);
   return true;
 }
 
