@@ -53,7 +53,7 @@ function createSounds(walk) {
   };
 }
 
-export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {} }) {
+export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {} }) {
   const reach = lite ? 'lite' : 'full';
   const ids = doc.people.map((person) => person.id);
   const store = createStore(ids, () => globalThis.localStorage);
@@ -87,7 +87,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
   const busyWalker = () => !!walk.riding || !!walk.seated;
 
   const talk = createTalk({
-    doc, mark, store, sound, reducedMotion,
+    doc, mark, store, sound, reducedMotion, tell,
     act: (cue) => { if (talking) talking.cue = cue; },
     wayFrom: (id) => {
       const place = landmarks.find((l) => l.id === id);

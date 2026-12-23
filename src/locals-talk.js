@@ -35,7 +35,7 @@ function quickButton(label, press) {
   return node;
 }
 
-export function createTalk({ doc, mark, store, sound, reducedMotion, wayFrom, showWay, act, nextNeighbour }) {
+export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour }) {
   const { ui } = doc;
   let running = null;
 
@@ -67,6 +67,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, wayFrom, sh
         const n = clapsOnBeat(taps, sound.lateS());
         const won = n >= CLAPS_TO_WIN;
         say(text(won ? play.win : play.again, { n, total: CLAPS }));
+        tell('claps', n);
         if (won) sound.win();
         return false;
       },
@@ -183,6 +184,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, wayFrom, sh
         const best = store.update((save) => { save.keepups = Math.max(save.keepups, n); }).keepups;
         const won = n >= play.goal;
         say(text(won ? play.win : play.again, { n, best, goal: play.goal }));
+        tell('keepups', n);
         if (won) sound.win();
         else sound.miss();
         return false;

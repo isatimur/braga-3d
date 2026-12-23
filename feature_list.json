@@ -1808,6 +1808,27 @@
         "2026-12-23: check-walk budget 267 draw calls of 329 on desktop, 120 of 191 on the phone profile"
       ],
       "notes": "Tested with a simulated DualSense and a Pixel 7 profile, not with a real pad or phone. New texts are reviewed: false."
+    },
+    {
+      "id": "scores-live",
+      "priority": 82,
+      "area": "games",
+      "title": "A live table and a rating under every game",
+      "user_visible_behavior": "Under every scored game: medals, a rating from 0 to 100, the live table of the city and a table of the player and friends. One tap joins with a random name, one tap removes the player. A link challenges a friend.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/scores-core.test.mjs scripts/scores-league.test.mjs scripts/scores-live.test.mjs",
+        "node scripts/check-scores.mjs --base <preview>",
+        "node scripts/check-scores.mjs --base <preview> --live ws://127.0.0.1:8790/braga/live"
+      ],
+      "evidence": [
+        "2026-12-23: 55 of 55 score tests pass; npm run verify OK, 1 check skipped (data not produced yet)",
+        "2026-12-23: 800 random runs with three devices, six tabs, cut lines and the midnight alarm left no removed player and lost no result",
+        "2026-12-23: the deployed Worker sent a record to a second page in 59 ms and refused a foreign origin with 403; the test player was removed",
+        "2026-12-23: check-controls, check-gamepad, check-rodovia-play (menu, neighbours) and check-hud passed; check-walk budget 267 draw calls of 329 on desktop, 120 of 191 on the phone profile",
+        "2026-12-23: check-scores all passed in Chrome, alone and with the Worker in wrangler dev: two players, two tabs, the climb accepted by the server, removal; screenshots read"
+      ],
+      "notes": "Scores of games other than the daily climb are not proven by the server. New texts are reviewed: false. No real phone was tested."
     }
   ]
 }

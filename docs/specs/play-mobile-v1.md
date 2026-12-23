@@ -94,7 +94,7 @@ G4 (all progress in one place) and G5 (true, sourced tradition facts and a pt-PT
 
 - Everything in Part B: the Caderneta, Achados, the daily task, festas cards and quizzes, the review gate.
 - New movement verbs: jump, climb, stairs. They belong to roadmap item 5 (walk reach).
-- Notifications, purchases, leaderboards, streak loss.
+- Notifications, purchases, streak loss. Leaderboards came later (`docs/specs/scores-v1.md`).
 - A larger ODbL credit line (section 11).
 - HUD v2 in the forks: the engine files sync with the flag off (3.13).
 - Map-mode layout changes beyond F5 and F6 target and text sizes.
@@ -613,7 +613,7 @@ This part is not a build spec. It records goals, sourced facts and decisions tak
 - **G5.** The walk teaches true, sourced facts about Braga traditions, and a pt-PT word with its article per find.
 - Build on what exists: walk mode, street missions, history routes, the azulejo game, the calendar and learn specs.
 - Every reward teaches something true: a word, a place, a date with a source.
-- No dark patterns: no streak loss, no countdown to a reward, no notifications, no purchases, no leaderboard.
+- No dark patterns: no streak loss, no countdown to a reward, no notifications, no purchases. Leaderboards came later (`docs/specs/scores-v1.md`).
 - Real places, real dates. A seasonal stamp exists only during a dated festival window from `data/calendar.json`.
 - Respect: religious events and the religious parts of mixed feasts get reading cards, never tokens, points, bursts or jokes (B.5, respect rules).
 

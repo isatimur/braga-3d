@@ -30,7 +30,7 @@ const button = (cls, press) => {
 };
 const stars = (won) => '★'.repeat(won).padEnd(3, '☆');
 
-export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, natal = null, others }) {
+export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, natal = null, others, boards }) {
   const title = text(doc.ui.games);
   let lastTap = 0;
   let festive = false;
@@ -50,7 +50,8 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
     if (came === false) hud.say(text(closed), { priority: 2, ms: 4000 });
     if (hud.openId === 'games') hud.close('games');
   }
-  function forgetTap() {
+  function sheetClosed() {
+    boards.unwatch();
     if (hud.mode === 'walk') lastTap++;
   }
   function head(icon, name, about, best) {
@@ -122,13 +123,14 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
         b.append(...head(ICONS[id], text(lines.name), text(lines.about), bestLine(id, save)));
         item.append(b);
       }
+      item.append(boards.under(doors[id] ? doors[id].map(({ route }) => `${id}-${route}`) : [id]));
       park.append(item);
     }
     panel.append(park);
     if (others.length) {
       panel.append(el('h3', 'gm-h', text(doc.ui.elsewhere)));
       const list = el('ul', 'gm-list');
-      for (const { id, label, about, icon, press } of others) {
+      for (const { id, label, about, icon, press, scored = [] } of others) {
         const b = button('gm-row', () => {
           hud.close('games');
           press();
@@ -137,6 +139,7 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
         b.append(...head(icon, label, text(about)));
         const item = el('li');
         item.append(b);
+        if (scored.length) item.append(boards.under(scored));
         list.append(item);
       }
       panel.append(list);
@@ -148,8 +151,32 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
     if (hud.openId === 'games') { hud.close('games'); return; }
     const panel = build();
     showChristmas(panel);
-    hud.open('games', panel, { height: 'full', title, focus: true, onClose: forgetTap });
-    if (natal) askSeason(panel);
+    hud.open('games', panel, { height: 'full', title, focus: true, onClose: sheetClosed });
+    boards.watch();
+    return { panel, settled: natal ? askSeason(panel) : Promise.resolve() };
+  }
+  function challenge(duel) {
+    const line = boards.welcome(duel);
+    if (hud.openId === 'games') hud.close('games');
+    const { panel, settled } = open();
+    const box = panel.querySelector(`.gb[data-board~="${duel.id}"]`);
+    const met = el('p', 'gm-met', line);
+    met.id = 'gm-met';
+    met.setAttribute('role', 'status');
+    if (!box) {
+      panel.prepend(met);
+      return;
+    }
+    box.before(met);
+    box.open = true;
+    const summary = box.querySelector('summary');
+    summary.setAttribute('aria-describedby', met.id);
+    const show = () => {
+      summary.focus({ preventScroll: true });
+      box.parentElement.scrollIntoView({ block: 'start' });
+    };
+    show();
+    settled.then(show);
   }
 
   hud.menu.add({ id: 'games', label: title, icon: GAMES_SVG, group: 'play', order: 4, kbd: 'J', modes: ['walk'], onPress: open });
@@ -174,5 +201,5 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
   window.addEventListener('resize', placeButton);
   hud.onLayout(placeButton);
   matchMedia('(any-pointer: coarse)').addEventListener('change', placeButton);
-  return { open };
+  return { open, challenge };
 }

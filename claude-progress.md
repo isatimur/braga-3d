@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### A live table and a rating under every game (2026-12-23, branch leaderboards)
+- Owner's ask: a tournament table and ratings under each game, live, on a Cloudflare Worker with a database. Spec: `docs/specs/scores-v1.md`.
+- Under every scored game in the Games sheet: medals, a rating from 0 to 100, the city table (live) and a table of the player and friends (on the device). A challenge link brings a friend's result into the table.
+- The Worker `braga-scores` (`scores-worker/`) is deployed on the free plan: one SQLite Durable Object for the city. It is apart from `p3d-social`, whose switch for chat and voice stays off. Joining takes one tap and gives a random name; "Remove me" deletes the player at once.
+- The server climbs the daily route again, move by move. The other games send a number, so a person with browser tools can send a false one. The owner can remove a player after `wrangler secret put ADMIN_TOKEN`; the secret is not set yet.
+- "Remove me" is remembered on the device and repeated until the server confirms it, so a broken connection cannot bring the player back.
+- Four reviews found, among others: two tabs that left a player in the table for good, a name list that was full after 5,400 players, one page that could use up the free writes of a day, and IPv6 addresses that passed the limits. All fixed, with tests.
+- The iPhone app keeps its tables on the device.
+
 ### One HUD for the gamepad, the phone and the keys (2026-12-23, branch best-controls)
 - Owner's ask: the game must work well with the DualSense, on the phone and in the browser. An audit with a simulated DualSense found that the map and the café ignored it, that ○ left only two of the five park games, and that hints named keys to a player with a pad.
 - The HUD follows the device used last (`hud.setPad`, `hud.input`, `hud.onInput`): a pad button shows pad marks, a click, a touch or a key brings the old ones back. The touch stick hides while a pad is in use.

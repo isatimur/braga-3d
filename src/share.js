@@ -10,7 +10,7 @@ import { mountTool } from './ui.js';
 import { CITY, cityName, cityT } from './city.js';
 
 // the canonical site of this city (cities/<id>.json domain), else this origin
-const SITE = () => CITY.domain || location.origin;
+export const SITE = () => CITY.domain || location.origin;
 const SITE_HOST = () => SITE().replace(/^https?:\/\//, '').replace(/\/$/, '');
 
 const STR = {
@@ -180,7 +180,7 @@ export function shareLinks(placeIds) {
   return { link, hashLink, embed, place, route };
 }
 
-async function copyText(text) {
+export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;

@@ -35,4 +35,5 @@ button.gm-row, .gm-route { cursor: pointer; }
   html[data-hud] #hud .hud-games { color: #fff; background: var(--charcoal-glass); border: 1.5px solid var(--braga-red); }
   html[data-hud] #hud .hud-games:hover { border-color: var(--braga-red-press); background: rgba(26, 26, 26, 0.9); }
 }
+.gm-met { margin: 6px 0 2px; padding: 10px 14px; font: 600 15px/1.35 var(--sans); color: #fff; background: var(--braga-red-press); border-radius: 12px; }
 .gm-mark { margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--text-2); }
