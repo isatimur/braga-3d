@@ -488,6 +488,7 @@ const PLAY3_STATES = ['play3-off', 'dress-natal', 'postal', 'natal-entry', 'pets
 const GATE_STATES = ['map', 'map-place', 'walk', 'walk-menu', 'walk-place', 'talk', 'mission', 'mission-pass', 'ride', 'game', 'chat', 'learn', ...FESTAS_STATES, 'guide', 'map-guide', 'walk-menu-learn', 'calendar', 'map-calendar', ...PLAY3_STATES];
 // hud-one-v1 gate states: one fixed extra query each (the Phase 0 table)
 const STATE_FLAGS = {
+  'festas-off': 'rodovia=0',
   'festas-find-guide': 'guide=1',
   guide: 'guide=1',
   'map-guide': 'guide=1',
@@ -805,8 +806,8 @@ const GROUP_TITLE = { play: { en: 'Play', pt: 'Jogar', ru: 'Играть' }, cit
 // Phase 4: "In the city" (city 10) joins both, with no flag (the calendar
 // mounts when data/calendar.json has entries)
 const MENU_GROUPS_OF = {
-  'walk-menu': [['play', ['mochila', 'caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
-  'walk-menu-learn': [['play', ['caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
+  'walk-menu': [['play', ['games', 'mochila', 'caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
+  'walk-menu-learn': [['play', ['games', 'caderneta', 'learn-book']], ['city', ['calendar']], ['settings', ['hand', 'offline']]],
 };
 const menuSeq = (state, lang) => {
   const groups = MENU_GROUPS_OF[state];
@@ -1964,15 +1965,16 @@ const LOC = { en: (await import(pathToFileURL(join(ROOT, 'src/locales/en.js')).h
 const NOT_REVIEWED = { pt: ' · Não revisto', en: ' · Not reviewed', ru: ' · Не проверено' };
 const PLAY3_POSTAL = { pt: 'Postal novo: ', en: 'New postcard: ', ru: 'Новая открытка: ' };
 const MO_TITLE = { en: 'Backpack', pt: 'Mochila', ru: 'Рюкзак' };
-const MO_SECS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'words', 'badges'];
+const MO_SECS = ['books', 'souvenirs', 'park', 'finds', 'stamps', 'postcards', 'words', 'badges'];
 const MO_HEAD = {
-  en: ['Books', 'Souvenirs', 'Finds', 'Stamps', 'Postcards', 'Words', 'Badges'],
-  pt: ['Livros', 'Lembranças', 'Achados', 'Carimbos', 'Postais', 'Palavras', 'Emblemas'],
-  ru: ['Книги', 'Сувениры', 'Находки', 'Штампы', 'Открытки', 'Слова', 'Значки'],
+  en: ['Books', 'Souvenirs', 'Parque da Rodovia', 'Finds', 'Stamps', 'Postcards', 'Words', 'Badges'],
+  pt: ['Livros', 'Lembranças', 'Parque da Rodovia', 'Achados', 'Carimbos', 'Postais', 'Palavras', 'Emblemas'],
+  ru: ['Книги', 'Сувениры', 'Парк Родовия', 'Находки', 'Штампы', 'Открытки', 'Слова', 'Значки'],
 };
 // Phase 6: with play3=mochila,pets the Amigos section stands after the postcards
-const MO_SECS_PETS = ['books', 'souvenirs', 'finds', 'stamps', 'postcards', 'friends', 'words', 'badges'];
-const MO_HEAD_PETS = Object.fromEntries(Object.entries(MO_HEAD).map(([l, h]) => [l, [...h.slice(0, 5), { en: 'Friends', pt: 'Amigos', ru: 'Друзья' }[l], ...h.slice(5)]]));
+const FRIENDS_AT = MO_SECS.indexOf('postcards') + 1;
+const MO_SECS_PETS = MO_SECS.toSpliced(FRIENDS_AT, 0, 'friends');
+const MO_HEAD_PETS = Object.fromEntries(Object.entries(MO_HEAD).map(([l, h]) => [l, h.toSpliced(FRIENDS_AT, 0, { en: 'Friends', pt: 'Amigos', ru: 'Друзья' }[l])]));
 const PETS_DOC = JSON.parse(readFileSync(join(ROOT, 'data/pets.json'), 'utf8'));
 const moCount = (lang, have, total) => ({ en: `${have} of ${total}`, pt: `${have} de ${total}`, ru: `${have} из ${total}` })[lang];
 const moLine = (l, lang) => (l[lang] || l.en || '');
@@ -2071,7 +2073,7 @@ async function gateMochila(G, pets = false) {
   else {
     // 20 unmet tiles, the caption "?", the ids of data/pets.json in roster order, the aria-label, and the detail line
     const fr = await page.evaluate(() => [...document.querySelectorAll('[data-sec="friends"] .mo-slot')].map((b) => ({ id: b.dataset.id, empty: b.classList.contains('is-empty'), cap: b.querySelector('.mo-cap')?.textContent, label: b.getAttribute('aria-label') })));
-    const label = `${MO_HEAD_PETS[lang][5]} · ${moLine(MO_DOC.ui.empty, lang)}`;
+    const label = `${MO_HEAD_PETS[lang][FRIENDS_AT]} · ${moLine(MO_DOC.ui.empty, lang)}`;
     ok(fr.length === 20 && fr.map((f) => f.id).join() === PETS_DOC.residents.map((r) => r.id).join() && fr.every((f) => f.empty && f.cap === '?' && f.label === label), `${tag}: [3] 20 unmet friend tiles in roster order, caption "?", aria-label "${label}" (${fr.length}, ${fr[0]?.label})`);
     await tapIn(G, '[data-sec="friends"] .mo-slot');
     const fd = await page.evaluate(() => document.querySelector('[data-sec="friends"] .mo-detail .mo-empty')?.textContent ?? null);
@@ -2298,7 +2300,7 @@ async function gateMochilaNoDoc(G, ctx) {
   await moOpen(p2);
   ok(await moUp(p2), `${tag}: B: the sheet opens`);
   const s = await p2.evaluate(() => ({ secs: [...document.querySelectorAll('.mo > section.mo-sec')].map((x) => x.dataset.sec), finds: document.querySelectorAll('[data-sec="finds"] .mo-slot:not(.is-empty)').length, stamps: [...document.querySelectorAll('[data-sec="stamps"] .mo-slot')].map((x) => x.dataset.id) }));
-  ok(s.secs.join() === MO_SECS.join() && s.finds === 0, `${tag}: B: seven sections, no find held (${s.secs.length}, ${s.finds})`);
+  ok(s.secs.join() === MO_SECS.join() && s.finds === 0, `${tag}: B: every section, no find held (${s.secs.length}, ${s.finds})`);
   ok(s.stamps.join() === 'route:two-thousand-years,route:old-town-on-foot,shards', `${tag}: B: Carimbos shows only the route and shard slots (${s.stamps})`);
   ok(errs.length === 0, `${tag}: B: no page error${errs.length ? ' — ' + errs[0] : ''}`);
   void G2; void sizeId; void touch;

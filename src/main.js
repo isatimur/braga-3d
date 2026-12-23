@@ -104,9 +104,10 @@ if (LITE || perf.cfg.waterLite) {
 // e-scooters (street-missions.js). The map at / has none of them.
 const PLAY = /^\/play\/?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
-const RODOVIA = CITY.id === 'braga' && params.get('rodovia') === '1';
 const RODOVIA_LOAD_M = 700;
-const PARK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V9M8 9.5a3.6 3.6 0 1 1 0-7 3.6 3.6 0 0 1 0 7M3 14h10" /></svg>';
+const VISIT_STAY_M = 25;
+const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
+const QUEST_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
@@ -138,6 +139,7 @@ async function start() {
 
   const flags = playFlags(CITY, params, PLAY);
   const play3 = flags.parts;
+  const RODOVIA = flags.rodovia;
   if (flags.unknown.length) console.warn(`[braga] play3: unknown part in "${params.get('play3')}" (known: ${PLAY3_PARTS.join(', ')})`);
   const textGate = { dev: import.meta.env.DEV === true, host: location.hostname, params, open: CITY.show_unreviewed === true };
   let hud = null;
@@ -395,7 +397,7 @@ async function start() {
 
   // the rest of the data (roads, buildings, nature, tables)
   if (earlyData) loaded = await dataLoad.all;
-  if (rodoviaZone) loaded = { ...rodoviaCore.clearCity(loaded, rodoviaZone, project), netPre: null };
+  if (rodoviaZone) loaded = { ...rodoviaCore.clearCity(loaded, rodoviaZone, project), netPre: CITY.rodovia_default === true ? loaded.netPre : null };
   mark('dataAll');
   const { routes, roads, status, buildings } = loaded;
   debug.dataStatus = status;
@@ -1115,6 +1117,7 @@ async function start() {
   };
   let rodovia = null;
   let rodoviaLoad = null;
+  let rodoviaTried = false;
   let rodoviaSolid = false;
   let rodoviaText = null;
   let rodoviaPlay = null;
@@ -1123,12 +1126,16 @@ async function start() {
   const rodoviaTextLoad = RODOVIA && hud
     ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js'), import('./rodovia-live-core.js')])
       .then(async ([m, core, { meetingParams }]) => {
-        const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), ...textGate, open: false });
+        const { doc, mark: unreviewed } = await m.loadFestasDoc({ url: assetUrl('data/rodovia.json'), ...textGate });
         if (!doc) return null;
-        rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords };
+        rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords, arrival: rodoviaZone.toWorld(...core.ARRIVAL) };
         rodoviaText.meeting = () => meetingParams(params, !!walk?.active && rodoviaZone.contains(walk.position.x, walk.position.z));
         rodoviaText.arrive = () => core.walkIntoPark(walk, rodoviaZone);
-        hud.menu.add({ id: 'rodovia', label: doc.ui.title[language] ?? doc.ui.title.en, icon: PARK_SVG, group: 'play', order: 6, modes: ['walk'], onPress: () => core.walkIntoPark(walk, rodoviaZone) });
+        const { installGamesMenu } = await import('./games-menu.js');
+        debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, others: [
+          { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
+          ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
+        ] });
         return rodoviaText;
       })
       .catch((e) => { console.warn('[braga] rodovia games off', e); return null; })
@@ -1138,13 +1145,46 @@ async function start() {
       })
     : null;
   const rodoviaWords = () => (rodoviaText ? rodoviaText.words(rodoviaText.store.read(), rodoviaText.doc) : []);
+  const loadRodovia = () => {
+    rodoviaTried = true;
+    rodoviaLoad ??= import('./rodovia.js')
+      .then(({ createRodovia }) => createRodovia({ scene, zone: rodoviaZone, ground, atmosphere, lite: LITE }))
+      .then((park) => { rodovia = debug.rodovia = park; })
+      .catch((e) => {
+        rodoviaLoad = null;
+        console.warn('[braga] rodovia off', e);
+      });
+    return rodoviaLoad;
+  };
+  const openRodovia = () => {
+    if (!rodovia || !walk || rodoviaSolid) return;
+    rodoviaSolid = true;
+    walk.addSolids(rodovia.solids);
+    if (hud) loadRodoviaPlay();
+  };
+  const visitGame = async (id, wanted) => {
+    const fromMap = !walk?.active;
+    if (fromMap && !(await startMode('walk', { at: rodoviaText.arrival }))) return null;
+    const { x, z } = walk.position;
+    if (fromMap && !rodoviaPlay) hud.say(rodoviaText.doc.ui.opening[language] ?? rodoviaText.doc.ui.opening.en, { priority: 2, ms: 4000 });
+    await loadRodovia();
+    openRodovia();
+    if (rodovia) await loadRodoviaPlay();
+    const movedOn = !walk.active || (fromMap && (walk.riding || walk.seated || Math.hypot(walk.position.x - x, walk.position.z - z) > VISIT_STAY_M * M));
+    if (movedOn || !wanted()) return null;
+    return rodoviaPlay ? rodoviaPlay.visit(id) : false;
+  };
   const loadRodoviaPlay = () => {
     rodoviaPlayLoad ??= Promise.all([rodoviaTextLoad, import('./rodovia-play.js')])
       .then(async ([found, { createRodoviaPlay }]) => {
         if (!found) return;
         rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, now: festasNow, onWords: () => learn?.syncWords(), link: social?.live ?? null, night: () => atmosphere.night });
       })
-      .catch((e) => { console.warn('[braga] rodovia games off', e); });
+      .catch((e) => {
+        rodoviaPlayLoad = null;
+        console.warn('[braga] rodovia games off', e);
+      });
+    return rodoviaPlayLoad;
   };
   const updateRodovia = (dt) => {
     if (!rodoviaZone) return;
@@ -1152,17 +1192,9 @@ async function start() {
       rodoviaText.arrive();
       meetInPark = false;
     }
-    if (!rodoviaLoad && debug.ready && rodoviaZone.distanceM(camera.position.x, camera.position.z) < RODOVIA_LOAD_M) {
-      rodoviaLoad = import('./rodovia.js')
-        .then(({ createRodovia }) => createRodovia({ scene, zone: rodoviaZone, ground, atmosphere, lite: LITE }))
-        .then((park) => { rodovia = debug.rodovia = park; })
-        .catch((e) => { console.warn('[braga] rodovia off', e); });
-    }
-    if (rodovia && walk && !rodoviaSolid) {
-      rodoviaSolid = true;
-      walk.addSolids(rodovia.solids);
-      if (hud) loadRodoviaPlay();
-    }
+    const near = ({ x, z }) => rodoviaZone.distanceM(x, z) < RODOVIA_LOAD_M;
+    if (!rodoviaTried && debug.ready && (near(camera.position) || (!walk?.active && near(rig.controls.target)))) loadRodovia();
+    openRodovia();
     rodovia?.update(dt, camera);
     rodoviaPlay?.update(dt);
   };
@@ -1746,7 +1778,7 @@ async function start() {
   gameBtn.id = 'game-toggle';
   gameBtn.setAttribute('aria-controls', 'game');
   gameBtn.title = t('Азулежу: охота за осколками по городу');
-  gameBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg><span class="mode-label">${t('Игра')}</span>`;
+  gameBtn.innerHTML = `${AZULEJO_SVG}<span class="mode-label">${t('Игра')}</span>`;
   mountTool(gameBtn, 'modes', { closes: true });
   gameBtn.addEventListener('click', () => (game?.active ? game.stop() : startMode('game')));
   // The walk profile (braga-032, walk-lod.js): what walk mode changes for
@@ -1992,7 +2024,7 @@ async function start() {
     questBtn.id = 'quest-toggle';
     questBtn.setAttribute('aria-controls', 'quest');
     questBtn.title = t('Откройте историческую Брагу: маршруты с заданием на каждой остановке');
-    questBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg><span class="mode-label">${t('Исторические маршруты')}</span>`;
+    questBtn.innerHTML = `${QUEST_SVG}<span class="mode-label">${t('Исторические маршруты')}</span>`;
     mountTool(questBtn, 'modes', { closes: true });
     questBtn.addEventListener('click', () => (quest?.active ? quest.stop() : startMode('quest')));
   }

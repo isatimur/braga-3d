@@ -178,6 +178,7 @@ const KEYS_HUD = [
   { id: 'learn-look', kbd: 'L' },
   { id: 'coder-chat', kbd: 'T' },
   { id: 'mochila', kbd: 'B' },
+  { id: 'games', kbd: 'J' },
 ];
 // keys other listeners own (walk view, movement, social mic)
 const NON_HUD = ['V', 'M', 'W', 'A', 'S', 'D'];

@@ -1565,7 +1565,7 @@
       "priority": 77,
       "area": "scene",
       "title": "Parque da Rodovia, stage 1: the park in the city (docs/specs/rodovia-games-v1.md)",
-      "user_visible_behavior": "With ?rodovia=1 a visitor walks through the park: tower, skate park, pitches, river and bridges, by day, at sunset, at night and in rain. Without the flag nothing changes.",
+      "user_visible_behavior": "A visitor walks through the park: tower, skate park, pitches, river and bridges, by day, at sunset, at night and in rain.",
       "status": "in-progress",
       "verification": [
         "node --test scripts/rodovia-core.test.mjs scripts/rodovia-assets.test.mjs",
@@ -1584,7 +1584,7 @@
       "priority": 78,
       "area": "play",
       "title": "Parque da Rodovia, solo games, words and gifts (docs/specs/rodovia-games-v1.md)",
-      "user_visible_behavior": "With ?rodovia=1 a visitor climbs the tower, rides the ring line and shoots penalties, finds eight Portuguese words and four bridges, and sees six park gifts in the backpack.",
+      "user_visible_behavior": "A visitor climbs the tower, rides the ring line and shoots penalties, finds eight Portuguese words and four bridges, and sees six park gifts in the backpack.",
       "status": "in-progress",
       "verification": [
         "node --test scripts/rodovia-play.test.mjs",
@@ -1636,7 +1636,7 @@
       "priority": 78,
       "area": "play",
       "title": "Three climbing routes, limb by limb, in Parque da Rodovia (docs/specs/rodovia-games-v1.md, Climbing)",
-      "user_visible_behavior": "With ?rodovia=1 a visitor picks one of three routes on Torre Viva and climbs it one hand or foot at a time, by tap, keys or pad. Strength runs out, gold gives points, the rope holds two falls, and the best points and stars stay in the save.",
+      "user_visible_behavior": "A visitor picks one of three routes on Torre Viva and climbs it one hand or foot at a time, by tap, keys or pad. Strength runs out, gold gives points, the rope holds two falls, and the best points and stars stay in the save.",
       "status": "in-progress",
       "verification": [
         "node --test scripts/crux-core.test.mjs",
@@ -1654,7 +1654,7 @@
       "priority": 78,
       "area": "play",
       "title": "Skate game in Parque da Rodovia (docs/specs/rodovia-games-v1.md, stage 4, solo part)",
-      "user_visible_behavior": "With ?rodovia=1 a visitor rides the real ramps, rails and ledges of the park for 90 s, does tricks with one button and the stick, builds a line that multiplies, and leaves the best line of the day as a glowing trail.",
+      "user_visible_behavior": "A visitor rides the real ramps, rails and ledges of the park for 90 s, does tricks with one button and the stick, builds a line that multiplies, and leaves the best line of the day as a glowing trail.",
       "status": "in-progress",
       "verification": [
         "node --test scripts/skate-core.test.mjs",
@@ -1665,6 +1665,24 @@
         "2026-12-22: a bot rides a line of ledge, rail and tricks on desktop and phone sizes"
       ],
       "notes": "The texts wait for a pt-PT reviewer. Open: the live part (other skaters, a server judge, copy me) and a real phone."
+    },
+    {
+      "id": "braga-083",
+      "priority": 78,
+      "area": "play",
+      "title": "The park for every visitor, and the Games sheet (docs/specs/rodovia-games-v1.md, Build order)",
+      "user_visible_behavior": "With no flag in the address the park stands in Braga. A Games button in the walk and on the map opens one sheet with every game and its best result; one tap brings the walker to that game's Play button. ?rodovia=0 takes the park away.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/play-flags.test.mjs scripts/network-pre.test.mjs",
+        "node scripts/check-rodovia-play.mjs --only menu,mapGames,off",
+        "node scripts/check-walk.mjs --budget only",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-23: check-rodovia-play opens all six park games from the sheet at phone size and one from the map at desktop size"
+      ],
+      "notes": "The texts wait for a pt-PT reviewer and carry the not reviewed mark. Open: a real phone. Entries braga-078, 080 and 082 no longer need ?rodovia=1."
     },
     {
       "id": "ms-roof-gate",

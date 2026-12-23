@@ -12,5 +12,5 @@ export function playFlags(city, params, onPlayPage) {
   const hud = params.get('hud') === '2' || askedMore || (city.hud_default === true && params.get('hud') !== '1');
   const on = (flag, cityDefault) => params.get(flag) === '1' || askedMore || (hud && (more || cityDefault) && params.get(flag) !== '0');
   const festas = braga && hud && on('festas', city.festas_default === true);
-  return { parts, unknown, hud, learn: braga && onPlayPage && on('learn', false), festas, mochila: festas && parts.has('mochila') };
+  return { parts, unknown, hud, learn: braga && onPlayPage && on('learn', false), festas, mochila: festas && parts.has('mochila'), rodovia: braga && (params.get('rodovia') === '1' || (city.rodovia_default === true && params.get('rodovia') !== '0')) };
 }
