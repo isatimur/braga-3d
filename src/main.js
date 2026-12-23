@@ -21,6 +21,7 @@ import { buildLandmarks } from './landmarks.js';
 import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
 import { createFountainCover } from './fountain-cover.js';
+import { createDressingOnMap } from './dressing-map.js';
 import { buildWalls } from './walls.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
@@ -1115,6 +1116,17 @@ async function start() {
       })
       .catch((e) => { console.warn('[braga] play3 dress off', e); });
   };
+  const festiveCentre = play3.has('dress') ? marks.items[indexById.get('praca-republica')]?.center : null;
+  const dressTheMap = festiveCentre && createDressingOnMap({
+    centre: festiveCentre,
+    metresPerUnit: METRES_PER_UNIT,
+    sceneClock,
+    inSeason: async (ymd) => {
+      const [{ setsAt }, doc, entries] = await Promise.all([import('./dressing-core.js'), fetch(assetUrl('data/dressing.json')).then((r) => r.json()), calendarLoad]);
+      return setsAt(doc, entries, ymd).length > 0;
+    },
+    load: () => ensureWalk().then(loadDressing),
+  });
   let rodovia = null;
   let rodoviaLoad = null;
   let rodoviaTried = false;
@@ -1157,7 +1169,7 @@ async function start() {
     return rodoviaLoad;
   };
   const openRodovia = () => {
-    if (!rodovia || !walk || rodoviaSolid) return;
+    if (!rodovia || !walk?.active || rodoviaSolid) return;
     rodoviaSolid = true;
     walk.addSolids(rodovia.solids);
     if (hud) loadRodoviaPlay();
@@ -2616,7 +2628,9 @@ async function start() {
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
     festas?.update(dt);
-    dressing?.update(dt, walk?.active || game?.active || intro?.active ? null : rig.controls.target);
+    const mapTarget = walk?.active || game?.active || intro?.active ? null : rig.controls.target;
+    if (!dressingLoad && debug.ready && mapTarget) dressTheMap?.(mapTarget, camera.position);
+    dressing?.update(dt, mapTarget);
     dressingModels?.update(dt);
     carousel?.update(dt);
     ferris?.update(dt);

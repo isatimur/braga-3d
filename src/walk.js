@@ -202,7 +202,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     job = buildSurface(x, z, meshes, key);
     // the old index still holds 0.25 SURF_R past the walker: build in slices
     if (!now && off < SURF_R * 0.75) return;
-    pumpSurface(Infinity);
+    if (now !== 'in-slices') pumpSurface(Infinity);
   }
   function pumpSurface(ms = SLICE_MS) {
     if (!job) return;
@@ -1359,6 +1359,15 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     rebuildStreet() {
       streetSeen = null;
       readStreet();
+    },
+    prepareGround(x, z) {
+      if (active) return true;
+      if (!job) {
+        readStreet();
+        readSurface(x, z, 'in-slices');
+      }
+      pumpSurface();
+      return !job;
     },
     // where a person stands at (x, z) (street-missions.js): the drawn surface
     // a walker from the street reaches, and whether a drawn surface hangs
