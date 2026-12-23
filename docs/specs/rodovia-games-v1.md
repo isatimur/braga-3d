@@ -35,7 +35,7 @@ Everything a player does in the park leaves a mark that others see. A record cli
 | Place on the map | near x 361, z -96 in world units; 1 unit is 4 m |
 | Hero | walk, run, jump, sit, skateboard; walls stop the hero |
 | Live walkers | `worker/` and `src/social.js`: 160 in the open room, 8 in a friend room, chat, voice, block, report |
-| Live limits | 4 position updates a second, 15 m/s, no height, no scores |
+| Live limits | 4 position updates a second, 15 m/s, no height, no scores; score tables live in their own Worker, `docs/specs/scores-v1.md` |
 | Live status | off: `SOCIAL_ON` is `"0"` in `worker/wrangler.jsonc` |
 | Phone limit | 191 draw calls and 1.59 million triangles in `perf/budgets.json` |
 

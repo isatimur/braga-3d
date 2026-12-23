@@ -573,6 +573,10 @@ in `scripts/` import them.
   (one copy of a save that did not parse). `braga-street-missions-v1` is
   `{ <mission id>: best points }`. `braga-locals-v1` (`locals-core.js`) is
   `{ v: 1, met: { <id>: yyyymmdd }, keepups, asked, told, party }`.
+  `braga-scores-v1` (`scores-core.js`) is `{ v: 1, name, runs: { <game>:
+  [{ n, ymd }] }, rivals: { <game>: [{ n, ymd, name }] } }`, and
+  `braga-scores-key` (`scores-live.js`) is the random key of a player who
+  joined the city table (`docs/specs/scores-v1.md`).
 - Festas flags (`main.js:start`, `docs/specs/play-mobile-v2.md` 6.8, 11.1):
   `?festas=1` under the HUD v2 shell, Braga only, loads `festas-store.js`
   and `caderneta.js` and mounts the Caderneta (HUD menu item and tools

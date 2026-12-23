@@ -30,7 +30,7 @@
 <!-- ============================ English ============================ -->
 <section lang="en" data-l="en">
 <h1>Braga 3D: privacy and support</h1>
-<p class="muted">For the Braga 3D iPhone app and braga-3d.com. Last updated 14 December 2026. The operator is named on the <a href="/about/" data-keep-lang>About page</a>.</p>
+<p class="muted">For the Braga 3D iPhone app and braga-3d.com. Last updated 23 December 2026. The operator is named on the <a href="/about/" data-keep-lang>About page</a>.</p>
 
 <h2>The short version</h2>
 <p>Braga 3D has no accounts, no ads and no cookies. It does not track you across sites. The app works without telling us who you are. A few features send text to a service when you use them. This page lists each one.</p>
@@ -38,7 +38,7 @@
 <h2>What stays on your device</h2>
 <ul>
   <li>The city map, the 3D buildings and the walk mode ship inside the app and work offline.</li>
-  <li>Your settings (language, time of day, effects), the help you have already seen and your progress in the street game are saved in your device's local storage. They never leave it.</li>
+  <li>Your settings (language, time of day, effects), the help you have already seen and your progress in the games are saved in your device's local storage. They leave it only if you join the city score table or send a challenge link (see below).</li>
   <li>If you download the extra map and photo packs, they are stored on your device. You can remove them in Settings.</li>
   <li>If you use the chat at the tower window, the page keeps a random code in local storage so that replies reach the right chat.</li>
 </ul>
@@ -57,6 +57,8 @@
   <li><strong>Outside sites.</strong> Some buttons open outside sites, such as Google Maps directions or OpenStreetMap. They open only when you tap them. Those sites' own policies apply.</li>
   <li><strong>Reports.</strong> When the "fix the map" form is on, the category, your text, your e-mail if you give one, the map position, the mode and the language go to the developer's private Telegram chat. The developer uses them only to fix the map.</li>
   <li><strong>Window chat.</strong> A message you type at the tower window goes to the developer's private Telegram chat with the random code, the language and the city. The developer can answer.</li>
+  <li><strong>City score table (website).</strong> When you open the Games list, the page connects to our score service on Cloudflare Workers to show the table. Cloudflare sees your IP address. The service keeps a coded form of it while the page is connected and, if you join, until the next day. This limits how much one place can send. The code changes each day, and the service does not keep the address itself. Your results go there only after you tap "Join the city table". Then everyone can see a random name and your best result in each game. For the climb we also send the holds you used and when, to check the time. The service keeps a hash of a random code from your device, the random name, your best results and when you made them, the day you last played and, until the next day, how many records you made. "Remove me from the city table" takes your name and results out of the service at once. Without a game for a year, they are deleted too. If we remove a player for false results, we keep the hash of that player's code so that it cannot join again. Cloudflare's recovery copies expire within 30 days.</li>
+  <li><strong>Challenge links.</strong> A challenge link holds the game, your result, the day and a random name. Whoever opens it can see them.</li>
   <li><strong>Walk together.</strong> This feature is switched off in the current configuration. When it is on, other walkers see your hero, a random name and what you say to people nearby. We do not store the chat or the voice. If someone reports you, the developer receives your last chat lines. To stop abuse, we keep a coded form of your network address while you are connected and for about an hour after. Only we can link it to an address, with our key. The room service runs on Cloudflare Workers, and voice relays use Cloudflare Realtime TURN.</li>
 </ul>
 
@@ -82,7 +84,7 @@
 <!-- ============================ Português ============================ -->
 <section lang="pt-PT" data-l="pt">
 <h1>Braga 3D: privacidade e apoio</h1>
-<p class="muted">Para a aplicação Braga 3D para iPhone e para braga-3d.com. Última atualização: 14 de dezembro de 2026. O responsável está identificado na <a href="/about/" data-keep-lang>página Sobre</a>.</p>
+<p class="muted">Para a aplicação Braga 3D para iPhone e para braga-3d.com. Última atualização: 23 de dezembro de 2026. O responsável está identificado na <a href="/about/" data-keep-lang>página Sobre</a>.</p>
 
 <h2>Em resumo</h2>
 <p>O Braga 3D não tem contas, anúncios nem cookies. Não o segue entre sites. Pode usar a aplicação sem nos dizer quem é. Algumas funcionalidades enviam texto a um serviço quando as usa. Esta página lista cada uma.</p>
@@ -90,7 +92,7 @@
 <h2>O que fica no seu dispositivo</h2>
 <ul>
   <li>O mapa da cidade, os edifícios 3D e o modo de passeio vêm dentro da aplicação e funcionam sem ligação.</li>
-  <li>As suas definições (idioma, hora do dia, efeitos), a ajuda que já viu e o seu progresso no jogo de rua ficam no armazenamento local do dispositivo. Não saem de lá.</li>
+  <li>As suas definições (idioma, hora do dia, efeitos), a ajuda que já viu e o seu progresso nos jogos ficam no armazenamento local do dispositivo. Só saem de lá se entrar na tabela da cidade ou enviar uma ligação de desafio (ver abaixo).</li>
   <li>Se descarregar os pacotes extra de mapa e de fotografias, ficam guardados no dispositivo. Pode removê-los nas Definições.</li>
   <li>Se usar a conversa na janela da torre, a página guarda um código aleatório no armazenamento local para que as respostas cheguem à conversa certa.</li>
 </ul>
@@ -109,6 +111,8 @@
   <li><strong>Sites externos.</strong> Alguns botões abrem sites externos, como as direções do Google Maps ou o OpenStreetMap. Só abrem quando toca neles. Aplicam-se as políticas próprias desses sites.</li>
   <li><strong>Relatórios.</strong> Quando o formulário «corrigir o mapa» está ativo, a categoria, o seu texto, o seu e-mail (se o der), a posição no mapa, o modo e o idioma seguem para o chat privado do programador no Telegram. O programador usa-os apenas para corrigir o mapa.</li>
   <li><strong>Conversa na janela.</strong> Uma mensagem que escreva na janela da torre segue para o chat privado do programador no Telegram, com o código aleatório, o idioma e a cidade. O programador pode responder.</li>
+  <li><strong>Tabela da cidade (site).</strong> Quando abre a lista de jogos, a página liga-se ao nosso serviço de pontuações, na Cloudflare Workers, para mostrar a tabela. A Cloudflare vê o seu endereço IP. O serviço guarda uma forma codificada desse endereço enquanto a página está ligada e, se entrar na tabela, até ao dia seguinte. Assim limita quanto se pode enviar a partir do mesmo sítio. O código muda todos os dias e o serviço não guarda o próprio endereço. Os seus resultados só vão para lá depois de tocar em «Entrar na tabela da cidade». A partir daí, todos podem ver um nome ao acaso e o seu melhor resultado em cada jogo. Na escalada enviamos também as presas que usou e quando, para confirmar o tempo. O serviço guarda um resumo criptográfico de um código aleatório do seu dispositivo, o nome ao acaso, os seus melhores resultados e quando os fez, o dia em que jogou pela última vez e, até ao dia seguinte, quantos recordes fez. «Retirar-me da tabela da cidade» retira o seu nome e os seus resultados do serviço de imediato. Ao fim de um ano sem jogar, também são apagados. Se retirarmos um jogador por resultados falsos, guardamos o resumo criptográfico do código desse jogador, para que não volte a entrar. As cópias de recuperação da Cloudflare expiram no prazo de 30 dias.</li>
+  <li><strong>Ligações de desafio.</strong> Uma ligação de desafio contém o jogo, o seu resultado, o dia e um nome ao acaso. Quem a abrir pode vê-los.</li>
   <li><strong>Passeio em conjunto.</strong> Esta funcionalidade está desligada na configuração atual. Quando está ligada, os outros caminhantes veem o seu herói, um nome aleatório e o que diz às pessoas próximas. Não guardamos o chat nem a voz. Se alguém o denunciar, o programador recebe as suas últimas linhas de chat. Para travar abusos, guardamos uma forma codificada do seu endereço de rede enquanto está ligado e cerca de uma hora depois. Só nós a podemos ligar a um endereço, com a nossa chave. O serviço das salas corre em Cloudflare Workers e os relés de voz usam o Cloudflare Realtime TURN.</li>
 </ul>
 
@@ -134,7 +138,7 @@
 <!-- ============================ Русский ============================ -->
 <section lang="ru" data-l="ru">
 <h1>Braga 3D: конфиденциальность и поддержка</h1>
-<p class="muted">Для приложения Braga 3D на iPhone и сайта braga-3d.com. Обновлено 14 декабря 2026 года. Оператор назван на <a href="/about/" data-keep-lang>странице «О проекте»</a>.</p>
+<p class="muted">Для приложения Braga 3D на iPhone и сайта braga-3d.com. Обновлено 23 декабря 2026 года. Оператор назван на <a href="/about/" data-keep-lang>странице «О проекте»</a>.</p>
 
 <h2>Коротко</h2>
 <p>В Braga 3D нет аккаунтов, рекламы и cookie. Он не следит за вами между сайтами. Приложение работает, не узнавая, кто вы. Несколько функций отправляют текст в сервис, когда вы ими пользуетесь. Эта страница перечисляет каждую.</p>
@@ -142,7 +146,7 @@
 <h2>Что остаётся на вашем устройстве</h2>
 <ul>
   <li>Карта города, 3D-здания и режим прогулки входят в приложение и работают без сети.</li>
-  <li>Ваши настройки (язык, время суток, эффекты), уже показанные подсказки и прогресс в уличной игре хранятся в локальном хранилище устройства. Они его не покидают.</li>
+  <li>Ваши настройки (язык, время суток, эффекты), уже показанные подсказки и прогресс в играх хранятся в локальном хранилище устройства. Они покидают его, только если вы вступили в таблицу города или отправили ссылку с вызовом (см. ниже).</li>
   <li>Если вы скачаете дополнительные пакеты карты и фотографий, они хранятся на устройстве. Их можно удалить в настройках.</li>
   <li>Если вы пользуетесь чатом у окна башни, страница хранит в локальном хранилище случайный код, чтобы ответы приходили в нужный чат.</li>
 </ul>
@@ -161,6 +165,8 @@
   <li><strong>Внешние сайты.</strong> Некоторые кнопки открывают внешние сайты, например маршруты Google Maps или OpenStreetMap. Они открываются только после вашего нажатия. На этих сайтах действуют их собственные правила.</li>
   <li><strong>Сообщения об ошибках.</strong> Когда форма «исправить карту» включена, категория, ваш текст, ваш e-mail (если вы его указали), место на карте, режим и язык уходят в личный чат разработчика в Telegram. Разработчик использует их только для исправления карты.</li>
   <li><strong>Чат у окна.</strong> Сообщение, которое вы пишете у окна башни, уходит в личный чат разработчика в Telegram вместе со случайным кодом, языком и городом. Разработчик может ответить.</li>
+  <li><strong>Таблица города (сайт).</strong> Когда вы открываете список игр, страница подключается к нашему сервису результатов на Cloudflare Workers, чтобы показать таблицу. Cloudflare видит ваш IP-адрес. Сервис хранит его закодированный вид, пока страница подключена, а если вы вступили, то до следующего дня. Так он ограничивает, сколько можно отправить из одного места. Код меняется каждый день, сам адрес сервис не хранит. Ваши результаты уходят туда только после нажатия «Участвовать в таблице города». После этого все видят случайное имя и ваш лучший результат в каждой игре. Для скалолазания мы также отправляем зацепки и время каждого движения, чтобы проверить результат. Сервис хранит хеш случайного кода с вашего устройства, случайное имя, лучшие результаты и время, когда вы их показали, день последней игры и, до следующего дня, число ваших рекордов. «Убрать меня из таблицы города» сразу убирает имя и результаты из сервиса. Если вы не играли год, они тоже удаляются. Если мы удаляем игрока за ложные результаты, мы храним хеш его кода, чтобы он не вступил снова. Резервные копии Cloudflare исчезают в течение 30 дней.</li>
+  <li><strong>Ссылки с вызовом.</strong> В ссылке с вызовом есть игра, ваш результат, день и случайное имя. Их увидит тот, кто её откроет.</li>
   <li><strong>Прогулка вместе.</strong> В текущей настройке эта функция выключена. Когда она включена, другие гуляющие видят вашего героя, случайное имя и то, что вы говорите людям рядом. Мы не храним чат и голос. Если на вас пожалуются, разработчик получит ваши последние строки чата. Чтобы останавливать нарушения, мы храним закодированный адрес вашей сети, пока вы на связи, и около часа после. Связать его с адресом можем только мы, с нашим ключом. Сервис комнат работает на Cloudflare Workers, а голосовые ретрансляторы — на Cloudflare Realtime TURN.</li>
 </ul>
 

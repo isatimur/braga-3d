@@ -46,10 +46,12 @@ import { walkRequest } from './walk-aim.js';
 import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
-import { installShare, embedded } from './share.js';
+import { copyText, embedded, installShare, SITE } from './share.js';
 import { CAFE_ID, cafeHref, doorAddress } from './maria-luisa/link.js';
 import { createCafeDoor } from './cafe-door.js';
 import { createMapPad } from './map-pad.js';
+import { readDuel } from './scores-core.js';
+import { liveUrl } from './scores-live.js';
 import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
@@ -1207,6 +1209,13 @@ async function start() {
   let rodoviaText = null;
   let rodoviaPlay = null;
   let rodoviaPlayLoad = null;
+  let duel = null;
+  if (RODOVIA && hud && params.has('duel')) {
+    duel = readDuel(params.get('duel'));
+    const address = new URL(location.href);
+    address.searchParams.delete('duel');
+    history.replaceState(history.state, '', address);
+  }
   let meetInPark = RODOVIA && !!hud && params.get('meet') === 'parque';
   const rodoviaTextLoad = RODOVIA && hud
     ? Promise.all([import('./festas-store.js'), import('./rodovia-play-core.js'), import('./rodovia-live-core.js')])
@@ -1216,12 +1225,14 @@ async function start() {
         rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords, arrival: rodoviaZone.toWorld(...core.ARRIVAL) };
         rodoviaText.meeting = () => meetingParams(params, !!walk?.active && rodoviaZone.contains(walk.position.x, walk.position.z));
         rodoviaText.arrive = () => core.walkIntoPark(walk, rodoviaZone);
-        const [{ installGamesMenu }, natal] = await Promise.all([
+        const [{ installGamesMenu }, { createBoards }, natal] = await Promise.all([
           import('./games-menu.js'),
+          import('./game-boards.js'),
           natalPlay(doc.natal).catch((e) => { console.warn('[braga] christmas games off', e); return null; }),
         ]);
-        debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, others: [
-          ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour }] : []),
+        rodoviaText.boards = debug.scoreBoards = createBoards({ doc, readSave: rodoviaText.store.read, now: festasNow, hud, site: SITE, copy: copyText, url: liveUrl(CITY.id, location) });
+        rodoviaText.menu = debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, boards: rodoviaText.boards, others: [
+          ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour, scored: ['claps', 'keepups'] }] : []),
           ...(cafe ? [{ id: 'cafe', label: cafe.name, about: doc.ui.cafe, icon: CAFE_SVG, press: visitCafe }] : []),
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
@@ -1268,7 +1279,7 @@ async function start() {
     rodoviaPlayLoad ??= Promise.all([rodoviaTextLoad, import('./rodovia-play.js')])
       .then(async ([found, { createRodoviaPlay }]) => {
         if (!found) return;
-        rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, now: festasNow, onWords: () => learn?.syncWords(), link: social?.live ?? null, night: () => atmosphere.night });
+        rodoviaPlay = debug.rodoviaPlay = await createRodoviaPlay({ scene, camera, dom: canvas, zone: rodoviaZone, layout: rodovia.layout, walk, hud, doc: found.doc, mark: found.mark, store: found.store, tell: found.boards.tell, now: festasNow, onWords: () => learn?.syncWords(), link: social?.live ?? null, night: () => atmosphere.night });
       })
       .catch((e) => {
         rodoviaPlayLoad = null;
@@ -1281,6 +1292,10 @@ async function start() {
     if (meetInPark && rodoviaText && debug.ready && walk?.active) {
       rodoviaText.arrive();
       meetInPark = false;
+    }
+    if (duel && rodoviaText?.menu && debug.ready && walk?.active && !hud.openId) {
+      rodoviaText.menu.challenge(duel);
+      duel = null;
     }
     const near = ({ x, z }) => rodoviaZone.distanceM(x, z) < RODOVIA_LOAD_M;
     if (!rodoviaTried && debug.ready && (near(camera.position) || (!walk?.active && near(rig.controls.target)))) loadRodovia();
@@ -1298,7 +1313,7 @@ async function start() {
     localsLoad ??= Promise.all([import('./locals.js'), import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/locals.json'), ...textGate }))])
       .then(([{ createLocals }, { doc, mark: unreviewed }]) => {
         if (!doc) throw new Error('no locals.json');
-        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit });
+        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n) });
       })
       .catch((e) => {
         console.warn('[braga] locals off', e);

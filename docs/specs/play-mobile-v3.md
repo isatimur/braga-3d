@@ -77,7 +77,7 @@ Cost of doing nothing: the game teaches dates and words, but the player cannot f
 
 ### Non-Goals
 
-- Money, shops, purchases, trading, streaks, countdowns, notifications, leaderboards. Scores of different modes are never added together (v2 rule).
+- Money, shops, purchases, trading, streaks, countdowns, notifications. Leaderboards came later, by the owner's request (`docs/specs/scores-v1.md`). Scores of different modes are never added together (v2 rule).
 - Tokens, points, bursts or sound for religious events (v2 §3.10). Semana Santa gets no souvenir, no badge, no martelinho, no pet hearts near a procession.
 - New landmark models. The gap list (Content) names what is missing; each model is its own feature.
 - Rigged or generated 3D models. All new geometry is built in code (Decisions D20).

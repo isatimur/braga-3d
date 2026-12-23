@@ -61,7 +61,7 @@ G1–G3 are v1 Part A goals (the HUD shell). M1 covers the section 8 answers.
 ### 2.2 Non-goals
 
 - Everything in v1 B.4 (Postais, Feira de terça errand, Rusga walk, Natal lights, Gata route, stair count, Eras walk, shared sets, Noite Branca route, phrase-book link).
-- Streaks, streak loss, countdowns, notifications, purchases, leaderboards, points summed across modes.
+- Streaks, streak loss, countdowns, notifications, purchases, points summed across modes.
 - Tokens, points, bursts or sound for religious events or the religious parts of mixed feasts.
 - Festas in the forks or in Guimarães (no `data/<id>/festas.json`).
 - New movement verbs.

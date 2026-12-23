@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "braga-scores",
+  "account_id": "7e0813f16f44af2eb95d10a46c3cb063",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "SCORES", "class_name": "Scores" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Scores"] }],
+  "ratelimits": [
+    { "name": "CONNECTS", "namespace_id": "3601", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://braga-3d.com"
+  },
+  "observability": { "enabled": false }
+}

@@ -30,7 +30,7 @@ const SPOTS = {
 };
 const WORD_COLOR = 0x5cc8ff;
 
-export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk, hud, doc, mark, store, now, onWords = () => {}, link = null, night = () => 0 }) {
+export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk, hud, doc, mark, store, tell = () => {}, now, onWords = () => {}, link = null, night = () => 0 }) {
   const parkFile = async (name) => {
     const response = await netFetch(assetUrl(`assets/rodovia/${name}`));
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
@@ -106,7 +106,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
   });
   const nearPark = () => walk.active && zone.contains(walk.position.x, walk.position.z);
 
-  let game = null, gameId = null, starting = false, clock = 0, tick = 0, welcomed = false;
+  let game = null, gameId = null, gameDay = today(), starting = false, clock = 0, tick = 0, welcomed = false;
   const here = () => zone.toPark(walk.position.x, walk.position.z);
   const farM = ([x, z], p) => Math.hypot(x - p.x, z - p.z);
 
@@ -175,7 +175,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     const old = save.best[id];
     const better = value !== null && (won || id !== 'climb') && (old === null || (id === 'climb' ? value < old : value > old));
     if (better) save.best[id] = value;
-    if (climbed && (save.ghost?.ymd !== today() || value < save.ghost.time)) save.ghost = { ymd: today(), time: value, trail: climbed };
+    if (climbed && (save.ghost?.ymd !== gameDay || value < save.ghost.time)) save.ghost = { ymd: gameDay, time: value, trail: climbed };
     if (line) keepLine(line);
     const shown = id === 'climb' ? text(doc.ui.seconds, { n: save.best[id] }) : save.best[id];
     const small = rank?.total > 1 ? rankLine(rank) : better && old !== null ? text(doc.ui.record) : save.best[id] === null ? '' : text(doc.ui.best, { n: shown });
@@ -183,6 +183,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     if (won) sound.chain();
     else sound.nudge();
     keep(won ? id : null);
+    tell(id, value, gameDay);
   }
   function cruxResult(id, { won, value, stars: earned }) {
     const stars = starCount(earned), mark = (on) => (on ? '★' : '☆');
@@ -193,6 +194,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     if (won) sound.chain();
     else sound.nudge();
     keep(won ? 'climb' : null);
+    tell(id, value);
   }
   function workoutResult(id, { won, value, stars }) {
     const { level } = spots[id], lines = linesOf(id), old = save.workout[level];
@@ -202,6 +204,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     if (won) sound.chain();
     else sound.nudge();
     keep();
+    tell(id, value);
   }
   async function start(id) {
     if (game || starting || walk.riding || walk.seated || !walk.active) return false;
@@ -211,8 +214,9 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     sound.resume();
     const lines = linesOf(id);
     let race = null;
+    gameDay = today();
     try {
-      race = id === 'climb' && live ? await live.join(today()) : null;
+      race = id === 'climb' && live ? await live.join(gameDay) : null;
       const made = !walk.active ? null : await spots[id].make({
         scene, camera, dom, zone, walk, world, holds, links, text, lines, sound, leave, end, race,
         count: (n) => {
@@ -223,7 +227,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
           sound.chain();
           hud.banner(text(doc.live.go), '', { s: 0.9 });
         },
-        ymd: today(), ghost: save.ghost, result: (r) => (spots[id].keepResult ?? result)(id, r), note: (line) => hud.say(line, { priority: 1, ms: 1500 }),
+        ymd: gameDay, ghost: save.ghost, result: (r) => (spots[id].keepResult ?? result)(id, r), note: (line) => hud.say(line, { priority: 1, ms: 1500 }),
       });
       if (!made) {
         race?.end();
