@@ -127,7 +127,21 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
   }
 
   const showPlaying = (on) => hud.slot('br').parentElement.classList.toggle('is-playing', on);
+  const offButton = document.createElement('button');
+  offButton.type = 'button';
+  offButton.className = 'rp-off';
+  offButton.addEventListener('click', () => walk.letGo());
+  const helpFor = (lines) => (hud.input === 'pad' && lines.helpPad) || (hud.input === 'keys' && lines.helpKeys) || lines.help;
+  function showControls() {
+    if (!game) return;
+    const lines = linesOf(gameId), off = text(lines.off ?? doc.ui.stop);
+    const key = { pad: hud.marks?.off, keys: 'Q' }[hud.input];
+    offButton.textContent = key ? `${key} · ${off}` : off;
+    hud.objective.set({ id: 'rodovia', kind: 'mission', text: text(helpFor(lines), hud.marks ?? {}), order: -1 });
+  }
+  const offInput = hud.onInput(showControls);
   function clearHud() {
+    offButton.remove();
     hud.action.clear('rodovia-act');
     hud.objective.clear('rodovia');
     hud.status('rodovia', null);
@@ -200,7 +214,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     try {
       race = id === 'climb' && live ? await live.join(today()) : null;
       const made = !walk.active ? null : await spots[id].make({
-        scene, camera, dom, buttons: hud.slot('rc'), keys: hud.fine && !document.documentElement.hasAttribute('data-pad'), zone, walk, world, holds, links, text, lines, sound, leave, end, race,
+        scene, camera, dom, zone, walk, world, holds, links, text, lines, sound, leave, end, race,
         count: (n) => {
           sound.nudge();
           hud.banner(String(n), '', { s: 0.9 });
@@ -223,7 +237,9 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     }
     hud.action.clear('rodovia-play');
     hud.action.clear('rodovia-word');
-    hud.objective.set({ id: 'rodovia', kind: 'mission', text: text((hud.fine && lines.helpKeys) || lines.help), order: -1 });
+    hud.hush();
+    hud.slot('rc').append(offButton);
+    showControls();
     return true;
   }
 
@@ -297,6 +313,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     else hud.action.clear('rodovia-word');
   }
   function showAction() {
+    offButton.hidden = game.finished();
     const act = game.action();
     if (act) hud.action.set({ id: 'rodovia-act', label: act.label, kbd: 'X', priority: 60, onPress: act.press });
     else hud.action.clear('rodovia-act');
@@ -353,6 +370,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
       trail.dispose();
       wall.dispose();
       offVoices();
+      offInput();
       hud.action.clear('rodovia-play');
       hud.action.clear('rodovia-word');
       group.removeFromParent();

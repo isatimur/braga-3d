@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPadReader, DEAD_ZONE, isPlayStation, pickPad, stickOf } from '../src/gamepad.js';
+import { createPadReader, DEAD_ZONE, isPlayStation, padMarks, pickPad, stickOf } from '../src/gamepad.js';
 
 const DUALSENSE = 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)';
 const pad = ({ axes = [0, 0, 0, 0], down = [], r2 = 0, ...rest } = {}) => ({
@@ -46,7 +46,32 @@ test('a button counts once per press, and the press that wakes the pad does not 
   assert.deepEqual(all.map((s) => s.pressed), [[], [], ['cross'], []]);
 });
 
-test('R2 runs by its depth', () => {
+test('a button held since before a break in reading does not count', () => {
+  let now = 0;
+  const frames = [[pad()], [pad({ down: [0] })], [pad()], [pad({ down: [0] })]];
+  const reader = createPadReader(() => frames.shift(), () => now);
+  reader.read();
+  now = 5000;
+  assert.deepEqual(reader.read().pressed, []);
+  now += 16;
+  reader.read();
+  now += 16;
+  assert.deepEqual(reader.read().pressed, ['cross']);
+});
+
+test('R2 rises and L2 sinks', () => {
+  const down = pad();
+  down.buttons[6] = { pressed: true, value: 1 };
+  const { all } = readerOf([pad({ r2: 1 })], [down], [pad()]);
+  assert.deepEqual(all.map((s) => s.rise), [1, -1, 0]);
+});
+
+test('each kind of pad shows its own marks', () => {
+  assert.deepEqual([padMarks(true).jump, padMarks(true).off, padMarks(true).rise], ['✕', '○', 'R2']);
+  assert.deepEqual([padMarks(false).jump, padMarks(false).off, padMarks(false).rise], ['A', 'B', 'RT']);
+});
+
+test('R2 runs by its depth',() => {
   const { all } = readerOf([pad()], [pad({ r2: 0.05 })], [pad({ r2: 1 })]);
   assert.deepEqual(all.map((s) => s.run), [0, 0, 1]);
 });

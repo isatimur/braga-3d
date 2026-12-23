@@ -1788,6 +1788,26 @@
         "2026-12-23: npm run verify OK, 1175 of 1175 tests pass, 1 check skipped (data not produced yet)"
       ],
       "notes": "Texts in pt, en and ru are reviewed: false and need a native reader. No real phone was tested."
+    },
+    {
+      "id": "best-controls",
+      "priority": 81,
+      "area": "hud",
+      "title": "One HUD for the gamepad, the phone and the keys",
+      "user_visible_behavior": "Hints and buttons follow the device used last. The gamepad works on the map, in the walk, in every panel, in all park games and in the café. Every park game has one button to stop: the circle, Q or a tap.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/map-pad.test.mjs scripts/pad-panel.test.mjs scripts/gamepad.test.mjs",
+        "node scripts/check-controls.mjs --base <preview>",
+        "node scripts/check-gamepad.mjs --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-23: check-controls and check-gamepad all passed in Chrome with a simulated DualSense; screenshots read",
+        "2026-12-23: the hero lands on the ground at once after a jump 230 m up; the build before was 126 m late",
+        "2026-12-23: npm run verify OK, 1197 of 1197 tests pass, 1 check skipped (data not produced yet)",
+        "2026-12-23: check-walk budget 267 draw calls of 329 on desktop, 120 of 191 on the phone profile"
+      ],
+      "notes": "Tested with a simulated DualSense and a Pixel 7 profile, not with a real pad or phone. New texts are reviewed: false."
     }
   ]
 }

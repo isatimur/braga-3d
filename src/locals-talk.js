@@ -61,9 +61,9 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, wayFrom, sh
         now += dt;
         while (note < TUNE.length && TUNE[note][0] * BEAT_S <= now) sound.pluck(pitchOf(TUNE[note++][1]), 0.42, 0.5);
         while (bass < BASS.length && bass * BEAT_S <= now) sound.pluck(pitchOf(BASS[bass++]), 0.6, 0.4);
-        const k = Math.floor(now / BEAT_S);
+        const heard = now - sound.lateS(), k = Math.floor(heard / BEAT_S);
         dots.forEach((dot, i) => dot.classList.toggle('is-now', i === k));
-        if (now < TUNE_END_S) return true;
+        if (heard < TUNE_END_S) return true;
         const n = clapsOnBeat(taps, sound.lateS());
         const won = n >= CLAPS_TO_WIN;
         say(text(won ? play.win : play.again, { n, total: CLAPS }));

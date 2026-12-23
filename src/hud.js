@@ -8,6 +8,7 @@
 // textContent. Save: localStorage braga-hud-v1 (src/EGM.md).
 import './hud.css';
 import { t } from './i18n.js';
+import { createStickSteps, pressInPanel, scrollPanel } from './pad-panel.js';
 import { layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
@@ -25,6 +26,7 @@ export const ICONS = {
   // festas (play-mobile-v2 6.7): a medal on a ribbon, and a round stamp
   'festa-pick': svg('<path d="M8 3h8l-2 6h-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m12 12.5.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="currentColor"/>'),
   'festa-stamp': svg('<path d="M9 3h6v5l-1 3h-4l-1-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 14h16v3H4zM6 20h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'),
+  'cafe-door': svg('<path d="M6 21V4h9v17M3 21h18M15 6h3v15M12 12.500v1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
   'rodovia-play': svg('<path d="M8 5v14l11-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
   'rodovia-act': svg('<path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
   'rodovia-word': svg('<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
@@ -220,6 +222,11 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     renderBc();
     armToast();
   }
+  function hush() {
+    queue.clear();
+    renderBc();
+    armToast();
+  }
   function status(key, value, { first = false } = {}) {
     const i = statuses.findIndex((s) => s.key === key);
     if (i >= 0) {
@@ -249,14 +256,19 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   const actions = new Map();
   let actSeq = 0;
   let shown = null;
-  let padMark = null;
+  let pad = null;
+  const padHint = document.createElement('p');
+  padHint.className = 'hud-pad-hint';
+  padHint.hidden = true;
+  document.body.append(padHint);
   const fineQ = matchMedia('(pointer: fine)');
   function renderAction() {
     const a = mode === 'walk' || mode === 'game' ? pickAction([...actions.values()], openId) : null;
     const key = a ? `${a.id}|${a.label}|${a.name}|${a.kbd}` : '';
     if (key === shown) return;
     shown = key;
-    const chip = chipFor(a && padMark ? { ...a, kbd: padMark } : a);
+    const chip = chipFor(a && pad ? { ...a, kbd: pad.act } : a);
+    actBtn.dataset.pad = pad?.act ?? '';
     actBtn.hidden = !a;
     keyChip.hidden = chip.hidden;
     if (!a) return;
@@ -666,32 +678,52 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   };
   window.addEventListener('keydown', onKey, true);
 
-  function setPad(mark) {
-    padMark = mark;
-    document.documentElement.toggleAttribute('data-pad', !!mark);
+  const inputCbs = new Set();
+  const inputKind = () => (pad ? 'pad' : fineQ.matches ? 'keys' : 'touch');
+  function tellInput() {
     shown = null;
     renderAction();
+    for (const cb of inputCbs) cb(inputKind());
   }
+  function setPad(marks) {
+    if (marks) window.dispatchEvent(new Event('pad-used'));
+    if (pad === marks) return;
+    pad = marks;
+    document.documentElement.toggleAttribute('data-pad', !!marks);
+    if (!marks) padHint.hidden = true;
+    tellInput();
+  }
+  const leavePad = (e) => { if (e.isTrusted) setPad(null); };
+  window.addEventListener('pointerdown', leavePad, true);
+  window.addEventListener('keydown', leavePad, true);
+  fineQ.addEventListener('change', tellInput);
   function openPanel() {
     const dialog = document.querySelector('dialog[open]');
     if (dialog) return { el: dialog, close: () => { if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close(); } };
+    const tools = document.querySelector('#tools-sheet.is-open');
+    if (tools) return { el: tools, close: () => document.getElementById('tools-toggle')?.click() };
     if (menuOpen) return { el: menuEl, close: () => closeMenu() };
     if (openId && open_) return { el: open_.el, close: () => close(openId) };
     return null;
   }
-  const PAD_STEPS = { up: -1, left: -1, down: 1, right: 1 };
-  function padInPanel(panel, name) {
-    if (name === 'circle' || name === 'options') return void panel.close();
-    const targets = [...panel.el.querySelectorAll('button, a[href], input, select, summary')].filter((el) => !el.disabled && el.getClientRects().length);
-    const at = targets.indexOf(document.activeElement);
-    if (name === 'cross' && at >= 0) return void targets[at].click();
-    const step = PAD_STEPS[name] ?? 0;
-    if (!targets.length || (!step && name !== 'cross')) return;
-    targets[at < 0 ? 0 : (at + step + targets.length) % targets.length].focus();
+  const stickSteps = createStickSteps();
+  function padFrame({ move, look }, dt, { beside = null, help: named = !!beside } = {}) {
+    const panel = openPanel() ?? beside, help = !!panel || named;
+    if (padHint.hidden === help) {
+      padHint.hidden = !help;
+      padHint.classList.toggle('is-map', mode === 'map');
+      if (help) padHint.textContent = `${pad.jump} ${t('выбрать')} · ${pad.off} ${t('назад')}`;
+    }
+    const step = stickSteps(panel ? move : { x: 0, y: 0 }, dt);
+    if (!panel) return false;
+    if (step) pressInPanel(panel, step);
+    scrollPanel(panel, look.y, dt);
+    return true;
   }
   function padPress(name) {
     const panel = openPanel();
-    if (panel) padInPanel(panel, name);
+    if (panel) pressInPanel(panel, name);
+    else if (mode === 'map') return false;
     else if (name === 'square') fire();
     else if (name === 'options') openMenu();
     else return false;
@@ -740,12 +772,24 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
       return () => sheetCbs.delete(cb);
     },
     say,
+    hush,
     status,
     banner: showBanner,
     action,
     objective,
     setPad,
     padPress,
+    padFrame,
+    get input() {
+      return inputKind();
+    },
+    get marks() {
+      return pad;
+    },
+    onInput(cb) {
+      inputCbs.add(cb);
+      return () => inputCbs.delete(cb);
+    },
     setMode,
     get mode() {
       return mode;
@@ -760,9 +804,6 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     set hintSeen(v) {
       save.hintSeen = !!v;
       writeSave();
-    },
-    get fine() {
-      return fineQ.matches;
     },
     get state() {
       const a = pickAction([...actions.values()], openId);

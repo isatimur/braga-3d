@@ -142,12 +142,17 @@ export function skateGame(ctx) {
   const press = () => {
     if (!state.over) pressButton(skater, ix, iz);
   };
+  const letGo = () => {
+    if (!state.over && (state.best || state.tricks.length)) state.left = 0;
+    else ctx.end();
+  };
   const seat = {
     input(x, z) {
       ix = x;
       iz = z;
     },
     jump: press,
+    letGo,
     lookUpM: -0.1,
     farther: 1.35,
     pose(figure) {
@@ -190,6 +195,7 @@ export function skateGame(ctx) {
     skater,
     session,
     press,
+    finished: () => !!state.over,
     action: () => (state.over ? null : { label: text(body.mode === 'air' ? lines.trick : lines.jump), press }),
     status: () => {
       const { base, combo } = session.score();

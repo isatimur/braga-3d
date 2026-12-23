@@ -69,5 +69,13 @@ nav { bottom: 38px; left: 50%; transform: translateX(-50%); display: flex; paddi
 #spin[aria-pressed="true"] { background: #f8d49c; color: #282219; }
 #scene[data-look] { cursor: grab; }
 #scene[data-look]:active { cursor: grabbing; }
+#pad-hint {
+  position: absolute; z-index: 1; bottom: 96px; left: 50%; transform: translateX(-50%);
+  margin: 0; padding: 9px 16px; width: max-content; max-width: calc(100vw - 32px);
+  background: #14251fea; border: 1px solid #fff3da70; border-radius: 24px;
+  font-size: .9rem; text-align: center; pointer-events: none;
+}
+main:has(#intro:not([hidden])) #pad-hint { bottom: 14px; }
+main:has(#pad-hint:not([hidden])) :is(button, a):focus { outline: 3px solid #fff; outline-offset: 4px; }
 [hidden] { display: none !important; }
 noscript { left: 22px; top: 85px; }

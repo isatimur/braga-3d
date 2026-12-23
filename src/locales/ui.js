@@ -99,6 +99,10 @@ export const messages = {
   'Геймпад: левый стик — идти, правый — смотреть, R2 — бегом, ✕ — прыжок, □ — действие, Options — меню': ['Comando: manípulo esquerdo para andar, direito para olhar, R2 para correr, ✕ para saltar, □ para agir, Options para o menu', 'Gamepad: left stick to walk, right stick to look, R2 to run, ✕ to jump, □ to act, Options for the menu'],
   'Геймпад: левый стик — идти, правый — смотреть, RT — бегом, A — прыжок, X — действие, Menu — меню': ['Comando: manípulo esquerdo para andar, direito para olhar, RT para correr, A para saltar, X para agir, Menu para o menu', 'Gamepad: left stick to walk, right stick to look, RT to run, A to jump, X to act, Menu for the menu'],
   'Геймпад отключён': ['Comando desligado', 'Gamepad disconnected'],
+  'Левый стик — полёт · правый — поворот · {rise} и {sink} — высота': ['Manípulo esquerdo — voar · direito — rodar · {rise} e {sink} — altura', 'Left stick — fly · right stick — turn · {rise} and {sink} — height'],
+  '{jump} — на улицу · {act} — место рядом · {view} — игры · {menu} — меню': ['{jump} — ir à rua · {act} — local mais perto · {view} — jogos · {menu} — menu', '{jump} — walk · {act} — nearest place · {view} — games · {menu} — menu'],
+  'выбрать': ['escolher', 'select'],
+  'назад': ['voltar', 'back'],
   'Направление шага':['Direção do passo', 'Walking direction'],
   // HUD v2 (src/hud.js, ?hud=2; docs/specs/play-mobile-v1.md 3.15)
   'Другие действия': ['Mais ações', 'More actions'],
