@@ -5,6 +5,12 @@ const PLAYSTATION = /054c|dualsense|dualshock|playstation/i;
 
 export const isPlayStation = (id) => PLAYSTATION.test(id || '');
 
+const PLAYSTATION_MARKS = { act: '□', jump: '✕', off: '○', view: '△', menu: 'Options', rise: 'R2', sink: 'L2' };
+const XBOX_MARKS = { act: 'X', jump: 'A', off: 'B', view: 'Y', menu: 'Menu', rise: 'RT', sink: 'LT' };
+export const padMarks = (playstation) => (playstation ? PLAYSTATION_MARKS : XBOX_MARKS);
+
+export const isPadBusy = ({ joined, pressed, move, look, run, rise, zoom }) => !!(joined || pressed.length || move.x || move.y || look.x || look.y || run || rise || zoom);
+
 export function stickOf(x = 0, y = 0) {
   const length = Math.hypot(x, y);
   if (!(length > DEAD_ZONE)) return { x: 0, y: 0 };
@@ -36,8 +42,11 @@ const browserPads = () => {
   }
 };
 
-export function createPadReader(getPads = browserPads) {
+const FORGET_MS = 1000;
+
+export function createPadReader(getPads = browserPads, clock = () => performance.now()) {
   let current = null;
+  let readAt = -Infinity;
   let before = new Set();
   let runLatched = false;
 
@@ -52,7 +61,9 @@ export function createPadReader(getPads = browserPads) {
     }
     const joined = !current || current.index !== pad.index || current.id !== pad.id;
     const held = heldNames(pad);
-    const pressed = joined ? [] : [...held].filter((name) => !before.has(name));
+    const now = clock(), away = now - readAt > FORGET_MS;
+    readAt = now;
+    const pressed = joined || away ? [] : [...held].filter((name) => !before.has(name));
     current = pad;
     before = held;
     const move = stickOf(pad.axes[0], pad.axes[1]);
@@ -64,6 +75,7 @@ export function createPadReader(getPads = browserPads) {
       move,
       look: stickOf(pad.axes[2], pad.axes[3]),
       run: runLatched ? 1 : triggerOf(pad.buttons[7]),
+      rise: triggerOf(pad.buttons[7]) - triggerOf(pad.buttons[6]),
       zoom: (held.has('l1') ? 1 : 0) - (held.has('r1') ? 1 : 0),
       pressed,
     };

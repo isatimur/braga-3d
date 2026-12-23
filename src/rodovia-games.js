@@ -88,7 +88,7 @@ export function climbGame(ctx) {
   const { race } = ctx;
   const sinceStart = () => (performance.now() - race.startAt) / 1000;
   const body = createClimbBody(holds, route.start, world);
-  let armed = false, phase = race && sinceStart() < 0 ? 'wait' : 'climb', cheer = 0, pose, clock = 0, shadow = null, counted = COUNT_FROM_S + 1;
+  let armed = false, quit = false, phase = race && sinceStart() < 0 ? 'wait' : 'climb', cheer = 0, pose, clock = 0, shadow = null, counted = COUNT_FROM_S + 1;
 
   const take = (id) => {
     if (id === null || id === undefined || phase !== 'climb') return false;
@@ -99,6 +99,7 @@ export function climbGame(ctx) {
     sound.scan(Math.min(1, target.y / 9));
     return true;
   };
+  const grabUp = () => take(climb.options().up);
   const tapFrom = { x: 0, y: 0 };
   const onDown = (e) => { tapFrom.x = e.clientX; tapFrom.y = e.clientY; };
   const onUp = (e) => {
@@ -150,7 +151,7 @@ export function climbGame(ctx) {
         ctx.result({ won: true, value: +state.time.toFixed(1), trail: state.trail, rank: race?.rank(state.trail.at(-1)[0] * 1000) });
       } else if (state.over === 'fall') {
         phase = 'fall';
-        ctx.result({ won: false });
+        if (!quit) ctx.result({ won: false });
       }
     }
     if (phase === 'fall') race?.end();
@@ -186,7 +187,11 @@ export function climbGame(ctx) {
         sound.nudge();
       }
     },
-    jump: () => climb.letGo(),
+    jump: grabUp,
+    letGo() {
+      quit = true;
+      climb.letGo();
+    },
     lookUpM: 0.75,
     farther: 1.4,
     pose(root) {
@@ -218,7 +223,8 @@ export function climbGame(ctx) {
     take,
     phase: () => phase,
     where: body.where,
-    action: () => (phase === 'climb' && climb.options().up !== null ? { label: text(ctx.lines.act), press: () => take(climb.options().up) } : null),
+    finished: () => phase !== 'climb' && phase !== 'wait',
+    action: () => (phase === 'climb' && climb.options().up !== null ? { label: text(ctx.lines.act), press: grabUp } : null),
     status: () => text(ctx.lines.status, { grip: '▮'.repeat(Math.ceil(state.grip * 8)).padEnd(8, '▯'), height: body.height().toFixed(1), time: state.time.toFixed(0) }),
     exit: () => { const p = body.spot(1.5); return zone.toWorld(p.x, p.z); },
     update() {},
@@ -340,6 +346,7 @@ export function penaltyGame(ctx) {
   const seat = {
     input() {},
     jump: press,
+    letGo: ctx.end,
     pose(root) {
       if (state.phase !== 'fly' || state.time > 0.4) return;
       if (pose === undefined || pose?.root !== root) {
@@ -359,6 +366,7 @@ export function penaltyGame(ctx) {
   return {
     state,
     press,
+    finished: () => !!state.over,
     action: () => (state.phase === 'fly' || state.over ? null : { label: text(state.phase === 'side' ? ctx.lines.aim : ctx.lines.shoot), press }),
     status: () => text(ctx.lines.status, { n: Math.min(SHOTS, state.shot + (state.phase === 'fly' ? 0 : 1)), total: SHOTS, goals: state.goals }),
     exit: () => stand,

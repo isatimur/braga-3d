@@ -524,6 +524,18 @@ export function createCameraRig(camera, dom, heightAt, { reducedMotion, onFlight
     update,
     setFlyInput,
     cancelFlight,
+    turn(yaw, tilt) {
+      if (tour) return;
+      cancelFlight();
+      _o.subVectors(camera.position, controls.target);
+      _sph.setFromVector3(_o);
+      _sph.theta -= yaw;
+      _sph.phi = THREE.MathUtils.clamp(_sph.phi - tilt, controls.minPolarAngle + 0.01, controls.maxPolarAngle - 0.01);
+      _o.setFromSpherical(_sph);
+      if (gameMode) controls.target.subVectors(camera.position, _o);
+      else camera.position.addVectors(controls.target, _o);
+      lastInput = performance.now();
+    },
     // game mode: plain left-drag turns the view (src/game.js); pan is off
     setGameMode(on, roof = null) {
       gameMode = !!on;

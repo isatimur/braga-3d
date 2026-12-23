@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCafe } from './cafe.js';
 import { cameThroughTheDoor, streetHash } from './link.js';
+import { createCafePad } from './pad.js';
 import './visit.css';
 
 const byId = (id) => document.getElementById(id);
@@ -314,6 +315,43 @@ function start() {
     byId('intro').hidden = true;
     nav.hidden = false;
     door.rotation.y = Math.PI * .54;
+  }
+  if (navigator.getGamepads) {
+    const pad = createCafePad({
+      hint: byId('pad-hint'),
+      language,
+      inside: () => active !== 'street',
+      busy: () => !!sequence,
+      next: (step) => {
+        const seats = buttons.filter((button) => button.dataset.view !== 'street');
+        const at = seats.findIndex((button) => button.dataset.view === active);
+        const button = seats[(at + step + seats.length) % seats.length];
+        button.focus({ preventScroll: true });
+        go(button.dataset.view);
+      },
+      enter: () => go('room'),
+      outside: () => go('street'),
+      leave: () => byId('back').click(),
+      spin: () => spin.click(),
+      look: (x, y) => {
+        stopSpin();
+        yaw = (yaw - x) % turn;
+        pitch = T.MathUtils.clamp(pitch - y, -.35, .35);
+        requestPaint();
+      },
+    });
+    let last = 0;
+    const watch = (now) => {
+      pad.update(Math.min(.05, (now - last) / 1000));
+      last = now;
+      requestAnimationFrame(watch);
+    };
+    const begin = () => {
+      window.removeEventListener('gamepadconnected', begin);
+      requestAnimationFrame(watch);
+    };
+    if ([...navigator.getGamepads()].some(Boolean)) begin();
+    else window.addEventListener('gamepadconnected', begin);
   }
   applyPose(views[active]);
   updateControls();

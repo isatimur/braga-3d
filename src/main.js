@@ -49,6 +49,7 @@ import { createPanorama } from './panorama.js';
 import { installShare, embedded } from './share.js';
 import { CAFE_ID, cafeHref, doorAddress } from './maria-luisa/link.js';
 import { createCafeDoor } from './cafe-door.js';
+import { createMapPad } from './map-pad.js';
 import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
@@ -1367,6 +1368,7 @@ async function start() {
     return true;
   }
   let flyKeys = null;
+  let mapPad = null;
 
   const rig = createCameraRig(camera, canvas, heightAt, {
     reducedMotion,
@@ -2378,6 +2380,36 @@ async function start() {
     isBlocked: () => !!(intro?.active || tour || cinema?.active || story?.active || quest?.active || walk?.active),
     placeOpen: () => active >= 0,
   });
+  const onMap = () => !(intro?.active || tour || cinema?.active || story?.active || quest?.active || walk?.active || game?.active);
+  function openNearestPlace() {
+    const { x, z } = rig.controls.target;
+    const farTo = (i) => {
+      const at = project(landmarks[i].lat, landmarks[i].lon);
+      return Math.hypot(at.x - x, at.z - z);
+    };
+    const [nearest] = ui.visibleIndices().sort((a, b) => farTo(a) - farTo(b));
+    if (nearest !== undefined) select(nearest);
+  }
+  const [mouseHint, flyHint] = document.querySelectorAll('.hint');
+  const keyHints = [mouseHint.textContent, flyHint.textContent];
+  const padHints = () => [t('Левый стик — полёт · правый — поворот · {rise} и {sink} — высота'), t('{jump} — на улицу · {act} — место рядом · {view} — игры · {menu} — меню')]
+    .map((line) => line.replace(/\{(\w+)\}/g, (_, mark) => hud.marks[mark]));
+  hud?.onInput(() => {
+    [mouseHint.textContent, flyHint.textContent] = hud.marks ? padHints() : keyHints;
+  });
+  mapPad = hud && !embedded ? createMapPad({
+    hud, rig, fly: flyKeys.setPadInput, isMap: onMap,
+    canFly: () => onMap() || !!game?.active,
+    greet: () => hud.marks && !flyHint.getClientRects().length && ui.toast(padHints().join(' · '), 6000),
+    actions: {
+      cross: () => startMode('walk'),
+      square: openNearestPlace,
+      triangle: () => debug.gamesMenu?.open(),
+      options: () => document.getElementById('tools-toggle')?.click(),
+      l1: () => step(-1),
+      r1: () => step(1),
+    },
+  }) : null;
   window.addEventListener('keydown', (e) => {
     if (e.defaultPrevented) return;
     if (document.querySelector('dialog[open]')) return;
@@ -2804,6 +2836,7 @@ async function start() {
     const dt = Math.min(rawDt, 1 / 30);
     clock += dt;
     renderer.info.reset();
+    if (!walk?.active) mapPad?.update(dt);
     // the intro owns the camera while it plays; then the rig does
     // (walk mode owns it while it is on, and stands lower than the orbit floor)
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);

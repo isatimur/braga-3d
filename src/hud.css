@@ -664,7 +664,44 @@ html[data-hud='phone-l'] #hud .hud-status .game-frags { display: none !important
 }
 .hud-menu-item[aria-checked='true']::after { content: ' ✓'; color: var(--gold); }
 .hud-menu-item:hover { border-color: var(--line); }
-:root[data-pad] :is(.hud-menu, #hud-sheets, dialog) :focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+:root[data-pad] :is(.hud-menu, #hud-sheets, #tools-sheet, #callout, #detail, dialog) :focus { outline: 3px solid var(--gold); outline-offset: 2px; }
+:root[data-pad] #hud .walk-stick { display: none; }
+#hud .hud-act { position: relative; }
+:root[data-pad] #hud .hud-act::after {
+  content: attr(data-pad);
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: 700 15px/1 var(--sans);
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.hud-pad-hint {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 2000;
+  margin: 0;
+  padding: 10px 16px;
+  font: 600 15px/1.2 var(--sans);
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hud-pad-hint.is-map { left: 50%; transform: translateX(-50%); }
+@media (max-width: 760px) {
+  .hud-pad-hint.is-map { top: calc(76px + env(safe-area-inset-top, 0px)); bottom: auto; }
+}
+.hud-pad-hint[hidden] { display: none; }
 /* groups, icons and the note (hud-one-v1, Changes to the shell 3) */
 .hud-menu-item { display: flex; align-items: center; gap: 10px; }
 .hud-menu-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; }

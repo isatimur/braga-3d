@@ -149,7 +149,7 @@ async function checkClimb(browser, phone) {
       await page.waitForFunction(() => window.__braga.rodoviaPlay.game, null, { timeout: 8000 });
       await page.waitForTimeout(3000);
       await shot('climb-ghost');
-      await page.keyboard.press('Space');
+      await page.keyboard.press('KeyQ');
       const fell = await page.evaluate(() => window.__play.until(() => !window.__braga.rodoviaPlay.game && !window.__braga.walk.seated, 6));
       report(fell, `${who}: a climber who lets go falls and stands up`);
       await page.evaluate((p) => window.__play.place(p), TOWER_SPOT);

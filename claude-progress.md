@@ -17,6 +17,17 @@ updates it automatically.
 
 ## Session Log
 
+### One HUD for the gamepad, the phone and the keys (2026-12-23, branch best-controls)
+- Owner's ask: the game must work well with the DualSense, on the phone and in the browser. An audit with a simulated DualSense found that the map and the café ignored it, that ○ left only two of the five park games, and that hints named keys to a player with a pad.
+- The HUD follows the device used last (`hud.setPad`, `hud.input`, `hud.onInput`): a pad button shows pad marks, a click, a touch or a key brings the old ones back. The touch stick hides while a pad is in use.
+- Map (`src/map-pad.js`): left stick flies, right stick turns, R2 and L2 change the height, ✕ walks, □ opens the nearest place, L1 and R1 step through places, △ opens the games, Options opens the menu, ○ goes back. The café page has its own small map of buttons (`src/maria-luisa/pad.js`).
+- Panels (`src/pad-panel.js`): the stick or the d-pad moves to the neighbour in that direction, the right stick scrolls, and the walker stands still while a panel is open.
+- Every park game has one way out for every device: ○, Q or the button on the right. The button is now made once, in `src/rodovia-play.js`. Leaving the skate park early keeps a line with points. In the Living Tower, space and ✕ now grab the hold above; they dropped the climber before.
+- A jump to another place put the hero up to 125 m below the ground for half a second, because the height eased in. `walk.teleport` now sets the height at once.
+- With a Bluetooth speaker the sound comes about 0.17 s late. Marta's lights now follow the sound the player hears; before, a player who clapped with the lights got 0 of 8.
+- Two reviews found a held ✕ that sent the player from the map back to the street, no way from the walk to the map with a pad (now "Map" in the menu), and weather, share and route panels that ignored the pad. All fixed.
+- `scripts/check-controls.mjs` checks the map, the panels, the story, the café, every park game on three devices and the jump in Chrome (about 50 s). Not tested: a real DualSense and a real phone.
+
 ### The café door opens from the street (2026-12-23, branch cafe-door)
 - Owner's ask: visitors should be able to walk into bars. The Maria Luísa café is the first interior, and only the map led to it. Now the walk has an "Enter" button (key I) within 8 m of the café (`src/cafe-door.js`), and the Games sheet has a line that brings the visitor to the door.
 - The café gets `from=walk` in its address, so its way out leads to `#walk=maria-luisa`: the walk starts at the door again. Before it leaves, the map writes the same address into its own history entry, so the Back button of the browser ends there too.

@@ -583,6 +583,10 @@ export function createUI(landmarks, routes, h) {
     toast,
     setToastSink: (fn) => {
       toastSink = typeof fn === 'function' ? fn : null;
+      if (toastSink) {
+        clearTimeout(toastTimer);
+        toastEl.hidden = true;
+      }
     },
     lightbox,
     selectTab,

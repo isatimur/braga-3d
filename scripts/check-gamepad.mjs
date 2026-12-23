@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { installPad, padHands } from './fake-pad.mjs';
 
 const arg = (key, fallback) => {
   const i = process.argv.indexOf(`--${key}`);
@@ -16,7 +17,6 @@ if (!CORE || !existsSync(CORE)) {
 const { chromium } = await import(pathToFileURL(CORE).href);
 if (OUT) mkdirSync(OUT, { recursive: true });
 
-const BUTTON = { cross: 0, circle: 1, square: 2, triangle: 3, l1: 4, r1: 5, r2: 7, options: 9, l3: 10, up: 12, down: 13 };
 const TOWER_M = [-212, 203];
 const failures = [];
 const report = (good, text) => {
@@ -24,25 +24,12 @@ const report = (good, text) => {
   if (!good) failures.push(text);
 };
 
-function installPad() {
-  const pad = {
-    id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',
-    index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0.05, -0.04, 0.03, 0.02],
-    buttons: Array.from({ length: 18 }, () => ({ pressed: false, value: 0 })),
-    vibrationActuator: { playEffect: (kind) => { window.__rumbles.push(kind); return Promise.resolve('complete'); } },
-  };
-  window.__rumbles = [];
-  window.__pad = pad;
-  window.__padIn = false;
-  navigator.getGamepads = () => [window.__padIn ? pad : null, null, null, null];
-}
-
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  await page.addInitScript(installPad);
+  await page.addInitScript(installPad, false);
   await page.goto(`${BASE}play?intro=0&lang=pt&hud=2&rodovia=1&unreviewed=1#walk&time=day&weather=clear&live=0`);
   await page.waitForFunction(() => window.__braga?.ready && window.__braga.walk?.active, null, { timeout: 120000 });
   await page.evaluate(([x, z]) => {
@@ -54,18 +41,7 @@ try {
   await page.waitForFunction(() => window.__braga.rodoviaPlay, null, { timeout: 60000 });
 
   const state = () => page.evaluate(() => ({ ...window.__braga.walk.state, hud: window.__braga.hud.state }));
-  const sticks = (axes) => page.evaluate((a) => { window.__pad.axes = a; }, axes);
-  const button = (name, down) => page.evaluate(([i, on]) => { window.__pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }, [BUTTON[name], down]);
-  const frames = (count) => page.evaluate((n) => new Promise((done) => {
-    const tick = () => (n-- > 0 ? requestAnimationFrame(tick) : done());
-    tick();
-  }), count);
-  const press = async (name) => {
-    await button(name, true);
-    await frames(4);
-    await button(name, false);
-    await frames(4);
-  };
+  const { sticks, button, frames, press } = padHands(page);
   const shot = async (name) => { if (OUT) await page.screenshot({ path: `${OUT}/${name}.png` }); };
   const speedWith = async (axes, seconds = 1.5) => {
     await sticks(axes);

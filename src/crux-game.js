@@ -180,13 +180,6 @@ export function cruxGame(ctx, { level, route, wall }) {
   const pointers = { pointerdown: onDown, pointermove: onMove, pointerup: onUp, pointercancel: onCancel };
   for (const [name, on] of Object.entries(pointers)) dom.addEventListener(name, on);
 
-  const off = document.createElement('button');
-  off.type = 'button';
-  off.className = 'rp-off';
-  off.textContent = ctx.keys ? `Q · ${text(lines.off)}` : text(lines.off);
-  off.addEventListener('click', letGo);
-  ctx.buttons.append(off);
-
   function showRings() {
     const pick = phase === 'climb' ? chosen() : null;
     const open = phase === 'climb' ? crux.moves().map((move) => move.hold) : [];
@@ -297,7 +290,6 @@ export function cruxGame(ctx, { level, route, wall }) {
   };
   const at = (dt) => {
     const landed = live(dt);
-    off.hidden = phase !== 'climb' && phase !== 'caught';
     showRings();
     stretchRope();
     const w = world({ x: hips.x, y: Math.max(0.02, hips.y - HIPS_M - lowered), z: hips.z });
@@ -310,7 +302,6 @@ export function cruxGame(ctx, { level, route, wall }) {
     if (shadow) shadow.visible = true;
     wall.showGold(level, new Set());
     for (const [name, on] of Object.entries(pointers)) dom.removeEventListener(name, on);
-    off.remove();
     group.removeFromParent();
     map.dispose();
     for (const ring of rings) ring.material.dispose();
@@ -329,6 +320,7 @@ export function cruxGame(ctx, { level, route, wall }) {
     letGo,
     get statusFirst() { return phase === 'climb' || phase === 'caught'; },
     phase: () => phase,
+    finished: () => phase !== 'climb' && phase !== 'caught',
     action: () => (phase === 'climb' && chosen() ? { label: text(lines.limbs[LIMBS[chosen().limb]]), press } : null),
     status() {
       const grip = '▮'.repeat(Math.ceil(state.energy / 12.5)).padEnd(8, '▯');

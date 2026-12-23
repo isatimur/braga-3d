@@ -47,7 +47,7 @@ export function installKiosk({ config, startLoop, stopFilm, goHome }) {
     onMode: (mode) => body.classList.toggle('is-kiosk-loop', mode === 'loop'),
   });
   // capture phase: the film's own handlers and the map see the tap after this
-  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
+  for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pad-used']) {
     window.addEventListener(type, ctl.onInput, { capture: true, passive: true });
   }
   setInterval(ctl.tick, 1000);

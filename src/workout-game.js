@@ -89,19 +89,12 @@ export function workoutGame(ctx, { level }) {
   function tell() {
     if (told) return;
     told = true;
-    off.remove();
     ctx.result({ won: state.reps >= REPS_TO_WIN, value: state.reps, stars: starsFor(state.reps) });
   }
   function letGo() {
     if (state.reps > 0) tell();
     ctx.end();
   }
-  const off = document.createElement('button');
-  off.type = 'button';
-  off.className = 'rp-off';
-  off.textContent = ctx.keys ? `Q · ${text(lines.off)}` : text(lines.off);
-  off.addEventListener('click', letGo);
-  ctx.buttons.append(off);
 
   function reachBar() {
     for (const [name, side] of [['left', -1], ['right', 1]]) {
@@ -161,7 +154,6 @@ export function workoutGame(ctx, { level }) {
       root.rotation.set(0, root.rotation.y, 0);
       root.rotation.order = 'XYZ';
     }
-    off.remove();
     group.removeFromParent();
     map.dispose();
     for (const sprite of [target, closing]) sprite.material.dispose();
@@ -175,6 +167,7 @@ export function workoutGame(ctx, { level }) {
     set,
     press,
     statusFirst: true,
+    finished: () => !!state.over,
     action: () => (state.over ? null : { label: text(lines.go), press }),
     status: () => text(lines.status, { n: state.reps, grip: '▮'.repeat(Math.ceil(state.strength * 8)).padEnd(8, '▯'), time: Math.ceil(Math.max(0, SET_S - state.time)) }),
     exit: () => zone.toWorld(...foot),

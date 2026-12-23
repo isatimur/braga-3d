@@ -22,7 +22,9 @@ import { yawToward } from './walk-aim.js';
 import { loadCharacter } from './character-model.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
-import { createPadReader } from './gamepad.js';
+import { createPadReader, isPadBusy, padMarks } from './gamepad.js';
+
+const MAP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 
 // the walker: a textured model with idle, walk and run (assets/characters/3d/)
 export const HERO = {
@@ -548,6 +550,13 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       return el;
     };
     mount('tl', '.walk-exit');
+    let offMapItem = null;
+    const offerMap = () => {
+      offMapItem?.();
+      offMapItem = hud.input === 'pad' ? hud.menu.add({ id: 'map', label: t('Карта'), icon: MAP_SVG, group: 'play', order: 99, onPress: () => stop() }) : null;
+    };
+    offerMap();
+    hud.onInput(offerMap);
     mount('br', '.walk-view');
     mount('bc', '.walk-place');
     mount('bl', '.walk-stick');
@@ -780,8 +789,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       pad = PAD_IDLE;
       return;
     }
+    if (isPadBusy(now)) hud?.setPad(padMarks(now.playstation));
     if (now.joined) {
-      hud?.setPad(now.playstation ? '□' : 'X');
       hud?.say(now.playstation
         ? t('Геймпад: левый стик — идти, правый — смотреть, R2 — бегом, ✕ — прыжок, □ — действие, Options — меню')
         : t('Геймпад: левый стик — идти, правый — смотреть, RT — бегом, A — прыжок, X — действие, Menu — меню'), { ms: 9000, priority: 1 });
@@ -789,6 +798,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     for (const name of now.pressed) {
       audio.unlock();
       if (!hud?.padPress(name)) padButtons[name]?.();
+    }
+    if (hud?.marks && hud.padFrame(now, dt)) {
+      pad = PAD_IDLE;
+      return;
     }
     const { look } = now;
     const looking = look.x !== 0 || look.y !== 0;
@@ -1395,6 +1408,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     mount,
     dismount,
     sit,
+    letGo,
     standUp,
     get seated() {
       return !!seat;
@@ -1425,6 +1439,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       nearClock = 0;
       readSurface(x, z);
       feetY = null;
+      feetY = ground(x, z);
+      eyeY = feetY + EYE;
       return true;
     },
     // tests: the drawn bodies of a kind ('people', 'traffic') as [x, z] pairs
