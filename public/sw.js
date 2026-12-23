@@ -218,7 +218,9 @@ async function packPage() {
 }
 
 function route(request, url) {
-  if (request.mode === 'navigate') {
+  if (request.mode === 'navigate' && self.swCore.isOwnPage(url.pathname)) {
+    return networkFirst(request);
+  } else if (request.mode === 'navigate') {
     return networkFirst(request, './', NAV_TIMEOUT_MS).catch(async (err) => (await packPage()) || Promise.reject(err));
   } else if (/^\/static\//.test(url.pathname)) {
     return cacheFirst(STATIC_CACHE, request);

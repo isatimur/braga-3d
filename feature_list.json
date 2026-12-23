@@ -15,6 +15,17 @@
   },
   "features": [
     {
+      "id": "maria-luisa-visit",
+      "priority": 79,
+      "area": "content",
+      "title": "Maria Luísa café visit",
+      "user_visible_behavior": "Find Maria Luísa by name or on the map, enter the 3D room, turn the camera, go to the window and the counter, and return to the pin.",
+      "status": "passing",
+      "verification": ["npm run verify", "Playwright: map pin, entry, room, counter, exit, return, on a desktop and a Pixel 7 profile"],
+      "evidence": ["2026-12-23: the whole path from the pin to the counter and back works on a desktop and a Pixel 7 profile with no failed request and no page error; the pin is hidden in walk mode"],
+      "notes": "The interior is an estimate from the owner's photographs."
+    },
+    {
       "id": "braga-001",
       "priority": 1,
       "area": "engine",

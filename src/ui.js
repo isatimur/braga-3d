@@ -8,6 +8,7 @@ import { panoramaThumbUrl } from './panorama.js';
 import { MODE_RU, MODE_STYLE } from './routes.js';
 import { ERAS } from './eras.js';
 import { loadPhoto } from './net-adapt.js';
+import { cafeHref } from './maria-luisa/link.js';
 
 const CATEGORY_RU = {
   religious: t('Храмы'),
@@ -361,6 +362,15 @@ export function createUI(landmarks, routes, h) {
 
     $('#detail-meta').textContent = [categoryLabel(l.category), l.year].filter(Boolean).join(' · ');
     $('#detail-title').textContent = l.name;
+    const cafe = $('#detail-cafe');
+    const query = new URLSearchParams(location.search);
+    cafe.hidden = l.id !== 'fonte-idolo' || query.has('kiosk') || query.has('embed');
+    if (!cafe.hidden) {
+      const lang = language;
+      const link = cafe.querySelector('a');
+      link.href = cafeHref(lang);
+      link.textContent = { pt: 'Café Maria Luísa nas proximidades · visita 3D →', en: 'Nearby café Maria Luísa · 3D visit →', ru: 'Кофейня Maria Luísa рядом · 3D-визит →' }[lang] || 'Maria Luísa →';
+    }
     $('#detail-pt').textContent = l.name_pt;
     $('#detail-pt').hidden = l.name === l.name_pt;
     $('#detail-lang-note').hidden = !l.textFallback;

@@ -30,6 +30,13 @@ updates it automatically.
 - On the map the park loads by the point the visitor looks at, not only by the camera. Before, a high tilted view showed an empty lawn.
 - A failed park download can be tried again from the sheet. Closing the sheet, or walking away, cancels the visit.
 
+### The Maria Luísa café is in main (2026-12-23, branch maria-luisa-cafe)
+- The café visit was live from 2026-12-14, deployed straight from a working copy. It never reached `main`, so a later Git deployment removed it: `/maria-luisa/` answered 404 on 2026-12-23.
+- This brings the files in as they were on 2026-12-15: the page `/maria-luisa/` (street, room, window, counter, 360° turn), the pin on the map, the entry in the search, the shortcut in Discovery, `#place=maria-luisa`, and the link from the Fonte do Ídolo.
+- The pin hides when the camera is more than 1 km away. In the whole-city view it covered the "Centro" and "Estádio 1º de Maio" labels.
+- An embedded map shows no pin. Offline, the café address no longer gets the page of the map (`isOwnPage` in `public/sw-core.js`). The iPhone app link names `index.html`; not tested on a device.
+- The dimensions of the room are estimates from the owner's photographs. The photographs appear only when WebGL fails.
+
 ### The backpack for every visitor (2026-12-22, branch backpack-for-everyone)
 - The owner did not find the backpack on braga-3d.com. Two causes: `main.js` ignored the city's `play3_default` for festas, learn and the Mochila, and the review gate hid their texts on the public host.
 - `src/play-flags.js` now decides every part from the city file and the address, with tests. The city key `show_unreviewed` opens the gate, always with the "not reviewed" mark. No text was marked as reviewed.

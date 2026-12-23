@@ -197,6 +197,7 @@ const ALLOW = {
   'www.se-braga.pt': 'placeholder source link',
   'whc.unesco.org': 'placeholder source link',
   'theatrocirco.com': 'programme link',
+  'goodcup.coffee': 'source link of the Maria Luísa café, no request',
   'github.com': 'issue link',
   'www.dgterritorio.gov.pt': 'credit link',
   'spacedata.copernicus.eu': 'credit link',

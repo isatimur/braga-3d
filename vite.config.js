@@ -126,6 +126,7 @@ export default defineConfig(({ mode }) => {
     // __FITS_V__: the hash the precomputed landmark fits must carry (src/fit-pre.js)
     define: { __KNOWN_CITIES__: JSON.stringify(known), __DATA_V__: JSON.stringify(mode === 'development' ? '' : dataVersion(ROOT)), __FITS_V__: JSON.stringify(fitsHash(ROOT)), __NET_V__: JSON.stringify(networkHash(ROOT)) },
     build: {
+      rollupOptions: { input: { map: resolve(ROOT, 'index.html'), ...(known.includes('braga') && { mariaLuisa: resolve(ROOT, 'maria-luisa/index.html') }) } },
       assetsDir: 'static',
       outDir: phone ? 'dist-phone' : 'dist',
       chunkSizeWarningLimit: 1200,

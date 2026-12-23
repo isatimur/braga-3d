@@ -11,6 +11,10 @@
     return null;
   }
 
+  function isOwnPage(pathname) {
+    return /^\/maria-luisa(\/|$)/.test(pathname);
+  }
+
   // The URLs a first visit should store: same origin, GET-able files, one per
   // URL, grouped by cache. The page posts what it loaded; anything else is dropped.
   function precacheTargets(urls, origin) {
@@ -292,7 +296,7 @@
     cache.put(packKey(scope, f.hash), new Response(bytes, { headers: { 'content-type': contentTypeOf(f.path), 'content-length': String(bytes.length) } }));
 
   root.swCore = {
-    PHOTO_MAX, TILE_MAX, routeOf, precacheTargets, staleStatic, buildKey, overflow, isTile, tileOverflow, orderData,
+    PHOTO_MAX, TILE_MAX, routeOf, isOwnPage,precacheTargets, staleStatic, buildKey, overflow, isTile, tileOverflow, orderData,
     PACK_CACHE, PACK_DIR, PACK_NAMES, contentTypeOf, packKey, stateKey, filesOf, sizeOf, planDownload, nextState, withoutPacks,
     packHashFor, orphanHashes, hashOfBytes, runDownload, cachedHashes, readState, writeState, storeFile,
   };

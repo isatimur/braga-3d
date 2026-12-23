@@ -46,7 +46,8 @@ import { walkRequest } from './walk-aim.js';
 import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
-import { installShare } from './share.js';
+import { installShare, embedded } from './share.js';
+import { cafeHref } from './maria-luisa/link.js';
 import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
@@ -240,6 +241,13 @@ async function start() {
   // __braga.pois (pois.js): the POI list with opening hours, for the search
   // and the Discovery panel (core in Braga, whatever the layer choice)
   installPois(debug);
+  const mapParams = new URLSearchParams(location.search);
+  const cafe = CITY.id === 'braga' && !embedded && !mapParams.has('kiosk') && mapParams.get('edit') !== 'route' ? {
+    id: 'maria-luisa', kind: 'cafe', name: 'Maria Luísa', lat: 41.5490233, lon: -8.4212293,
+    opening_hours: 'Mo-Su 09:30-19:00', address: 'Rua do Raio 355',
+    source: 'https://goodcup.coffee/cafe/maria-luisa-braga', checked: '2026-12-14',
+  } : null;
+  if (cafe) debug.pois.list.push(cafe);
   // Stage 4: the ground, the fits and the pads need the core files only; the
   // roads and the rest download while they are built (data.js startData).
   // ?early=0 waits for everything first, as before.
@@ -1305,6 +1313,31 @@ async function start() {
     isBlocked: () => !!(cinema?.active || story?.active || intro?.active || game?.active || quest?.active || walk?.active),
   });
   debug.search = search;
+  const cafePin = cafe && document.createElement('a');
+  const cafePosition = cafe && project(cafe.lat, cafe.lon);
+  const projectedCafe = new THREE.Vector3();
+  const CAFE_PIN_FAR = 250, CAFE_PIN_SIDE = 84, CAFE_PIN_TOP = 130;
+  if (cafe) {
+    const visit = {ru:'Войти в кофейню',en:'Enter the café',pt:'Entrar no café'}[language] || 'Entrar no café';
+    cafePin.id = 'maria-luisa-pin';
+    cafePin.hidden = true;
+    cafePin.href = cafeHref(language);
+    cafePin.title = cafe.name + ' · ' + cafe.address + ' · ' + visit;
+    cafePin.setAttribute('aria-label', cafePin.title);
+    cafePin.innerHTML = '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg><span>Maria Luísa</span><strong>↗</strong>';
+    canvas.parentElement.append(cafePin);
+  }
+  function placeCafePin() {
+    if (!cafe) return;
+    const {x,z} = cafePosition;
+    projectedCafe.set(x, heightAt(x,z) + 2.8, z).project(camera);
+    const px = (projectedCafe.x + 1) * size.w / 2;
+    const py = (1 - projectedCafe.y) * size.h / 2;
+    const overview = Math.hypot(camera.position.x - x, camera.position.y, camera.position.z - z) > CAFE_PIN_FAR;
+    cafePin.hidden = overview || Math.abs(projectedCafe.z) > 1 || px < CAFE_PIN_SIDE || px > size.w - CAFE_PIN_SIDE || py < CAFE_PIN_TOP || py > size.h ||
+      !!(walk?.active || game?.active || quest?.active || cinema?.active || story?.active || intro?.active);
+    if (!cafePin.hidden) cafePin.style.transform = 'translate(' + Math.round(px) + 'px,' + Math.round(py) + 'px) translate(-50%, -100%)';
+  }
   const discovery = createDiscovery({
     landmarks, pois: debug.pois,
     onPlace: i => { if (route) exitRoute(); select(i); },
@@ -1313,6 +1346,18 @@ async function start() {
     toast: msg => ui.toast(msg),
     canShare: !kioskCfg, // a public screen: no share button on the place card
   });
+  if (cafe) {
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'discover-button';
+    show.textContent = '☕ Maria Luísa · ' + ({ru:'На карте', en:'Show on map', pt:'Ver no mapa'}[language] || 'Ver no mapa');
+    show.addEventListener('click', () => {
+      closeSheet();
+      if (location.hash === '#place=maria-luisa') search.showPoi(cafe);
+      else location.hash = 'place=maria-luisa';
+    });
+    document.querySelector('#view-discover .discover-intro')?.after(show);
+  }
   if (CITY.id === 'braga' && !location.hash) ui.setView('discover');
 
   // ------------------------------------------------------------ render loop control
@@ -1380,7 +1425,11 @@ async function start() {
         if (route?.route.id !== r) openRoute(r);
       } else console.warn(`[braga] #route=${r}: no such route`);
     } else if (p) {
-      if (!indexById.has(p)) console.warn(`[braga] #place=${p}: no such place`);
+      if (cafe && p === cafe.id) {
+        if (route) exitRoute();
+        if (active >= 0) close();
+        search.showPoi(cafe);
+      } else if (!indexById.has(p)) console.warn(`[braga] #place=${p}: no such place`);
       else if (indexById.get(p) !== active) select(indexById.get(p));
     }
   }
@@ -2745,6 +2794,7 @@ async function start() {
     if (now - lastLabelPass >= 1000 / rates.labelHz - 2) {
       lastLabelPass = now;
       labelRenderer.render(scene, camera);
+      placeCafePin();
       placeClusters();
       fadeLabels(camDist);
       instruments.update(camera, rig.controls.target, size.h);

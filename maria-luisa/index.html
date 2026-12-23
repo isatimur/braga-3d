@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#172720" />
+    <title>Maria Luísa · Braga 3D</title>
+  </head>
+  <body>
+    <main>
+      <div id="scene" aria-hidden="true"></div>
+      <header>
+        <a id="back" href="../#place=maria-luisa">← Braga 3D</a>
+      </header>
+      <section id="intro" aria-labelledby="name">
+        <p class="eyebrow">VISITA EM 3D</p>
+        <h1 id="name">Maria Luísa</h1>
+        <p id="subtitle">Da calçada à primeira chávena.</p>
+        <button id="enter" type="button">Entrar no café <span aria-hidden="true">↗</span></button>
+      </section>
+      <button id="spin" type="button" aria-pressed="false" hidden>↻ 360°</button>
+      <nav id="views" aria-label="Pontos de vista" hidden>
+        <button type="button" data-view="room" aria-pressed="true">Sala</button>
+        <button type="button" data-view="window" aria-pressed="false">À janela</button>
+        <button type="button" data-view="bar" aria-pressed="false">Balcão</button>
+        <button type="button" data-view="street" aria-pressed="false">Sair</button>
+      </nav>
+      <p id="caption" role="status">Reconstrução a partir de fotografias</p>
+      <noscript>Ative o JavaScript para visitar o café em 3D.</noscript>
+    </main>
+    <script type="module">
+      if (location.protocol === 'file:') {
+        const cafe = new URL('https://braga-3d.com/maria-luisa/');
+        const params = new URLSearchParams(location.search);
+        const lang = (params.get('lang') || navigator.language).split('-')[0].toLowerCase();
+        if (['pt', 'en', 'ru'].includes(lang)) cafe.searchParams.set('lang', lang);
+        cafe.searchParams.set('mode', '3d');
+        if (['#room', '#window', '#bar'].includes(location.hash)) cafe.hash = location.hash;
+        location.replace(cafe.href);
+      } else {
+        import('/src/maria-luisa/visit.js');
+      }
+    </script>
+  </body>
+</html>
