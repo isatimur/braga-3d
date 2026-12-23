@@ -1103,6 +1103,31 @@ async function start() {
   let game = null; // the Azulejo discovery game (game.js)
   let gameLoad = null;
   let walk = null; // walk mode: the street at eye height (walk.js)
+  let natalGames = null;
+  let salute = null;
+  const withSalute = async (use) => {
+    if (reducedMotion) return;
+    try {
+      use(await import('./salute.js'));
+    } catch (e) {
+      console.warn('[braga] fireworks off', e);
+    }
+  };
+  const NATAL_DONE = { onetree_sent: 'tree', carousel_ride: 'carousel', ferris_ride: 'wheel' };
+  const natalEvent = (name, d) => {
+    emit(name, { city: CITY.id, lang: language, ...d });
+    if (NATAL_DONE[name]) natalGames?.done(NATAL_DONE[name]);
+  };
+  let festiveLoad = null;
+  const loadFestive = () => {
+    festiveLoad ??= Promise.all([import('./dressing-core.js'), fetch(assetUrl('data/dressing.json')).then((r) => r.json()), calendarLoad])
+      .catch((e) => { festiveLoad = null; throw e; });
+    return festiveLoad;
+  };
+  const festiveOn = async (ymd) => {
+    const [{ setsAt }, doc, entries] = await loadFestive();
+    return setsAt(doc, entries, ymd).length > 0;
+  };
   const loadDressing = () => {
     if (!play3.has('dress') || dressingLoad || !walk) return;
     const modelsLoad = import('./dressing-models.js')
@@ -1115,25 +1140,59 @@ async function start() {
       }))
       .then((d) => { dressing = d; return Promise.all([import('./carousel.js'), import('./ferris.js')]); })
       .then(([{ createCarousel }, { createFerris }]) => {
-        carousel = createCarousel({ scene, dressing, walk, hud, lite: LITE });
-        ferris = createFerris({ scene, dressing, walk, hud, lite: LITE });
+        carousel = createCarousel({ scene, dressing, walk, hud, lite: LITE, onEvent: natalEvent });
+        ferris = createFerris({ scene, dressing, walk, hud, lite: LITE, onEvent: natalEvent });
         return import('./one-tree.js');
       })
       .then(({ createOneTree }) => {
-        oneTree = createOneTree({ scene, dressing, walk, hud, lite: LITE, toast: (m, ms) => ui.toast(m, ms), getViewer: () => (walk?.active ? walk.position : camera.position), onEvent: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });
+        oneTree = createOneTree({ scene, dressing, walk, hud, lite: LITE, toast: (m, ms) => ui.toast(m, ms), getViewer: () => (walk?.active ? walk.position : camera.position), onEvent: natalEvent });
       })
-      .catch((e) => { console.warn('[braga] play3 dress off', e); });
+      .catch((e) => {
+        if (!dressing) dressingLoad = null;
+        console.warn('[braga] play3 dress off', e);
+      });
   };
   const festiveCentre = play3.has('dress') ? marks.items[indexById.get('praca-republica')]?.center : null;
   const dressTheMap = festiveCentre && createDressingOnMap({
     centre: festiveCentre,
     metresPerUnit: METRES_PER_UNIT,
     sceneClock,
-    inSeason: async (ymd) => {
-      const [{ setsAt }, doc, entries] = await Promise.all([import('./dressing-core.js'), fetch(assetUrl('data/dressing.json')).then((r) => r.json()), calendarLoad]);
-      return setsAt(doc, entries, ymd).length > 0;
-    },
+    inSeason: festiveOn,
     load: () => ensureWalk().then(loadDressing),
+  });
+  const natalPlay = (doc) => (festiveCentre && doc ? import('./natal-games.js') : Promise.resolve(null)).then((m) => {
+    if (!m) return null;
+    natalGames = m.createNatalGames({
+      store: m.openNatalStore(() => globalThis.localStorage),
+      season: () => m.seasonOf(sceneClock().ymd),
+      isOn: async () => {
+        const clock = sceneClock();
+        return !!clock && m.everyStopOpen(...await loadFestive(), clock);
+      },
+      square: { x: festiveCentre.x, z: festiveCentre.z },
+      getWalk: () => walk,
+      startWalk: async (at) => {
+        const came = await startMode('walk', { at });
+        if (came) hud.say(doc.opening[language] ?? doc.opening.en, { priority: 2, ms: 4000 });
+        return came;
+      },
+      loadDressing,
+      propOf: (kind) => dressing?.state.props.find((p) => p.kind === kind) ?? null,
+      activities: {
+        tree: { ready: () => !!oneTree?.state.site, start: () => { oneTree.openPad(); } },
+        carousel: { ready: () => !!carousel?.state.site, start: () => carousel.ride() },
+        wheel: { ready: () => !!ferris?.state.site, start: () => ferris.ride() },
+      },
+      metre: M,
+      celebrate: () => hud.say(doc.all[language] ?? doc.all.en, { priority: 3, ms: 7000 }),
+      watch: (tree, seconds) => withSalute((kit) => kit.watchSky(walk, tree, seconds)),
+      burst: (x, y, z, color) => withSalute((kit) => {
+        salute ??= kit.createSalute({ scene, metre: M, sparks: LITE ? 90 : 220, night: () => atmosphere.night });
+        salute.launch(x, y, z, color);
+      }),
+    });
+    debug.natalGames = natalGames;
+    return natalGames;
   });
   let rodovia = null;
   let rodoviaLoad = null;
@@ -1151,8 +1210,11 @@ async function start() {
         rodoviaText = { doc, mark: unreviewed, store: core.openStore(doc), words: core.parkWords, arrival: rodoviaZone.toWorld(...core.ARRIVAL) };
         rodoviaText.meeting = () => meetingParams(params, !!walk?.active && rodoviaZone.contains(walk.position.x, walk.position.z));
         rodoviaText.arrive = () => core.walkIntoPark(walk, rodoviaZone);
-        const { installGamesMenu } = await import('./games-menu.js');
-        debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, others: [
+        const [{ installGamesMenu }, natal] = await Promise.all([
+          import('./games-menu.js'),
+          natalPlay(doc.natal).catch((e) => { console.warn('[braga] christmas games off', e); return null; }),
+        ]);
+        debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, others: [
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
         ] });
@@ -2691,6 +2753,7 @@ async function start() {
     }
     if (play3Walk) try { play3Walk.update(); } catch (e) { console.warn('[braga] play3 walk failed', e); try { play3Walk.dispose(); } catch { /* gone */ } play3Walk = null; }
     play3Vfx?.update(dt);
+    salute?.update(dt);
     pets?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
     social?.update(dt);

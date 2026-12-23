@@ -85,6 +85,15 @@ The owner answered "ok" to the recommendation of A on 2026-12-22. The Rust proje
 - The skateboard needs real slopes: today's ride code has flat ground and simple jumps only.
 - Built on 2026-12-22, solo: one button is enough (jump on the ground, trick in the air), so the same game works on a phone. A ride lasts 90 s. Not built yet: other skaters, the server judge and "copy me".
 
+## Bars: Treino nas barras
+
+Added on 2026-12-23 after the owner's ask: exercises on the bars next to the tower.
+
+- Three sets on the real bars: pull-ups, push-ups on the low rail, and leg raises. A set lasts 40 s.
+- One button. A big ring closes on a small one; a press on the beat is a repetition. Good timing saves strength, a loose press costs more, an early or a missed beat costs strength and gives nothing. The beat gets faster.
+- 8 repetitions win. Stars at 8, 16 and 24. The best result stays on the device.
+- Not built: other people at the bars, a shared board.
+
 ## Football: Três contra Três
 
 **Feel:** a short street match under floodlights.

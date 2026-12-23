@@ -1696,6 +1696,23 @@
       "notes": "The texts wait for a pt-PT reviewer and carry the not reviewed mark. Open: a real phone. Entries braga-078, 080 and 082 no longer need ?rodovia=1."
     },
     {
+      "id": "braga-084",
+      "priority": 78,
+      "area": "play",
+      "title": "Workouts on the park bars (docs/specs/rodovia-games-v1.md, Bars)",
+      "user_visible_behavior": "Next to the climbing tower the visitor does pull-ups, push-ups and leg raises: a press on the beat of the ring is a repetition. The Games sheet lists the three with their stars.",
+      "status": "in-progress",
+      "verification": [
+        "node --test scripts/workout-core.test.mjs",
+        "node scripts/check-rodovia-play.mjs --only workout,workoutPhone,menu,spots",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-23: the three exercises played at desktop and phone size, one full set of 31 pull-ups, screenshots read"
+      ],
+      "notes": "The texts wait for a pt-PT reviewer. Open: a real phone."
+    },
+    {
       "id": "ms-roof-gate",
       "priority": 77,
       "area": "data",

@@ -17,6 +17,19 @@ updates it automatically.
 
 ## Session Log
 
+### Workouts on the park bars (2026-12-23, branch park-workout)
+- Owner's ask: the bars next to the climbing tower should work. OpenStreetMap has the place (way 1324390113) and the park model already had the bars, so the three stations use the measured bars; a test holds the hands to them.
+- `src/workout-core.js` has the rhythm rules, `src/workout-game.js` the poses. The Games sheet lists the three exercises with their stars. "Let go" (Q, circle) ends a set early and keeps its count.
+- `figure-pose.js` got `straighten`: the idle animation turns the upper body, and a plank needs it straight.
+- A game picked in the sheet now shows its own Play button at once. Before, the button of the last game stayed for up to 0.2 s and could start the wrong one.
+
+### Christmas in the Games sheet (2026-12-23, branch park-workout)
+- The Games sheet starts with "Christmas on the square" while the tree, the carousel and the wheel all stand there (1 December to 6 January). One tap, from the map or from a walk, brings the visitor to one of them and starts it (`src/natal-games.js`).
+- All three in one season give fireworks over the tree, once. They wait until the visitor steps off the ride. If the page closes first, the next ride of the season sets them off.
+- `src/salute.js` draws the fireworks and turns the view up to the tree while they fly; the stick or jump ends that view. By day the sparks blend normally, because added light does not show on a bright sky.
+- The marks live in `braga-natal-v1`, by season. No storage, or a broken one, does not stop the game.
+- The section needs the scene date: out of season the sheet looks as before.
+
 ### The Christmas square stands on the map (2026-12-23, branch natal-on-the-map)
 - The owner reported that the tree, the wheel and the carousel were gone. They stood in walk mode, but the map only drew them after a first walk: `loadDressing` ran from the walk entry alone, so a visitor who opened the map saw a plain square.
 - `src/dressing-map.js` now loads them when the map view comes within 700 m of the Praça and the camera within 1600 m, on a date with a festive set. The whole-city view and the rest of the year load nothing.

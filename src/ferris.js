@@ -58,7 +58,7 @@ function cabinGeometry() {
   return mergeGeometries(parts);
 }
 
-export function createFerris({ scene, dressing, walk, hud, lite = false }) {
+export function createFerris({ scene, dressing, walk, hud, lite = false, onEvent = () => {} }) {
   const group = new THREE.Group();
   group.name = 'ferris-ride';
   group.visible = false;
@@ -158,7 +158,10 @@ export function createFerris({ scene, dressing, walk, hud, lite = false }) {
       group.localToWorld(v);
       return { x: v.x, z: v.z };
     });
-    if (ok) riding = true;
+    if (ok) {
+      riding = true;
+      onEvent('ferris_ride', {});
+    }
     return ok;
   }
 

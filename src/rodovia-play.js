@@ -11,10 +11,13 @@ import { createCruxWall, cruxGame, ROUTE_COLORS } from './crux-game.js';
 import { bridgeAt, CRUX_ROUTES, holdLinks, newGifts, PENALTY_GOAL, PENALTY_SPOT, readHolds, SKATE_CENTRE, SKATE_SPOT, TOWER, walkIntoPark } from './rodovia-play-core.js';
 import { createSkateTrail } from './skate-trail.js';
 import { onVoices, pickVoice, speak } from './speech.js';
+import { starsFor, STATIONS, WORKOUTS } from './workout-core.js';
 import './rodovia-play.css';
 
 const GAME_NEAR_M = 4.5;
 const CRUX_NEAR_M = 1.6;
+const WORKOUT_NEAR_M = 2;
+const WORKOUT_COLOR = 0xff5d8f;
 const WORD_NEAR_M = 3;
 const BEAM_FAR_M = 170;
 const BEAM_CLEAR_M = 22;
@@ -64,12 +67,18 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
   };
   const cruxSpots = routes.map((route, level) => [`crux-${CRUX_ROUTES[level]}`, {
     at: route.foot, look: TOWER, color: ROUTE_COLORS[level], near: CRUX_NEAR_M, wide: 0.4, high: 3.2, lines: 'crux', route: CRUX_ROUTES[level], level,
+    best: () => save.crux[level], keepResult: cruxResult,
     make: (ctx) => cruxGame(ctx, { level, route, wall }),
   }]);
-  const spots = Object.fromEntries([...Object.entries(SPOTS), ...cruxSpots]);
+  const workoutSpots = (doc.games.workout ? STATIONS : []).map((station, level) => [`workout-${WORKOUTS[level]}`, {
+    at: station.foot, look: station.look, color: WORKOUT_COLOR, near: WORKOUT_NEAR_M, wide: 0.4, high: 3.2, lines: 'workout', route: WORKOUTS[level], level,
+    best: () => (save.workout[level] === null ? null : { stars: starsFor(save.workout[level]) }), keepResult: workoutResult,
+    make: async (ctx) => (await import('./workout-game.js')).workoutGame(ctx, { level }),
+  }]);
+  const spots = Object.fromEntries([...Object.entries(SPOTS), ...cruxSpots, ...workoutSpots]);
   const linesOf = (id) => doc.games[spots[id].lines ?? id];
   const starsText = (n) => '★'.repeat(n).padEnd(3, '☆');
-  const bestOf = (id) => (spots[id].lines ? save.crux[spots[id].level] : save.best[id]);
+  const bestOf = (id) => (spots[id].best ? spots[id].best() : save.best[id]);
   const nameOf = (id) => {
     const { route } = spots[id];
     if (!route) return text(linesOf(id).name);
@@ -171,6 +180,15 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     else sound.nudge();
     keep(won ? 'climb' : null);
   }
+  function workoutResult(id, { won, value, stars }) {
+    const { level } = spots[id], lines = linesOf(id), old = save.workout[level];
+    save.workout[level] = Math.max(value, old ?? 0);
+    const record = old !== null && value > old ? ` · ${text(doc.ui.record)}` : '';
+    hud.banner(text(won ? lines.win : lines.lose), `${text(lines.score, { n: value, stars: starsText(stars) })}${record}`, { s: 3, kind: won ? 'win' : 'fail' });
+    if (won) sound.chain();
+    else sound.nudge();
+    keep();
+  }
   async function start(id) {
     if (game || starting || walk.riding || walk.seated || !walk.active) return false;
     starting = true;
@@ -191,7 +209,7 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
           sound.chain();
           hud.banner(text(doc.live.go), '', { s: 0.9 });
         },
-        ymd: today(), ghost: save.ghost, result: (r) => (spots[id].lines ? cruxResult(id, r) : result(id, r)), note: (line) => hud.say(line, { priority: 1, ms: 1500 }),
+        ymd: today(), ghost: save.ghost, result: (r) => (spots[id].keepResult ?? result)(id, r), note: (line) => hud.say(line, { priority: 1, ms: 1500 }),
       });
       if (!made) {
         race?.end();
@@ -289,7 +307,9 @@ export async function createRodoviaPlay({ scene, camera, dom, zone, layout, walk
     visit: (id) => {
       if (starting) return null;
       const { at, look: ahead } = spots[id] ?? spots.climb;
-      return walkIntoPark(walk, zone, at, ahead);
+      const came = walkIntoPark(walk, zone, at, ahead);
+      if (came) offer(here());
+      return came;
     },
     look,
     get game() { return game; },
