@@ -202,7 +202,7 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, onWalk, toast
       const actions = el('div', 'discover-actions');
       actions.append(button(c.map, () => onPoi(p)));
       if (onWalk) actions.append(button(c.walk, () => onWalk(p), 'discover-button discover-walk-here'));
-      actions.append(link(c.directions, walkingLink(p), 'is-walk'), link(c.details, osmLink(p)));
+      actions.append(link(c.directions, walkingLink(p), 'is-walk'), link(c.details, p.source ?? osmLink(p)));
       row.append(actions); nearList.append(row);
     }
     provenance.replaceChildren(link(`© ${c.osm}`, 'https://www.openstreetmap.org/copyright'));
