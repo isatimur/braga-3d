@@ -1,5 +1,6 @@
 import { readCruxSave } from './crux-core.js';
 import { hash01 } from './mochila-rules.js';
+import { readWorkoutSave } from './workout-core.js';
 
 export const SAVE_KEY = 'braga-parque-v1';
 
@@ -233,7 +234,7 @@ export function bridgeAt(crossings, x, z) {
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const count = (v, high) => (Number.isFinite(v) && v >= 0 && v <= high ? v : null);
 
-export const emptySave = () => ({ v: 1, best: { climb: null, skate: null, penalty: null }, crux: [null, null, null], ghost: null, line: null, words: [], bridges: [], gifts: {} });
+export const emptySave = () => ({ v: 1, best: { climb: null, skate: null, penalty: null }, crux: [null, null, null], workout: [null, null, null], ghost: null, line: null, words: [], bridges: [], gifts: {} });
 
 export function readSave(raw, doc) {
   const save = emptySave();
@@ -250,6 +251,7 @@ export function readSave(raw, doc) {
     save.best.penalty = count(old.best.penalty, SHOTS);
   }
   save.crux = readCruxSave(old.crux);
+  save.workout = readWorkoutSave(old.workout);
   const g = old.ghost;
   if (isObject(g) && Number.isInteger(g.ymd) && Array.isArray(g.trail) && g.trail.length <= 400 && g.trail.every((t) => Array.isArray(t) && count(t[0], 3600) !== null && Number.isInteger(t[1]) && t[1] >= 0)) save.ghost = { ymd: g.ymd, time: count(g.time, 3600) ?? 0, trail: g.trail.map(([t, id]) => [t, id]) };
   const { line } = old;

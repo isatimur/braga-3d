@@ -22,6 +22,28 @@
     "word": { "pt": "Palavra {n} de {total}", "en": "Word {n} of {total}", "ru": "Слово {n} из {total}", "reviewed": false },
     "bridge": { "pt": "Ponte {n} de {total}", "en": "Bridge {n} of {total}", "ru": "Мост {n} из {total}", "reviewed": false }
   },
+  "natal": {
+    "title": { "pt": "Natal na praça", "en": "Christmas on the square", "ru": "Рождество на площади", "reviewed": false },
+    "opening": { "pt": "Vamos para a praça…", "en": "Off to the square…", "ru": "Идём на площадь…", "reviewed": false },
+    "closed": { "pt": "A praça não abriu. Tenta outra vez.", "en": "The square did not open. Try again.", "ru": "Площадь не открылась. Попробуй ещё раз.", "reviewed": false },
+    "done": { "pt": "Feito este ano", "en": "Done this year", "ru": "Уже было в этом году", "reviewed": false },
+    "all": { "pt": "Fizeste os três! Feliz Natal de Braga!", "en": "You did all three! Merry Christmas from Braga!", "ru": "Все три готовы! С Рождеством из Браги!", "reviewed": false },
+    "goal": { "pt": "{n} de 3. No fim há fogo de artifício sobre a árvore.", "en": "{n} of 3. At the end, fireworks over the tree.", "ru": "{n} из 3. В конце салют над ёлкой.", "reviewed": false },
+    "stops": {
+      "tree": {
+        "name": { "pt": "Árvore de Natal", "en": "Christmas tree", "ru": "Ёлка", "reviewed": false },
+        "about": { "pt": "Desenha um enfeite e pendura-o na árvore", "en": "Draw an ornament and hang it on the tree", "ru": "Нарисуй игрушку и повесь её на ёлку", "reviewed": false }
+      },
+      "carousel": {
+        "name": { "pt": "Carrossel", "en": "Carousel", "ru": "Карусель", "reviewed": false },
+        "about": { "pt": "Uma volta a cavalo, com música", "en": "A ride on a horse, with music", "ru": "Прокатись на лошадке под музыку", "reviewed": false }
+      },
+      "wheel": {
+        "name": { "pt": "Roda gigante", "en": "Ferris wheel", "ru": "Колесо обозрения", "reviewed": false },
+        "about": { "pt": "Braga vista de cima", "en": "Braga from above", "ru": "Брага с высоты", "reviewed": false }
+      }
+    }
+  },
   "live": {
     "open": { "pt": "{name} vai subir a torre. Junta-te à corrida!", "en": "{name} is about to climb the tower. Join the race!", "ru": "{name}: старт на башне. Присоединяйся к гонке!", "reviewed": false },
     "soon": { "pt": "Partida em {n}", "en": "Start in {n}", "ru": "Старт через {n}", "reviewed": false },
@@ -63,6 +85,25 @@
         "grind": { "pt": "Grind", "en": "Grind", "ru": "Грайнд", "reviewed": false },
         "slide": { "pt": "Slide", "en": "Slide", "ru": "Слайд", "reviewed": false }
       }
+    },
+    "workout": {
+      "about": { "pt": "Ginásio ao ar livre: 40 segundos ao ritmo dos anéis", "en": "Outdoor gym: 40 seconds in time with the rings", "ru": "Площадка с турниками: 40 секунд в ритме колец", "reviewed": false },
+      "name": { "pt": "Treino nas barras", "en": "Bar workout", "ru": "Тренировка на турниках", "reviewed": false },
+      "help": { "pt": "Carrega quando o anel grande fechar no pequeno. No tempo certo gastas menos força.", "en": "Press when the big ring closes on the small one. Good timing saves strength.", "ru": "Жми, когда большое кольцо сожмётся в малое. Точный ритм бережёт силы.", "reviewed": false },
+      "helpKeys": { "pt": "X ou espaço quando o anel grande fechar no pequeno.", "en": "X or space when the big ring closes on the small one.", "ru": "X или пробел, когда большое кольцо сожмётся в малое.", "reviewed": false },
+      "routes": {
+        "pull": { "pt": "Elevações", "en": "Pull-ups", "ru": "Подтягивания", "reviewed": false },
+        "push": { "pt": "Flexões", "en": "Push-ups", "ru": "Отжимания", "reviewed": false },
+        "legs": { "pt": "Elevação de pernas", "en": "Leg raises", "ru": "Подъём ног", "reviewed": false }
+      },
+      "ready": { "pt": "Prepara-te…", "en": "Get ready…", "ru": "Приготовься…", "reviewed": false },
+      "go": { "pt": "Força!", "en": "Go!", "ru": "Давай!", "reviewed": false },
+      "off": { "pt": "Largar", "en": "Let go", "ru": "Закончить", "reviewed": false },
+      "chain": { "pt": "{n} seguidas, certinhas!", "en": "{n} clean in a row!", "ru": "{n} подряд, чисто!", "reviewed": false },
+      "win": { "pt": "Grande treino!", "en": "Great workout!", "ru": "Отличная тренировка!", "reviewed": false },
+      "lose": { "pt": "Faz oito para ganhar.", "en": "Do eight to win.", "ru": "Сделай восемь, чтобы победить.", "reviewed": false },
+      "score": { "pt": "Repetições: {n} · {stars}", "en": "Reps: {n} · {stars}", "ru": "Повторений: {n} · {stars}", "reviewed": false },
+      "status": { "pt": "{n} rep. · Força {grip} · {time} s", "en": "{n} reps · Strength {grip} · {time} s", "ru": "{n} повт. · Силы {grip} · {time} с", "reviewed": false }
     },
     "crux": {
       "about": { "pt": "Três vias com corda: uma mão ou um pé de cada vez", "en": "Three routes on a rope: one hand or foot at a time", "ru": "Три трассы с верёвкой: по одной руке или ноге за ход", "reviewed": false },

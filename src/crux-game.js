@@ -72,7 +72,7 @@ export function createCruxWall(group, routes, world, S) {
   };
 }
 
-function ringTexture() {
+export function ringTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 96;
   const c = canvas.getContext('2d');

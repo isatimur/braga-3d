@@ -14,6 +14,8 @@ button.gm-row, .gm-route { cursor: pointer; }
 .gm-name { font: 700 16px/1.25 var(--sans); }
 .gm-about { font: 400 14px/1.3 var(--sans); color: var(--text-2); }
 .gm-best, .gm-stars { font-size: 14px; color: var(--gold); }
+.gm-goal { margin: 0 0 8px; font: 400 14px/1.35 var(--sans); color: var(--text-2); }
+.gm-natal { border-color: var(--braga-red); }
 .gm-routes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
 .gm-route {
   display: grid; justify-items: center; gap: 2px; min-height: 52px; padding: 8px 4px; font: 600 14px/1.2 var(--sans); color: var(--text);

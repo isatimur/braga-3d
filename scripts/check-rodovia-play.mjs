@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { lisbonDay } from '../src/festas-core.js';
 import { dailyRoute, holdLinks, PENALTY_SPOT, readHolds, SAVE_KEY, SKATE_SPOT } from '../src/rodovia-play-core.js';
+import { REPS_TO_WIN, STATIONS, WORKOUTS } from '../src/workout-core.js';
 import { createSkateBot } from './skate-bot.mjs';
 
 const arg = (key, fallback) => {
@@ -432,6 +433,80 @@ async function checkPenalty(browser, phone) {
   await closePark(opened, 'the penalties');
 }
 
+async function checkWorkout(browser, phone) {
+  const opened = await openGames(browser, STATIONS[0].foot, { phone });
+  const { page, who, shot } = opened;
+  if (await pressPlay(opened, 'workout-pull', phone)) {
+    await page.waitForTimeout(1500);
+    await shot('workout-hang');
+    const trained = page.evaluate(async () => {
+      const { game } = window.__braga.rodoviaPlay;
+      const { state } = game;
+      while (!state.over) {
+        const { beat, nextBeat } = state;
+        await window.__play.until(() => state.over || state.time >= nextBeat, 5);
+        game.press();
+        await window.__play.until(() => state.over || state.beat !== beat, 5);
+      }
+      return state.reps;
+    });
+    await page.waitForFunction(() => { const g = window.__braga.rodoviaPlay.game; return g?.state.reps > 1 && g.set.effort() > 0.9; }, null, { timeout: 20000, polling: 'raf' });
+    await shot('workout-up');
+    const reps = await trained;
+    const save = await savedPark(page);
+    report(reps >= REPS_TO_WIN && save.workout[0] === reps, `${who}: a set in time gives ${reps} pull-ups, the save agrees`);
+    report(await page.evaluate(() => window.__play.until(() => !window.__braga.walk.seated && !window.__braga.rodoviaPlay.game, 5)), `${who}: the player steps down after the set`);
+  }
+  await closePark(opened, 'the bars');
+}
+
+async function checkLetGo(browser, level) {
+  const id = `workout-${WORKOUTS[level]}`;
+  const opened = await openGames(browser, STATIONS[level].foot, {});
+  const { page, who, shot } = opened;
+  if (await pressPlay(opened, id, false)) {
+    await page.evaluate(async () => {
+      const { game } = window.__braga.rodoviaPlay;
+      await window.__play.until(() => game.state.time >= game.state.nextBeat, 9);
+      game.press();
+      await window.__play.until(() => game.set.effort() > 0.9, 3);
+    });
+    await shot(id);
+    await page.keyboard.press('KeyQ');
+    const down = await page.evaluate(() => window.__play.until(() => !window.__braga.walk.seated && !window.__braga.rodoviaPlay.game, 3));
+    const save = await savedPark(page);
+    report(down && save.workout[level] === 1 && await page.locator('.rp-off').count() === 0, `${who}: Q ends "${id}" and keeps the one repetition`);
+  }
+  await closePark(opened, id);
+}
+
+const NATAL_SAVE = 'braga-natal-v1';
+async function checkNatal(browser) {
+  const on = (day, seed = null) => async (page) => {
+    await page.clock.setFixedTime(new Date(day));
+    if (seed) await page.addInitScript(([key, value]) => { localStorage.getItem(key) || localStorage.setItem(key, value); }, [NATAL_SAVE, JSON.stringify(seed)]);
+  };
+  const opened = await openPark(browser, { phone: true, path: 'play', plain: true, prepare: on('2026-12-23T15:00:00Z', { 2026: ['tree', 'wheel'] }) });
+  const { page, who, shot } = opened;
+  await page.locator('#hud .hud-games').tap();
+  await page.locator('.gm [data-game="natal-carousel"]').tap({ timeout: 10000 });
+  await page.waitForFunction(() => !window.__braga.hud.openId, null, { timeout: 60000 });
+  report(await page.evaluate(() => window.__play.until(() => window.__braga.walk.seated && window.__braga.natalGames.finished().size === 3, 5)), `${who}: one tap in the sheet starts the carousel and marks it`);
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => window.__braga.walk.standUp());
+  const shown = await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key))[2026].includes('shown'), NATAL_SAVE, { timeout: 8000 }).then(() => true, () => false);
+  await page.waitForTimeout(2500);
+  await shot('natal-fireworks');
+  report(shown && await page.evaluate(() => window.__braga.walk.seated), `${who}: the third stop sets off the fireworks after the ride`);
+  report(await page.evaluate(() => window.__play.until(() => !window.__braga.walk.seated, 10)), `${who}: after the fireworks the visitor walks on`);
+  await closePark(opened, 'the Christmas square');
+  const late = await openPark(browser, { phone: true, path: 'play', plain: true, prepare: on('2027-01-08T15:00:00Z') });
+  await late.page.locator('#hud .hud-games').tap();
+  await late.page.waitForTimeout(2500);
+  report(await late.page.locator('.gm [data-game="skate"]').isVisible() && await late.page.locator('.gm-christmas').count() === 0, `${late.who}: on 8 January the sheet has no Christmas section`);
+  await closePark(late, 'the sheet after Christmas');
+}
+
 async function checkWords(browser, phone) {
   const almost = { v: 1, best: { climb: 20, skate: 900, penalty: 3 }, ghost: null, words: DOC.words.slice(1).map((w) => w.id), bridges: [0, 1, 2], gifts: { magnesio: 20261220, skate: 20261220, bola: 20261221 } };
   const [first] = DOC.words;
@@ -474,7 +549,7 @@ async function checkWords(browser, phone) {
   await closePark(opened, 'the words and the backpack');
 }
 
-const DOORS = [['climb', TOWER_SPOT, 'Living Tower'], ...['easy', 'middle', 'hard'].map((route, i) => [`crux-${route}`, CRUX[i].foot, DOC.games.crux.routes[route].en]), ['skate', SKATE_SPOT, 'The Line'], ['penalty', PENALTY_SPOT, 'Penalties']];
+const DOORS = [['climb', TOWER_SPOT, 'Living Tower'], ...['easy', 'middle', 'hard'].map((route, i) => [`crux-${route}`, CRUX[i].foot, DOC.games.crux.routes[route].en]), ...WORKOUTS.map((id, i) => [`workout-${id}`, STATIONS[i].foot, DOC.games.workout.routes[id].en]), ['skate', SKATE_SPOT, 'The Line'], ['penalty', PENALTY_SPOT, 'Penalties']];
 async function checkMenu(browser) {
   const opened = await openPark(browser, { phone: true, path: 'play', plain: true });
   const { page, who, shot } = opened;
@@ -482,7 +557,7 @@ async function checkMenu(browser) {
   await page.locator('#hud .hud-games').tap();
   await page.waitForTimeout(600);
   await shot('games-sheet');
-  report(far && await page.locator('.gm [data-game]').count() === DOORS.length + 2, `${who}: the games sheet opens in the old town with every game`);
+  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 2, `${who}: the games sheet opens in the old town with every game`);
   for (const [id, at, name] of DOORS) {
     if (!(await page.locator('.gm').isVisible())) await page.locator('#hud .hud-games').tap();
     await page.locator(`.gm [data-game="${id}"]`).tap();
@@ -570,7 +645,7 @@ async function checkSpots(browser) {
       }
     }
     return spots.filter(([, p]) => seen[cell(p)] !== 1).map(([name]) => name);
-  }, [['climb', TOWER_SPOT], ...CRUX.map(({ foot }, i) => [`crux ${i + 1}`, foot]), ['skate', SKATE_SPOT], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
+  }, [['climb', TOWER_SPOT], ...CRUX.map(({ foot }, i) => [`crux ${i + 1}`, foot]), ...STATIONS.map(({ foot }, i) => [WORKOUTS[i], foot]), ['skate', SKATE_SPOT], ['penalty', PENALTY_SPOT.map(Math.round)], ...DOC.words.map((w) => [w.id, w.at])]);
   report(shut.length === 0, `${who}: a path joins every game and every word${shut.length ? ` (closed: ${shut.join(', ')})` : ''}`);
   await closePark(opened, 'the walk between the spots');
 }
@@ -596,6 +671,7 @@ const TOGETHER = 3;
 const tasks = {
   climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), crux: () => checkCrux(browser, false), cruxPhone: () => checkCrux(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
+  workout: () => checkWorkout(browser, false), workoutPhone: () => checkWorkout(browser, true), pushUps: () => checkLetGo(browser, 1), legRaises: () => checkLetGo(browser, 2), natal: () => checkNatal(browser),
   menu: () => checkMenu(browser), mapGames: () => checkMapGames(browser), badLine: () => checkBadLine(browser), off: () => checkSwitchedOff(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);
