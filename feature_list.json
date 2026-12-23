@@ -19,10 +19,10 @@
       "priority": 79,
       "area": "content",
       "title": "Maria Luísa café visit",
-      "user_visible_behavior": "Find Maria Luísa by name or on the map, enter the 3D room, turn the camera, go to the window and the counter, and return to the pin.",
+      "user_visible_behavior": "Find Maria Luísa by name or on the map, enter the 3D room, turn the camera, go to the window and the counter, and return to the pin. In the walk, press Enter (key I) at the café door, or pick Maria Luísa in the Games sheet; the way out ends at the door.",
       "status": "passing",
       "verification": ["npm run verify", "Playwright: map pin, entry, room, counter, exit, return, on a desktop and a Pixel 7 profile"],
-      "evidence": ["2026-12-23: the whole path from the pin to the counter and back works on a desktop and a Pixel 7 profile with no failed request and no page error; the pin is hidden in walk mode"],
+      "evidence": ["2026-12-23: the whole path from the pin to the counter and back works on a desktop and a Pixel 7 profile with no failed request and no page error; the pin is hidden in walk mode", "2026-12-23, the street door: npm run verify OK, 1182 of 1182 tests; check-rodovia-play --only cafeDoor,cafeDoorPhone,cafePlay,menu,mapGames,neighbours all passed; check-walk --budget only: desktop 267 calls of 329, phone 120 of 191"],
       "notes": "The interior is an estimate from the owner's photographs."
     },
     {
