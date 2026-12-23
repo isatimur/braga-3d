@@ -47,7 +47,8 @@ import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
 import { installShare, embedded } from './share.js';
-import { cafeHref } from './maria-luisa/link.js';
+import { CAFE_ID, cafeHref, doorAddress } from './maria-luisa/link.js';
+import { createCafeDoor } from './cafe-door.js';
 import { parseKiosk, HOME_FLY_SEC, homeDelayMs } from './kiosk-core.js';
 import { installReport } from './report.js';
 import { installSocial } from './social.js';
@@ -110,9 +111,10 @@ const RODOVIA_LOAD_M = 700;
 const VISIT_STAY_M = 25;
 const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
 const NEIGHBOURS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3a2.2 2.2 0 1 0 .01 0M1.8 13c.2-2.8 1.500-4.200 3.700-4.200S9 10.200 9.200 13M8.800 2.500h5.400v3.800h-2.700L9.800 7.800V6.300h-1" /></svg>';
+const CAFE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 6h8.500v3.500a3.500 3.500 0 0 1-3.500 3.500H6a3.500 3.500 0 0 1-3.500-3.500zM11 6.800h1a1.700 1.700 0 0 1 0 3.400h-1M5.200 2.300v1.700M8.200 2.300v1.700" /></svg>';
 const QUEST_SVG ='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
-if (PLAY && !/(^|[#&])walk(&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
+if (PLAY && !/(^|[#&])walk(=|&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
 // Exposed for tests and debugging: renderer.info, ready flags, flight count.
 const debug = (window.__braga = { ready: false, flights: 0, dataStatus: null, play: PLAY });
@@ -244,7 +246,7 @@ async function start() {
   installPois(debug);
   const mapParams = new URLSearchParams(location.search);
   const cafe = CITY.id === 'braga' && !embedded && !mapParams.has('kiosk') && mapParams.get('edit') !== 'route' ? {
-    id: 'maria-luisa', kind: 'cafe', name: 'Maria Luísa', lat: 41.5490233, lon: -8.4212293,
+    id: CAFE_ID, kind: 'cafe', name: 'Maria Luísa', lat: 41.5490233, lon: -8.4212293,
     opening_hours: 'Mo-Su 09:30-19:00', address: 'Rua do Raio 355',
     source: 'https://goodcup.coffee/cafe/maria-luisa-braga', checked: '2026-12-14',
   } : null;
@@ -301,7 +303,8 @@ async function start() {
   // where the walker starts, and how far "near" reaches (see nearFirst below)
   const NEAR_M = 300;
   const startD = PLAY ? CITY.walk_districts?.[0] : null;
-  const startAt = startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
+  const backAtDoor = !!cafe && new URLSearchParams(location.hash.slice(1)).get('walk') === CAFE_ID;
+  const startAt = backAtDoor ? project(cafe.lat, cafe.lon) : startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
   // a phone walk start: the ground AO is done within 1 km of the start now
   // and the rest after the first full frame (refineAo, below)
   const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
@@ -352,6 +355,7 @@ async function start() {
   const wantsWalk = /(^|[#&])walk(=|&|$)/.test(location.hash);
   const nearFirst = !!preFits && wantsWalk && landmarks.every((l) => preFits[l.id]);
   debug.nearFirst = nearFirst;
+  debug.startAt = startAt;
   debug.fitMs = {}; // per landmark: where the boot time goes (?perf=1, checks)
   if (nearFirst) {
     // a model fitted late must see the ground the early ones saw: no pads
@@ -1217,6 +1221,7 @@ async function start() {
         ]);
         debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, others: [
           ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour }] : []),
+          ...(cafe ? [{ id: 'cafe', label: cafe.name, about: doc.ui.cafe, icon: CAFE_SVG, press: visitCafe }] : []),
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
         ] });
@@ -1324,6 +1329,25 @@ async function start() {
     const movedOn = !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > VISIT_STAY_M * M;
     if (movedOn) return;
     if (!locals?.visitNext()) hud.say(rodoviaText.doc.ui.away[language] ?? rodoviaText.doc.ui.away.en, { priority: 2, ms: 4000 });
+  };
+  let cafeDoor = null;
+  const enterCafe = () => {
+    history.replaceState(null, '', doorAddress(location, currentHash()));
+    location.href = cafeHref(language, undefined, true);
+  };
+  const openCafeDoor = () => {
+    if (!cafe || !hud || !walk) return null;
+    cafeDoor ??= createCafeDoor({ at: cafePosition, name: cafe.name, language, walk, hud, metre: M, open: enterCafe });
+    return cafeDoor;
+  };
+  const DOOR_STAY_M = 2;
+  const visitCafe = async () => {
+    meetInPark = false;
+    if (!walk?.active && !(await startMode('walk', { at: cafePosition }))) return;
+    const { x, z } = walk.position, riding = !!walk.riding, seated = !!walk.seated, request = modeRequest;
+    await farDone;
+    const movedOn = !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > DOOR_STAY_M * M;
+    if (!movedOn) openCafeDoor()?.visit();
   };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
@@ -1521,6 +1545,7 @@ async function start() {
     if (q.has('cinema')) return void (cinema.active || startMode('cinema'));
     if (q.has('story')) return void (story?.active || startMode('story'));
     if (q.has('game')) return void (game?.active || startMode('game'));
+    if (cafe && q.get('walk') === CAFE_ID) return void visitCafe();
     if (q.has('walk')) return void (walk?.active || startMode('walk'));
     walk?.stop(); // the link no longer says #walk (Back)
     if (q.has('quest') && hasQuest) return void (quest?.active ? quest.open(q.get('quest')) : startMode('quest', q.get('quest')));
@@ -2804,6 +2829,7 @@ async function start() {
     social?.update(dt);
     updateRodovia(dt);
     updateLocals(dt);
+    openCafeDoor()?.update();
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)
     const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active ? 0.38 : 2);

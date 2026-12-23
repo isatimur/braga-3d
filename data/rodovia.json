@@ -10,6 +10,7 @@
     "neighbours": { "pt": "Vizinhos", "en": "Neighbours", "ru": "Соседи", "reviewed": false },
     "greet": { "pt": "Seis pessoas do centro, cada uma com um jogo", "en": "Six people of the old town, each with a game", "ru": "Шесть жителей центра, у каждого своя игра", "reviewed": false },
     "away": { "pt": "Os vizinhos não apareceram. Tenta mais tarde.", "en": "The neighbours did not come. Try again later.", "ru": "Соседи не вышли. Попробуй позже.", "reviewed": false },
+    "cafe": { "pt": "Um café onde podes entrar", "en": "A café you can walk into", "ru": "Кофейня, куда можно войти", "reviewed": false },
     "history": { "pt": "Percursos com uma tarefa em cada paragem", "en": "Walks with a task at every stop", "ru": "Прогулки с заданием на каждой остановке", "reviewed": false },
     "closed": { "pt": "O parque não abriu. Tenta outra vez.", "en": "The park did not open. Try again.", "ru": "Парк не открылся. Попробуй ещё раз.", "reviewed": false },
     "title": { "pt": "Parque da Rodovia", "en": "Parque da Rodovia", "ru": "Парк Родовия", "reviewed": false },

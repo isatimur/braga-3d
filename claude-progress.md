@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### The café door opens from the street (2026-12-23, branch cafe-door)
+- Owner's ask: visitors should be able to walk into bars. The Maria Luísa café is the first interior, and only the map led to it. Now the walk has an "Enter" button (key I) within 8 m of the café (`src/cafe-door.js`), and the Games sheet has a line that brings the visitor to the door.
+- The café gets `from=walk` in its address, so its way out leads to `#walk=maria-luisa`: the walk starts at the door again. Before it leaves, the map writes the same address into its own history entry, so the Back button of the browser ends there too.
+- The café's own exit link goes back in history when the visitor came through the door, so the page (`/play`), the room of friends, the time and the weather stay. A copied café address has no such history: its link leads to the door on the map page.
+- `meet=parque` leaves the address at the door. Without that, the way back would end in the park.
+
 ### Six neighbours in the old town (2026-12-23, branch local-people)
 - Six invented characters stand in the centre, and each has a small game: Marta (clap to the cavaquinho), Avô Albino (feed the pigeons, get a proverb), Fausto (a cone of chestnuts), Duarte (a history question), Dona Lurdes (directions with a column of light) and Dinis (keep-ups). Meet all six for a small celebration. No character is a real person.
 - The Games sheet has a "Neighbours" line. One tap brings the visitor to the nearest character they have not met.

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildCafe } from './cafe.js';
+import { cameThroughTheDoor, streetHash } from './link.js';
 import './visit.css';
 
 const byId = (id) => document.getElementById(id);
@@ -29,8 +30,14 @@ buttons.forEach(button => { button.textContent = labels[button.dataset.view]; })
 byId('caption').textContent = copy[7];
 const back = new URL('../', location.href);
 if (language && translations[language]) back.searchParams.set('lang', language);
-back.hash = 'place=maria-luisa';
+back.hash = streetHash(location.search);
 byId('back').href = back;
+byId('back').addEventListener('click', (event) => {
+  const newTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  if (newTab || !cameThroughTheDoor(location, document.referrer, history.length)) return;
+  event.preventDefault();
+  history.back();
+});
 
 
 function batchOpaque(scene, door) {

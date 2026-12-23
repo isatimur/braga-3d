@@ -72,7 +72,7 @@ function installTools() {
   window.__play = { here, pause, until, place, face, walkTo, toWorld };
 }
 
-async function openPark(browser, { phone = false, path = '', query = '', plain = false, map = false, save = null, prepare = async () => {} } = {}) {
+async function openPark(browser, { phone = false, path = '', query = '', plain = false, map = false, weather = 'clear', save = null, prepare = async () => {} } = {}) {
   const context = await browser.newContext(phone ? { ...devices['Pixel 7'], serviceWorkers: 'block' } : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors = [];
@@ -80,7 +80,7 @@ async function openPark(browser, { phone = false, path = '', query = '', plain =
   page.on('console', (m) => { if (/rodovia games? off|locals (off|failed)|local figure off|shader|GLSL/i.test(m.text()) && m.type() !== 'info') errors.push(m.text().slice(0, 200)); });
   if (save) await page.addInitScript(([key, value]) => { localStorage.getItem(key) || localStorage.setItem(key, value); }, [SAVE_KEY, JSON.stringify(save)]);
   await prepare(page);
-  await page.goto(`${BASE}${path}?intro=0&lang=en${plain ? '' : '&rodovia=1'}${query}#${map ? '' : 'walk&'}time=day&weather=clear&live=0`, { waitUntil: 'load' });
+  await page.goto(`${BASE}${path}?intro=0&lang=en${plain ? '' : '&rodovia=1'}${query}#${map ? '' : 'walk&'}time=day&weather=${weather}&live=0`, { waitUntil: 'load' });
   await page.waitForFunction((onMap) => window.__braga?.ready === true && (onMap ? !!document.querySelector('#games-toggle') : window.__braga.walk?.active === true), map, { timeout: 90000 });
   await page.evaluate(installTools);
   const who = phone ? 'phone' : 'desktop';
@@ -557,7 +557,7 @@ async function checkMenu(browser) {
   await page.locator('#hud .hud-games').tap();
   await page.waitForTimeout(600);
   await shot('games-sheet');
-  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 3, `${who}: the games sheet opens in the old town with every game`);
+  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 4,`${who}: the games sheet opens in the old town with every game`);
   for (const [id, at, name] of DOORS) {
     if (!(await page.locator('.gm').isVisible())) await page.locator('#hud .hud-games').tap();
     await page.locator(`.gm [data-game="${id}"]`).tap();
@@ -650,6 +650,71 @@ async function checkNeighbours(browser, phone) {
   await closePark(opened, 'the neighbours');
 }
 
+async function checkCafeDoor(browser, phone) {
+  const opened = await openPark(browser, { phone, map: true, plain: true });
+  const { page, who, shot } = opened;
+  const atTheDoor = () => page.waitForFunction(() => {
+    const { ready, walk, hud } = window.__braga ?? {};
+    return ready && walk?.active && hud.state.action === 'cafe-door';
+  }, null, { timeout: 90000 }).then(() => true, () => false);
+  const enter = () => (phone ? page.locator('.hud-act').tap() : page.keyboard.press('KeyI'));
+  const inTheCafe = () => page.waitForURL(/\/maria-luisa\/\?lang=en&from=walk/, { timeout: 15000 }).then(() => true, () => false);
+  if (!(await page.locator('#games-toggle').isVisible())) await page.locator('#tools-toggle').click();
+  await page.locator('#games-toggle').click();
+  await page.locator('.gm [data-game="cafe"]').click();
+  report(await atTheDoor(), `${who}: the café in the sheet brings the walker to its door`);
+  await page.waitForTimeout(2500);
+  await shot('cafe-door');
+  await enter();
+  report(await inTheCafe(), `${who}: the button at the door opens the café`);
+  await page.goBack();
+  report(await atTheDoor() && /time=day/.test(page.url()), `${who}: the Back button of the browser ends at the door, at the same time of day`);
+  await enter();
+  report(await inTheCafe(), `${who}: the door opens a second time`);
+  await page.locator('#enter').click();
+  await page.locator('#views').waitFor({ state: 'visible' });
+  await page.waitForTimeout(3500);
+  await shot('cafe-inside');
+  await page.locator('#back').click();
+  report(await atTheDoor() && /time=day/.test(page.url()), `${who}: the way out of the café ends at its door, at the same time of day`);
+  await page.goto(`${BASE}maria-luisa/?lang=en&from=walk`);
+  await page.locator('#back[href*="walk=maria-luisa"]').click();
+  report(await atTheDoor(), `${who}: a copied café address leads out to the door too`);
+  await closePark(opened, 'the café visit');
+}
+
+async function checkCafeFromPlay(browser) {
+  const opened = await openPark(browser, { path: 'play', plain: true, query: '&meet=parque&quality=high', weather: 'rain' });
+  const { page, who } = opened;
+  report(await page.waitForFunction(() => window.__braga.rodoviaPlay, null, { timeout: 60000 }).then(() => true, () => false), `${who}: the invitation on /play leads to the park`);
+  await page.locator('#hud .hud-games').click();
+  await page.locator('.gm [data-game="cafe"]').click();
+  const metresToCafe = () => page.evaluate(() => {
+    const { walk, project } = window.__braga;
+    const cafe = project(41.5490233, -8.4212293);
+    return Math.hypot(walk.position.x - cafe.x, walk.position.z - cafe.z) * 4;
+  });
+  const atTheDoor = () => page.waitForFunction(() => window.__braga?.ready && window.__braga.hud?.state.action === 'cafe-door', null, { timeout: 90000 }).then(() => true, () => false);
+  const first = await atTheDoor() && await metresToCafe();
+  for (const [way, leave] of [['Back', () => page.goBack()], ['the exit link', () => page.locator('#back').click()]]) {
+    await page.keyboard.press('KeyI');
+    await page.waitForURL(/\/maria-luisa\/\?/, { timeout: 15000 });
+    await leave();
+    const back = await atTheDoor();
+    await page.waitForTimeout(6000);
+    const metres = await metresToCafe();
+    const { pathname, searchParams, hash } = new URL(page.url());
+    report(pathname === '/play' && searchParams.get('quality') === 'high' && !searchParams.has('meet') && /weather=rain/.test(hash), `${who}: ${way} keeps the page, its settings and the rain (${pathname}${hash})`);
+    report(await page.evaluate(() => {
+      const { startAt, project } = window.__braga;
+      const cafe = project(41.5490233, -8.4212293);
+      return startAt.x === cafe.x && startAt.z === cafe.z;
+    }), `${who}: after ${way} the city is built from the café outwards`);
+    report(back && Math.abs(metres - first) < 0.5, `${who}: from /play with an invitation, ${way} ends at the same door on /play (${metres.toFixed(1)} m, first ${Number(first).toFixed(1)} m)`);
+  }
+  await closePark(opened, 'the café visit from /play');
+}
+
 async function checkBadLine(browser) {
   const parts = '**/assets/rodovia/parts.bin*';
   const opened = await openPark(browser, { path: 'play', plain: true, prepare: (p) => p.route(parts, (r) => r.abort()) });
@@ -731,6 +796,7 @@ const tasks = {
   climb: () => checkClimb(browser, false), climbPhone: () => checkClimb(browser, true), crux: () => checkCrux(browser, false), cruxPhone: () => checkCrux(browser, true), skate: () => checkSkate(browser, false), skatePhone: () => checkSkate(browser, true),
   penalty: () => checkPenalty(browser, false), penaltyPhone: () => checkPenalty(browser, true), words: () => checkWords(browser, false), wordsPhone: () => checkWords(browser, true),
   workout: () => checkWorkout(browser, false), workoutPhone: () => checkWorkout(browser, true), pushUps: () => checkLetGo(browser, 1), legRaises: () => checkLetGo(browser, 2), natal: () => checkNatal(browser), neighbours: () => checkNeighbours(browser, false), neighboursPhone: () => checkNeighbours(browser, true),
+  cafeDoor: () => checkCafeDoor(browser, false), cafeDoorPhone: () => checkCafeDoor(browser, true), cafePlay: () => checkCafeFromPlay(browser),
   menu: () => checkMenu(browser), mapGames: () => checkMapGames(browser), badLine: () => checkBadLine(browser), off: () => checkSwitchedOff(browser), spots: () => checkSpots(browser), noText: () => checkNoText(browser), noRoutes: () => checkNoRoutes(browser),
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);
