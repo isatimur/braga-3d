@@ -55,6 +55,10 @@ export function createGameAudio() {
     get muted() {
       return muted;
     },
+    tone,
+    get lateS() {
+      return ctx?.outputLatency || ctx?.baseLatency || 0;
+    },
     // A very quiet ambient pad (two detuned sines, slow tremolo) under the
     // whole mode. Starts on the first gesture that unlocks audio.
     startAmbient() {

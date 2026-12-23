@@ -321,6 +321,15 @@ in `scripts/` import them.
   or `tl` on a desktop with a mouse) and the tools button `#games-toggle`. A tap
   calls `visitGame` in `main.js`, which loads the park and then
   `rodoviaPlay.visit(id)`. `__braga.gamesMenu` is its handle.
+- `locals.js` (lazy chunk) - `createLocals`: six invented neighbours of the
+  centre in walk mode (`data/locals.json`). `main.js:updateLocals` loads it when
+  the walker comes within `locals.load_m` of `locals.centre` (city file);
+  `?locals=0` switches it off. It places the people, offers the action
+  `local-talk` (key H), opens the HUD sheet `local` and keeps the save.
+  `locals-core.js` (pure) holds the save, the directions, the clap judge and the
+  keep-ups; `locals-figures.js` the models, poses and props; `locals-talk.js` the
+  sheet and the six small games. `__braga.locals` is the handle (`state`,
+  `talkTo(id)`).
 - `mochila-icons.js` - `GLYPHS` (the fallback glyph of an icon image that fails),
   `glyphFor`, `BAG_SVG`. The images are `assets/mochila/<id>.webp?v=<icon_v>`.
 - `mochila.css` - the sheet styles, loaded with the chunk.
@@ -562,7 +571,8 @@ in `scripts/` import them.
   only owner, only with `?festas=1`: `{ v: 1, finds, stamps, quiz, daily,
   today, days }`, `docs/specs/play-mobile-v2.md` 5) and `braga-festas-v1-bad`
   (one copy of a save that did not parse). `braga-street-missions-v1` is
-  `{ <mission id>: best points }`.
+  `{ <mission id>: best points }`. `braga-locals-v1` (`locals-core.js`) is
+  `{ v: 1, met: { <id>: yyyymmdd }, keepups, asked, told, party }`.
 - Festas flags (`main.js:start`, `docs/specs/play-mobile-v2.md` 6.8, 11.1):
   `?festas=1` under the HUD v2 shell, Braga only, loads `festas-store.js`
   and `caderneta.js` and mounts the Caderneta (HUD menu item and tools

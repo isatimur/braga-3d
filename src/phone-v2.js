@@ -176,7 +176,7 @@ export function installPhoneV2() {
     moved.push({ node, marker });
     dest.append(node);
   }
-  const COL_ORDER = ['#cinema-toggle', '#locate-btn', '.ls-open', '#compass'];
+  const COL_ORDER = ['#games-toggle', '#cinema-toggle', '#locate-btn', '.ls-open', '#compass'];
   function tryMoves() {
     if (!active) return;
     for (const sel of COL_ORDER) move($(sel), parts.col);

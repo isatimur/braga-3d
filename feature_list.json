@@ -1767,6 +1767,27 @@
         "2026-12-14: check:a11y --static 0 violations on about, privacy and accessibility at desktop and phone; npm run build OK; screenshots of /privacy?lang=pt#support, /accessibility/?lang=ru and /about/?lang=en read"
       ],
       "notes": "Branch feat/trust-pages, PR #11. Blocked on the owner: fill in the About page details, then the test passes. Device check pending: the three links in the iPhone shell. Map view in axe was not re-run after the hint-region rename (no WebGL on the build machine). Owner decision left open: dark and gold look against the red and white brand."
+    },
+    {
+      "id": "local-people",
+      "priority": 80,
+      "area": "walk",
+      "title": "Six invented neighbours in the old town, each with a small game",
+      "user_visible_behavior": "In the walk, near the centre, six characters greet the visitor. The Talk button or key H opens a sheet with their lines and one game: clap to a tune, feed pigeons, peel chestnuts, answer a history question, ask for directions, keep a ball up. Meeting all six gives a celebration. ?locals=0 switches them off.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/locals.test.mjs",
+        "node scripts/check-pt-markers.mjs",
+        "npm run build"
+      ],
+      "evidence": [
+        "2026-12-23: locals.test.mjs 17 of 17 pass; npm run build OK",
+        "2026-12-23: all six games played in Chrome at 1280x800, four characters on a Pixel 7 profile; screenshots read; no button under 44 px, feet on the ground, no page errors from the new code",
+        "2026-12-23: 44,693 triangles for all six, 17,731 for the two largest; nothing drawn far away",
+        "2026-12-23, after two reviews: check-rodovia-play --only neighbours,neighboursPhone,menu,mapGames,natal all passed; check-walk --budget only: desktop 267 calls of 329, phone 120 of 191; check-hud --states map,walk OK, 277 assertions",
+        "2026-12-23: npm run verify OK, 1175 of 1175 tests pass, 1 check skipped (data not produced yet)"
+      ],
+      "notes": "Texts in pt, en and ru are reviewed: false and need a native reader. No real phone was tested."
     }
   ]
 }

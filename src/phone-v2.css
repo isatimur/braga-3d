@@ -85,6 +85,10 @@
   html body.ph2 #locate-btn.is-on { color: #fff; background: var(--braga-red); border-color: var(--braga-red); }
   html body.ph2 #cinema-toggle svg { width: 16px; height: 16px; fill: currentColor; }
   html body.ph2 .ph-col > .mode-btn { background: var(--paper); color: var(--ink); }
+  html body.ph2 .ph-col > #games-toggle { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; margin: 0; padding: 0; color: #fff; background: var(--braga-red); border: 0; border-radius: 22px; box-shadow: var(--ph-lift); }
+  html body.ph2 .ph-col > #games-toggle:hover { background: var(--braga-red-press); }
+  html body.ph2 #games-toggle svg { width: 24px; height: 24px; }
+  html body.ph2 #games-toggle .mode-label { display: none; }
   /* the compass: letter at 12 px, the arrows a little smaller to make room */
   html body.ph2 .compass-ring { stroke: rgba(26, 26, 26, 0.28); }
   html body.ph2 .compass-n { fill: var(--braga-red); }

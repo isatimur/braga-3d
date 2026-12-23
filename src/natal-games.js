@@ -69,7 +69,7 @@ export function createNatalGames({ store, season, isOn, square, getWalk, startWa
     if (!wanted() || !walk.active || walk.riding) return null;
     const prop = propOf(kind);
     const side = Math.SQRT1_2 * standM * metre;
-    const spot = walk.freeNear(prop.x + side, prop.z + side, 8 * metre);
+    const spot = walk.freeNear(prop.x + side, prop.z + side, 8);
     if (!spot || !walk.teleport(spot.x, spot.z)) return false;
     walk.turn(Math.atan2(prop.x - spot.x, -(prop.z - spot.z)), 0);
     return activities[id].start() !== false;

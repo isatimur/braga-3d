@@ -69,7 +69,7 @@ export function badOptOuts(line, rules = PTBR_RULES) {
 }
 
 // the files both checks read; only learn.json must exist
-export const PT_FILES = ['data/learn.json', 'data/calendar.json', 'data/festas.json', 'data/mochila.json', 'data/pets.json'];
+export const PT_FILES = ['data/learn.json', 'data/calendar.json', 'data/festas.json', 'data/mochila.json', 'data/pets.json', 'data/locals.json'];
 export const PT_REQUIRED = 'data/learn.json';
 
 // a line that is a bare word or phrase, sent as "Isto é <pt>." by check-pt.mjs
@@ -78,7 +78,8 @@ export function isFramed(path) {
     || /^data\/learn\.json\.ui\.mark_[a-z]+$/.test(path) // "o til (~)", used inside "falta {marks}"
     || /^data\/festas\.json\..*\.word$/.test(path)
     || /^data\/mochila\.json\.items\[\d+\]\.word$/.test(path)
-    || /^data\/pets\.json\.breeds\[\d+\]\.label$/.test(path);
+    || /^data\/pets\.json\.breeds\[\d+\]\.label$/.test(path)
+    || /^data\/locals\.json\.ui\.(ahead|right|behind|left)$/.test(path);
 }
 
 // every line { pt, ... } with its path, in file order

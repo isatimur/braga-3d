@@ -38,6 +38,7 @@ One JSON per city. `src/` and `scripts/` read every place-specific constant from
 | `landmark_candidates` | the landmark agents |
 | `hud_default`, `play3_default`, `festas_default` (optional) | `src/play-flags.js`: what a visitor gets with no flag in the address. `play3_default` lists parts (`dress`, `mochila`, `words`, `pets`, `sorte`); any part but `dress` also turns on festas and, on `/play`, learn |
 | `rodovia_default` (optional, Braga only) | `true` puts Parque da Rodovia and the Games sheet in the city for every visitor (`src/play-flags.js`). `scripts/precompute-network.mjs` reads it: run `npm run prebuild` after a change |
+| `locals {centre, load_m}` (optional, Braga only) | the invented neighbours of walk mode (`src/locals.js`, `data/locals.json`): they load when the walker is within `load_m` metres of `centre`. `?locals=0` switches them off |
 | `show_unreviewed` (optional) | `true` shows texts with no native review to every visitor, always with the "not reviewed" mark (`learnAllowed` in `src/learn-core.js`) |
 | `social {url}` (optional) | "Walk together" (`src/social.js`, `docs/specs/social-v1.md`): the `wss://` address of the `p3d-social` Worker, pasted after its first deploy (phase 6). Without it a page off `localhost` has no social server, so `?social=1` does nothing there; a `localhost` page uses `ws://localhost:8787` (`npm run social:dev`) or `?socialUrl=ws://localhost:<port>`, and `?socialUrl=prod` picks this address. |
 
