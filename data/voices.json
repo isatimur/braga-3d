@@ -1,0 +1,129 @@
+{
+  "_about": "Which recording says which Portuguese line. Written by scripts/make-voices.mjs; the file is assets/voices/<clip>.mp3, named after its own bytes, because browsers keep a file for a year.",
+  "v": 1,
+  "clips": {
+    "local-musica": {
+      "Chega aqui, falta-me alguém nas palmas!": "local-musica-78fe4cfd",
+      "O cavaquinho só tem quatro cordas, mas enche a praça toda.": "local-musica-3311ce9b",
+      "Esta música é minha. Ainda não tem nome. Aceito ideias!": "local-musica-513446e5",
+      "Quando faz frio, toco mais depressa. Aquece os dedos.": "local-musica-0e9bb8b7",
+      "O melhor público são os pombos. Nunca pedem outra.": "local-musica-ef91b1fe",
+      "Certinho! 5 de 8 no tempo. Ficas na banda.": "local-musica-d79f7ac2",
+      "Certinho! 6 de 8 no tempo. Ficas na banda.": "local-musica-3fd4ffed",
+      "Certinho! 7 de 8 no tempo. Ficas na banda.": "local-musica-946301ed",
+      "Certinho! 8 de 8 no tempo. Ficas na banda.": "local-musica-351c5111",
+      "0 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-0d1a1f36",
+      "1 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-65a6432f",
+      "2 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-fe0fdda4",
+      "3 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-8ed29ec7",
+      "4 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-a5279af8"
+    },
+    "local-avo": {
+      "Vem devagar, que os pombos estão a almoçar!": "local-avo-361b2c78",
+      "Venho todos os dias. Se me atraso, os pombos reclamam.": "local-avo-1ae4a8d1",
+      "Aquele ali é o Presidente. Come primeiro e não agradece.": "local-avo-37c472fc",
+      "Tenho um ditado para tudo. Até para o que não sei.": "local-avo-139b4e4c",
+      "Senta-te um bocadinho. A pressa não vai a lado nenhum.": "local-avo-8511e199",
+      "Os pombos agradecem. Toma lá um ditado:": "local-avo-8476c64b",
+      "Grão a grão, enche a galinha o papo.": "local-avo-2ca81a32",
+      "Mais vale um pássaro na mão do que dois a voar.": "local-avo-5ebafb33",
+      "Devagar se vai ao longe.": "local-avo-159d5390",
+      "Quem não arrisca não petisca.": "local-avo-7a461fac"
+    },
+    "local-castanhas": {
+      "Quentes e boas!": "local-castanhas-676a066e",
+      "Cheiras o fumo? É o melhor anúncio que há.": "local-castanhas-09349000",
+      "Dou sempre um golpe na casca. Senão, a castanha salta!": "local-castanhas-ffb863bd",
+      "Um cartucho aquece as mãos e a conversa.": "local-castanhas-82a7a4b0",
+      "O segredo? Lume brando e um olho em cada castanha.": "local-castanhas-e350cf2b",
+      "Toma, oferta da casa. Descasca uma a uma!": "local-castanhas-8304f6ba",
+      "Estaladiça! Ainda há 1.": "local-castanhas-d9f22ad0",
+      "Estaladiça! Ainda há 2.": "local-castanhas-1a96f5f8",
+      "Estaladiça! Ainda há 3.": "local-castanhas-78d8d14c",
+      "Estaladiça! Ainda há 4.": "local-castanhas-574e442c",
+      "Estaladiça! Ainda há 5.": "local-castanhas-4a9fa083",
+      "Cartucho vazio, barriga contente. Volta sempre!": "local-castanhas-09a72fba"
+    },
+    "local-estudante": {
+      "Ei! Tens um minuto para uma pergunta?": "local-estudante-ca3f4799",
+      "A capa pesa, mas no inverno agradeço.": "local-estudante-866f4e68",
+      "Tenho exame de História. Ajudas-me a estudar?": "local-estudante-e7cc86e0",
+      "Estudo melhor na rua. Aqui, as datas estão nas paredes.": "local-estudante-ef11ccf1",
+      "Já bebi três cafés. Agora faço perguntas a toda a gente!": "local-estudante-85b783a0",
+      "De que ano é o Arco da Porta Nova que vemos hoje?": "local-estudante-0ca0e482",
+      "Em que ano foi consagrada a Sé de Braga?": "local-estudante-927e1ee2",
+      "Em que ano abriu o Theatro Circo?": "local-estudante-7913bfdf",
+      "Em que ano demoliram o castelo de Braga?": "local-estudante-40c69f8d",
+      "Certo! Vais ser tu a fazer o exame por mim.": "local-estudante-5bcf32bc",
+      "Quase! A resposta certa é 1772.": "local-estudante-e2088944",
+      "Quase! A resposta certa é 1089.": "local-estudante-2b59de00",
+      "Quase! A resposta certa é 1915.": "local-estudante-63bd472d",
+      "Quase! A resposta certa é 1905.": "local-estudante-2159c800"
+    },
+    "local-vizinha": {
+      "Andas perdido? Pergunta-me a mim!": "local-vizinha-cec06f89",
+      "Eu não sou coscuvilheira. Só varro muito devagar.": "local-vizinha-c0d1f043",
+      "Diz-se que a Marta anda a escrever uma canção sobre pombos.": "local-vizinha-99e0e21f",
+      "O Fausto põe sempre uma castanha a mais. Mas eu não disse nada!": "local-vizinha-71647877",
+      "Quem tem boca vai a Roma. E quem pergunta à Lurdes chega primeiro.": "local-vizinha-8ff6a725",
+      "Para onde queres ir?": "local-vizinha-3ac77c0c",
+      "Esse arco nunca teve portas. Imagina as correntes de ar!": "local-vizinha-846be5a2",
+      "A fonte veio de um convento. Mudou de casa, como toda a gente.": "local-vizinha-73367b60",
+      "Desmontaram a casa e só voltaram a montá-la em 1924. Que trabalheira!": "local-vizinha-f3f91191",
+      "em frente. Segue a coluna de luz.": "local-vizinha-80e37418",
+      "à tua direita. Segue a coluna de luz.": "local-vizinha-82698d2f",
+      "atrás de ti. Segue a coluna de luz.": "local-vizinha-a7ff675c",
+      "à tua esquerda. Segue a coluna de luz.": "local-vizinha-6f491f2d"
+    },
+    "local-bola": {
+      "Aposto que não dás cinco toques!": "local-bola-ceeb5d6b",
+      "O meu recorde é onze. Doze, se contares o joelho.": "local-bola-4d2d02ff",
+      "Este cachecol dá sorte. Nunca o lavo antes de um jogo!": "local-bola-4c42e776",
+      "A praça é o melhor estádio. A entrada é grátis.": "local-bola-0a6dc82c",
+      "Quando for grande, quero ser guarda-redes. Ou astronauta.": "local-bola-6d43e9a8",
+      "Ensina-me isso!": "local-bola-b75f73ff",
+      "A bola fugiu! Outra vez!": "local-bola-fb688b84"
+    },
+    "mission-pasteleira": {
+      "Os pastéis saem do forno às dez. Quem chega tarde, fica a ver!": "mission-pasteleira-25868be5",
+      "O Sr. Joaquim encomendou uma caixa de pastéis e está no Arco da Porta Nova. Leva-lhos antes que arrefeçam!": "mission-pasteleira-c76397f1",
+      "Bom dia! O que vai ser?": "mission-pasteleira-8f1c1e03",
+      "Boa tarde! O que vai ser?": "mission-pasteleira-7e462c77",
+      "Boa noite! O que vai ser?": "mission-pasteleira-ff059b09",
+      "Com certeza. Aqui tem o seu galão.": "mission-pasteleira-7d78be27",
+      "Calma! Aqui pede-se por favor.": "mission-pasteleira-ec2e804a",
+      "Desculpe? Pode repetir?": "mission-pasteleira-0d03c80f",
+      "De nada. Até à próxima!": "mission-pasteleira-11046e64"
+    },
+    "mission-pescador": {
+      "Venho a Braga pela Sé e pelos pastéis. O mar espera.": "mission-pescador-b6aa1698",
+      "Ainda quentinhos! Obrigado.": "mission-pescador-662cb93f"
+    },
+    "mission-estudante": {
+      "Esta capa já viu três Enterros da Gata!": "mission-estudante-ac374138",
+      "Aposto que não tocas no Rúben, ao fundo da Rua do Souto, e voltas aqui antes de eu acabar o café!": "mission-estudante-8de46a87",
+      "Não acredito! Pago eu o próximo café.": "mission-estudante-b66c3679"
+    },
+    "mission-taxista": {
+      "Trinta anos ao volante. Conheço cada pedra desta cidade.": "mission-taxista-681ecba3",
+      "A Amélia deixou a guitarra no meu táxi e canta já a seguir na Sé. O Tiago tem-na guardada. Vai buscá-la e leva-lha!": "mission-taxista-36d1e81c"
+    },
+    "mission-musico": {
+      "A guitarra portuguesa tem doze cordas e uma saudade em cada uma.": "mission-musico-a1280de0",
+      "Estou a tocar desde as nove e ainda não tomei nada. Vais à pastelaria da Dona Rosa buscar-me um galão? Mas pede com educação: ela repara nisso!": "mission-musico-8e6c907c",
+      "Ah, que bem que sabe! Obrigado, fico a dever-te uma.": "mission-musico-dcdb66dc"
+    },
+    "mission-fadista": {
+      "Hoje à noite canto perto da Sé. Apareça!": "mission-fadista-8c86a8e0",
+      "Chegou mesmo a tempo. Esta canção é para ti.": "mission-fadista-8dade0fa"
+    },
+    "mission-futebolista": {
+      "Domingo há jogo. Treino a correr nestas ruas.": "mission-futebolista-f79939a6"
+    },
+    "mission-avo-minhota": {
+      "Este ouro é filigrana de Póvoa de Lanhoso. Foi da minha mãe.": "mission-avo-minhota-c0559f15",
+      "O meu neto Rúben levou a chave de casa e está lá no fundo da Rua do Souto. A pé não chegas a tempo — apanha um skate!": "mission-avo-minhota-ea371ee3",
+      "Ai, que rapaz tão rápido! Toma, um beijinho.": "mission-avo-minhota-7b563d42"
+    }
+  }
+}

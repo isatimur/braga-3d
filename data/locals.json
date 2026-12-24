@@ -128,7 +128,7 @@
         "kind": "way",
         "start": { "pt": "Perguntar o caminho", "en": "Ask the way", "ru": "Спросить дорогу", "reviewed": false },
         "where": { "pt": "Para onde queres ir?", "en": "Where do you want to go?", "ru": "Куда хочешь пойти?", "reviewed": false },
-        "answer": { "pt": "{m} m em linha reta, {side}. Segue a coluna de luz.", "en": "{m} m in a straight line, {side}. Follow the column of light.", "ru": "{m} м по прямой, {side}. Иди на столб света.", "reviewed": false },
+        "answer": { "voice": "{side}. Segue a coluna de luz.", "pt": "{m} m em linha reta, {side}. Segue a coluna de luz.", "en": "{m} m in a straight line, {side}. Follow the column of light.", "ru": "{m} м по прямой, {side}. Иди на столб света.", "reviewed": false },
         "arrived": { "pt": "Chegaste: {place}. A Dona Lurdes já sabe.", "en": "You are here: {place}. Dona Lurdes already knows.", "ru": "Ты на месте: {place}. Дона Лурдеш уже в курсе.", "reviewed": false },
         "places": [
           { "landmark": "arco-porta-nova", "name": { "pt": "Arco da Porta Nova", "en": "Arco da Porta Nova", "ru": "Арка Порта-Нова", "reviewed": false }, "gossip": { "pt": "Esse arco nunca teve portas. Imagina as correntes de ar!", "en": "That arch never had doors. Imagine the draught!", "ru": "У этой арки никогда не было дверей. Представь, какой сквозняк!", "reviewed": false } },
@@ -157,8 +157,8 @@
         "tap": { "pt": "Toca!", "en": "Kick!", "ru": "Бей!", "reviewed": false },
         "how": { "pt": "Toca quando a bola chegar à linha.", "en": "Kick when the ball reaches the line.", "ru": "Бей, когда мяч дойдёт до линии.", "reviewed": false },
         "count": { "pt": "Toques: {n}", "en": "Keep-ups: {n}", "ru": "Набито: {n}", "reviewed": false },
-        "win": { "pt": "{n} toques! Ensina-me isso! Recorde: {best}.", "en": "{n} keep-ups! Teach me that! Best: {best}.", "ru": "Набито: {n}! Научи меня! Рекорд: {best}.", "reviewed": false },
-        "again": { "pt": "A bola fugiu aos {n}. São precisos {goal}. Outra vez!", "en": "The ball got away at {n}. You need {goal}. Again!", "ru": "Мяч убежал на счёте {n}. Нужно {goal}. Давай ещё!", "reviewed": false }
+        "win": { "voice": "Ensina-me isso!", "pt": "{n} toques! Ensina-me isso! Recorde: {best}.", "en": "{n} keep-ups! Teach me that! Best: {best}.", "ru": "Набито: {n}! Научи меня! Рекорд: {best}.", "reviewed": false },
+        "again": { "voice": "A bola fugiu! Outra vez!", "pt": "A bola fugiu aos {n}. São precisos {goal}. Outra vez!", "en": "The ball got away at {n}. You need {goal}. Again!", "ru": "Мяч убежал на счёте {n}. Нужно {goal}. Давай ещё!", "reviewed": false }
       }
     }
   ]

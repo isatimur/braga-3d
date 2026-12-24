@@ -166,6 +166,7 @@ export const messages = {
   'Выключить радио': ['Desligar o rádio', 'Turn the radio off'],
   'Следующая станция': ['Próxima estação', 'Next station'],
   'Звуки города': ['Sons da cidade', 'City sounds'],
+  'Голоса персонажей': ['Vozes das personagens', 'Character voices'],
   'настройка…': ['a sintonizar…', 'tuning…'],
   'нет сигнала': ['sem sinal', 'no signal'],
   'Здесь нет улицы рядом. Выберите другое место.': ['Não há rua aqui perto. Escolha outro local.', 'No street near this point. Choose another place.'],

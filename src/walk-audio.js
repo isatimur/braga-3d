@@ -29,6 +29,8 @@ const STATION_KEY = 'braga.radio.station';
 const VOLUME_KEY = 'braga.radio.volume';
 const ROLL_GAIN = { board: 0.55, scooter: 0.16, bicycle: 0.2 };
 const SFX_KEY = 'braga.sfx.muted';
+const SFX_LEVEL = 0.8;
+const UNDER_SPEECH = { sfx: 0.35, radio: 0.25 };
 
 const readStore = (key, fallback) => {
   try {
@@ -83,9 +85,11 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
   let stationIndex = Math.max(0, STATIONS.findIndex((s) => s.id === readStore(STATION_KEY, 'rum')));
   let radioOn = false;
   let radioState = 'off';
-  radio.volume = Math.min(1, Math.max(0, Number(readStore(VOLUME_KEY, '0.6')) || 0.6));
+  let volume = Math.min(1, Math.max(0, Number(readStore(VOLUME_KEY, '0.6')) || 0.6));
+  let speech = false;
+  radio.volume = volume;
 
-  const emitRadio = () => onRadioChange({ on: radioOn, state: radioState, station: STATIONS[stationIndex], volume: radio.volume });
+  const emitRadio = () => onRadioChange({ on: radioOn, state: radioState, station: STATIONS[stationIndex], volume });
   radio.addEventListener('playing', () => { radioState = 'playing'; emitRadio(); });
   radio.addEventListener('waiting', () => { if (radioOn) { radioState = 'tuning'; emitRadio(); } });
   radio.addEventListener('error', () => {
@@ -94,13 +98,15 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     emitRadio();
   });
 
+  const sfxLevel = () => (sfxMuted ? 0 : SFX_LEVEL * (speech ? UNDER_SPEECH.sfx : 1));
+
   function ensure() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
     sfx = ctx.createGain();
-    sfx.gain.value = sfxMuted ? 0 : 0.8;
+    sfx.gain.value = sfxLevel();
     sfx.connect(ctx.destination);
     white = noiseBuffer(ctx, 2, false);
     pink = noiseBuffer(ctx, 4, true);
@@ -504,19 +510,26 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
   }
 
   function setVolume(v) {
-    radio.volume = Math.min(1, Math.max(0, v));
-    writeStore(VOLUME_KEY, radio.volume.toFixed(2));
+    volume = Math.min(1, Math.max(0, v));
+    radio.volume = volume * (speech ? UNDER_SPEECH.radio : 1);
+    writeStore(VOLUME_KEY, volume.toFixed(2));
     emitRadio();
   }
 
   function setSfxMuted(v) {
     sfxMuted = !!v;
     writeStore(SFX_KEY, sfxMuted ? '1' : '0');
-    if (sfx) sfx.gain.setTargetAtTime(sfxMuted ? 0 : 0.8, ctx.currentTime, 0.05);
+    if (sfx) sfx.gain.setTargetAtTime(sfxLevel(), ctx.currentTime, 0.05);
     if (sfxMuted) {
       stopRoll();
       setOrgan(0);
     }
+  }
+
+  function setSpeech(on) {
+    speech = on;
+    radio.volume = volume * (speech ? UNDER_SPEECH.radio : 1);
+    if (sfx) sfx.gain.setTargetAtTime(sfxLevel(), ctx.currentTime, 0.15);
   }
 
   return {
@@ -539,8 +552,9 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     prevStation: () => station(-1),
     setVolume,
     setSfxMuted,
+    setSpeech,
     get sfxMuted() { return sfxMuted; },
-    get radio() { return { on: radioOn, state: radioState, station: STATIONS[stationIndex], volume: radio.volume, paused: radio.paused }; },
+    get radio() { return { on: radioOn, state: radioState, station: STATIONS[stationIndex], volume, heard: radio.volume, paused: radio.paused }; },
     get context() { return ctx; },
     get out() { return sfx; },
   };

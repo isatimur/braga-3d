@@ -700,6 +700,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     radioPower.setAttribute('aria-label', r.on ? `${t('Выключить радио')}: ${r.station.name}` : t('Включить радио'));
   };
   const audio = createWalkAudio({ onRadioChange: showRadio });
+  for (const gesture of ['pointerup', 'click', 'keydown']) addEventListener(gesture, () => { if (active) audio.unlock(); }, { capture: true, passive: true });
   const showSfx = () => {
     sfxBtn.setAttribute('aria-pressed', String(!audio.sfxMuted));
     radioEl.dataset.sfx = audio.sfxMuted ? 'off' : 'on';
@@ -890,6 +891,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     hop.y = hop.v = 0;
     stepGap = 0;
     audio.start();
+    if (navigator.userActivation?.hasBeenActive) audio.unlock();
     vel.x = vel.z = 0;
     walked = 0;
     held.clear();

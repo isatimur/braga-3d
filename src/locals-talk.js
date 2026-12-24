@@ -1,5 +1,6 @@
 import { language, t } from './i18n.js';
 import { BASS, BEAT_S, CLAPS, CLAPS_TO_WIN, CLAP_WINDOW_S, COUNT_IN, TUNE, clapsOnBeat, createKeepUps, fill, metCount, pitchOf } from './locals-core.js';
+import { spoken, wayWords } from './voices-core.js';
 import './locals.css';
 
 const NUTS = 6;
@@ -35,9 +36,14 @@ function quickButton(label, press) {
   return node;
 }
 
-export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour }) {
+export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour, aloud }) {
   const { ui } = doc;
   let running = null;
+
+  const tells = (say, line, values) => {
+    say(text(line, values));
+    aloud(spoken(line, values));
+  };
 
   function clapGame(person, stage, say) {
     const { play } = person;
@@ -66,7 +72,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
         if (heard < TUNE_END_S) return true;
         const n = clapsOnBeat(taps, sound.lateS());
         const won = n >= CLAPS_TO_WIN;
-        say(text(won ? play.win : play.again, { n, total: CLAPS }));
+        tells(say, won ? play.win : play.again, { n, total: CLAPS });
         tell('claps', n);
         if (won) sound.win();
         return false;
@@ -82,6 +88,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
     act('crumbs');
     sound.crumbs();
     say(text(play.thanks));
+    aloud(spoken(play.thanks), said.say);
     const words = el('p', 'lc-say', said.say);
     words.lang = 'pt-PT';
     stage.append(words, el('p', '', text(said)));
@@ -93,14 +100,14 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
     let left = NUTS;
     act('cone');
     sound.win();
-    say(text(play.gift));
+    tells(say, play.gift);
     const row = el('div', 'lc-row');
     for (let k = 1; k <= NUTS; k++) {
       const nut = button('lc-nut', null, () => {
         nut.disabled = true;
         left--;
         sound.crunch();
-        say(text(left ? play.eaten : play.done, { n: left }));
+        tells(say, left ? play.eaten : play.done, { n: left });
         row.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
         if (left) return;
         stage.replaceChildren();
@@ -119,14 +126,14 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
     const { play } = person;
     const question = play.questions[store.read().asked % play.questions.length];
     store.update((save) => { save.asked += 1; });
-    say(text(question.ask));
+    tells(say, question.ask);
     const row = el('div', 'lc-row');
     question.choices.forEach((choice, k) => {
       row.append(button('', choice, () => {
         const right = k === question.answer;
         for (const other of row.children) other.disabled = true;
         row.children[question.answer].classList.add('is-right');
-        say(text(right ? play.right : play.wrong, { answer: question.choices[question.answer] }));
+        tells(say, right ? play.right : play.wrong, { answer: question.choices[question.answer] });
         if (right) sound.win();
         else sound.miss();
         rest();
@@ -139,7 +146,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
 
   function directions(person, stage, say) {
     const { play } = person;
-    say(text(play.where));
+    tells(say, play.where);
     const row = el('div', 'lc-row');
     for (const place of play.places) {
       row.append(button('', text(place.name), () => {
@@ -147,6 +154,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
         if (!way) return;
         showWay(place, text(play.arrived, { place: text(place.name) }));
         say(`${text(place.gossip)} ${text(play.answer, { m: way.metres, side: text(ui[way.side]) })}`);
+        aloud(spoken(place.gossip), wayWords(play, ui[way.side]));
         sound.note();
       }));
     }
@@ -183,7 +191,7 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
         const n = game.count;
         const best = store.update((save) => { save.keepups = Math.max(save.keepups, n); }).keepups;
         const won = n >= play.goal;
-        say(text(won ? play.win : play.again, { n, best, goal: play.goal }));
+        tells(say, won ? play.win : play.again, { n, best, goal: play.goal });
         tell('keepups', n);
         if (won) sound.win();
         else sound.miss();
@@ -206,13 +214,14 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
     const unlessLastTap = (press) => () => { if (performance.now() - restedAt > LAST_TAP_MS) press(); };
     const start = button('is-main', text(person.play.start), unlessLastTap(() => {
       stage.replaceChildren();
+      aloud();
       running = PLAYS[person.play.kind](person, stage, say, rest);
       row.hidden = !!running;
     }));
     const more = button('', text(ui.more), unlessLastTap(() => {
       line = (line + 1) % person.lines.length;
       stage.replaceChildren();
-      say(text(person.lines[line]));
+      tells(say, person.lines[line]);
     }));
     row.addEventListener('keydown', (event) => { if (event.repeat) event.preventDefault(); });
     function rest() {

@@ -32,9 +32,24 @@ export function onVoices(cb) {
   return () => speechSynthesis.removeEventListener?.('voiceschanged', f);
 }
 
+let beforeSpeech = () => {};
+export function onSpeech(cb) {
+  beforeSpeech = cb;
+}
+
+export function stopSpeech() {
+  if (!canSpeak()) return;
+  try {
+    speechSynthesis.cancel();
+  } catch {
+    return;
+  }
+}
+
 // speaks text with this voice; false when it cannot (no API, no voice, a throw)
 export function speak(text, voice, lang) {
   if (!canSpeak() || !voice) return false;
+  beforeSpeech();
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
