@@ -23,6 +23,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { S } from './geo.js';
 import { createCrowdModels } from './crowd-models.js';
 import { createBikes } from './vehicle-models.js';
+import { NOTICE, createGreetings, lookTurn, roomAcross, sidestep } from './street-manners.js';
 
 // a person nearer the camera than this is a rigged model (crowd-models.js)
 const MODEL_NEAR = 35 * S;
@@ -505,6 +506,8 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
   const whz = new Float32Array(NW);
   const why = new Float32Array(NW);
   const wt = new Int32Array(NW);
+  const wax = new Float32Array(NW);
+  const waz = new Float32Array(NW);
   const STEP = lanes.step; // world units between samples
   const BASEV = (1.35 * S) / STEP;
   for (let i = 0; i < NW; i++) {
@@ -566,6 +569,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     if (ws[i] > LN[l] - 1) ws[i] = LN[l] - 1;
     wd[i] = rnd() < 0.5 ? 1 : -1;
     whop[i] = 0;
+    wax[i] = waz[i] = 0;
     return true;
   }
 
@@ -615,6 +619,23 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     else ws[i] = s;
   }
   const pos = { x: 0, y: 0, z: 0, hx: 0, hz: 1 };
+  const SIDESTEP_RATE = 5;
+  const NO_ROOM = { min: 0, max: 0 };
+  const near = (p, hero) => !!hero && (p.x - hero.x) ** 2 + (p.z - hero.z) ** 2 < NOTICE * NOTICE;
+  function laneRoom(i) {
+    if (whop[i]) return NO_ROOM;
+    const k = LS[wl[i]] + Math.min(LN[wl[i]] - 1, Math.max(0, Math.round(ws[i])));
+    return roomAcross(H[k], H[k] * wf[i], wd[i]);
+  }
+  function giveWay(i, hero, dt) {
+    const p = locate(i);
+    const rx = -p.hz;
+    const rz = p.hx;
+    const shift = near(p, hero) ? sidestep(p, hero, wax[i] * rx + waz[i] * rz, laneRoom(i)) : 0;
+    const k = 1 - Math.exp(-dt * SIDESTEP_RATE);
+    wax[i] += (rx * shift - wax[i]) * k;
+    waz[i] += (rz * shift - waz[i]) * k;
+  }
   function locate(i) {
     if (whop[i]) {
       const k = wt[i];
@@ -838,10 +859,27 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
   // part: the part of the walking crowd placed (a smaller circle at street
   // level keeps the same density with fewer people)
   let lastR = 0;
-  function update(dt, camera, frustum, { fx, fz, R, on, demand, spotOk, camDist, part = 1, night = 0 }) {
+  const greetings = createGreetings();
+  const greeter = { x: 0, headY: 0, z: 0, on: false };
+  const manner = { look: 0, wave: 0 };
+  function manners(key, seed, p, hero) {
+    manner.look = manner.wave = 0;
+    if (!near(p, hero)) return manner;
+    manner.look = lookTurn(p, hero);
+    manner.wave = greetings.wave(key, seed, p, hero, time);
+    if (greetings.isGreeting(key, time)) {
+      greeter.on = true;
+      greeter.x = p.x;
+      greeter.headY = models.headY(key) ?? p.y;
+      greeter.z = p.z;
+    }
+    return manner;
+  }
+  function update(dt, camera, frustum, { fx, fz, R, on, demand, spotOk, camDist, part = 1, night = 0, hero = null }) {
     time += dt;
     uniforms.uPTime.value = time;
     onFrame = on;
+    greeter.on = false;
     group.visible = on;
     if (!on) {
       wasOn = false;
@@ -884,8 +922,13 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     const NEAR2 = MODEL_NEAR * MODEL_NEAR;
     const SEATED_NEAR2 = SEATED_MODEL_NEAR * SEATED_MODEL_NEAR;
     for (let i = 0; i < active; i++) {
-      if (dt > 0) step(i, dt);
+      if (dt > 0) {
+        step(i, dt);
+        giveWay(i, hero, dt);
+      }
       const p = locate(i);
+      p.x += wax[i];
+      p.z += waz[i];
       const d2 = (p.x - fx) ** 2 + (p.z - fz) ** 2;
       if (d2 > R2) {
         // walked out of the circle: back in somewhere near the focus
@@ -896,6 +939,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
       shownWalkers++;
       if (close && wkind[i] !== 4 && (p.x - cx) ** 2 + (p.z - cz) ** 2 < NEAR2) {
         if (models.show(i, wkind[i], i, p.x, p.y, p.z, p.hx, p.hz, wsc[i], (wv[i] * STEP) / S, dt)) {
+          models.notice(i, dt, manners(i, i, p, dt > 0 ? hero : null));
           n++;
           continue;
         }
@@ -928,7 +972,9 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
           if (!inView(frustum, x, spots.y[i] + 0.2, z, 0.6)) continue;
           const yaw = spots.yaw[i];
           if (close && sBuild[i] !== 4 && (x - cx) ** 2 + (z - cz) ** 2 < (spots.sit[i] ? SEATED_NEAR2 : NEAR2)) {
-            if (models.show(100000 + i, sBuild[i], i, x, spots.y[i], z, Math.sin(yaw), Math.cos(yaw), spots.sit[i] ? 1 : sSc[i], 0, dt, !!spots.sit[i])) {
+            const p = { x, y: spots.y[i], z, hx: Math.sin(yaw), hz: Math.cos(yaw) };
+            if (models.show(100000 + i, sBuild[i], i, x, p.y, z, p.hx, p.hz, spots.sit[i] ? 1 : sSc[i], 0, dt, !!spots.sit[i])) {
+              models.notice(100000 + i, dt, manners(100000 + i, i, p, dt > 0 ? hero : null));
               shownStaying++;
               n++;
               continue;
@@ -963,6 +1009,8 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
           dOwner[i] = owner;
         }
         const o = locate(owner);
+        o.x += wax[owner];
+        o.z += waz[owner];
         const side = dSide[i];
         const px = -o.hz;
         const pz = o.hx;
@@ -1044,6 +1092,9 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     },
     get shown() {
       return shown;
+    },
+    get greeter() {
+      return greeter.on ? greeter : null;
     },
     get shownWalkers() {
       return shownWalkers;

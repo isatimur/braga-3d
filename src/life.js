@@ -1339,7 +1339,7 @@ export function createLife(ctx) {
   let street = null;
   function makeStreet() {
     street = safe('streetscape', () =>
-      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt, crowdAt: ctx.crowdAt, clearStreet: ctx.clearStreet }),
+      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt, crowdAt: ctx.crowdAt, hero: ctx.hero, showGreeting: ctx.showGreeting, clearStreet: ctx.clearStreet }),
     );
     if (street) {
       group.add(street.object);
@@ -1446,6 +1446,7 @@ export function createLife(ctx) {
       built.people.setMarketOpen(!!(st && clk && MARKET_DAYS.has(clk.weekday) && st.hour >= 8 && st.hour < 20));
     }
     if (layerOn.street) street?.update(adt, frustum, view);
+    else ctx.showGreeting?.(null);
     if (layerOn.live) {
       air?.update(adt, dt, view);
       buses?.update(adt, dt, view);

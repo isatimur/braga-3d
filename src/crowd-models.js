@@ -11,6 +11,7 @@ import { S } from './geo.js';
 import { netProfile } from './net-adapt.js';
 import { createSeatedPose } from './seated-pose.js';
 import { nightMaterials } from './walk-night.js';
+import { createNoticePose } from './street-manners.js';
 
 const DIR = 'assets/characters/3d/';
 // file, height in metres, the crowd kinds it may stand for (people.js:
@@ -65,7 +66,7 @@ export function createCrowdModels(group) {
             ai.play();
             aw.setEffectiveWeight(0);
             mixer.update(0);
-            const slot = { m, root, mixer, aw, ai, seat: createSeatedPose(root, model), clock: 0, owner: null, seen: 0 };
+            const slot = { m, root, mixer, aw, ai, seat: createSeatedPose(root, model), notice: createNoticePose(root, model), clock: 0, owner: null, seen: 0 };
             group.add(root);
             free[m].push(slot);
             all.push(slot);
@@ -96,6 +97,7 @@ export function createCrowdModels(group) {
     if (m < 0) return null;
     s = free[m].pop();
     s.owner = key;
+    s.notice?.reset();
     s.aw.time = (seed * 0.37) % s.aw.getClip().duration; // people do not walk in step
     held.set(key, s);
     return s;
@@ -142,6 +144,11 @@ export function createCrowdModels(group) {
       }
       return true;
     },
+    notice(key, dt, { look, wave }) {
+      const s = held.get(key);
+      s.notice?.apply(dt, look, wave, s.clock);
+    },
+    headY: (key) => held.get(key)?.notice?.headY() ?? null,
     // after a frame: the clones nobody asked for go back to the pool
     end() {
       for (const [key, s] of held) {
