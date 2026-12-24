@@ -38,6 +38,7 @@ import { createPeople, pedestrianDemand } from './people.js';
 import { LEAF_GLSL } from './nature.js';
 import { MAT } from './models/kit.js';
 import { FURNITURE_TYPES } from './street-kinds.js';
+import { floorCell, edgeTriangles } from './carpet-edge.js';
 
 // ------------------------------------------------------------ calçada
 // pattern ids (aPat.x): 0 none (the vertex colour)
@@ -452,6 +453,7 @@ function part(geo, color, glow = 0) {
 // metres; y: the bottom
 const boxG = (w, h, d, x, y, z, color, glow = 0) => part(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), color, glow);
 const cylG = (rt, rb, h, seg, x, y, z, color, glow = 0) => part(new THREE.CylinderGeometry(rt, rb, h, seg, 1, false).translate(x, y + h / 2, z), color, glow);
+const openTube = (r, h, seg, x, y, z, color) => part(new THREE.CylinderGeometry(r, r, h, seg, 1, true).translate(x, y + h / 2, z), color);
 const coneG = (r, h, seg, x, y, z, color) => part(new THREE.ConeGeometry(r, h, seg, 1, true).translate(x, y + h / 2, z), color);
 const icoG = (r, x, y, z, color) => part(new THREE.IcosahedronGeometry(r, 0).translate(x, y, z), color);
 // a tree crown: 80 faces, each corner pushed in or out a little (the same at
@@ -488,6 +490,17 @@ function merged(parts) {
   return g;
 }
 const IRON = 0x1d2621;
+const CHAIR_WOOD = 0x9a6a3f;
+const CUP = 0xf4efe4;
+const chairParts = (side) => [
+  boxG(0.42, 0.035, 0.4, side * 0.66, 0.395, 0, CHAIR_WOOD),
+  ...[-0.17, 0.17].flatMap((z) => [
+    openTube(0.018, 0.42, 3, side * 0.48, -0.02, z, IRON),
+    openTube(0.018, 0.88, 3, side * 0.88, -0.02, z, IRON),
+  ]),
+  boxG(0.03, 0.09, 0.36, side * 0.87, 0.74, 0, CHAIR_WOOD),
+  boxG(0.03, 0.09, 0.36, side * 0.87, 0.58, 0, CHAIR_WOOD),
+];
 // +z is the front (a bench's seat faces +z)
 const FURNITURE = {
   // a tall street lamp under the roads.js glow (7 m)
@@ -517,10 +530,10 @@ const FURNITURE = {
       cylG(0.38, 0.38, 0.04, 8, 0, 0.7, 0, 0xd8d2c4),
       cylG(0.035, 0.035, 0.72, 4, 0, -0.02, 0, 0x55595d),
       cylG(0.22, 0.22, 0.03, 6, 0, 0, 0, 0x55595d),
-      boxG(0.42, 0.45, 0.4, -0.66, -0.02, 0, 0x5d6266),
-      boxG(0.05, 0.42, 0.4, -0.9, 0.43, 0, 0x5d6266),
-      boxG(0.42, 0.45, 0.4, 0.66, -0.02, 0, 0x5d6266),
-      boxG(0.05, 0.42, 0.4, 0.9, 0.43, 0, 0x5d6266),
+      ...chairParts(-1),
+      ...chairParts(1),
+      cylG(0.04, 0.028, 0.065, 5, -0.2, 0.74, 0.12, CUP),
+      cylG(0.04, 0.028, 0.065, 5, 0.21, 0.74, -0.1, CUP),
     ]),
   // a parasol; the instance colour tints it
   umbrella: () => merged([cylG(0.025, 0.025, 2.3, 4, 0, 0, 0, 0xe8e4da), coneG(1.35, 0.42, 8, 0, 1.98, 0, 0xf6f2ea), cylG(1.35, 1.35, 0.12, 8, 0, 1.86, 0, 0xf6f2ea)]),
@@ -895,22 +908,27 @@ function build(ctx, group, doc, pois, stats) {
     ar.floor = '';
     for (const f of marks.floors) {
       if (f.x1 < x0 || f.x0 > x1 || f.z1 < z0 || f.z0 > z1) continue;
-      const cy = (i, j) => f.Y[j * f.nx + i];
       let any = false;
       for (let j = 0; j < f.nz - 1; j++) {
         for (let i = 0; i < f.nx - 1; i++) {
-          const a = cy(i, j);
-          const b = cy(i + 1, j);
-          const c = cy(i, j + 1);
-          const d = cy(i + 1, j + 1);
-          if (!Number.isFinite(a + b + c + d)) continue;
+          const cell = floorCell(f, i, j);
+          if (!cell) continue;
+          const [a, b, c, d] = cell.heights;
           const x = f.x0 + i * f.STEP;
           const z = f.z0 + j * f.STEP;
           const mx = x + f.STEP / 2;
           const mz = z + f.STEP / 2;
-          if (!pip(ar.poly, mx, mz) || !pip(f.poly, mx, mz)) continue;
           const L = 0.012;
           const P = (px, pz, py) => ({ x: px, z: pz, y: py + L });
+          if (cell.edge) {
+            for (const [p, q, r] of edgeTriangles(f.poly, cell.heights, x, z, f.STEP)) {
+              if (!pip(ar.poly, (p.x + q.x + r.x) / 3, (p.z + q.z + r.z) / 3)) continue;
+              tri(CT, P(p.x, p.z, p.y), P(q.x, q.z, q.y), P(r.x, r.z, r.y), ar.pat);
+              any = true;
+            }
+            continue;
+          }
+          if (!pip(ar.poly, mx, mz) || !pip(f.poly, mx, mz)) continue;
           tri(CT, P(x, z, a), P(x + f.STEP, z, b), P(x + f.STEP, z + f.STEP, d), ar.pat);
           tri(CT, P(x, z, a), P(x + f.STEP, z + f.STEP, d), P(x, z + f.STEP, c), ar.pat);
           any = true;

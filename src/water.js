@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { anisotropy } from './aniso.js';
+import { WATER_LIFT } from './basins.js';
 
 const TAU = Math.PI * 2;
 
@@ -590,7 +591,7 @@ export function createWater({ data, areas, project, heightAt }) {
     // gets no bank foam (a tank or a fountain pool with a stone rim)
     const tiny = Math.max(...dist) < 1;
     verts.forEach((v, i) => {
-      pos.push(v.x, (flat ? lo : heightAt(v.x, v.z)) + LIFT * 0.7, v.z);
+      pos.push(v.x, (flat ? lo : heightAt(v.x, v.z)) + WATER_LIFT, v.z);
       flow.push(0, 0);
       shore.push(tiny ? 3 : dist[i]);
     });

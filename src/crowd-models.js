@@ -1,7 +1,7 @@
 // The people nearest the camera as rigged, textured models (people.js draws
 // the rest of the crowd as instanced figures). Eight passers-by, each with a
 // walk clip; a person who stands plays the walker's idle clip (all the models
-// share one skeleton layout). A few clones of each model are made once; a
+// share one skeleton layout), a person who sits holds seated-pose.js's pose. A few clones of each model are made once; a
 // person close to the camera borrows a clone and gives it back when far.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,6 +9,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { clipForBody, fitToHeight, inPlace, legsOf } from './character-model.js';
 import { S } from './geo.js';
 import { netProfile } from './net-adapt.js';
+import { createSeatedPose } from './seated-pose.js';
 
 const DIR = 'assets/characters/3d/';
 // file, height in metres, the crowd kinds it may stand for (people.js:
@@ -59,7 +60,9 @@ export function createCrowdModels(group) {
             const ai = mixer.clipAction(stand);
             aw.play();
             ai.play();
-            const slot = { m, root, mixer, aw, ai, owner: null, seen: 0 };
+            aw.setEffectiveWeight(0);
+            mixer.update(0);
+            const slot = { m, root, mixer, aw, ai, seat: createSeatedPose(root, model), clock: 0, owner: null, seen: 0 };
             group.add(root);
             free[m].push(slot);
             all.push(slot);
@@ -114,10 +117,10 @@ export function createCrowdModels(group) {
     },
     // place the model of person `key` this frame; false: draw the instanced figure
     // speedMs: ground speed (metres per second), 0 for a person who stands
-    show(key, kind, seed, x, y, z, hx, hz, scale, speedMs, dt) {
+    show(key, kind, seed, x, y, z, hx, hz, scale, speedMs, dt, seated = false) {
       if (state !== 'ready') return false;
       const s = take(key, kind, seed);
-      if (!s) return false;
+      if (!s || (seated && !s.seat)) return false;
       s.seen = frame;
       s.root.visible = true;
       s.root.position.set(x, y, z);
@@ -127,7 +130,12 @@ export function createCrowdModels(group) {
       s.aw.setEffectiveWeight(walking ? 1 : 0);
       s.ai.setEffectiveWeight(walking ? 0 : 1);
       s.aw.timeScale = walking ? THREE.MathUtils.clamp(speedMs / WALK_MS, 0.5, 1.8) : 1;
-      s.mixer.update(dt);
+      s.clock += dt;
+      if (seated) s.seat.sit(s.clock, seed);
+      else {
+        s.seat?.stand();
+        s.mixer.update(dt);
+      }
       return true;
     },
     // after a frame: the clones nobody asked for go back to the pool
