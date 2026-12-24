@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### The iPhone build runs daily, not on every PR (2026-12-24, branch ios-app-daily)
+- The owner's decision. GitHub often had no macOS machine, and a site PR waited hours for the `ios-app` job.
+- `.github/workflows/ios-app.yml` builds the app for a PR that changes `app/`, once a day on `main` (04:17 UTC), and by hand. A site change that breaks the app shows within a day, not on its PR. Before an App Store release, run it by hand.
+- `walk-budget` still runs on macOS for every PR, so it can still wait for a machine.
+
 ### A live table and a rating under every game (2026-12-23, branch leaderboards)
 - Owner's ask: a tournament table and ratings under each game, live, on a Cloudflare Worker with a database. Spec: `docs/specs/scores-v1.md`.
 - Under every scored game in the Games sheet: medals, a rating from 0 to 100, the city table (live) and a table of the player and friends (on the device). A challenge link brings a friend's result into the table.
