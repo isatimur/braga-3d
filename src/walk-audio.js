@@ -542,5 +542,6 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     get sfxMuted() { return sfxMuted; },
     get radio() { return { on: radioOn, state: radioState, station: STATIONS[stationIndex], volume: radio.volume, paused: radio.paused }; },
     get context() { return ctx; },
+    get out() { return sfx; },
   };
 }

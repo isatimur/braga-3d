@@ -1864,6 +1864,22 @@
         "2026-12-24: check-rides all passed on desktop, a phone profile and a simulated gamepad; screenshots read"
       ],
       "notes": "No real phone or gamepad was tested. The Portuguese lines are not checked by a native reader."
+    },
+    {
+      "id": "street-sounds",
+      "priority": 85,
+      "area": "walk",
+      "title": "Hear the fountains, cafés, Christmas market and traffic",
+      "user_visible_behavior": "In the walk a fountain, a café terrace, the market stalls and a busy road sound louder as the walker comes near, from their own side. The sound switch of the walk mutes them.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/street-sounds.test.mjs",
+        "node scripts/check-street-sounds.mjs --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: check-street-sounds all passed: each place plays its own sound, the switch stops them and brings them back, leaving the walk ends them"
+      ],
+      "notes": "The sounds are made with ElevenLabs, not recorded in Braga. The levels are not judged by ear on a real phone."
     }
   ]
 }

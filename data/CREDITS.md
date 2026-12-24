@@ -300,6 +300,15 @@ Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an ac
 
 `assets/characters/portraits/*.webp`: pictures of these nine models, rendered by `scripts/make-hero-portraits.mjs`.
 
+## Street sounds
+
+`assets/sounds/*.mp3`: four loops of 14 s, generated for this project on 2026-12-24 with ElevenLabs (model `eleven_text_to_sound_v3`) from text prompts only. They are not recordings of Braga. The prompts:
+
+- `fountain.mp3`: "Close steady recording of a stone baroque fountain in a town square, water falling into a basin, no people, no birds, no music."
+- `cafe.mp3`: "Outdoor cafe terrace in a European town, soft murmur of many people talking far away with no understandable words, cups, spoons and plates, no music."
+- `market.mp3`: "Christmas market in a European town square in the evening, happy crowd murmur with no understandable words, light sleigh bells now and then, sizzling food stall, no music, no speech close up."
+- `traffic.mp3`: "City street with light traffic heard from the pavement, a few cars and one bus passing slowly on asphalt, no horns, no sirens, no voices."
+
 ## Street vehicles
 
 `assets/vehicles/*.glb`: five generic vehicles, generated for this project on 2026-11-30 with Higgsfield (model `tripo_3d`, Tripo text-to-3D, textured, 3000-4000 faces) from text prompts only: no reference images, no brand, no logo. `scripts/optimise-vehicle.py` (Blender) then set each to its real length, turned its front to +z, stood it on y = 0, reduced it to 2200-2400 triangles and kept only the colour map (512 px WebP). The prompts:
