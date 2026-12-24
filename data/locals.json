@@ -15,6 +15,77 @@
     "behind": { "pt": "atrás de ti", "en": "behind you", "ru": "позади тебя", "reviewed": false },
     "left": { "pt": "à tua esquerda", "en": "to your left", "ru": "слева от тебя", "reviewed": false }
   },
+  "song": {
+    "ui": {
+      "help": { "pt": "Ajudar com a canção", "en": "Help with the song", "ru": "Помочь с песней", "reviewed": false },
+      "ask": { "pt": "E a canção da Marta?", "en": "What about Marta's song?", "ru": "Про песню Марты", "reviewed": false },
+      "choose": { "pt": "Dar nome à canção", "en": "Name the song", "ru": "Дать песне имя", "reviewed": false },
+      "again": { "pt": "Tocar a nossa canção", "en": "Play our song", "ru": "Сыграть нашу песню", "reviewed": false },
+      "count": { "pt": "A canção: {n} de {total} pedaços", "en": "The song: {n} of {total} pieces", "ru": "Песня: {n} из {total} кусочков", "reviewed": false },
+      "missing": { "pt": "Falta falar com: {name}. {m} m em linha reta, {side}.", "en": "Still to ask: {name}. {m} m in a straight line, {side}.", "ru": "Осталось спросить: {name}. {m} м по прямой, {side}.", "reviewed": false },
+      "back": { "pt": "Já tens tudo. A Marta está à espera: {m} m, {side}.", "en": "You have it all. Marta is waiting: {m} m, {side}.", "ru": "Всё собрано. Марта ждёт: {m} м, {side}.", "reviewed": false },
+      "piece": { "pt": "Um pedaço da canção!", "en": "A piece of the song!", "ru": "Кусочек песни!", "reviewed": false },
+      "clap": { "pt": "Palmas!", "en": "Clap!", "ru": "Хлопать!", "reviewed": false },
+      "final_big": { "pt": "«{title}»", "en": "“{title}”", "ru": "«{title}»", "reviewed": false },
+      "final": { "pt": "A canção da Marta já tem nome.", "en": "Marta's song has a name now.", "ru": "Теперь у песни Марты есть имя.", "reviewed": false }
+    },
+    "ask": { "pt": "Falta-me a letra e falta-me o nome. Ajudas-me? Cada vizinho sabe um bocadinho.", "en": "I have no words and no name. Will you help me? Each neighbour knows a little piece.", "ru": "Не хватает слов и названия. Поможешь? Каждый сосед знает маленький кусочек.", "reviewed": false },
+    "wait": { "pt": "Ainda falta um bocadinho. Pergunta aos vizinhos!", "en": "A little piece is still missing. Ask the neighbours!", "ru": "Кусочка ещё не хватает. Спроси соседей!", "reviewed": false },
+    "name": { "pt": "Está tudo aqui! Só falta o nome. Escolhe tu.", "en": "It is all here! Only the name is missing. You choose.", "ru": "Всё здесь! Не хватает только названия. Выбирай ты.", "reviewed": false },
+    "pieces": [
+      {
+        "from": "avo",
+        "say": { "pt": "Diz-lhe assim: devagar se vai ao longe. Os pombos concordam.", "en": "Tell her this: slowly one goes far. The pigeons agree.", "ru": "Передай ей: тише едешь — дальше будешь. Голуби согласны.", "reviewed": false },
+        "verse": { "pt": "Devagar, devagar, que a noite é nossa,", "en": "Slowly, slowly, for the night is ours,", "ru": "Потихоньку, не спеша, этот вечер наш,", "reviewed": false },
+        "cheer": { "pt": "Bravo! Até os pombos ficaram.", "en": "Bravo! Even the pigeons stayed.", "ru": "Браво! Даже голуби остались.", "reviewed": false }
+      },
+      {
+        "from": "castanhas",
+        "say": { "pt": "Põe lá o cheiro das castanhas. Sem isso, não é inverno em Braga!", "en": "Put the smell of chestnuts in it. Without that, it is not winter in Braga!", "ru": "Добавь запах каштанов. Без него в Браге и зима не зима!", "reviewed": false },
+        "verse": { "pt": "Cheira a lume e a castanhas na praça,", "en": "The square smells of fire and chestnuts,", "ru": "Пахнет дымом и каштанами на площади,", "reviewed": false },
+        "cheer": { "pt": "Castanhas para a banda toda!", "en": "Chestnuts for the whole band!", "ru": "Каштаны всей группе!", "reviewed": false }
+      },
+      {
+        "from": "estudante",
+        "say": { "pt": "A Sé foi consagrada em 1089. E Sé rima com café!", "en": "The Sé was consecrated in 1089. And Sé rhymes with café!", "ru": "Собор Се освятили в 1089 году. А «Се» рифмуется с «кафе»!", "reviewed": false },
+        "verse": { "pt": "Nas pedras da Sé dormem os séculos,", "en": "Centuries sleep in the stones of the Sé,", "ru": "Спят века в камнях собора,", "reviewed": false },
+        "cheer": { "pt": "Esta tem de sair no exame!", "en": "This one must be in the exam!", "ru": "Это должно быть на экзамене!", "reviewed": false }
+      },
+      {
+        "from": "vizinha",
+        "say": { "pt": "O Fausto canta quando julga que ninguém ouve. Mas eu não disse nada!", "en": "Fausto sings when he thinks nobody hears. But I said nothing!", "ru": "Фаушту поёт, когда думает, что никто не слышит. Но я ничего не говорила!", "reviewed": false },
+        "verse": { "pt": "E há quem cante sem saber que o ouvem.", "en": "And someone sings, not knowing he is heard.", "ru": "И кто-то поёт, не зная, что его слышат.", "reviewed": false },
+        "cheer": { "pt": "Eu já sabia. Mas é linda!", "en": "I knew it already. But it is lovely!", "ru": "Я и так всё знала. Но красиво!", "reviewed": false }
+      },
+      {
+        "from": "bola",
+        "say": { "pt": "O ritmo é fácil! Faz como a bola: pum, pum, pá!", "en": "The rhythm is easy! Do it like the ball: boom, boom, pah!", "ru": "Ритм простой! Делай как мяч: бум, бум, па!", "reviewed": false },
+        "verse": { "pt": "Pum, pum, pá, bate a bola no chão,", "en": "Boom, boom, pah, the ball hits the ground,", "ru": "Бум, бум, па — мяч стучит по земле,", "reviewed": false },
+        "cheer": { "pt": "Outra! Outra!", "en": "Again! Again!", "ru": "Ещё! Ещё!", "reviewed": false }
+      }
+    ],
+    "last_verse": { "pt": "E Braga inteira marca o compasso.", "en": "And all of Braga keeps the beat.", "ru": "И вся Брага держит ритм.", "reviewed": false },
+    "titles": [
+      {
+        "id": "devagar", "rhythm": "slow", "tempo": 0.82, "color": "#8fb8ff",
+        "name": { "pt": "Devagar", "en": "Devagar (Slowly)", "ru": "Devagar («Не спеша»)", "reviewed": false },
+        "reply": { "pt": "Devagar! Então toco com calma, como o avô Albino.", "en": "Devagar! Then I play it calmly, like Grandpa Albino.", "ru": "Devagar! Тогда сыграю спокойно, как дедушка Албину.", "reviewed": false },
+        "after": { "pt": "A nossa canção chama-se Devagar. Já ninguém passa a correr.", "en": "Our song is called Devagar. Nobody rushes past any more.", "ru": "Наша песня называется Devagar. Теперь никто не пробегает мимо.", "reviewed": false }
+      },
+      {
+        "id": "quentes", "rhythm": "even", "tempo": 1, "color": "#ffb35c",
+        "name": { "pt": "Quentes e Boas", "en": "Quentes e Boas (Hot and Good)", "ru": "Quentes e Boas («Горячие, вкусные»)", "reviewed": false },
+        "reply": { "pt": "Quentes e Boas! O Fausto vai chorar de alegria.", "en": "Quentes e Boas! Fausto will cry with joy.", "ru": "Quentes e Boas! Фаушту заплачет от радости.", "reviewed": false },
+        "after": { "pt": "A nossa canção chama-se Quentes e Boas. O Fausto canta-a o dia todo.", "en": "Our song is called Quentes e Boas. Fausto sings it all day.", "ru": "Наша песня называется Quentes e Boas. Фаушту поёт её целый день.", "reviewed": false }
+      },
+      {
+        "id": "pum", "rhythm": "fast", "tempo": 1.2, "color": "#7fe08a",
+        "name": { "pt": "Pum, Pum, Pá", "en": "Pum, Pum, Pá (Boom, Boom, Pah)", "ru": "Pum, Pum, Pá («Бум, бум, па»)", "reviewed": false },
+        "reply": { "pt": "Pum, Pum, Pá! O Dinis já está aos saltos.", "en": "Pum, Pum, Pá! Dinis is already jumping.", "ru": "Pum, Pum, Pá! Диниш уже прыгает.", "reviewed": false },
+        "after": { "pt": "A nossa canção chama-se Pum, Pum, Pá. O bairro inteiro sabe o ritmo.", "en": "Our song is called Pum, Pum, Pá. The whole neighbourhood knows the beat.", "ru": "Наша песня называется Pum, Pum, Pá. Этот ритм знает весь район.", "reviewed": false }
+      }
+    ]
+  },
   "people": [
     {
       "id": "musica",

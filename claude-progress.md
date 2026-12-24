@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### The song without a name (2026-12-24, branch song-without-name)
+- The owner asked for more story. Marta, the street musician, has a tune with no words and no name. Each of the five other neighbours gives one line. Then the player picks one of three names, and the name changes the concert: its speed, its rhythm, the colour of the sparks and what Marta says after. The neighbours come and stand around her, and it is evening.
+- `data/locals.json` holds the texts (`song`), `src/locals-song.js` the rules and the score, `src/locals-talk.js` the talk and the concert. The save lies beside the other neighbour data; an old save stays valid.
+- The evening is on loan. The link, the storage and the time buttons keep the player's own time. The day comes back when the player is 90 m away or leaves the walk; closing the sheet stops the music only. A morning, day or sunset picked by hand during the concert stays; the walk itself shows no time buttons.
+- 19 new recordings with the same voices. Each was written down again by a speech recogniser and compared with its text.
+- `nightMaterials` leaves vertex-coloured materials alone: its lift turned the props of the neighbours white.
+- Known and left: nobody from Portugal has read the texts or judged the voices. The lines of the song are shown, not sung.
+
 ### Passers-by notice the player (2026-12-24, branch passers-react)
 - The owner asked for a livelier street. A passer-by within 6 m of the walker turns the head to the walker, and one who walks straight at the walker steps aside. Now and then one of them waves and says good morning, good afternoon or good evening in a small bubble.
 - `src/street-manners.js` holds the rules: who greets, how often (one person at a time, 8 s apart, the same person not again for 90 s), how far the head turns, how far a person steps. A step stays inside the band of the lane that was tested clear, so nobody walks into a wall; on a narrow pavement a person gives the room there is.

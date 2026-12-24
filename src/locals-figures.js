@@ -5,6 +5,7 @@ import { fitToHeight } from './character-model.js';
 import { createFigure } from './walk-figure.js';
 import { createPose } from './figure-pose.js';
 import { METRES_PER_UNIT } from './geo.js';
+import { nightMaterials } from './walk-night.js';
 
 const M = 1 / METRES_PER_UNIT;
 const DIR = 'assets/characters/3d/';
@@ -388,7 +389,8 @@ export const solidsOf = (id) => PEOPLE[id].solids;
 export function standInFor(id) {
   const figure = createFigure(PEOPLE[id].look);
   figure.root.name = `local-${id}`;
-  return { root: figure.root, triangles: trianglesOf(figure.root), update: () => {}, dispose: figure.dispose };
+  const look = nightMaterials(figure.root);
+  return { root: figure.root, triangles: trianglesOf(figure.root), update: (dt, { night = 0 } = {}) => look.apply(night), dispose: figure.dispose };
 }
 
 const loader = new GLTFLoader();
@@ -447,6 +449,7 @@ export async function buildLocal(id, { reducedMotion = false, lite = false } = {
   if (!limbs) throw new Error(`no skeleton for ${id}`);
   const act = BUILD[id]({ root, body, bone, lite });
   if (lite) root.traverse((o) => { o.castShadow = false; });
+  const look = nightMaterials(root);
   const target = at(0, 0, 0), bend = at(0, 0, 0), eyes = at(0, 0, 0);
   const world = new THREE.Quaternion(), above = new THREE.Quaternion(), turn = new THREE.Quaternion(), up = at(0, 1, 0);
   const pose = (limb, local, pole) => {
@@ -475,7 +478,8 @@ export async function buildLocal(id, { reducedMotion = false, lite = false } = {
   return {
     root,
     triangles: trianglesOf(root),
-    update(dt, { busy = false, cue = null, height = null, visitor = null } = {}) {
+    update(dt, { busy = false, cue = null, height = null, visitor = null, night = 0 } = {}) {
+      look.apply(night);
       clock += dt;
       head.quaternion.copy(headAsAnimated);
       person.step(reducedMotion ? 0 : dt);

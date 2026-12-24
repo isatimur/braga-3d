@@ -7,6 +7,7 @@ import { METRES_PER_UNIT } from './geo.js';
 import { netProfile } from './net-adapt.js';
 import { createStore, metCount, wayTo } from './locals-core.js';
 import { buildLocal, solidsOf, standInFor } from './locals-figures.js';
+import { cleanSong, guestPlaces, SINGER } from './locals-song.js';
 import { createTalk, text } from './locals-talk.js';
 import { localSpeaker, spoken } from './voices-core.js';
 
@@ -27,6 +28,11 @@ const GREET_M = 2.6;
 const GREET_TURN = { wide: 0.6, tall: 0.42 };
 const GREET_SEARCH_M = 6;
 const RETRY_MS = 30000;
+const GUEST_NUDGE_M = 1.2;
+const CONCERT_ENDS_M = 90;
+const CONCERT_TILT = 0.29;
+const CONCERT_TURN = 0.3;
+const SPARKS_UP_M = 2.2;
 const BODY_ONLY = [{ x: 0, z: 0, r: 0.35 }];
 
 function createSounds(walk) {
@@ -54,10 +60,10 @@ function createSounds(walk) {
   };
 }
 
-export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {}, voices = () => null }) {
+export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {}, voices = () => null, evening = () => {}, night = () => 0 }) {
   const reach = lite ? 'lite' : 'full';
   const ids = doc.people.map((person) => person.id);
-  const store = createStore(ids, () => globalThis.localStorage);
+  const store = createStore(ids, () => globalThis.localStorage, (raw) => cleanSong(raw, doc.song));
   const sound = createSounds(walk);
   const group = new THREE.Group();
   group.name = 'locals';
@@ -81,6 +87,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
   let visits = 0;
   const visitor = new THREE.Vector3();
   let disposed = false;
+  let homes = null;
   let partySoon = metCount(store.read()) === ids.length && !store.read().party;
 
   const here = () => walk.position;
@@ -106,6 +113,24 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
       const next = nearestStranger();
       return next ? { person: next.person, ...wayTo(here(), next, M) } : null;
     },
+    wayToPerson: (id) => ({ person: byId.get(id).person, ...wayTo(here(), byId.get(id), M) }),
+    concert: {
+      piece: (line) => hud.say(text(line), { priority: 2, ms: 2600 }),
+      gather,
+      clap: (color) => sparks(byId.get(SINGER), color, 10),
+      verse: (color) => sparks(byId.get(SINGER), color, 16),
+      cheer: (id, line) => {
+        const p = byId.get(id);
+        p.cue = 'hello';
+        speak(p, line);
+      },
+      finale: (title, big, small) => {
+        hud.banner(big, small, { s: 4, kind: 'win' });
+        sound.party();
+        for (const p of people) sparks(p, title.color, lite ? 14 : 30);
+        onEvent('song_named', { find: title.id });
+      },
+    },
   });
 
   function nearestStranger() {
@@ -113,7 +138,8 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
     return people.filter((p) => !met[p.person.id]).sort((a, b) => metresTo(a) - metresTo(b))[0] ?? null;
   }
 
-  function block(p, solids) {
+  function block(p) {
+    const solids = !p.placed ? [] : p.rich ? solidsOf(p.person.id) : BODY_ONLY;
     for (const off of p.offs) off();
     const cos = Math.cos(p.turn), sin = Math.sin(p.turn);
     p.offs = solids.map(({ x, z, r, w, d }) => walk.addBlocker({
@@ -121,6 +147,40 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
       z: p.z + (z * cos - x * sin) * M,
       ...(r ? { r: r * M } : { w: w * M, d: d * M, ry: p.turn }),
     }));
+  }
+
+  function sparks({ x, z }, color, count) {
+    if (!reducedMotion) vfx.burst(x, walk.standAt(x, z).y + SPARKS_UP_M * M, z, { count, color });
+  }
+
+  function moveTo(p, { x, z, turn, placed = true }) {
+    Object.assign(p, { x, z, turn, placed });
+    if (!p.figure) return;
+    p.figure.root.position.set(x, walk.standAt(x, z).y, z);
+    p.figure.root.rotation.y = turn;
+    block(p);
+  }
+
+  function gather() {
+    evening(true);
+    if (homes) return;
+    homes = new Map();
+    const singer = byId.get(SINGER), tall = innerWidth < innerHeight;
+    walk.turn(Math.atan2(singer.x - here().x, here().z - singer.z) + CONCERT_TURN, tall ? CONCERT_TILT : 0);
+    for (const { id, x, z } of guestPlaces(singer, M)) {
+      const p = byId.get(id), spot = walk.free(x, z) ? { x, z } : walk.freeNear(x, z, GUEST_NUDGE_M);
+      if (!spot) continue;
+      homes.set(p, { x: p.x, z: p.z, turn: p.turn, placed: p.placed });
+      moveTo(p, { ...spot, turn: singer.turn });
+      p.hailed = true;
+    }
+    tick = TICK_S;
+  }
+
+  function goHome() {
+    for (const [p, home] of homes ?? []) moveTo(p, home);
+    if (homes) evening(false);
+    homes = null;
   }
 
   function standOnFreeGround(p) {
@@ -131,6 +191,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
       p.z = free.z;
     }
     p.placed = true;
+    if (p.figure) moveTo(p, p);
     return true;
   }
 
@@ -149,7 +210,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
     undress(p);
     p.figure = figure;
     p.rich = rich;
-    block(p, rich ? solidsOf(p.person.id) : BODY_ONLY);
+    block(p);
     group.add(figure.root);
   }
 
@@ -192,6 +253,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
 
   function stopTalking() {
     if (talking) speak(talking);
+    for (const guest of homes?.keys() ?? []) speak(guest);
     talking = null;
     talk.close();
     tick = TICK_S;
@@ -228,14 +290,16 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
 
   function look() {
     if (!(walk.state.lanes > 0)) return;
+    if (homes && metresTo(byId.get(SINGER)) > CONCERT_ENDS_M) goHome();
     for (const p of people) p.metres = metresTo(p);
     const wanted = people.filter((p) => p.metres < SHOW_M[reach]).sort((a, b) => a.metres - b.metres).slice(0, AT_ONCE[reach]);
     for (const p of people) {
       if (p.metres < LOAD_M && !p.placed) standOnFreeGround(p);
       if (p.placed && (lite ? wanted.includes(p) : p.metres < LOAD_M)) dress(p);
+      if (homes?.has(p) && !p.figure) wear(p, standInFor(p.person.id), false);
       if (p.metres > FORGET_M) undress(p);
       if (!p.figure) continue;
-      p.figure.root.visible = wanted.includes(p);
+      p.figure.root.visible = wanted.includes(p) || !!homes?.has(p);
       if (p.figure.root.visible) p.figure.root.position.set(p.x, walk.standAt(p.x, p.z).y, p.z);
     }
     near = busyWalker() ? null : wanted.find((p) => p.figure?.root.visible && p.metres < TALK_M) ?? null;
@@ -256,6 +320,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
 
   function leaveWalk() {
     group.visible = false;
+    goHome();
     way = null;
     near = null;
     if (hud.openId === 'local') hud.close('local');
@@ -315,7 +380,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
       for (const p of people) {
         if (!p.figure?.root.visible) continue;
         const heeds = p.metres < NOTICE_M || p === talking;
-        p.figure.update(dt, { cue: p.cue, busy: p === talking && (talk.busy || p.person.play.kind === 'way'), height: p === talking ? talk.height : null, visitor: heeds ? visitor.set(x, p.figure.root.position.y, z) : null });
+        p.figure.update(dt, { night: night(), cue: p.cue, busy: p === talking && (talk.busy || p.person.play.kind === 'way'), height: p === talking ? talk.height : null, visitor: heeds ? visitor.set(x, p.figure.root.position.y, z) : null });
         p.cue = null;
       }
     },

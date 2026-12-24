@@ -1314,12 +1314,25 @@ async function start() {
   let localsLoad = null;
   let localsWait = null;
   const LOCALS_RETRY_MS = 30000;
+  let timeBeforeConcert = null;
+  const concertEvening = (on) => {
+    if (on && !visit && atmosphere.time !== 'night' && atmosphere.night < 0.5) {
+      timeBeforeConcert = atmosphere.time;
+      life?.live.hold(true);
+      modeTime('night');
+    } else if (!on && timeBeforeConcert != null) {
+      const untouched = atmosphere.time === 'night';
+      if (untouched && TIMES.includes(timeBeforeConcert)) modeTime(timeBeforeConcert);
+      life?.live.hold(false, untouched);
+      timeBeforeConcert = null;
+    }
+  };
   const retryLocals = () => setTimeout(() => { localsLoad = null; }, LOCALS_RETRY_MS);
   const loadLocals = () => {
     localsLoad ??= Promise.all([import('./locals.js'), import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/locals.json'), ...textGate }))])
       .then(([{ createLocals }, { doc, mark: unreviewed }]) => {
         if (!doc) throw new Error('no locals.json');
-        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n), voices: () => debug.voices });
+        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n), voices: () => debug.voices, evening: concertEvening, night: () => atmosphere.night });
       })
       .catch((e) => {
         console.warn('[braga] locals off', e);
@@ -1544,7 +1557,7 @@ async function start() {
     // the route shows daylight but the link keeps the visitor's own light
     const held = quest?.heldLight;
     // a calendar visit keeps the visitor's own time mode in the link
-    const time = held ? held.time : visit ? visit.time : atmosphere.time;
+    const time = held ? held.time : visit ? visit.time : atmosphere.time === 'night' && timeBeforeConcert ? timeBeforeConcert : atmosphere.time;
     if (time !== DEFAULT_TIME) parts.push(`time=${time}`);
     // until life and the seasons exist (deferLayers), keep what the link said
     const was = life && seasons ? null : new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -2149,6 +2162,7 @@ async function start() {
           },
           onExit: () => {
             endVisit(); // a calendar visit ends with the walk
+            concertEvening(false);
             walkProfile.revert();
             if (hud) ui.setToastSink(null);
             hud?.setMode('map');
