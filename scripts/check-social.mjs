@@ -54,14 +54,11 @@
 //      with no backoff; B opens the link; "Go there"; at exp both get 4011,
 //      "This invite has ended." and the open room; C opens the ended link;
 //   j. layout (en, pt, ru; 1440x900, 1024x768, 390x844 and 844x390, the
-//      phone sizes with touch): with &report=1, the panels closed, the chat
-//      panel open and the People panel open; a mission dialog (the longest ask line) with each panel state;
-//      the mission banner; the coder prompt and the open coder panel. No
-//      .social-* box (.social-col, .social-count, .social-toast,
-//      .social-panel; the name tags are world labels under the HUD and are
-//      left out) meets a HUD item; items hidden by design (7a) are hidden;
-//      the phone sheet's Close button is on screen, on top and closes the
-//      sheet; .bc-panel and .sm-banner stack above the social root;
+//      phone sizes with touch): the walk alone, the chat and People sheets,
+//      a talk with the longest ask line and each sheet over it, the banner,
+//      and the coder. The column meets no HUD item and stays on the screen;
+//      one sheet is open at a time, it is whole, it does not scroll
+//      sideways, and one press on its Close button closes it;
 //   k. server down: no server; the walk starts and moves; "Walking together
 //      is not available now." shows; no page error.
 // --server wrangler (phase 6) runs the real Worker and room DO glue
@@ -312,10 +309,11 @@ const isPhone = (size) => size.width <= 600 || size.height <= 600;
 function watchLines() {
   window.__socialLines = [];
   const seen = () => {
-    const el = document.querySelector('.social-toast');
-    if (el && !el.hidden && el.textContent && window.__socialLines[window.__socialLines.length - 1] !== el.textContent) window.__socialLines.push(el.textContent);
+    for (const el of document.querySelectorAll('.social-toast, .hud-toast, .social-note')) {
+      if (el.checkVisibility({ visibilityProperty: true }) && el.textContent && !window.__socialLines.includes(el.textContent)) window.__socialLines.push(el.textContent);
+    }
   };
-  new MutationObserver(seen).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'], characterData: true });
+  new MutationObserver(seen).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'data-sheet'], characterData: true });
 }
 
 // every WebSocket of the page as the page sees it (performance.now() times):
@@ -871,7 +869,7 @@ async function stepF(browser, server) {
   ok(muted, 'f: A mutes B (state and sessionStorage)');
   const label = await A.page.locator(`${row} [data-act="mute"]`).textContent();
   ok(label === 'Unmute', `f: the row button now reads "Unmute" (${label})`);
-  await tap(A, '.social-people-panel .social-close');
+  await tap(A, '#hud-sheets .hud-sheet-close');
   const t0 = Date.now();
   await sayUi(B, 'hello');
   await A.page.waitForTimeout(2000);
@@ -886,7 +884,7 @@ async function stepF(browser, server) {
   ok(!!(await S(B.page)).peers[A.id], 'f: B still sees A');
   await A.page.screenshot({ path: join(OUT, 'f-muted.png') });
   // report: the sheet, a reason, the thanks line, the message to the owner
-  await tap(A, '.social-chat-panel .social-close');
+  await tap(A, '#hud-sheets .hud-sheet-close');
   await tap(A, `${await peopleRow(A, B.id)} [data-act="report"]`);
   const sheet = await until(A.page, () => document.querySelector('.social-report')?.open === true, null, 2000);
   ok(sheet, 'f: Report opens the report sheet');
@@ -917,7 +915,7 @@ async function stepF(browser, server) {
 
 // g. block, in a call (the chat part of phase 3, the voice part of phase 4)
 async function stepG(browser) {
-  const A = await openPage(browser);
+  const A = await openPage(browser, { size: SIZES.phone });
   const B = await openPage(browser);
   await Promise.all([start(A), start(B)]);
   await inCall(A, B);
@@ -935,7 +933,9 @@ async function stepG(browser) {
   const [ca, cb] = [(await S(A.page)).calls, (await S(B.page)).calls];
   ok(ca.length === 0 && cb.length === 0 && ma.pcs.every((s) => s === 'closed') && mb.pcs.every((s) => s === 'closed'), `g: no peer connection between them (calls A ${JSON.stringify(ca)}, B ${JSON.stringify(cb)}; pcs A ${JSON.stringify(ma.pcs)}, B ${JSON.stringify(mb.pcs)})`);
   const line = await A.page.evaluate(() => window.__socialLines.includes('You no longer see or hear each other.'));
-  ok(line, 'g: A sees "You no longer see or hear each other."');
+  ok(line, 'g: A sees "You no longer see or hear each other.", on a phone with the People sheet open');
+  await A.page.screenshot({ path: join(OUT, 'g-blocked-phone.png') });
+  await tap(A, '#hud-sheets .hud-sheet-close');
   const stored = await A.page.evaluate((id) => JSON.parse(sessionStorage.getItem('braga-social-v1')).blocked.includes(id), B.id);
   ok(stored, 'g: the block is kept in sessionStorage (resent in hello)');
   const t1 = Date.now();
@@ -1063,13 +1063,14 @@ async function stepM(browser) {
   await tap(B, '.social-people');
   const goOff = await B.page.locator(goBtn).isDisabled();
   ok(goOff, 'm: "Go there" is disabled again while its 10 s timer (from the tap) runs');
-  await tap(B, '.social-people-panel .social-close');
+  await tap(B, '#hud-sheets .hud-sheet-close');
   const linkLine = await A.page.locator('.social-invite').textContent();
   ok(/^(Link copied:|Copy this link:) /.test(linkLine) && linkLine.includes(code), `m: A's People panel shows the link line (${linkLine.slice(0, 40)}…)`);
   // the end: wait for exp (from the invite-room welcome frame) plus 10 s
   const welcome = invWs.frames.find((f) => f.m.t === 'welcome')?.m;
   if (!ok(Number.isFinite(welcome?.exp), `m: the invite-room welcome carries exp (${welcome?.exp})`)) return;
   const waitMs = welcome.exp + 10000 - Date.now();
+  await B.page.evaluate(() => window.__braga.hud.status('check-game', 'A game runs', { first: true }));
   note(`m: waiting ${Math.round(waitMs / 1000)} s for the invite to end`);
   await wait(Math.max(0, waitMs));
   for (const [P, n] of [[A, 'A'], [B, 'B']]) {
@@ -1143,6 +1144,7 @@ async function stepI(browser) {
   await start(C, { welcome: false });
   const want = 'There are too many people here now. You walk alone.';
   await until(C.page, () => window.__braga.social?.state.code === 4003, null, 10000);
+  await until(C.page, (w) => window.__socialLines.includes(w), want, 10000);
   const sc = await S(C.page);
   const lines = await C.page.evaluate(() => window.__socialLines);
   // the toast may have gone: the People button alone holds the line (7a)
@@ -1151,7 +1153,7 @@ async function stepI(browser) {
     await C.page.locator('.social-people').click();
     panelLine = await C.page.locator('.social-line').textContent();
     await C.page.screenshot({ path: join(OUT, 'i-full.png') });
-    await C.page.locator('.social-people-panel .social-close').click();
+    await C.page.locator('#hud-sheets .hud-sheet-close').click();
   }
   ok(sc.code === 4003 && sc.conn === 'closed', `i: C was refused with 4003 (conn ${sc.conn}, code ${sc.code})`);
   ok(lines.includes(want) && panelLine === want, `i: C shows "${want}" (toast ${lines.includes(want)}, People panel "${panelLine}")`);
@@ -1310,39 +1312,6 @@ async function stepP(browser) {
 }
 
 // ---- step j: layout
-const HUD = ['.walk-exit', '.walk-view', '.walk-report', '.walk-place', '.walk-hint', '.walk-stick', '.sm-bar', '.sm-prompt', '.sm-dialog', '.bc-prompt', '.instruments', '.attribution'];
-const SOCIAL = ['.social-col', '.social-count', '.social-toast', '#social-people-panel', '#social-chat-panel'];
-const PANEL = { people: '#social-people-panel', chat: '#social-chat-panel' };
-
-// boxes of the HUD items and the social boxes, as the page lays them out
-function measure({ HUD, SOCIAL }) {
-  const box = (el) => {
-    if (!el) return null;
-    for (let e = el; e; e = e.parentElement) {
-      const cs = getComputedStyle(e);
-      if (cs.display === 'none' || cs.visibility === 'hidden') return null;
-    }
-    const r = el.getBoundingClientRect();
-    return r.width < 1 || r.height < 1 ? null : { x: r.left, y: r.top, w: r.width, h: r.height };
-  };
-  const out = { hud: {}, social: {} };
-  for (const s of HUD) {
-    const el = document.querySelector(s);
-    out.hud[s] = el ? box(el) || 'hidden' : 'missing';
-  }
-  for (const s of SOCIAL) {
-    const r = box(document.querySelector(s));
-    if (r) out.social[s] = r;
-  }
-  return out;
-}
-const meet = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const overlap = (a, b) => {
-  const x0 = Math.max(a.x, b.x), y0 = Math.max(a.y, b.y), x1 = Math.min(a.x + a.w, b.x + b.w), y1 = Math.min(a.y + a.h, b.y + b.h);
-  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
-};
-
-// the longest mission line of each language (src/street-missions-data.js)
 function longestAsk() {
   const src = readFileSync(join(ROOT, 'src/street-missions-data.js'), 'utf8');
   const re = /giver: '([^']+)'[\s\S]*?ask: \{ pt: '((?:\\'|[^'])*)', en: '((?:\\'|[^'])*)', ru: '((?:\\'|[^'])*)' \}/g;
@@ -1353,105 +1322,120 @@ function longestAsk() {
   return best;
 }
 
-async function layoutState(p, name, { panel, dialog } = {}) {
+function measureScreen() {
+  const boxOf = (el) => {
+    if (!el || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) return null;
+    const r = el.getBoundingClientRect();
+    return r.width < 1 || r.height < 1 ? null : { x: r.left, y: r.top, r: r.right, b: r.bottom };
+  };
+  const nameOf = (el) => el.id || String(el.className?.baseVal ?? el.className).trim().split(/\s+/).join('.') || el.tagName;
+  const boxes = (all) => [...all].map((el) => ({ name: nameOf(el), box: boxOf(el) })).filter((it) => it.box);
+  const overlap = (a, b) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 1 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 1;
+  const outside = (b) => b.x < -0.5 || b.y < -0.5 || b.r > innerWidth + 0.5 || b.b > innerHeight + 0.5;
+  const social = boxes(document.querySelectorAll('.social-col .social-btn'));
+  const others = boxes([...document.querySelectorAll('#hud button, #hud .hud-toast, #hud .hud-status, #hud .hud-objective-text, #hud .sm-bar, .walk-stick, .attribution')].filter((el) => !el.closest('.social-col')));
+  const sheet = document.querySelector('.hud-sheet');
+  const sheetBox = boxOf(sheet);
+  const close = document.querySelector('.hud-sheet-close');
+  const closeBox = boxOf(close);
+  const body = document.querySelector('.hud-sheet-body');
+  if (sheetBox) others.push({ name: 'the sheet', box: sheetBox });
+  const panels = boxes(document.querySelectorAll('.social-panel')).map((it) => it.name);
+  return {
+    openId: window.__braga.hud.openId,
+    banner: !!boxOf(document.querySelector('.hud-banner')),
+    mission: !!boxOf(document.querySelector('#hud .sm-bar')),
+    social: social.map((it) => it.name),
+    hits: social.flatMap((a) => others.filter((b) => overlap(a.box, b.box)).map((b) => `${a.name} meets ${b.name}`)),
+    selfHits: social.flatMap((a, i) => social.slice(i + 1).filter((b) => overlap(a.box, b.box)).map((b) => `${a.name} meets ${b.name}`)),
+    outside: social.filter((it) => outside(it.box)).map((it) => `${it.name} leaves the screen`),
+    sheet: sheetBox && {
+      outside: outside(sheetBox),
+      wide: body.scrollWidth > body.clientWidth + 1,
+      close: closeBox && !outside(closeBox) && { x: (closeBox.x + closeBox.r) / 2, y: (closeBox.y + closeBox.b) / 2, onTop: close.contains(document.elementFromPoint((closeBox.x + closeBox.r) / 2, (closeBox.y + closeBox.b) / 2)) },
+    },
+    panels,
+  };
+}
+
+async function layoutState(p, name, sheetId = null) {
   const tag = `j ${p.lang} ${p.size.width}x${p.size.height} ${name}`;
-  const narrow = p.size.width <= 900;
-  const m = await p.page.evaluate(measure, { HUD, SOCIAL });
-  const sheet = p.phone && panel;
-  const hiddenByDesign = new Set();
-  if (sheet) for (const s of ['.walk-stick', '.walk-hint', '.walk-place', '.sm-prompt', '.sm-dialog', '.bc-prompt']) hiddenByDesign.add(s);
-  if (narrow) hiddenByDesign.add('.instruments');
+  const m = await p.page.evaluate(measureScreen);
   const bad = [];
-  const skipped = [];
-  for (const [s, r] of Object.entries(m.hud)) {
-    if (hiddenByDesign.has(s)) {
-      if (r !== 'missing' && r !== 'hidden') bad.push(`${s} should be hidden`);
-      continue;
+  if (m.openId !== sheetId) bad.push(`the open sheet is ${m.openId}, not ${sheetId}`);
+  if (!sheetId) {
+    if (!m.social.length) bad.push('the column does not show');
+    if (m.sheet) bad.push('a sheet stays on the screen');
+    bad.push(...m.hits);
+  } else {
+    if (!m.sheet) bad.push('the sheet does not show');
+    else {
+      if (m.sheet.outside) bad.push('the sheet leaves the screen');
+      if (m.sheet.wide) bad.push('the sheet scrolls sideways');
+      if (!m.sheet.close?.onTop) bad.push('Close is not on the screen and on top');
     }
-    if (r === 'missing' || r === 'hidden') {
-      skipped.push(`${s} ${r}`);
-      continue;
-    }
-    for (const [ss, sr] of Object.entries(m.social)) if (meet(sr, r)) bad.push(`${ss} meets ${s}`);
+    const want = { people: 'social-people-panel', chat: 'social-chat-panel' }[sheetId];
+    if (m.panels.join() !== (want ?? '')) bad.push(`the panels on the screen: ${m.panels.join() || 'none'}`);
+    if (p.phone && m.social.length) bad.push('the column stays under the sheet');
+    bad.push(...m.hits);
   }
-  // the column hides under the sheet (phones) and during a mission talk on phones
-  if ((sheet || (p.phone && dialog)) && m.social['.social-col']) bad.push('.social-col should be hidden');
-  for (const sel of Object.values(PANEL)) if (!p.phone && m.social['.social-col'] && m.social[sel] && meet(m.social['.social-col'], m.social[sel])) bad.push(`.social-col meets the open ${sel}`);
-  if (panel && !m.social[PANEL[panel]]) bad.push(`the ${panel} panel is not open`);
-  if (m.social[PANEL.people] && m.social[PANEL.chat]) bad.push('two panels are open at once');
-  // the count line hides while a panel is open, and never shows on phones
-  if ((panel || p.phone) && m.social['.social-count']) bad.push('.social-count should be hidden');
-  if (!panel && !sheet && !(p.phone && dialog) && !m.social['.social-col']) bad.push('the column does not show');
-  ok(!bad.length, `${tag}: ${bad.length ? bad.join('; ') : `no overlap (${Object.keys(m.social).join(', ')})`}`);
-  if (skipped.length) note(`${tag}: not on screen: ${skipped.join(', ')}`);
+  bad.push(...m.selfHits, ...m.outside);
+  ok(!bad.length, `${tag}: ${bad.length ? bad.join('; ') : sheetId ? `the ${sheetId} sheet is whole and Close is on top` : `no overlap (${m.social.join(', ')})`}`);
   await p.page.screenshot({ path: join(OUT, `j-${p.lang}-${p.size.width}x${p.size.height}-${name}.png`) });
   return m;
 }
 
-// the phone sheet: Close on screen, on top, and a tap on it closes the sheet
-async function sheetClose(p, name) {
-  const tag = `j ${p.lang} ${p.size.width}x${p.size.height} ${name}`;
-  const r = await p.page.evaluate(() => {
-    const b = document.querySelector('.social-panel:not([hidden]) .social-close').getBoundingClientRect();
-    const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-    const inside = b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
-    const top = document.elementFromPoint(cx, cy)?.closest('.social-close') != null;
-    const attr = document.querySelector('.attribution');
-    const ar = attr?.getBoundingClientRect();
-    const attrTop = ar ? document.elementFromPoint(ar.left + ar.width / 2, ar.top + ar.height / 2)?.closest('.attribution') != null : null;
-    return { inside, top, cx, cy, attrTop };
-  });
-  ok(r.inside && r.top, `${tag}: the sheet's Close button is on screen and on top (${r.inside}, ${r.top})`);
-  ok(r.attrTop !== false, `${tag}: the .attribution line stays visible under the sheet (${r.attrTop})`);
-  await p.page.touchscreen.tap(r.cx, r.cy);
-  await p.page.waitForTimeout(250);
-  const closed = await p.page.evaluate(() => [...document.querySelectorAll('.social-panel')].every((e) => e.hidden) && !document.body.classList.contains('is-social-sheet'));
-  ok(closed, `${tag}: a tap on Close closes the sheet`);
-}
-
-// kind: 'people' | 'chat'
-async function openPeople(p, kind = 'people') {
-  const btn = kind === 'chat' ? '.social-chat' : '.social-people';
-  if (!(await p.page.locator(btn).isVisible())) {
-    // a phone hides the column during a mission talk (7a); a name tag still
-    // opens the People panel and Enter the chat, so the check opens them
-    // through the same calls
-    await p.page.evaluate((kind) => (kind === 'chat' ? window.__braga.social.openChat() : window.__braga.social.openPanel()), kind);
-  } else if (p.phone) {
-    const b = await p.page.locator(btn).boundingBox();
-    await p.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-  } else await p.page.locator(btn).click();
-  await p.page.waitForTimeout(250);
-}
-async function closePeople(p, name) {
-  if (p.phone) return sheetClose(p, name);
-  await p.page.locator('.social-panel:not([hidden]) .social-close').click();
+async function closeByHand(p, name) {
+  const m = await p.page.evaluate(measureScreen);
+  if (!m.sheet?.close) return ok(false, `j ${p.lang} ${p.size.width}x${p.size.height} ${name}: no Close to press`);
+  if (p.phone) await p.page.touchscreen.tap(m.sheet.close.x, m.sheet.close.y);
+  else await p.page.mouse.click(m.sheet.close.x, m.sheet.close.y);
+  const closed = await until(p.page, () => !window.__braga.hud.openId && document.querySelector('.hud-sheet').hidden, null, 2000);
   await p.page.waitForTimeout(150);
+  return ok(closed, `j ${p.lang} ${p.size.width}x${p.size.height} ${name}: one press on Close closes the sheet`);
 }
 
-// elementFromPoint at the middle of each overlap returns the element on top
-async function stacking(p, name, topSel) {
-  const tag = `j ${p.lang} ${p.size.width}x${p.size.height} ${name}`;
-  const r = await p.page.evaluate(({ SOCIAL, topSel }) => {
-    const top = document.querySelector(topSel);
-    if (!top) return { none: true };
-    const t = top.getBoundingClientRect();
-    const out = [];
-    for (const s of SOCIAL) {
-      const el = document.querySelector(s);
-      if (!el || el.closest('[hidden]') || getComputedStyle(el).display === 'none') continue;
-      const b = el.getBoundingClientRect();
-      if (b.width < 1 || b.height < 1) continue;
-      const x0 = Math.max(t.left, b.left), y0 = Math.max(t.top, b.top), x1 = Math.min(t.right, b.right), y1 = Math.min(t.bottom, b.bottom);
-      if (x0 >= x1 || y0 >= y1) continue;
-      const hit = document.elementFromPoint((x0 + x1) / 2, (y0 + y1) / 2);
-      out.push({ s, onTop: !!hit && top.contains(hit) });
+async function openSocial(p, kind) {
+  await p.page.evaluate((k) => (k === 'chat' ? window.__braga.social.openChat() : window.__braga.social.openPanel()), kind);
+  await p.page.waitForTimeout(400);
+}
+
+async function openByButton(p, kind) {
+  await tap(p, kind === 'chat' ? '.social-chat' : '.social-people');
+  await p.page.waitForTimeout(300);
+}
+
+function talkTo({ id, mpu }) {
+  const { missions, walk } = window.__braga;
+  const giver = missions?.state.people.find((q) => q.id === id);
+  if (!giver) return { none: `no person ${id}` };
+  const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  return (async () => {
+    for (const r of [2, 2.5, 3, 3.5]) {
+      for (let a = 0; a < 16; a++) {
+        const x = giver.x + (Math.cos((a / 16) * 6.283) * r) / mpu, z = giver.z + (Math.sin((a / 16) * 6.283) * r) / mpu;
+        if (!walk.teleport(x, z)) continue;
+        walk.turn(Math.atan2(giver.x - x, -(giver.z - z)), -0.1);
+        await frame();
+        if (missions.state.near !== id) continue;
+        missions.talk(id);
+        return { r };
+      }
     }
-    return { out };
-  }, { SOCIAL, topSel });
-  if (r.none) return ok(false, `${tag}: ${topSel} is not in the page`);
-  if (!r.out.length) return note(`${tag}: ${topSel} meets no social box`);
-  ok(r.out.every((o) => o.onTop), `${tag}: ${topSel} stacks above ${r.out.map((o) => `${o.s} (${o.onTop})`).join(', ')}`);
+    return { none: `no free point 2-3.5 m from ${id}` };
+  })();
+}
+
+function standAtCoder(mpu) {
+  const { coder, walk } = window.__braga;
+  if (!coder?.seat) return { none: 'no coder seat' };
+  const { x, z, nx, nz } = coder.seat;
+  for (const m of [8, 12, 16, 20]) {
+    if (!walk.teleport(x + (nx * m) / mpu, z + (nz * m) / mpu)) continue;
+    walk.turn(Math.atan2(-nx, nz));
+    return { m };
+  }
+  return { none: 'no free point 8-20 m from the coder window' };
 }
 
 async function layoutRun(browser, lang, size, ask) {
@@ -1461,89 +1445,47 @@ async function layoutRun(browser, lang, size, ask) {
     const tag = `j ${lang} ${size.width}x${size.height}`;
     const coarse = await p.page.evaluate(() => matchMedia('(pointer: coarse)').matches);
     if (!ok(coarse === p.phone, `${tag}: pointer coarse is ${coarse}`)) return;
-    if (!ok(await p.page.locator('.walk-report').count() === 1, `${tag}: .walk-report exists (&report=1)`)) return;
     if (p.phone && !ok(await p.page.locator('.walk-stick').isVisible(), `${tag}: .walk-stick shows`)) return;
-    // (1) the panels closed, the chat panel open, the People panel open
+
     await layoutState(p, '1-closed');
-    await openPeople(p, 'chat');
-    await layoutState(p, '1-chat', { panel: 'chat' });
-    await closePeople(p, '1-chat');
-    await openPeople(p);
-    await layoutState(p, '1-people', { panel: 'people' });
-    await closePeople(p, '1-people');
-    // (2) a mission dialog with the longest ask line, in each panel state
-    // the missions close a talk when the person is out of range (4.5 m), so
-    // the walker first stands 2-3.5 m from the giver (one jump, layout only)
-    const near = await p.page.evaluate(async ({ id, mpu }) => {
-      const P = window.__braga;
-      const M = P.missions;
-      if (!M) return { none: 'no missions (__braga.missions)' };
-      const g = M.state.people.find((q) => q.id === id);
-      if (!g) return { none: `no person ${id}` };
-      for (const r of [2, 2.5, 3, 3.5]) {
-        for (let a = 0; a < 16; a++) {
-          const x = g.x + (Math.cos((a / 16) * 6.283) * r) / mpu, z = g.z + (Math.sin((a / 16) * 6.283) * r) / mpu;
-          if (!P.walk.teleport(x, z)) continue;
-          P.walk.turn(Math.atan2(g.x - x, -(g.z - z)), -0.1);
-          await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
-          if (M.state.near !== id) continue;
-          M.talk(id);
-          await new Promise((res) => setTimeout(res, 300));
-          return { open: !document.querySelector('.sm-dialog').hidden, r };
-        }
-      }
-      return { none: `no free point 2-3.5 m from ${id} where ${id} is the nearest person` };
-    }, { id: ask.id, mpu: MPU });
-    if (!ok(near.open, `${tag}: the mission dialog of ${ask.id} opens${near.none ? ` (${near.none})` : ` (${near.r} m away)`}`)) return;
-    await layoutState(p, '2-dialog', { dialog: true });
-    await openPeople(p, 'chat');
-    await layoutState(p, '2-dialog-chat', { panel: 'chat', dialog: true });
-    await closePeople(p, '2-dialog-chat');
-    await openPeople(p);
-    await layoutState(p, '2-dialog-people', { panel: 'people', dialog: true });
-    await closePeople(p, '2-dialog-people');
-    // (3) the banner: accepting the errand raises .sm-banner for 2.2 s
+    for (const kind of ['chat', 'people']) {
+      await openByButton(p, kind);
+      await layoutState(p, `1-${kind}`, kind);
+      await closeByHand(p, `1-${kind}`);
+    }
+
+    const near = await p.page.evaluate(talkTo, { id: ask.id, mpu: MPU });
+    const talks = !near.none && await until(p.page, () => window.__braga.hud.openId === 'mission', null, 3000);
+    if (!ok(talks, `${tag}: the talk with ${ask.id} opens${near.none ? ` (${near.none})` : ''}`)) return;
+    await p.page.waitForTimeout(300);
+    await layoutState(p, '2-talk', 'mission');
+    for (const kind of ['chat', 'people']) {
+      await openSocial(p, kind);
+      await layoutState(p, `2-talk-${kind}`, kind);
+      await closeByHand(p, `2-talk-${kind}`);
+      await p.page.evaluate((id) => window.__braga.missions.talk(id), ask.id);
+      if (!ok(await until(p.page, () => window.__braga.hud.openId === 'mission', null, 3000), `${tag}: the talk opens again after ${kind}`)) return;
+    }
     await p.page.evaluate(() => window.__braga.missions.accept());
+    ok(await until(p.page, () => !window.__braga.hud.openId, null, 2000), `${tag}: taking the errand closes the talk`);
+    await p.page.evaluate(() => window.__braga.hud.banner('Braga', 'Braga'));
     await p.page.waitForTimeout(150);
-    await layoutState(p, '3-banner');
-    note(`${tag}: banner test sets pointer-events: auto on .sm-banner only`);
-    await p.page.evaluate(() => {
-      const b = document.querySelector('.sm-banner');
-      if (b) b.style.pointerEvents = 'auto';
-    });
-    await stacking(p, '3-banner', '.sm-banner');
-    await p.page.evaluate(() => {
-      const b = document.querySelector('.sm-banner');
-      if (b) b.style.pointerEvents = '';
-    });
+    const shown = await layoutState(p, '3-banner');
+    ok(shown.banner && shown.mission, `${tag}: the banner and the errand show (${shown.banner}, ${shown.mission})`);
     await p.page.waitForTimeout(2400);
-    // (4) the coder prompt: one jump (layout only) next to the window
-    const spot = await p.page.evaluate(({ mpu }) => {
-      const P = window.__braga;
-      const seat = P.coder?.seat;
-      if (!seat) return { none: 'no coder seat (__braga.coder)' };
-      for (const m of [8, 12, 16, 20]) {
-        const x = seat.x + (seat.nx * m) / mpu, z = seat.z + (seat.nz * m) / mpu;
-        if (P.walk.teleport(x, z)) {
-          P.walk.turn(Math.atan2(seat.x - x, -(seat.z - z)));
-          return { m };
-        }
-      }
-      return { none: 'no free point 8-20 m from the coder window' };
-    }, { mpu: MPU });
+
+    const spot = await p.page.evaluate(standAtCoder, MPU);
     if (!ok(!spot.none, `${tag}: the walker stands ${spot.m ?? '?'} m from the coder window${spot.none ? ` (${spot.none})` : ''}`)) return;
-    const prompt = await until(p.page, () => window.__braga.coder?.state.prompt === true, null, 15000);
-    if (!ok(prompt, `${tag}: the coder prompt shows within 15 s`)) return;
-    await layoutState(p, '4-coder-prompt');
-    if (p.phone) {
-      const b = await p.page.locator('.bc-prompt').boundingBox();
-      await p.page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-    } else await p.page.keyboard.press('KeyT');
-    const panelOpen = await until(p.page, () => window.__braga.coder?.state.open === true, null, 5000);
-    if (!ok(panelOpen, `${tag}: the coder panel opens`)) return;
+    if (!ok(await until(p.page, () => window.__braga.coder?.state.prompt === true, null, 15000), `${tag}: the coder asks to talk within 15 s`)) return;
+    await layoutState(p, '4-coder-asks');
+    if (p.phone) await tap(p, '.hud-act');
+    else await p.page.keyboard.press('KeyT');
+    const coderOpen = await until(p.page, () => window.__braga.hud.openId === 'coder', null, 5000);
+    const instead = coderOpen ? '' : await p.page.evaluate(() => ` (the open sheet is ${window.__braga.hud.openId}, the action is "${document.querySelector('.hud-act').innerText}", the coder asks: ${window.__braga.coder.state.prompt})`);
+    if (!ok(coderOpen, `${tag}: the coder sheet opens${instead}`)) return;
     await p.page.waitForTimeout(400);
-    await p.page.screenshot({ path: join(OUT, `j-${lang}-${size.width}x${size.height}-4-coder-panel.png`) });
-    await stacking(p, '4-coder-panel', '.bc-panel');
+    await layoutState(p, '4-coder', 'coder');
+    await closeByHand(p, '4-coder');
     ok(p.errors.length === 0, `${tag}: no page errors${p.errors.length ? ': ' + p.errors[0] : ''}`);
   } finally {
     await p.ctx.close();

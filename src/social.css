@@ -144,6 +144,7 @@
 .social-msg.is-mine b { color: var(--text-2); }
 .social-msg-sub { display: block; font-size: 12.5px; color: var(--text-3); }
 .social-note { flex: none; margin-top: 0; margin-bottom: 6px; font: 500 13px/1.35 var(--sans); color: var(--gold); }
+.social-people-panel .social-note { position: sticky; top: 0; z-index: 1; padding: 6px 0; background: var(--glass-strong); }
 .social-phrases { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; min-height: 0; margin-bottom: 10px; overflow-y: auto; }
 .social-chip, .social-act, .social-room, .social-sheet button {
   min-height: 32px;

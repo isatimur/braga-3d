@@ -64,6 +64,7 @@ const LINE = {
   voiceStopped: 'Голос выключен. Нажмите на микрофон, чтобы включить снова.',
   micDenied: 'Нет доступа к микрофону',
 };
+const SAFETY_LINES = new Set(['blocked', 'thanks', 'ended', 'removed', 'voiceOff', 'voiceStopped', 'micDenied']);
 const VOICE_TEXT = 'Вас слышат люди, чьи герои стоят рядом с вашим (до 25 м). Чем ближе, тем громче. Мы не записываем и не храним голос. Он идёт через зашифрованный ретранслятор Cloudflare. Лучше в наушниках.';
 const MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }; // 3d
 const ICE_REMINT_MS = 25 * 60000; // ask for a fresh TURN set (3b)
@@ -170,6 +171,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   let welcomeT = 0;
   let lingerT = 0;
   let hiddenT = 0;
+  let voiceEndedHidden = false;
   let hiddenCloseT = 0;
   let stopped = false; // a series ended: only "Try again" connects
   let canRetry = false; // the panel offers "Try again"
@@ -247,7 +249,6 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   let phraseEdges = () => {};
   let inviteEl = null;
   let logEl = null;
-  let noteEl = null;
   let form = null;
   let input = null;
   let sendBtn = null;
@@ -260,6 +261,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   let focusId = null;
   let reportId = null;
   let noteT = 0;
+  let shownNote = null;
 
   // one chip per distinct label: in en "thanks-m" and "thanks-f" both read
   // "Thank you!", so only the first shows; pt-PT keeps Obrigado!/Obrigada!
@@ -303,6 +305,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
           ${close}
         </header>
         <div class="social-panel-body">
+          <p class="social-note" role="status" hidden></p>
           <p class="social-panel-count"></p>
           <ul class="social-list"></ul>
           <p class="social-line" hidden></p>
@@ -380,7 +383,6 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     roomBtn = $('.social-room');
     inviteEl = $('.social-invite');
     logEl = $('.social-log');
-    noteEl = $('.social-note');
     form = $('.social-form');
     input = $('.social-input');
     sendBtn = $('.social-send');
@@ -484,7 +486,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
       reportId = null;
       if (report.returnValue !== 'ok' || !r || !id) return;
       send({ t: 'report', id, reason: r });
-      note('thanks');
+      showToast('thanks');
     });
     const vv = window.visualViewport;
     // the phone sheet is min(60dvh, --vvh - 186 px) tall (7a). It keeps the
@@ -522,6 +524,8 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
 
   // one panel open at a time (7a)
   function show(kind) {
+    const kept = kind === open ? null : shownNote;
+    if (kept) hideNotes();
     open = kind;
     panel.hidden = kind !== 'people';
     chat.hidden = kind !== 'chat';
@@ -529,6 +533,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     chatBtn.setAttribute('aria-expanded', String(kind === 'chat'));
     // under the HUD the sheet rules hide the slots; no body class (4.3)
     if (!hud) document.body.classList.toggle('is-social-sheet', !!kind && phone());
+    if (kept) showToast(kept.key, kept.extra);
   }
   // HUD: hud.open first (a People → Chat switch closes People through its
   // onClose), then show, then focus (4.3)
@@ -590,27 +595,31 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
 
   function showToast(key, extra = '') {
     if (!root) build();
-    if (hud) {
-      hud.say(t(LINE[key]) + (extra ? ` ${extra}` : ''), { ms: TOAST_MS });
+    const text = t(LINE[key]) + (extra ? ` ${extra}` : '');
+    if (open) {
+      const line = (open === 'chat' ? chat : panel).querySelector('.social-note');
+      line.textContent = text;
+      line.hidden = false;
+      shownNote = { key, extra };
+      clearTimeout(noteT);
+      noteT = setTimeout(hideNotes, TOAST_MS);
       return;
     }
-    toast.textContent = t(LINE[key]) + (extra ? ` ${extra}` : '');
+    if (hud) {
+      hud.say(text, { ms: TOAST_MS, priority: SAFETY_LINES.has(key) ? 3 : 0 });
+      return;
+    }
+    toast.textContent = text;
     toast.hidden = false;
     clearTimeout(toastT);
     toastT = setTimeout(() => {
       toast.hidden = true;
     }, TOAST_MS);
   }
-  // a short line for an action: in the chat panel when it is open, else the toast
-  function note(key) {
-    if (open === 'chat' && noteEl) {
-      noteEl.textContent = t(LINE[key]);
-      noteEl.hidden = false;
-      clearTimeout(noteT);
-      noteT = setTimeout(() => {
-        noteEl.hidden = true;
-      }, TOAST_MS);
-    } else showToast(key);
+  function hideNotes() {
+    clearTimeout(noteT);
+    shownNote = null;
+    for (const el of [chat, panel]) el.querySelector('.social-note').hidden = true;
   }
 
   // the column, the badge and the count line follow the state (7a)
@@ -761,7 +770,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     avatars?.hush(id);
     renderHud();
     renderChat();
-    note('blocked');
+    showToast('blocked');
   }
 
   function openReport(id) {
@@ -924,7 +933,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     const x = p.cx - (2 * Math.sin(p.cyaw)) / mpu;
     const z = p.cz + (2 * Math.cos(p.cyaw)) / mpu;
     const at = w.freeNear(x, z, 4);
-    if (!at) return note('street');
+    if (!at) return showToast('street');
     w.teleport(at.x, at.z);
     w.turn?.(p.cyaw, 0);
     goUntil = performance.now() + GO_MS;
@@ -1111,9 +1120,9 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     }
   }
 
-  function teardown() {
+  function teardown({ quiet = false } = {}) {
     // 3g: every call closes and the mic stops, at once, before any retry
-    micOff(true);
+    micOff(!quiet);
     lastIce = null;
     iceAt = 0;
     peers.clear();
@@ -1166,7 +1175,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   // invite room that ended or removed me (key 'ended' | 'removed')
   function switchRoom(next, key) {
     if (ws) closeMine(1000);
-    teardown();
+    teardown({ quiet: !!key });
     if (key) {
       showToast(key);
       line = key;
@@ -1366,7 +1375,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
         if (state.notices.length > 10) state.notices.shift();
         if (code === 'filtered' || code === 'slow' || code === 'settling') {
           dropOwn();
-          note(code);
+          showToast(code);
         } else if (code === 'ack16') {
           // the declaration did not reach the server: ask again (6g), in
           // the sheet of the action it refused
@@ -1381,7 +1390,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
           } else openConsent();
         } else if (code === 'voice-off') {
           // no TURN, or a mint limit (3b): this pair did not form
-          note('voiceOff');
+          showToast('voiceOff');
         }
         return;
       }
@@ -1557,11 +1566,16 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
     isHidden = document.visibilityState === 'hidden';
     clearTimeout(hiddenT);
     clearTimeout(hiddenCloseT);
+    if (!isHidden && voiceEndedHidden) {
+      voiceEndedHidden = false;
+      if (getWalk()?.active) showToast('voiceStopped');
+    }
     if (isHidden) {
       hiddenT = setTimeout(() => {
         if (state.conn !== 'open' && state.conn !== 'lingering') return;
         // hidden for over 30 s (3g): close all, stop the mic; the socket stays
-        micOff(true);
+        voiceEndedHidden = state.mic === 'on';
+        micOff(false);
         clearTimeout(lingerT);
         state.conn = 'hidden';
         renderHud();

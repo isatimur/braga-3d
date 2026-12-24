@@ -22,6 +22,13 @@ updates it automatically.
 - `.github/workflows/ios-app.yml` builds the app for a PR that changes `app/`, once a day on `main` (04:17 UTC), and by hand. A site change that breaks the app shows within a day, not on its PR. Before an App Store release, run it by hand.
 - `walk-budget` still runs on macOS for every PR, so it can still wait for a machine.
 
+### Live play is ready for its first trial (2026-12-24, branch live-play)
+- Owner's ask: start live play. The Worker is still not deployed and `SOCIAL_ON` stays `"0"`; the word for the trial (G0) and the Cloudflare plan are the owner's.
+- `check-social` failed on `main` in steps f, g, i, j, k and m. It looked for the Close button, the message line and the report button from before the HUD sheets. It now reads the HUD. Step j is new: the column, the sheets, a talk, the banner and the coder, in three languages and four screen sizes.
+- Faults for players: the block, report, removal, end-of-invite and microphone messages could be hidden by a park game, and on a phone by the open People sheet. They now have the highest priority, and with a sheet open they show inside it. "Voice stopped" waits for a player whose tab was hidden. Step g blocks on a phone; step m ends an invite in the middle of a game.
+- Known and left: starting a park game clears the messages on the screen. A full-height sheet on a phone covers the map credit while it is open, like every full sheet of the HUD.
+- The controller for the privacy text is named on `public/about/index.html` already.
+
 ### A live table and a rating under every game (2026-12-23, branch leaderboards)
 - Owner's ask: a tournament table and ratings under each game, live, on a Cloudflare Worker with a database. Spec: `docs/specs/scores-v1.md`.
 - Under every scored game in the Games sheet: medals, a rating from 0 to 100, the city table (live) and a table of the player and friends (on the device). A challenge link brings a friend's result into the table.

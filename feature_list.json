@@ -1136,7 +1136,8 @@
         "2026-11-29: npm test 241/241; npm run verify OK (1 check skipped, data not produced yet)",
         "2026-11-29: check:social --server wrangler --port 8821 (wrangler 4.169.0, workerd 2026-11-27, local mode, no login): z, a-i, k-p all passed (120 ok); l: calls closed 117 ms after the server stop; m: the ended invite DO reads meta 0, resume 0, bans 0; n: raw upgrade 503; o: no join/leave/pair after /test/reboot, the call stays connected, ice and no pair; p: resume 1 then 0 at 10 min 30 s, /stats sessions 1, 401, 404",
         "2026-11-29: check:social internal --port 8822: z, a-m all passed (368 ok)",
-        "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 281 calls / 3.00 M, phone 163 / 1.45 M (unchanged)"
+        "2026-11-29 walk budget, M1 Max ANGLE Metal: desktop 281 calls / 3.00 M, phone 163 / 1.45 M (unchanged)",
+        "2026-12-24: check:social all passed on the HUD sheets, internal (z, a-m) and with --server wrangler (z, a-i, k-p); check-rodovia-live --wrangler all passed"
       ],
       "notes": "Local part only; no wrangler login, deploy or secret was run. Passing locally; the feature passes in full after the owner's live deploy and the phase 6 live TURN test."
     },
