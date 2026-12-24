@@ -838,7 +838,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
   // part: the part of the walking crowd placed (a smaller circle at street
   // level keeps the same density with fewer people)
   let lastR = 0;
-  function update(dt, camera, frustum, { fx, fz, R, on, demand, spotOk, camDist, part = 1 }) {
+  function update(dt, camera, frustum, { fx, fz, R, on, demand, spotOk, camDist, part = 1, night = 0 }) {
     time += dt;
     uniforms.uPTime.value = time;
     onFrame = on;
@@ -875,7 +875,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
     // the close ones: rigged models when they are loaded and a clone is free
     const close = !!models && camDist < MODEL_CAM;
     if (close) models.want();
-    models?.begin();
+    models?.begin(night);
     if (bikes) {
       if (camDist < BIKE_CAM) bikes.want();
       uniforms.uPBike.value = bikes.ready ? 0 : 1;

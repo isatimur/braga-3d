@@ -35,10 +35,11 @@ import { buildNetwork } from './road-network.js';
 import { RIBBON_LIFT, asphaltGrain, SIDEWALK_R, WALKED, sidewalkM, lampSites, lampGlow, LAMP_HEIGHT_M } from './roads.js';
 import { loadPois, createPoiSigns, isOpenAtHour, guessOpen } from './pois.js';
 import { createPeople, pedestrianDemand } from './people.js';
+import { easeDemand } from './demand.js';
 import { LEAF_GLSL } from './nature.js';
 import { MAT } from './models/kit.js';
 import { FURNITURE_TYPES } from './street-kinds.js';
-import { floorCell, edgeTriangles } from './carpet-edge.js';
+import { floorCell, edgeTriangles, uncoveredQuads, hemQuads } from './carpet-edge.js';
 
 // ------------------------------------------------------------ calçada
 // pattern ids (aPat.x): 0 none (the vertex colour)
@@ -331,9 +332,10 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
     // is inside the landmark (a church stands on its own ground pad)
     const lo2 = xs.map((_, k) => (Number.isFinite(hit[k]) ? hit[k] : lo[k] + 0.5) + 0.45);
     const hi2 = xs.map(() => 1e6);
+    const roofed = new Uint8Array(xs.length);
     for (const m of meshes) {
       const h = surfaceHeights(m, xs, zs, lo2, hi2);
-      for (let k = 0; k < h.length; k++) if (Number.isFinite(h[k])) hit[k] = NaN;
+      for (let k = 0; k < h.length; k++) if (Number.isFinite(h[k])) { hit[k] = NaN; roofed[k] = 1; }
     }
     const off = [];
     for (let k = 0; k < xs.length; k++) if (Number.isFinite(hit[k]) && !inPool[k]) off.push(hit[k] - heightAt(xs[k], zs[k]));
@@ -364,7 +366,7 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
         // the walking surface is the higher of the two (at the street level)
         Y[at[k]] = Math.max(hit[k], g + RIBBON_LIFT - 0.024);
         valid++;
-      }
+      } else if (!Number.isFinite(top[k]) && !roofed[k]) Y[at[k]] = g + RIBBON_LIFT - 0.024;
     }
     if (!(Math.abs(med) < 0.45) || valid < 0.4 * xs.length) {
       solids.push(poly);
@@ -581,7 +583,7 @@ const LANE_WEIGHT = [3, 1, 2.6, 2.2, 0.6];
 // ctx (life.js): { camera, roads, project, heightAt, items, outlines,
 //   footprints, lite, mobile, debug, model, fx, surfaceHeights, openAt,
 //   crowdAt(ymd, hour) -> a crowd curve name or null (main.js passes the
-//   calendar's; without it there is no festival crowd) }
+//   calendar's, else the evening market's) }
 export function createStreetscape(ctx) {
   const group = new THREE.Group();
   group.name = 'streetscape';
@@ -873,10 +875,12 @@ function build(ctx, group, doc, pois, stats) {
     else T.idx.push(v, v + 2, v + 1);
   }
   const MAXE = 2.5; // world units: longer triangle edges are split (drape)
+  const FLOOR_SEAM = 0.3; // the same for a triangle that crosses the edge of a landmark floor
   const onAnyFloor = (x, z) => marks.floors.some((f) => x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && pip(f.poly, x, z));
   function drapeTri(a, b, c, pat, depth = 0) {
     const e = Math.max(Math.hypot(a.x - b.x, a.z - b.z), Math.hypot(b.x - c.x, b.z - c.z), Math.hypot(c.x - a.x, c.z - a.z));
-    if (e > MAXE && depth < 6) {
+    const seam = e > FLOOR_SEAM && e <= MAXE && new Set([a, b, c].map((p) => onAnyFloor(p.x, p.z))).size > 1;
+    if ((e > MAXE && depth < 6) || seam) {
       const mid = (p, q) => ({ x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 });
       const ab = mid(a, b);
       const bc = mid(b, c);
@@ -946,6 +950,19 @@ function build(ctx, group, doc, pois, stats) {
     for (const [i, j, k] of faces) drapeTri(v(i), v(j), v(k), ar.pat);
     ar.tris = (CT.idx.length - tris0) / 3;
   }
+  const areaIdx = polyIndex(areas.map((a) => a.poly));
+  const HEM = 2 * S;
+  const HEM_LIFT = RIBBON_LIFT - 0.03;
+  const hemIsHidden = (p) => onAnyFloor(p.x, p.z) || areaIdx.inside(p.x, p.z) || bIdx.inside(p.x, p.z) || cars.near(p.x, p.z, 0);
+  for (const ar of areas) {
+    for (const quad of hemQuads(ar.poly, HEM, 3 * S)) {
+      const centre = { x: (quad[0].x + quad[2].x) / 2, z: (quad[0].z + quad[2].z) / 2 };
+      if ([...quad, centre].every(hemIsHidden) || cars.near(centre.x, centre.z, 0)) continue;
+      const [a, b, c, d] = quad.map((p) => ({ ...p, y: heightAt(p.x, p.z) + HEM_LIFT }));
+      tri(CT, a, b, c, ar.pat);
+      tri(CT, a, c, d, ar.pat);
+    }
+  }
   // Frontage: the ground between a sidewalk (or a pedestrian street) and the
   // house fronts along it is paved at the walk's level, up to 9 m deep. In a
   // town there is no bare soil between the kerb and a doorstep, and without
@@ -956,7 +973,7 @@ function build(ctx, group, doc, pois, stats) {
   {
     const MAXF = 9 * S;
     const STEPF = 0.5 * S;
-    const inArea = (x, z) => areas.some((a) => pip(a.poly, x, z));
+    const inArea = areaIdx.inside;
     for (const w of net.ways) {
       if (w.tunnel || w.bridge || w.n < 2) continue;
       const m = w.start + (w.n >> 1);
@@ -1000,12 +1017,13 @@ function build(ctx, group, doc, pois, stats) {
             ra = rb;
             if (r0 < 0 || rb < 0) continue;
             const mid = at((ta + tb) / 2, o2 + Math.min(r0, rb) / 2);
-            if (onAnyFloor(mid.x, mid.z) || inArea(mid.x, mid.z)) continue;
             if (!lite && net.drapeY(mid.x, mid.z) === net.drapeY(mid.x, mid.z)) continue; // a walk district: the plate paves it
-            const a0 = at(ta, o2), b0 = at(tb, o2), a1 = at(ta, o2 + r0), b1 = at(tb, o2 + rb);
-            tri(CT, a0, b0, b1, CALCADA.sidewalk);
-            tri(CT, a0, b1, a1, CALCADA.sidewalk);
-            frontage++;
+            const inStrip = (u, v) => at(ta + (tb - ta) * u, o2 + (r0 + (rb - r0) * u) * v);
+            for (const [a0, b0, b1, a1] of uncoveredQuads(inStrip, (p) => onAnyFloor(p.x, p.z) || inArea(p.x, p.z))) {
+              tri(CT, a0, b0, b1, CALCADA.sidewalk);
+              tri(CT, a0, b1, a1, CALCADA.sidewalk);
+              frontage++;
+            }
           }
         }
       }
@@ -1788,6 +1806,7 @@ function build(ctx, group, doc, pois, stats) {
     const c = model?.clock;
     return { hour: st?.hour ?? 13, weekday: c?.weekday ?? 2, ymd: c?.ymd ?? 0, weekend: !!st?.weekend };
   };
+  let shownDemand = null;
   let lastOpenKey = '';
   let lastFX = Infinity;
   let lastFZ = Infinity;
@@ -1855,7 +1874,8 @@ function build(ctx, group, doc, pois, stats) {
       // all but the nearest streets: the crowd lives within 300 m, at the
       // same density, so a third of the people are drawn (twice: the shadow)
       const low = camera.position.y - heightAt(camera.position.x, camera.position.z) < 15 * S;
-      people.update(dt, camera, frustum, { fx: fxp, fz: fzp, R: low ? 75 : lite ? 100 : 150, part: low ? 0.3 : 1, on, demand, spotOk, camDist });
+      shownDemand = easeDemand(shownDemand, demand, dt);
+      people.update(dt, camera, frustum, { fx: fxp, fz: fzp, R: low ? 75 : lite ? 100 : 150, part: low ? 0.3 : 1, on, demand: shownDemand, spotOk, camDist, night });
       live.people = people.shown;
       live.walkers = people.shownWalkers;
       live.staying = people.shownStaying;

@@ -116,6 +116,10 @@ export function setsAt(doc, entries, ymd) {
   return out;
 }
 
+export const litStalls = (sets, ymd, hour) => sets.flatMap(({ set, entry }) => (lightsOn(set.lights, entry, ymd, hour)
+  ? (set.sites || []).flatMap((site) => onProps(site, entry, ymd, hour).map((i) => ({ site, prop: site.props[i] })).filter(({ prop }) => prop.kind === 'banca'))
+  : []));
+
 // ---------------------------------------------------------------- places
 // A prop's [lat, lon]: (dx, dz) metres in the site frame (+z along
 // heading_deg, +x to its right), on the plane of planeM with lat0 fixed

@@ -19,8 +19,9 @@ import * as THREE from 'three';
 import { S } from './geo.js';
 import { Kit } from './models/kit.js';
 import { assetUrl } from './data.js';
-import { setsAt, onProps, lightsOn, propAt, anchorsOf, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
+import { setsAt, onProps, lightsOn, litStalls, propAt, anchorsOf, sitesNear, footprintPoints, levelBase } from './dressing-core.js';
 import { BUILD, SKIRT } from './dressing-kit.js';
+import { givesFestiveLight } from './festive-light.js';
 
 const TICK_S = 1;
 const COVER_M = 11; // the radius of the stage drum, which covers a fountain basin (state.covers)
@@ -52,7 +53,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
   // siteAt: the scene-unit point of every site of the data, on or not, so a gate can walk to a site before it shows
   const siteAt = {};
   for (const [id, p] of placed) siteAt[id] = { x: p.xm * S, z: p.zm * S };
-  const state = { sets: [], sites: [], siteAt, props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, covers: [], lit: [], buildMs: 0, lite };
+  const state = { sets: [], sites: [], siteAt, props: [], blockers: 0, draw: { calls: 0, tris: 0 }, siteTris: {}, covers: [], lit: [], stalls: [], buildMs: 0, lite };
   let clock = TICK_S;
 
   // a prop's place: scene units, and the turn of the prop about y (its +z along heading + ry)
@@ -164,8 +165,8 @@ export async function createDressing({ scene, project, walk, material, entries, 
     state.props = props;
     state.blockers = blockers;
     // the discs that cover a fountain basin (the Natal stage, r 11 m): main.js hides the fountain under them
-    // the lit trees: main.js warms the night light near them (scene units)
-    state.lit = group.visible ? [...shown.values()].filter((one) => one.lights?.visible).flatMap((one) => one.props.filter((p) => p.kind === 'arvore-natal').map((p) => ({ x: p.x, z: p.z }))) : [];
+    // the lit props of festive-light.js: main.js warms the night light near them (scene units)
+    state.lit = group.visible ? [...shown.values()].filter((one) => one.lights?.visible).flatMap((one) => one.props.filter((p) => givesFestiveLight(p.kind)).map((p) => ({ kind: p.kind, x: p.x, z: p.z }))) : [];
     state.covers = group.visible ? props.filter((p) => p.kind === 'palco-arvore').map((p) => ({ x: p.x, z: p.z, r: COVER_M * S })) : [];
   }
 
@@ -186,6 +187,7 @@ export async function createDressing({ scene, project, walk, material, entries, 
     const clk = sceneClock?.();
     const on = clk && calendar ? setsAt(doc, calendar, clk.ymd) : [];
     state.sets = on.map((x) => x.set.id);
+    state.stalls = clk ? litStalls(on, clk.ymd, clk.hour).map(({ site, prop }) => put(site, prop)) : [];
     // the sites with at least one prop that is on at the scene clock
     const live = new Map(); // site id -> { idx, entry }
     for (const { set, entry } of on) {

@@ -22,6 +22,7 @@ import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
 import { createFountainCover } from './fountain-cover.js';
 import { createDressingOnMap } from './dressing-map.js';
+import { festiveGlow, isTree, nearMarket } from './festive-light.js';
 import { buildWalls } from './walls.js';
 import { basinRims } from './basins.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
@@ -277,8 +278,9 @@ async function start() {
   if (!perf.cfg.shadow) atmosphere.sun.castShadow = false; // class P: no shadow pass at all
   debug.atmosphere = atmosphere;
   // the warm fill of a lit Natal square: an ambient light that stays in the scene at intensity 0 (so no shader
-  // recompiles when it turns on), lifted by night near the lit tree
+  // recompiles when it turns on), lifted by night near the lit tree, stalls and rides
   const warmFill = new THREE.AmbientLight(0xffb86b, 0);
+  let marketIsOn = false;
   scene.add(warmFill);
 
   mark('atmosphere');
@@ -2973,17 +2975,18 @@ async function start() {
       }
     }
     cullCells();
-    // Natal lights on, night, the walker within 160 m of the lit tree: warm fill and a freer bloom
-    let natalK = 0;
+    // Natal lights on, night, the walker near the lit props (festive-light.js): warm fill; near the tree also a freer bloom
+    let natalK = 0, treeK = 0;
+    marketIsOn = !!walk?.active && nearMarket(dressing?.state.stalls ?? [], walk.position.x, walk.position.z, METRES_PER_UNIT);
     if (walk?.active && dressing?.state.lit?.length) {
       const wp = walk.position;
-      let dm = 1e9;
-      for (const l of dressing.state.lit) dm = Math.min(dm, Math.hypot(wp.x - l.x, wp.z - l.z) * METRES_PER_UNIT);
-      natalK = Math.min(1, Math.max(0, (160 - dm) / 100)) * Math.min(1, night * 1.5);
+      const dark = Math.min(1, night * 1.5);
+      natalK = festiveGlow(dressing.state.lit, wp.x, wp.z, METRES_PER_UNIT) * dark;
+      treeK = festiveGlow(dressing.state.lit.filter(isTree), wp.x, wp.z, METRES_PER_UNIT) * dark;
     }
-    warmFill.intensity = 0.35 * natalK; // ambient irradiance is times albedo / pi: 1.1 adds about a third of the albedo, warm
+    warmFill.intensity = 0.35 * natalK; // ambient irradiance is times albedo / pi: 0.35 adds about a ninth of the albedo, warm
     if (fx.enabled) {
-      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 - 0.8 * natalK : 0);
+      fx.update(rawDt, atmosphere.sunDir, night, walk?.active ? 1 - 0.8 * treeK : 0);
       fx.render();
     } else {
       renderer.render(scene, camera);
@@ -3134,7 +3137,7 @@ async function start() {
     await step('nature', buildNatureLayer);
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: calendarCrowdAt, clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

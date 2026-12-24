@@ -10,6 +10,7 @@ import { clipForBody, fitToHeight, inPlace, legsOf } from './character-model.js'
 import { S } from './geo.js';
 import { netProfile } from './net-adapt.js';
 import { createSeatedPose } from './seated-pose.js';
+import { nightMaterials } from './walk-night.js';
 
 const DIR = 'assets/characters/3d/';
 // file, height in metres, the crowd kinds it may stand for (people.js:
@@ -33,6 +34,7 @@ export function createCrowdModels(group) {
   const byKind = [[], [], [], []]; // kind -> model indices
   PASSERS.forEach((p, m) => p.kinds.forEach((k) => byKind[k].push(m)));
   const all = [];
+  const nightLooks = [];
   let state = 'idle'; // idle | loading | ready | failed
 
   async function load() {
@@ -46,6 +48,7 @@ export function createCrowdModels(group) {
           const gltf = await loader.loadAsync(DIR + p.file);
           const walk = inPlace(gltf.animations[0]);
           const base = fitToHeight(gltf.scene, p.h);
+          nightLooks.push(nightMaterials(base));
           const stand = clipForBody(idle, legsOf(idleGltf.scene), legsOf(base));
           for (let c = 0; c < COPIES; c++) {
             const model = c === 0 ? base : cloneSkinned(base);
@@ -112,8 +115,9 @@ export function createCrowdModels(group) {
       // slow network: the instanced figures stay; asked again each frame, so it starts when the line improves
       if (state === 'idle' && netProfile().models) load();
     },
-    begin() {
+    begin(night = 0) {
       frame++;
+      for (const look of nightLooks) look.apply(night);
     },
     // place the model of person `key` this frame; false: draw the instanced figure
     // speedMs: ground speed (metres per second), 0 for a person who stands
