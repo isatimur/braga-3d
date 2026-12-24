@@ -158,6 +158,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `pack-buildings.mjs --check` | see above | 77 skip, 1 fail, 0 pass |
 | `check-layers.mjs` | `--url <url> [--out <dir>] [--size WxH]`, env `PLAYWRIGHT_CORE` | 1 on a FAIL or a page error |
 | `check-walk.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+| `check-heroes.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `smoke-flicker.mjs` | `[--frames N] [--places a,b,c] [--dist DIR]`, env `SMOKE_PORT`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | 77 skip, 1 fail, 0 pass |
 | `check-offline.mjs` | `--base <url> [--out <dir>] [--modes map,walk]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-photo-slow.mjs` | `--base <url> [--query 'net=slow'] [--shots <dir>]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |

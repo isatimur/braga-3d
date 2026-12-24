@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from '../src/hud-core.js';
+import { LAYOUTS, layoutFor, createToastQueue, pickAction, moreActions, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from '../src/hud-core.js';
 
 const m = (coarse, w, h, anyCoarse = coarse) => ({ coarse, anyCoarse, portrait: h >= w, w, h });
 
@@ -89,6 +89,18 @@ test('pickAction: priority, then dist, then the newest', () => {
   const b2 = { ...b, dist: 1 };
   assert.equal(pickAction([b2, c]).id, 'c');
   assert.equal(pickAction([]), null);
+});
+
+test('moreActions: a ride stays on the screen beside a person', () => {
+  const talk = { id: 'mission-talk', priority: 40, kbd: 'E', seq: 1 }, ride = { id: 'mission-ride', priority: 20, kbd: 'F', seq: 2 };
+  const pet = { id: 'pet-stroke', priority: 35, kbd: 'G', seq: 3 }, find = { id: 'festa-pick', priority: 25, kbd: 'P', seq: 4 };
+  assert.deepEqual(moreActions([ride, talk]).map(({ id }) => id), ['mission-ride']);
+  assert.deepEqual(moreActions([ride, talk, pet, find]).map(({ id }) => id), ['pet-stroke', 'festa-pick'], 'two at most, the highest first');
+  assert.deepEqual(moreActions([talk]), []);
+  assert.deepEqual(moreActions([]), []);
+  assert.deepEqual(moreActions([ride, { id: 'mission-off', priority: 50, kbd: 'F', seq: 5 }]), [], 'on a ride the way off stands alone');
+  for (const sheet of ['mission', 'place']) assert.deepEqual(moreActions([ride, talk], sheet), [], 'an open sheet leaves the main action alone');
+  assert.deepEqual(moreActions([{ id: 'rodovia-play', priority: 30, kbd: 'X', seq: 1 }, { id: 'rodovia-word', priority: 22, kbd: 'X', seq: 2 }]), [], 'one key never means two things');
 });
 
 test('pickAction: an action tied to a sheet drops out while that sheet is open (F12)', () => {

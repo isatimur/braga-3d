@@ -13,7 +13,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { METRES_PER_UNIT } from './geo.js';
 
 const loader = new GLTFLoader();
-const clipCache = new Map(); // url -> Promise<AnimationClip>
+const clipCache = new Map();
 
 // keep a clip in place: the hips may sway up and down, not travel
 export function inPlace(clip) {
@@ -28,8 +28,33 @@ export function inPlace(clip) {
   return clip;
 }
 
+const LEG = ['LeftLeg', 'LeftFoot'];
+
+export function legsOf(model) {
+  return LEG.reduce((long, name) => long + (model.getObjectByName(name)?.position.length() ?? 0), 0);
+}
+
+export function clipForBody(clip, clipLegs, bodyLegs) {
+  const size = clipLegs > 0 && bodyLegs > 0 ? bodyLegs / clipLegs : 1;
+  const tracks = clip.tracks.flatMap((track) => {
+    if (track.name.endsWith('.quaternion')) return [track];
+    if (!/hips\.position$/i.test(track.name)) return [];
+    const hips = track.clone();
+    hips.values = hips.values.map((v) => v * size);
+    return [hips];
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
 function loadClip(url) {
-  if (!clipCache.has(url)) clipCache.set(url, loader.loadAsync(url).then((g) => inPlace(g.animations[0])));
+  if (!clipCache.has(url)) {
+    clipCache.set(url, loader.loadAsync(url)
+      .then((g) => ({ clip: inPlace(g.animations[0]), legs: legsOf(g.scene) }))
+      .catch((e) => {
+        clipCache.delete(url);
+        throw e;
+      }));
+  }
   return clipCache.get(url);
 }
 
@@ -84,7 +109,7 @@ export async function loadCharacter(url, heightM, clips = null) {
     }
     step = (_metres, dt) => mixer.update(dt);
   } else {
-    const get = (src) => (src === 'own' ? Promise.resolve(own) : src ? loadClip(src).catch(() => null) : Promise.resolve(null));
+    const get = (src) => (src === 'own' ? Promise.resolve(own) : src ? loadClip(src).then(({ clip, legs }) => clipForBody(clip, legs, legsOf(model))).catch(() => null) : Promise.resolve(null));
     const [idle, walk, run] = await Promise.all([get(clips.idle), get(clips.walk), get(clips.run)]);
     const act = {};
     for (const [name, clip] of Object.entries({ idle, walk, run })) {
@@ -121,6 +146,7 @@ export async function loadCharacter(url, heightM, clips = null) {
       root.traverse((o) => {
         if (!o.isMesh) return;
         o.geometry?.dispose();
+        o.skeleton?.dispose();
         for (const m of [].concat(o.material)) {
           for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
           m.dispose();

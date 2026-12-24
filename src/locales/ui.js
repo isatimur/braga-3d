@@ -64,6 +64,8 @@ export const messages = {
   'Источник': ['Fonte', 'Source'],
   'Послушать': ['Ouvir', 'Listen'],
   // the Mochila sheet (mochila.js, docs/specs/play-mobile-v3-phase-3.md Strings). pt-PT, not yet reviewed.
+  'Персонаж': ['Personagem', 'Character'], 'Выбери персонажа': ['Escolhe a personagem', 'Choose your character'],
+  'Не удалось загрузить персонажа': ['Não foi possível carregar a personagem', 'Could not load the character'],
   'Рюкзак': ['Mochila', 'Backpack'], 'Книги': ['Livros', 'Books'], 'Сувениры': ['Lembranças', 'Souvenirs'],
   'Штампы': ['Carimbos', 'Stamps'], 'Открытки': ['Postais', 'Postcards'], 'Значки': ['Emblemas', 'Badges'],
   '{have} из {total}': ['{have} de {total}', '{have} of {total}'], 'Друзья': ['Amigos', 'Friends'],

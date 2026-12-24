@@ -296,7 +296,9 @@ Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an ac
 
 `assets/characters/3d/heroi*.glb`: the walker, an original fictional traveller, made the same way on 2026-11-24 from a text prompt only (no reference image). `heroi.glb` carries the "Casual_Walk" clip; `heroi-run.glb` holds only the "Run_02" clip from a second Meshy job on the same drawing; `heroi-idle.glb` holds only the "Idle" clip taken from `musico.glb`. All the Meshy rigs share bone names, so the clips play on the walker.
 
-`assets/characters/3d/crowd/passante-*.glb`: eight original fictional passers-by (a young woman in a denim jacket, an office worker, an elderly man in a flat cap, an elderly woman in a cardigan, a young man in a hoodie, a woman in a summer dress, a boy, a tourist), made the same way on 2026-11-24 from text prompts only (no reference images, no real person). Meshy 7 at 6k triangles with the "Casual_Walk" clip; textures 512 px WebP. A passer-by who stands plays the walker's idle clip.
+`assets/characters/3d/crowd/passante-*.glb`: eight original fictional passers-by (a young woman in a denim jacket, an office worker, an elderly man in a flat cap, an elderly woman in a cardigan, a young man in a hoodie, a woman in a summer dress, a boy, a tourist), made the same way on 2026-11-24 from text prompts only (no reference images, no real person). Meshy 7 at 6k triangles with the "Casual_Walk" clip; textures 512 px WebP. A passer-by who stands plays the walker's idle clip. The visitor can also walk as one of them.
+
+`assets/characters/portraits/*.webp`: pictures of these nine models, rendered by `scripts/make-hero-portraits.mjs`.
 
 ## Street vehicles
 

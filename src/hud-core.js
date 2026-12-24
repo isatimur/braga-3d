@@ -88,6 +88,24 @@ export function pickAction(actions, openId = null) {
   return best;
 }
 
+const TAKES_OVER = 50;
+
+export function moreActions(actions, openId = null, most = 2) {
+  const first = pickAction(actions, openId);
+  if (!first || first.priority >= TAKES_OVER || openId) return [];
+  const found = [], keys = new Set([first.kbd]);
+  let left = actions.filter((a) => a !== first);
+  while (found.length < most) {
+    const next = pickAction(left, openId);
+    if (!next) break;
+    left = left.filter((a) => a !== next);
+    if (next.kbd && keys.has(next.kbd)) continue;
+    keys.add(next.kbd);
+    found.push(next);
+  }
+  return found;
+}
+
 // The key chip in bc (hud-one-v1, Changes to the shell 1): every top action
 // shows on a fine pointer; with a key it reads "G · Pick up".
 export const chipFor = (a) => ({ hidden: !a, text: a ? (a.kbd ? `${a.kbd} · ${a.label}` : a.label) : '' });

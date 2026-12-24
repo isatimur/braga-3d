@@ -20,17 +20,12 @@ import { createFigure } from './walk-figure.js';
 import { prepareNight } from './walk-night.js';
 import { yawToward } from './walk-aim.js';
 import { loadCharacter } from './character-model.js';
+import { createWardrobe, FIRST_HERO, openHeroStore } from './heroes-core.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
 import { createPadReader, isPadBusy, padMarks } from './gamepad.js';
 
 const MAP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-
-// the walker: a textured model with idle, walk and run (assets/characters/3d/)
-export const HERO = {
-  url: 'assets/characters/3d/heroi.glb',
-  clips: { idle: 'assets/characters/3d/heroi-idle.glb', walk: 'own', run: 'assets/characters/3d/heroi-run.glb' },
-};
 
 const M = 1 / METRES_PER_UNIT; // world units per metre
 export const EYE = 1.7 * M; // eye height above the ground
@@ -475,22 +470,34 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // night: an emissive lift and a contact blob on whichever figure is current
   let nightFx = prepareNight(figure.root);
   // the textured walker replaces the simple figure once it has loaded
-  let heroLoad = null;
-  function loadHero() {
-    heroLoad ??= loadCharacter(HERO.url, 1.75, HERO.clips)
-      .then((hero) => {
-        hero.root.name = 'walk-figure';
-        hero.root.visible = figure.root.visible;
-        hero.root.position.copy(figure.root.position);
-        hero.root.rotation.copy(figure.root.rotation);
-        scene.remove(figure.root);
-        nightFx.dispose();
-        figure.dispose();
-        scene.add(hero.root);
-        figure = hero;
-        nightFx = prepareNight(hero.root);
-      })
-      .catch(() => { /* keep the simple figure */ });
+  const heroStore = openHeroStore();
+  let heroWatcher = null;
+  const wardrobe = createWardrobe({
+    load: (hero) => loadCharacter(hero.url, hero.heightM, hero.clips),
+    dress(hero) {
+      hero.root.name = 'walk-figure';
+      hero.root.visible = figure.root.visible;
+      hero.root.position.copy(figure.root.position);
+      hero.root.rotation.copy(figure.root.rotation);
+      scene.remove(figure.root);
+      nightFx.dispose();
+      figure.dispose();
+      scene.add(hero.root);
+      figure = hero;
+      nightFx = prepareNight(hero.root);
+      heroWatcher?.();
+    },
+  });
+  async function loadHero() {
+    if (wardrobe.coming) return;
+    const outcome = await wardrobe.wear(heroStore.read());
+    if (outcome === 'failed' && !wardrobe.worn) await wardrobe.wear(FIRST_HERO);
+  }
+  async function chooseHero(hero) {
+    const outcome = await wardrobe.wear(hero);
+    if (outcome === 'worn') heroStore.write(hero.id);
+    if (outcome === 'failed' && !wardrobe.worn) loadHero();
+    return outcome;
   }
   let view = 'third'; // 'third' | 'first'
   let zoom = ZOOM_START; // wheel zoom, see ZOOM_MIN
@@ -1301,6 +1308,16 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     stop,
     update,
     onKey,
+    chooseHero,
+    onHero(watcher) {
+      heroWatcher = watcher;
+    },
+    get heroComing() {
+      return wardrobe.coming;
+    },
+    get hero() {
+      return wardrobe.worn;
+    },
     get active() {
       return active;
     },

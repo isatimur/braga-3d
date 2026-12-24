@@ -44,6 +44,7 @@ html[data-hud] body.is-game .instruments { display: none !important; }
   color: var(--text);
 }
 #hud[data-hand='left'] { grid-template-areas: 'tl tc tr' '. . rc' 'br bc bl'; }
+#hud[data-hand='left'] .hud-slot[data-slot='br'] { justify-self: start; }
 html[data-hud='phone-p'] #hud {
   grid-template-rows: auto auto 1fr auto auto;
   grid-template-areas: 'tl . tr' 'tc tc tc' '. . rc' 'bc bc bc' 'bl . br';
@@ -76,8 +77,8 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='br'],
 html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { display: none; }
 /* bc shows one item: a toast, else the status line, else the owner's node
    (the place chip); the key chip (fine pointer) sits beside it */
-.hud-slot[data-slot='bc'][data-busy='toast'] > :not(.hud-toast):not(.hud-key),
-.hud-slot[data-slot='bc'][data-busy='status'] > :not(.hud-status):not(.hud-key) { display: none !important; }
+.hud-slot[data-slot='bc'][data-busy='toast'] > :not(.hud-toast):not(.hud-key):not(.hud-key-more),
+.hud-slot[data-slot='bc'][data-busy='status'] > :not(.hud-status):not(.hud-key):not(.hud-key-more) { display: none !important; }
 
 /* one surface, one tap size */
 #hud button, #hud-sheets button { font: 600 14px/1.1 var(--sans); }
@@ -152,6 +153,21 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
 #hud .hud-act[hidden] { display: none; }
 #hud .hud-act-icon svg { width: 26px; height: 26px; display: block; }
 #hud .hud-act-label { font: 700 12px/1 var(--sans); }
+.hud-act-more { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; }
+html[data-hud='phone-l'] .hud-act-more { flex-direction: row-reverse; }
+html[data-hud='phone-l'] #hud[data-hand='left'] :is(.hud-slot[data-slot='br'], .hud-act-more) { flex-direction: row; }
+.hud-act-more:empty, .hud-key-more:empty, #hud .hud-act-more[hidden], #hud .hud-key-more[hidden] { display: none; }
+html:is([data-hud='phone-p'], [data-hud='phone-l']) #hud .hud-slot[data-slot='br']:has(.hud-act-small) :is(.walk-view, .hud-games) { display: none; }
+#hud .hud-act-small {
+  position: relative; display: grid; place-items: center; align-content: center; gap: 1px; width: 60px; height: 60px; padding: 0; cursor: pointer;
+  color: var(--text); background: var(--glass-strong); border: 2px solid var(--gold); border-radius: 50%;
+}
+#hud .hud-act-small .hud-act-icon svg { width: 22px; height: 22px; }
+#hud .hud-act-small .hud-act-label { max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.hud-key-more { display: none; flex: none; gap: 8px; }
+@media (pointer: fine) {
+  .hud-key-more:not(:empty) { display: flex; }
+}
 
 /* bc items */
 #hud .hud-toast,
@@ -667,7 +683,7 @@ html[data-hud='phone-l'] #hud .hud-status .game-frags { display: none !important
 :root[data-pad] :is(.hud-menu, #hud-sheets, #tools-sheet, #callout, #detail, dialog) :focus { outline: 3px solid var(--gold); outline-offset: 2px; }
 :root[data-pad] #hud .walk-stick { display: none; }
 #hud .hud-act { position: relative; }
-:root[data-pad] #hud .hud-act::after {
+:root[data-pad] #hud :is(.hud-act, .hud-act-small:not([data-pad='']))::after {
   content: attr(data-pad);
   position: absolute;
   top: -8px;

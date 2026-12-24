@@ -22,6 +22,19 @@ updates it automatically.
 - The Worker runs on the account of the score tables and the tree. The free limits are shared, so a flood could stop all three until 00:00 UTC. The switch back is `SOCIAL_ON: "0"` and a deploy.
 - Reports go to the chat of the window coder's bot, on the owner's word. The TURN key is not set yet: without it voice does not connect.
 
+### A person no longer hides the skateboard (2026-12-24, branch hero-choice)
+- The owner's report: near a person the button to get on the board is gone. The HUD had one action button, and "Talk" has a higher priority than "Ride". Every parked board stands beside a person, so on a phone the ride was out of reach there.
+- The HUD now shows up to two more actions beside the main one: small round buttons on a phone, chips with their key for a mouse, the arrow down for a gamepad. While riding, in a talk and inside a park game the main action stays alone. An action whose key is taken by a shown one stays hidden.
+- `scripts/check-controls.mjs --only rideKeys,rideTouch,ridePad` checks it on `/play`. The boards and the eight mission people are only on `/play`, not on the main page.
+
+### The visitor chooses the main character (2026-12-24, branch hero-choice)
+- The owner's family asked for it. The walk menu has a new line, "Character". It opens a sheet with nine people: the traveller and the eight passers-by the site already has. No new model was made.
+- The choice changes the walker at once, also in the middle of a game, and stays on the device (`braga-hero`). Nothing is sent anywhere. If the model does not load, the hero stays and a message says so.
+- `src/heroes-core.js` holds the list, the saved choice and the rule "the last tap wins". `src/heroes.js` is the sheet. `scripts/make-hero-portraits.mjs` makes the pictures from the models (run it against a dev server).
+- Fault found on the way: the borrowed standing and running clips carried the bone lengths of their own model, so a boy of 1.40 m stood and ran as tall as an adult, and passers-by grew when they stopped. `clipForBody` keeps the turns of the clip and the size of the body, for the hero and for the crowd.
+- `scripts/check-heroes.mjs` checks the sheet on a desktop and a phone profile, the saved choice, a lost connection, and five park games with three people of different height.
+- Known and left: only the traveller wears the backpack on the back; the backpack of the interface works for everyone. Friends in live play still see the standard figures. A neighbour or a passer-by can look like the chosen hero. The new Portuguese lines are not checked by a native reader.
+
 ### The iPhone build runs daily, not on every PR (2026-12-24, branch ios-app-daily)
 - The owner's decision. GitHub often had no macOS machine, and a site PR waited hours for the `ios-app` job.
 - `.github/workflows/ios-app.yml` builds the app for a PR that changes `app/`, once a day on `main` (04:17 UTC), and by hand. A site change that breaks the app shows within a day, not on its PR. Before an App Store release, run it by hand.
