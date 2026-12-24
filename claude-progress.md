@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### The Christmas evening is warm and busy (2026-12-24, branch night-life)
+- The owner asked for better people, objects and passers-by, day and night. At night the passers-by near the walker were black shapes. Their materials now get the same small lift as the hero (`nightMaterials` in `src/walk-night.js`).
+- Only the tree warmed the night, so the stalls on the Avenida Central stood in the dark. The stalls, the rides, the rink and the light tunnels now warm the ground near them too: `src/festive-light.js` holds the reach per kind. Garlands alone do not. Only the tree frees the bloom, because the stalls made a haze.
+- Within 220 m of a lit stall the street follows the crowd curve `market-evening` (`litStalls` in `src/dressing-core.js`, on or off screen). The crowd grows and leaves over some seconds. A festival night still comes first.
+- The dark patches in the paving of Praça da República are closed. A floor cell with no model surface and no roof over it is paved, the paving that meets a landmark floor is cut finer at the seam, and each square has a 2 m hem that runs on under its neighbours (`hemQuads`, `uncoveredQuads` in `src/carpet-edge.js`). A first hem, cut exactly at each neighbour, took the desktop walk to 100 % of the triangle budget; now 94 %, as before.
+- Known and left: the bulbs of the strings look square from the side, because an octahedron does; the triangle table of the props allows 8 triangles per bulb. A few short pieces of the wave pattern end at the seams of the paving. Two passers-by with the same face can meet.
+
 ### People sit at the cafés, and the square is whole (2026-12-24, branch seated-people)
 - The owner asked for better people, objects and passers-by. Within 22 m the guests at the café tables and on the benches are now the same detailed people who walk by. They were figures without a face. They turn their heads and take turns to talk with a hand.
 - `src/seated-pose.js` works out the pose once per clone and holds every bone while the person sits: the idle clip turns the hips up to 80 degrees, so the legs swept through the chair.

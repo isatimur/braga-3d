@@ -1,4 +1,5 @@
-// Night readability for the walk hero (src/walk.js). Two cheap things:
+// Night readability for the walk hero (src/walk.js) and the passers-by near it
+// (src/crowd-models.js, the lift only). Two cheap things:
 //  - a small emissive lift on the figure's materials, scaled by how dark it is
 //    (a material uniform: it adds no light and forces no shader rebuild);
 //  - a soft contact blob under the feet, so the figure sits on the ground.
@@ -29,9 +30,9 @@ function blobMap() {
   return blobTexture;
 }
 
-// Call once per figure: lists its materials and gives each textured one an
-// emissive map, so the lift keeps the texture's detail.
-export function prepareNight(root) {
+// Lists the materials of a figure and gives each textured one an emissive
+// map, so the lift keeps the texture's detail.
+export function nightMaterials(root) {
   const mats = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -42,6 +43,24 @@ export function prepareNight(root) {
     if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.needsUpdate = true; }
     list.push({ m, textured: !!m.emissiveMap });
   }
+  let last = -1;
+  return {
+    list,
+    apply(night) {
+      const k = nightLift(night);
+      if (Math.abs(k - last) < 0.002) return;
+      last = k;
+      for (const { m, textured } of list) {
+        if (textured) m.emissive.setRGB(0.82 * k, 0.9 * k, k);
+        else m.emissive.copy(m.color).multiplyScalar(k * 1.4);
+      }
+    },
+  };
+}
+
+// Call once per figure the player follows: its materials and its contact blob.
+export function prepareNight(root) {
+  const { list, apply } = nightMaterials(root);
   const blob = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: blobMap(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false }),
@@ -53,19 +72,10 @@ export function prepareNight(root) {
   blob.renderOrder = 1;
   blob.raycast = () => {};
   root.add(blob);
-  let last = -1;
   return {
     list,
     blob,
-    apply(night) {
-      const k = nightLift(night);
-      if (Math.abs(k - last) < 0.002) return;
-      last = k;
-      for (const { m, textured } of list) {
-        if (textured) m.emissive.setRGB(0.82 * k, 0.9 * k, k);
-        else m.emissive.copy(m.color).multiplyScalar(k * 1.4);
-      }
-    },
+    apply,
     dispose() { blob.geometry.dispose(); blob.material.dispose(); },
   };
 }

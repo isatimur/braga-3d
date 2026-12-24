@@ -1912,6 +1912,24 @@
         "2026-12-24: pictures before and after at the same places by day and by night; the walk budget passes: triangles 94 % on a desktop, 80 % on a phone"
       ],
       "notes": "A phone keeps the simple figures."
+    },
+    {
+      "id": "night-life",
+      "priority": 88,
+      "area": "walk",
+      "title": "The Christmas evening is warm and busy",
+      "user_visible_behavior": "At night the passers-by near the walker keep their colours, the ground near the stalls and rides is warm, more people walk near the lit market in the evening, and the paving of Praça da República has no dark patches.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/night-life.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: pictures before and after at the same places at night and by day; the walk budget passes: triangles 94 % on a desktop, 79 % on a phone",
+        "2026-12-24: npm run verify passed, 1333 of 1333 tests"
+      ],
+      "notes": "Bulbs of the strings look square from the side."
     }
   ]
 }
