@@ -1930,6 +1930,23 @@
         "2026-12-24: npm run verify passed, 1333 of 1333 tests"
       ],
       "notes": "Bulbs of the strings look square from the side."
+    },
+    {
+      "id": "passers-react",
+      "priority": 89,
+      "area": "walk",
+      "title": "Passers-by notice the player",
+      "user_visible_behavior": "Passers-by near the walker turn the head, step aside, and now and then wave with a greeting that fits the hour.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/street-manners.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: pictures of greetings by day and in the evening at the market, seated and on foot"
+      ],
+      "notes": "With reduced motion the crowd stands still and does not react."
     }
   ]
 }

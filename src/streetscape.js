@@ -1875,7 +1875,8 @@ function build(ctx, group, doc, pois, stats) {
       // same density, so a third of the people are drawn (twice: the shadow)
       const low = camera.position.y - heightAt(camera.position.x, camera.position.z) < 15 * S;
       shownDemand = easeDemand(shownDemand, demand, dt);
-      people.update(dt, camera, frustum, { fx: fxp, fz: fzp, R: low ? 75 : lite ? 100 : 150, part: low ? 0.3 : 1, on, demand: shownDemand, spotOk, camDist, night });
+      people.update(dt, camera, frustum, { fx: fxp, fz: fzp, R: low ? 75 : lite ? 100 : 150, part: low ? 0.3 : 1, on, demand: shownDemand, spotOk, camDist, night, hero: ctx.hero?.() ?? null });
+      ctx.showGreeting?.(people.greeter, clk.hour);
       live.people = people.shown;
       live.walkers = people.shownWalkers;
       live.staying = people.shownStaying;

@@ -23,6 +23,7 @@ import { buildMonuments } from './monuments.js';
 import { createFountainCover } from './fountain-cover.js';
 import { createDressingOnMap } from './dressing-map.js';
 import { festiveGlow, isTree, nearMarket } from './festive-light.js';
+import { createGreetingBubble } from './greeting-bubble.js';
 import { buildWalls } from './walls.js';
 import { basinRims } from './basins.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
@@ -3137,7 +3138,7 @@ async function start() {
     await step('nature', buildNatureLayer);
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

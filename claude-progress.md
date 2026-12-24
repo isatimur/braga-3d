@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### Passers-by notice the player (2026-12-24, branch passers-react)
+- The owner asked for a livelier street. A passer-by within 6 m of the walker turns the head to the walker, and one who walks straight at the walker steps aside. Now and then one of them waves and says good morning, good afternoon or good evening in a small bubble.
+- `src/street-manners.js` holds the rules: who greets, how often (one person at a time, 8 s apart, the same person not again for 90 s), how far the head turns, how far a person steps. A step stays inside the band of the lane that was tested clear, so nobody walks into a wall; on a narrow pavement a person gives the room there is.
+- `src/greeting-bubble.js` shows the text over the head of the person. The bubble is hidden from screen readers, because it repeats often and says nothing new.
+- An animation clip that stands still does not write its bones again, so a head turn added each frame would wind up. The pose takes back its last turn first.
+- Known and left: people who cross between two lanes do not step aside. With reduced motion the crowd stands still, and so does this. On a slow device the bubble follows the camera a little late.
+
 ### The Christmas evening is warm and busy (2026-12-24, branch night-life)
 - The owner asked for better people, objects and passers-by, day and night. At night the passers-by near the walker were black shapes. Their materials now get the same small lift as the hero (`nightMaterials` in `src/walk-night.js`).
 - Only the tree warmed the night, so the stalls on the Avenida Central stood in the dark. The stalls, the rides, the rink and the light tunnels now warm the ground near them too: `src/festive-light.js` holds the reach per kind. Garlands alone do not. Only the tree frees the bloom, because the stalls made a haze.
