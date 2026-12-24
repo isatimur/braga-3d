@@ -129,7 +129,7 @@ function saidLines(m, language) {
 // hud (HUD v2, ?hud=2; play-mobile-v1 3.6, 4.3): the column mounts in the
 // `rc` slot, the People and Chat panels open as HUD sheets, toasts go to the
 // HUD toast line, and the HUD owns --vvh.
-export function installSocial({ city, scene, camera, getWalk, language, lite, hud = null, inviteParams = () => ({}), arrived = () => true }) {
+export function installSocial({ city, scene, camera, getWalk, language, lite, hud = null, inviteParams = () => ({}), invitePlace = () => 'walk', arrived = () => true }) {
   const base = socialUrl(location.search, location.hostname, city);
   if (!base) return null;
   const q = new URLSearchParams(location.search);
@@ -949,7 +949,7 @@ export function installSocial({ city, scene, camera, getWalk, language, lite, hu
   function onInvite(m) {
     if (room || typeof m.code !== 'string' || !CODE_RE.test(m.code)) return;
     const query = new URLSearchParams({ social: '1', room: m.code, lang: language, ...inviteParams() });
-    const url = `${location.origin}/play?${query}#walk`;
+    const url = `${location.origin}/play?${query}#${invitePlace()}`;
     state.inviteUrl = url;
     inviteLine = 'copy';
     const copy = navigator.clipboard?.writeText ? navigator.clipboard.writeText(url).then(() => true, () => false) : Promise.resolve(false);
