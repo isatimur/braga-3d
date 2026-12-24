@@ -5,7 +5,7 @@ import { JACKETS, recolourJacket } from './jacket.js';
 import { besideOthers, rankOf } from './rodovia-live-core.js';
 import { MOVE_S } from './rodovia-play-core.js';
 import { idSeed } from './social-avatars.js';
-import { HERO } from './walk.js';
+import { FIRST_HERO } from './heroes-core.js';
 import { prepareNight } from './walk-night.js';
 
 const ANSWER_MS = 1500;
@@ -26,7 +26,7 @@ export function createLiveClimb({ link, scene, holds, world, night, whereAmI, on
     figures++;
     c.dressed = true;
     try {
-      const figure = await loadCharacter(HERO.url, FIGURE_M, { idle: HERO.clips.idle });
+      const figure = await loadCharacter(FIRST_HERO.url, FIGURE_M, { idle: FIRST_HERO.clips.idle });
       if (c.gone) {
         figure.dispose();
         return;

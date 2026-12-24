@@ -29,8 +29,8 @@ const report = (good, text) => {
 };
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
-async function open(path, { phone = false, pad = false } = {}) {
-  const context = await browser.newContext({ ...(phone ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }), serviceWorkers: 'block' });
+async function open(path, { phone = false, pad = false, size = null } = {}) {
+  const context = await browser.newContext({ ...(phone ? devices['Pixel 7'] : { viewport: { width: 1280, height: 800 } }), ...(size ? { viewport: size, screen: size } : {}), serviceWorkers: 'block' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -236,6 +236,92 @@ async function checkPhoneMap() {
   await close(who);
 }
 
+async function checkRideBesidePerson(input) {
+  const who = `scooter beside a person, ${input}`;
+  const { page, shot, close, press } = await open(`play?intro=0&lang=en#walk&${HASH}`, { phone: input === 'touch', pad: input === 'pad' });
+  await page.waitForFunction(() => window.__braga?.missions?.state.scooters.length, null, { timeout: 30000 });
+  if (input === 'pad') await press('up');
+  const both = () => {
+    const { action, more } = window.__braga.hud.state;
+    return action === 'mission-talk' && more.includes('mission-ride');
+  };
+  const stops = await page.evaluate(() => window.__braga.missions.state.scooters.length);
+  let met = false;
+  for (let i = 0; i < stops && !met; i++) {
+    await page.evaluate((n) => {
+      const { walk, missions } = window.__braga;
+      const { x, z } = missions.state.scooters[n];
+      walk.teleport(x, z);
+    }, i);
+    met = await becomes(page, both, null, 2500);
+  }
+  report(met, `${who}: "talk" and "get on" are offered together`);
+  if (!met) return close(who);
+  const ride = page.locator(input === 'touch' ? '.hud-act-more [data-id="mission-ride"]' : '.hud-key-more [data-id="mission-ride"]');
+  report(await ride.isVisible() && await ride.evaluate((b) => {
+    const box = b.getBoundingClientRect();
+    return box.width >= 44 && box.height >= 40 && box.left >= 0 && box.right <= innerWidth && b.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+  }), `${who}: the ride has its own free button`);
+  await shot(`ride-${input}`);
+  if (input === 'pad') await press('down');
+  else if (input === 'touch') await ride.tap();
+  else await ride.click();
+  report(await becomes(page, () => !!window.__braga.walk.riding, null), `${who}: it starts the ride`);
+  report(await becomes(page, () => !window.__braga.hud.state.more.length && window.__braga.hud.state.action === 'mission-off', null), `${who}: on the scooter only "get off" is left`);
+  await close(who);
+}
+
+async function checkSmallPhone(size) {
+  const who = `three actions on ${size.width}x${size.height}`;
+  const { page, shot, close } = await open(`play?intro=0&lang=en#walk&${HASH}`, { phone: true, size });
+  await page.waitForFunction(() => window.__braga?.missions && window.__braga.walk?.active, null, { timeout: 60000 });
+  await page.waitForTimeout(1500);
+  const outside = (hand) => page.evaluate(async (side) => {
+    const { hud } = window.__braga;
+    document.querySelector('#hud').dataset.hand = side;
+    hud.objective.set({ id: 'probe', kind: 'mission', text: 'Take the pastry to the arch before the clock runs out' });
+    const offer = () => {
+      for (const [id, label, priority, kbd] of [['mission-talk', 'Talk', 40, 'E'], ['pet-stroke', 'Pet', 35, 'G'], ['mission-ride', 'Ride', 20, 'F']]) hud.action.set({ id, label, kbd, priority, onPress() {} });
+    };
+    offer();
+    setInterval(offer, 16);
+    const buttons = ['.hud-act', '[data-id="pet-stroke"].hud-act-small', '[data-id="mission-ride"].hud-act-small', '.walk-stick'];
+    const wrong = buttons.filter((selector) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+      return !box || box.width < 44 || box.top < 0 || box.left < 0 || box.bottom > innerHeight || box.right > innerWidth;
+    });
+    const boxes = [...buttons, '.walk-exit'].map((selector) => document.querySelector(selector)?.getBoundingClientRect()).filter((box) => box?.width);
+    const crossed = boxes.some((a, i) => boxes.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+    return { wrong, crossed };
+  }, hand);
+  for (const hand of ['right', 'left']) {
+    const { wrong, crossed } = await outside(hand);
+    await shot(`small-${size.width}-${hand}`);
+    report(!wrong.length && !crossed, `${who}, ${hand} hand: every button is on the screen and apart${wrong.length ? ` (${wrong.join(', ')})` : ''}`);
+  }
+  await close(who);
+}
+
+async function checkFocusReturns() {
+  const who = 'focus, keys';
+  const { page, close } = await open(`play?intro=0&lang=en#walk&${HASH}`);
+  await page.waitForFunction(() => window.__braga?.missions && window.__braga.walk?.active, null, { timeout: 60000 });
+  const back = await page.evaluate(() => {
+    const { hud } = window.__braga, card = document.createElement('button');
+    card.textContent = 'card';
+    hud.action.set({ id: 'probe-main', label: 'Main', kbd: 'Z', priority: 45, onPress() {} });
+    hud.action.set({ id: 'probe-card', label: 'Card', kbd: 'U', priority: 44, onPress: () => hud.open('probe', card, { title: 'Card', focus: true }) });
+    const chip = document.querySelector('.hud-key-more [data-id="probe-card"]');
+    chip.focus();
+    chip.click();
+    const inside = document.activeElement !== chip;
+    hud.close('probe');
+    return inside && document.activeElement === chip ? '' : `${inside}, ${document.activeElement.outerHTML.slice(0, 120)}`;
+  });
+  report(back === '', `${who}: closing a sheet returns to the button that opened it${back && ` (${back})`}`);
+  await close(who);
+}
+
 const helpOf =(id, input) => {
   const lines = DOC.games[LINES[id] ?? id];
   const line = { pad: lines.helpPad, keys: lines.helpKeys, touch: lines.help }[input];
@@ -346,7 +432,7 @@ async function checkCafe() {
 }
 
 const tasks = {
-  map: checkMap, mapPanels: checkMapPanels, story: checkStory, phoneMap: checkPhoneMap, pad: () => checkGames('pad'), keys: () => checkGames('keys'), touch: () => checkGames('touch'), skate: checkSkateKeeps, cafe: checkCafe,
+  map: checkMap, mapPanels: checkMapPanels, story: checkStory, phoneMap: checkPhoneMap, pad: () => checkGames('pad'), keys: () => checkGames('keys'), touch: () => checkGames('touch'), skate: checkSkateKeeps, rideKeys: () => checkRideBesidePerson('keys'), rideTouch: () => checkRideBesidePerson('touch'), ridePad: () => checkRideBesidePerson('pad'), smallP: () => checkSmallPhone({ width: 375, height: 553 }), smallL: () => checkSmallPhone({ width: 667, height: 331 }), focus: checkFocusReturns, cafe: checkCafe,
 };
 const waiting = arg('only', '') ? arg('only', '').split(',') : Object.keys(tasks);
 await Promise.all([0, 1, 2].map(async () => {

@@ -5,8 +5,8 @@ const PLAYSTATION = /054c|dualsense|dualshock|playstation/i;
 
 export const isPlayStation = (id) => PLAYSTATION.test(id || '');
 
-const PLAYSTATION_MARKS = { act: '□', jump: '✕', off: '○', view: '△', menu: 'Options', rise: 'R2', sink: 'L2' };
-const XBOX_MARKS = { act: 'X', jump: 'A', off: 'B', view: 'Y', menu: 'Menu', rise: 'RT', sink: 'LT' };
+const PLAYSTATION_MARKS = { act: '□', other: '↓', jump: '✕', off: '○', view: '△', menu: 'Options', rise: 'R2', sink: 'L2' };
+const XBOX_MARKS = { act: 'X', other: '↓', jump: 'A', off: 'B', view: 'Y', menu: 'Menu', rise: 'RT', sink: 'LT' };
 export const padMarks = (playstation) => (playstation ? PLAYSTATION_MARKS : XBOX_MARKS);
 
 export const isPadBusy = ({ joined, pressed, move, look, run, rise, zoom }) => !!(joined || pressed.length || move.x || move.y || look.x || look.y || run || rise || zoom);

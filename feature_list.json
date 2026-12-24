@@ -1830,6 +1830,24 @@
         "2026-12-23: check-scores all passed in Chrome, alone and with the Worker in wrangler dev: two players, two tabs, the climb accepted by the server, removal; screenshots read"
       ],
       "notes": "Scores of games other than the daily climb are not proven by the server. New texts are reviewed: false. No real phone was tested."
+    },
+    {
+      "id": "hero-choice",
+      "priority": 83,
+      "area": "walk",
+      "title": "Choose the main character, and see every action nearby",
+      "user_visible_behavior": "The walk menu opens nine characters. The choice shows at once and stays on the device. When a person and a skateboard are both near, both actions have a button.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/heroes.test.mjs scripts/hud-core.test.mjs",
+        "node scripts/check-heroes.mjs --base <preview>",
+        "node scripts/check-controls.mjs --base <preview> --only rideKeys,rideTouch,ridePad"
+      ],
+      "evidence": [
+        "2026-12-24: check-heroes all passed on desktop and a phone profile, five park games with three people; screenshots read",
+        "2026-12-24: the ride button beside a person passed with keys, touch and a simulated gamepad"
+      ],
+      "notes": "No real phone or gamepad was tested. The Portuguese lines are not checked by a native reader."
     }
   ]
 }

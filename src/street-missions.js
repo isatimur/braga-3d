@@ -481,11 +481,11 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       hud.action.clear('mission-off');
       hud.status('ride', null);
     }
-    if (near && !talking && !riding) {
+    if (near && !talking && !riding && !walk.seated) {
       const p = near;
       hud.action.set({ id: 'mission-talk', label: t('Говорить'), name: p.name, kbd: 'E', priority: 40, dist: Math.round(Math.hypot(p.x - w.x, p.z - w.z) / M * 10) / 10, onPress: () => near && !talking && !walk.riding && talk(near) });
     } else hud.action.clear('mission-talk');
-    if (nearScooter && !talking && !riding) {
+    if (nearScooter && !talking && !riding && !walk.seated) {
       const s = nearScooter;
       hud.action.set({ id: 'mission-ride', label: t('Сесть'), kbd: 'F', priority: 20, dist: Math.round(Math.hypot(s.position.x - w.x, s.position.z - w.z) / M * 10) / 10, onPress: () => nearScooter && !talking && !walk.riding && toggleRide() });
     } else hud.action.clear('mission-ride');

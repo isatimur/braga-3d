@@ -9,7 +9,7 @@
 import './hud.css';
 import { t } from './i18n.js';
 import { createStickSteps, pressInPanel, scrollPanel } from './pad-panel.js';
-import { layoutFor, createToastQueue, pickAction, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from './hud-core.js';
+import { layoutFor, createToastQueue, pickAction, moreActions, pickObjective, objectiveMore, readHudSave, sheetInset, chipFor, keyClashes, menuModel, menuKeyTarget } from './hud-core.js';
 
 const SAVE_KEY = 'braga-hud-v1';
 const URGENT = 3;
@@ -92,6 +92,12 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   actBtn.hidden = true;
   actBtn.innerHTML = '<span class="hud-act-icon"></span><span class="hud-act-label"></span>';
   slots.br.appendChild(actBtn);
+  const moreBtns = document.createElement('div');
+  moreBtns.className = 'hud-act-more';
+  slots.br.appendChild(moreBtns);
+  const moreChips = document.createElement('div');
+  moreChips.className = 'hud-key-more';
+  keyChip.after(moreChips);
   // tr: the menu button
   const menuBtn = document.createElement('button');
   menuBtn.type = 'button';
@@ -262,10 +268,58 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
   padHint.hidden = true;
   document.body.append(padHint);
   const fineQ = matchMedia('(pointer: fine)');
+  const alive = () => (mode === 'walk' || mode === 'game' ? [...actions.values()] : []);
+  const extras = new Map();
+  function extraButton(className, id) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.dataset.id = id;
+    b.addEventListener('click', () => moreActions(alive(), openId).find((a) => a.id === id)?.onPress?.());
+    return b;
+  }
+  function makeExtra(id) {
+    const round = extraButton('hud-act-small', id), chip = extraButton('hud-key', id);
+    round.innerHTML = `<span class="hud-act-icon">${ICONS[id] || ICONS['mission-talk']}</span><span class="hud-act-label"></span>`;
+    return { round, chip };
+  }
+  const nameOf = (a) => (a.name ? `${a.label}: ${a.name}` : a.label);
+  function renderMore() {
+    moreBtns.hidden = moreChips.hidden = !!openId;
+    if (openId) return [];
+    const list = moreActions(alive(), openId), fresh = [];
+    for (const [id, { round, chip }] of extras) {
+      if (list.some((a) => a.id === id)) continue;
+      const focused = [round, chip].includes(document.activeElement);
+      round.remove();
+      chip.remove();
+      extras.delete(id);
+      if (focused) (fineQ.matches ? keyChip : actBtn).focus({ preventScroll: true });
+    }
+    list.forEach((a, i) => {
+      if (!extras.has(a.id)) {
+        extras.set(a.id, makeExtra(a.id));
+        fresh.push(nameOf(a));
+      }
+      const { round, chip } = extras.get(a.id), padMark = pad && i === 0 ? pad.other : null;
+      round.style.order = chip.style.order = i;
+      round.dataset.pad = padMark ?? '';
+      round.querySelector('.hud-act-label').textContent = a.label;
+      chip.textContent = chipFor(pad ? { ...a, kbd: padMark } : a).text;
+      for (const b of [round, chip]) b.setAttribute('aria-label', nameOf(a));
+      if (!round.parentNode) moreBtns.append(round);
+      if (!chip.parentNode) moreChips.append(chip);
+    });
+    return fresh;
+  }
   function renderAction() {
-    const a = mode === 'walk' || mode === 'game' ? pickAction([...actions.values()], openId) : null;
+    const fresh = renderMore();
+    const a = mode === 'walk' || mode === 'game' ? pickAction(alive(), openId) : null;
     const key = a ? `${a.id}|${a.label}|${a.name}|${a.kbd}` : '';
-    if (key === shown) return;
+    if (key === shown) {
+      if (fresh.length) announce(fresh.join('. '));
+      return;
+    }
     shown = key;
     const chip = chipFor(a && pad ? { ...a, kbd: pad.act } : a);
     actBtn.dataset.pad = pad?.act ?? '';
@@ -279,7 +333,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     actBtn.setAttribute('aria-label', aria);
     keyChip.textContent = chip.text;
     keyChip.setAttribute('aria-label', aria);
-    announce(aria);
+    announce([aria, ...fresh].join('. '));
   }
   const fire = () => {
     const a = pickAction([...actions.values()], openId);
@@ -477,8 +531,8 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     sheet.classList.toggle('is-still', reducedMotion);
     hud.dataset.sheetId = id;
     closeMenu(false);
-    placeSheet();
     renderAction();
+    placeSheet();
     const f = focus === undefined ? mode === 'walk' : focus;
     if (f === true) sheetBody.querySelector(FOCUSABLE)?.focus({ preventScroll: true });
     else if (f instanceof HTMLElement) f.focus({ preventScroll: true });
@@ -725,6 +779,11 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
     if (panel) pressInPanel(panel, name);
     else if (mode === 'map') return false;
     else if (name === 'square') fire();
+    else if (name === 'down') {
+      const [second] = moreActions(alive(), openId);
+      if (!second) return false;
+      second.onPress?.();
+    }
     else if (name === 'options') openMenu();
     else return false;
     return true;
@@ -813,6 +872,7 @@ export function createHud({ reducedMotion = false, storage = globalThis.localSto
       return {
         layout, mode, openId, height, menuOpen,
         action: a ? a.id : null,
+        more: moreActions(alive(), openId).map(({ id }) => id),
         objective: o ? { id: o.id, kind: o.kind } : null,
         kinds: [...new Set([...objectives.values()].map((x) => x.kind))],
         toast: cur ? cur.text : null,

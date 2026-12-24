@@ -2147,6 +2147,7 @@ async function start() {
           },
         });
         debug.walk = walk;
+        if (hud) import('./heroes.js').then(({ installHeroes }) => { debug.heroes = installHeroes({ hud, walk, assetUrl }); }).catch((e) => console.warn('[braga] heroes off', e));
         hud?.onInset((r) => walk?.setViewInset(r));
         return walk;
       }).catch((error) => {

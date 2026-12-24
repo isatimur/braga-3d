@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { fitToHeight, inPlace } from './character-model.js';
+import { clipForBody, fitToHeight, inPlace, legsOf } from './character-model.js';
 import { S } from './geo.js';
 import { netProfile } from './net-adapt.js';
 
@@ -45,6 +45,7 @@ export function createCrowdModels(group) {
           const gltf = await loader.loadAsync(DIR + p.file);
           const walk = inPlace(gltf.animations[0]);
           const base = fitToHeight(gltf.scene, p.h);
+          const stand = clipForBody(idle, legsOf(idleGltf.scene), legsOf(base));
           for (let c = 0; c < COPIES; c++) {
             const model = c === 0 ? base : cloneSkinned(base);
             const root = new THREE.Group();
@@ -55,7 +56,7 @@ export function createCrowdModels(group) {
             root.userData.crowdBody = true; // walk.js: the walker cannot pass through
             const mixer = new THREE.AnimationMixer(model);
             const aw = mixer.clipAction(walk);
-            const ai = mixer.clipAction(idle);
+            const ai = mixer.clipAction(stand);
             aw.play();
             ai.play();
             const slot = { m, root, mixer, aw, ai, owner: null, seen: 0 };

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<title>loading</title>
+<script type="module">
+import * as THREE from 'three';
+import { loadCharacter } from '../src/character-model.js';
+import { METRES_PER_UNIT } from '../src/geo.js';
+import { HEROES } from '../src/heroes-core.js';
+
+const WIDE = 160, TALL = 192, SHOWN_M = 0.95, TURN = 0.45;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(WIDE * 2, TALL * 2);
+const small = document.createElement('canvas');
+small.width = WIDE;
+small.height = TALL;
+const ink = small.getContext('2d');
+window.portraits = {};
+for (const hero of HEROES) {
+  const scene = new THREE.Scene();
+  scene.scale.setScalar(METRES_PER_UNIT);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x99887a, 2.4));
+  const sun = new THREE.DirectionalLight(0xfff2dd, 2.4);
+  sun.position.set(2, 3, 4);
+  scene.add(sun);
+  const figure = await loadCharacter(`../${hero.url}`, hero.heightM, { walk: 'own' });
+  figure.root.rotation.y = Math.PI + TURN;
+  figure.step(1.4 / 60, 1 / 60);
+  for (let k = 0; k < 60; k++) figure.step(0.0001, 1 / 60);
+  scene.add(figure.root);
+  const camera = new THREE.PerspectiveCamera(20, WIDE / TALL, 0.1, 50);
+  const middle = hero.heightM + 0.06 - SHOWN_M / 2;
+  camera.position.set(0, middle, SHOWN_M / 2 / Math.tan((10 * Math.PI) / 180));
+  camera.lookAt(0, middle, 0);
+  renderer.render(scene, camera);
+  ink.clearRect(0, 0, WIDE, TALL);
+  ink.imageSmoothingQuality = 'high';
+  ink.drawImage(renderer.domElement, 0, 0, WIDE, TALL);
+  window.portraits[hero.id] = small.toDataURL('image/webp', 0.86);
+  figure.dispose();
+}
+document.title = 'ready';
+</script>
+</html>
