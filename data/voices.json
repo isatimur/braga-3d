@@ -3,6 +3,15 @@
   "v": 1,
   "clips": {
     "local-musica": {
+      "Falta-me a letra e falta-me o nome. Ajudas-me? Cada vizinho sabe um bocadinho.": "local-musica-fe84e9da",
+      "Ainda falta um bocadinho. Pergunta aos vizinhos!": "local-musica-ae052e05",
+      "Está tudo aqui! Só falta o nome. Escolhe tu.": "local-musica-7a4a9bbf",
+      "Devagar! Então toco com calma, como o avô Albino.": "local-musica-5886be9b",
+      "A nossa canção chama-se Devagar. Já ninguém passa a correr.": "local-musica-65e50106",
+      "Quentes e Boas! O Fausto vai chorar de alegria.": "local-musica-f4cfdbab",
+      "A nossa canção chama-se Quentes e Boas. O Fausto canta-a o dia todo.": "local-musica-7a8664bf",
+      "Pum, Pum, Pá! O Dinis já está aos saltos.": "local-musica-592cc0f8",
+      "A nossa canção chama-se Pum, Pum, Pá. O bairro inteiro sabe o ritmo.": "local-musica-63b5b9ee",
       "Chega aqui, falta-me alguém nas palmas!": "local-musica-78fe4cfd",
       "O cavaquinho só tem quatro cordas, mas enche a praça toda.": "local-musica-3311ce9b",
       "Esta música é minha. Ainda não tem nome. Aceito ideias!": "local-musica-513446e5",
@@ -19,6 +28,8 @@
       "4 de 8 no tempo. Ouve o ritmo e tenta outra vez!": "local-musica-a5279af8"
     },
     "local-avo": {
+      "Diz-lhe assim: devagar se vai ao longe. Os pombos concordam.": "local-avo-e73b9d52",
+      "Bravo! Até os pombos ficaram.": "local-avo-22c96771",
       "Vem devagar, que os pombos estão a almoçar!": "local-avo-361b2c78",
       "Venho todos os dias. Se me atraso, os pombos reclamam.": "local-avo-1ae4a8d1",
       "Aquele ali é o Presidente. Come primeiro e não agradece.": "local-avo-37c472fc",
@@ -31,6 +42,8 @@
       "Quem não arrisca não petisca.": "local-avo-7a461fac"
     },
     "local-castanhas": {
+      "Põe lá o cheiro das castanhas. Sem isso, não é inverno em Braga!": "local-castanhas-0618b253",
+      "Castanhas para a banda toda!": "local-castanhas-b8384254",
       "Quentes e boas!": "local-castanhas-676a066e",
       "Cheiras o fumo? É o melhor anúncio que há.": "local-castanhas-09349000",
       "Dou sempre um golpe na casca. Senão, a castanha salta!": "local-castanhas-ffb863bd",
@@ -45,6 +58,8 @@
       "Cartucho vazio, barriga contente. Volta sempre!": "local-castanhas-09a72fba"
     },
     "local-estudante": {
+      "A Sé foi consagrada em 1089. E Sé rima com café!": "local-estudante-ea4ffec3",
+      "Esta tem de sair no exame!": "local-estudante-751b2f8a",
       "Ei! Tens um minuto para uma pergunta?": "local-estudante-ca3f4799",
       "A capa pesa, mas no inverno agradeço.": "local-estudante-866f4e68",
       "Tenho exame de História. Ajudas-me a estudar?": "local-estudante-e7cc86e0",
@@ -61,6 +76,8 @@
       "Quase! A resposta certa é 1905.": "local-estudante-2159c800"
     },
     "local-vizinha": {
+      "O Fausto canta quando julga que ninguém ouve. Mas eu não disse nada!": "local-vizinha-3fee745e",
+      "Eu já sabia. Mas é linda!": "local-vizinha-b8fea75e",
       "Andas perdido? Pergunta-me a mim!": "local-vizinha-cec06f89",
       "Eu não sou coscuvilheira. Só varro muito devagar.": "local-vizinha-c0d1f043",
       "Diz-se que a Marta anda a escrever uma canção sobre pombos.": "local-vizinha-99e0e21f",
@@ -76,6 +93,8 @@
       "à tua esquerda. Segue a coluna de luz.": "local-vizinha-6f491f2d"
     },
     "local-bola": {
+      "O ritmo é fácil! Faz como a bola: pum, pum, pá!": "local-bola-7c79be50",
+      "Outra! Outra!": "local-bola-3724e59a",
       "Aposto que não dás cinco toques!": "local-bola-ceeb5d6b",
       "O meu recorde é onze. Doze, se contares o joelho.": "local-bola-4d2d02ff",
       "Este cachecol dá sorte. Nunca o lavo antes de um jogo!": "local-bola-4c42e776",

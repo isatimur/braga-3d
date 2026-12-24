@@ -20,7 +20,7 @@ export const pitchOf = (midi) => 440 * 2 ** ((midi - 69) / 12);
 const isDay = (value) => Number.isInteger(value) && value > 20000000 && value < 21000000;
 const wholeOf = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 
-export function cleanSave(raw, ids) {
+export function cleanSave(raw, ids, songOf = null) {
   let found = null;
   try {
     found = JSON.parse(raw);
@@ -30,10 +30,10 @@ export function cleanSave(raw, ids) {
   const good = found && typeof found === 'object' && found.v === 1 ? found : {};
   const met = {};
   for (const id of ids) if (isDay(good.met?.[id])) met[id] = good.met[id];
-  return { v: 1, met, keepups: wholeOf(good.keepups), asked: wholeOf(good.asked), told: wholeOf(good.told), party: good.party === true };
+  return { v: 1, met, keepups: wholeOf(good.keepups), asked: wholeOf(good.asked), told: wholeOf(good.told), party: good.party === true, ...(songOf ? { song: songOf(good.song) } : {}) };
 }
 
-export function createStore(ids, storage) {
+export function createStore(ids, storage, songOf = null) {
   let memory = null;
   const blocked = (error) => {
     if (!memory) console.info(`[braga] locals: the save stays in memory (${error?.name ?? error})`);
@@ -41,10 +41,10 @@ export function createStore(ids, storage) {
   function read() {
     if (memory) return structuredClone(memory);
     try {
-      return cleanSave(storage().getItem(SAVE_KEY), ids);
+      return cleanSave(storage().getItem(SAVE_KEY), ids, songOf);
     } catch (error) {
       blocked(error);
-      memory = cleanSave(null, ids);
+      memory = cleanSave(null, ids, songOf);
       return structuredClone(memory);
     }
   }

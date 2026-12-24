@@ -36,7 +36,7 @@ export function nightMaterials(root) {
   const mats = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
-    for (const m of [].concat(o.material)) if (m?.isMeshStandardMaterial) mats.add(m);
+    for (const m of [].concat(o.material)) if (m?.isMeshStandardMaterial && (m.map || !m.vertexColors)) mats.add(m);
   });
   const list = [];
   for (const m of mats) {

@@ -1,11 +1,14 @@
 import { language, t } from './i18n.js';
 import { BASS, BEAT_S, CLAPS, CLAPS_TO_WIN, CLAP_WINDOW_S, COUNT_IN, TUNE, clapsOnBeat, createKeepUps, fill, metCount, pitchOf } from './locals-core.js';
+import { CHEER_S, ROUND_BEATS, SINGER, concertScore, songStage, verseAt } from './locals-song.js';
 import { spoken, wayWords } from './voices-core.js';
 import './locals.css';
 
 const NUTS = 6;
 const NUT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 8 5 8 10a8 7.500 0 0 1-16 0c0-5 6-7 8-10z" fill="#7a3f1f"/><path d="M4.600 15.500c4 2 10.800 2 14.800 0a8 7 0 0 1-14.800 0z" fill="#d9b48a"/><path d="M9 9.500c-1.500 1-2.500 2.200-2.700 3.800" fill="none" stroke="#b9764a" stroke-width="1.500" stroke-linecap="round"/></svg>';
 const LAST_TAP_MS = 600;
+const REPLY_S = 4;
+const BREATH_S = 1;
 const TUNE_END_S= (COUNT_IN + CLAPS + 0.6) * BEAT_S;
 
 export const text = (line, values) => fill(line?.[language] ?? line?.en ?? '', values);
@@ -36,8 +39,10 @@ function quickButton(label, press) {
   return node;
 }
 
-export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour, aloud }) {
-  const { ui } = doc;
+export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour, aloud, wayToPerson, concert }) {
+  const { ui, song } = doc;
+  const songNow = () => songStage(store.read().song, song);
+  const titleNow = () => song.titles.find(({ id }) => id === store.read().song.title);
   let running = null;
 
   const tells = (say, line, values) => {
@@ -200,6 +205,116 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
     };
   }
 
+  function songFoot() {
+    const { pieces } = store.read().song;
+    const missing = song.pieces.filter(({ from }) => !pieces.includes(from)).map(({ from }) => wayToPerson(from)).sort((a, b) => a.metres - b.metres)[0];
+    const next = missing ?? wayToPerson(SINGER);
+    const where = { name: text(next.person.name), m: next.metres, side: text(ui[next.side]) };
+    return `${text(song.ui.count, { n: pieces.length, total: song.pieces.length })}. ${text(missing ? song.ui.missing : song.ui.back, where)}`;
+  }
+
+  function givePiece(person, stage, say) {
+    const piece = song.pieces.find(({ from }) => from === person.id);
+    const isNew = !store.read().song.pieces.includes(person.id);
+    store.update((save) => { if (isNew) save.song.pieces.push(person.id); });
+    tells(say, piece.say);
+    const verse = el('p', 'lc-say', piece.verse.pt);
+    verse.lang = 'pt-PT';
+    stage.append(verse);
+    if (language !== 'pt') stage.append(el('p', '', text(piece.verse)));
+    stage.append(el('p', 'lc-foot', songFoot()));
+    if (isNew) {
+      sound.win();
+      concert.piece(song.ui.piece);
+    }
+  }
+
+  function chooseTitle(stage, say) {
+    tells(say, song.name);
+    const row = el('div', 'lc-row');
+    for (const title of song.titles) {
+      const pick = button('is-title', text(title.name), () => {
+        store.update((save) => { save.song.title = title.id; });
+        tells(say, title.reply);
+        stage.replaceChildren();
+        startConcert(stage, say, REPLY_S);
+      });
+      row.append(pick);
+    }
+    stage.append(row);
+    row.firstChild.focus({ preventScroll: true });
+  }
+
+  function concertGame(stage, say, waitS) {
+    const title = titleNow();
+    const score = concertScore(title);
+    const beats = el('div', 'lc-beats');
+    beats.setAttribute('aria-hidden', 'true');
+    const dots = Array.from({ length: ROUND_BEATS }, () => beats.appendChild(el('i')));
+    const clap = quickButton(text(song.ui.clap), () => {
+      sound.clap();
+      concert.clap(title.color);
+    });
+    stage.append(beats, clap);
+    clap.focus({ preventScroll: true });
+    let now = -waitS, next = 0, verse = null, cheers = 0;
+    concert.gather();
+    stage.closest('.lc').classList.add('is-concert');
+    return {
+      busy: true,
+      update(dt) {
+        now += dt;
+        while (next < score.events.length && score.events[next].at <= now) {
+          const { kind, midi, seconds, gain } = score.events[next++];
+          if (kind === 'pluck') sound.pluck(pitchOf(midi), seconds, gain);
+          else sound[kind](1);
+        }
+        const beat = Math.floor(now / score.beatS);
+        dots.forEach((dot, i) => dot.classList.toggle('is-now', now >= 0 && now < score.endS && i === beat % dots.length));
+        const sung = verseAt(beat, song);
+        if (sung && sung !== verse) {
+          verse = sung;
+          say(text(sung));
+          concert.verse(title.color);
+        }
+        if (now < score.endS) return true;
+        if (now >= score.endS + cheers * CHEER_S && cheers < song.pieces.length) {
+          if (cheers === 0) concert.finale(title, text(song.ui.final_big, { title: title.name.pt }), text(song.ui.final));
+          const { from, cheer } = song.pieces[cheers++];
+          say(`${text(doc.people.find(({ id }) => id === from).name)}: ${text(cheer)}`);
+          concert.cheer(from, spoken(cheer));
+        }
+        if (now < score.endS + song.pieces.length * CHEER_S) return true;
+        tells(say, title.after);
+        return false;
+      },
+    };
+  }
+
+  let startConcert = () => {};
+
+  const SONG_LABEL = { new: 'help', gather: 'ask', name: 'choose', named: 'again' };
+  function songButton(person, stage, say, unlessLastTap, begin) {
+    const stageNow = songNow();
+    const mine = person.id === SINGER;
+    if (!mine && (stageNow === 'new' || stageNow === 'named')) return null;
+    startConcert = (...how) => begin(() => concertGame(...how));
+    const about = button('is-song', text(song.ui[mine ? SONG_LABEL[stageNow] : 'ask']), unlessLastTap(() => {
+      stage.replaceChildren();
+      aloud();
+      const now = songNow();
+      if (!mine) return givePiece(person, stage, say);
+      if (now === 'named') return startConcert(stage, say, BREATH_S);
+      if (now === 'name') return chooseTitle(stage, say);
+      tells(say, now === 'new' ? song.ask : song.wait);
+      store.update((save) => { save.song.asked = true; });
+      about.textContent = text(song.ui[SONG_LABEL[songNow()]]);
+      stage.append(el('p', 'lc-foot', songFoot()));
+      return null;
+    }));
+    return about;
+  }
+
   const PLAYS = { clap: clapGame, proverb, cone, quiz, way: directions, keepups: keepUps };
 
   function panel(person, first) {
@@ -228,7 +343,12 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
       restedAt = performance.now();
       start.focus({ preventScroll: true });
     }
-    row.append(start, more);
+    const begin = (play) => {
+      running = play();
+      row.hidden = true;
+    };
+    const about = songButton(person, stage, say, unlessLastTap, begin);
+    row.append(start, more, ...(about ? [about] : []));
     body.append(el('p', 'lc-role', text(person.role)), said, stage, row);
     const n = metCount(store.read()), total = doc.people.length;
     const next = nextNeighbour();
@@ -238,6 +358,8 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
       body,
       finish() {
         stage.replaceChildren();
+        body.classList.remove('is-concert');
+        if (about && person.id === SINGER) about.textContent = text(song.ui[SONG_LABEL[songNow()]]);
         row.hidden = false;
         rest();
       },
