@@ -309,6 +309,14 @@ Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an ac
 - `market.mp3`: "Christmas market in a European town square in the evening, happy crowd murmur with no understandable words, light sleigh bells now and then, sizzling food stall, no music, no speech close up."
 - `traffic.mp3`: "City street with light traffic heard from the pavement, a few cars and one bus passing slowly on asphalt, no horns, no sirens, no voices."
 
+## Character voices
+
+`assets/voices/*.mp3`: 95 short Portuguese lines of the fourteen invented people of the walk, made for this project on 2026-12-24 with ElevenLabs (model `eleven_v4`, language `pt`). They are synthetic speech, not recordings of these people. `data/voices.json` says which file holds which line; `scripts/voice-cast.mjs` says which voice speaks for whom.
+
+- Twelve speakers use voices of the ElevenLabs voice library, described there as European Portuguese.
+- Avó Conceição and Dinis use voices designed from a text description (model `eleven_ttv_v4`). No real person was cloned.
+- The lines are not checked by a native reader yet, neither the words nor the accent.
+
 ## Street vehicles
 
 `assets/vehicles/*.glb`: five generic vehicles, generated for this project on 2026-11-30 with Higgsfield (model `tripo_3d`, Tripo text-to-3D, textured, 3000-4000 faces) from text prompts only: no reference images, no brand, no logo. `scripts/optimise-vehicle.py` (Blender) then set each to its real length, turned its front to +z, stood it on y = 0, reduced it to 2200-2400 triangles and kept only the colour map (512 px WebP). The prompts:

@@ -19,6 +19,7 @@ import { RIBBON_LIFT } from './roads.js';
 import { createFigure } from './walk-figure.js';
 import { loadCharacter } from './character-model.js';
 import { PEOPLE, MISSIONS, SCOOTERS, MISSIONS_SAVE } from './street-missions-data.js';
+import { missionSpeaker, spoken } from './voices-core.js';
 import { beam } from './beam.js';
 import { scooterMesh } from './ride-meshes.js';
 import { netProfile } from './net-adapt.js';
@@ -39,6 +40,7 @@ import './street-missions.css';
 const M = 1 / METRES_PER_UNIT; // world units per metre
 const TALK_M = 4.5; // talk range
 const REACH_M = 5; // a stop is reached within this
+const LEAVE_M = 6;
 const L = (o) => o[language] ?? o.en;
 const MOUNT_M = 2.5;
 
@@ -66,7 +68,7 @@ const HEIGHT_M = { 'avo-minhota': 1.55, estudante: 1.65, fadista: 1.65, futeboli
 // Talk, Ride and Off, the bar is the objective, the dialogue is the `mission`
 // sheet and the banner is the HUD's; no prompt and no key listener of our own.
 const MODEL_NEAR_M = 80; // lazyModels: load a person's model inside this distance
-export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false }) {
+export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false, voices = () => null }) {
   const group = new THREE.Group();
   group.name = 'street-missions';
   scene.add(group);
@@ -216,7 +218,11 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
 
   // actions: [{ label, sub, primary, data, onClick }] or the old [label, fn, primary];
   // sub: a smaller second line under the text; card: a DOM node between text and actions
-  function say(p, text, actions, { sub, card } = {}) {
+  function say(p, text, actions, { sub, card, voice } = {}) {
+    draw(p, text, actions, { sub, card });
+    voices()?.say(missionSpeaker(p.id), [voice], p);
+  }
+  function draw(p, text, actions, { sub, card }) {
     talking = p;
     dialog.hidden = false;
     N.face.src = portraitUrl(p.id);
@@ -248,13 +254,15 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     }
     if (hud && hud.openId !== 'mission') {
       // the sheet focuses the first action (3.9)
-      hud.open('mission', dialog, { title: p.name, onClose: () => { talking = null; dialog.hidden = true; } });
+      hud.open('mission', dialog, { title: p.name, onClose: () => { quiet(); talking = null; dialog.hidden = true; } });
       return;
     }
     if (hud) hud.open('mission', dialog, { title: p.name }); // same sheet: the title follows the speaker
     box.querySelector('button')?.focus({ preventScroll: true });
   }
+  const quiet = () => talking && voices()?.hush(missionSpeaker(talking.id));
   function hush() {
+    quiet();
     talking = null;
     dialog.hidden = true;
     hud?.close('mission'); // runs onClose once; no recursion (3.6)
@@ -271,22 +279,22 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       say(p, L(m.ask), [
         { label: L(UI.close), primary: true, data: 'giveup-close', onClick: hush },
         { label: L(m.giveup), data: 'giveup', onClick: () => { hush(); if (run?.m === m) end(false, L(m.dropped)); } },
-      ]);
+      ], { voice: spoken(m.ask) });
       return;
     }
     if (run) {
       // during a mission only the line; the stop check does the rest
-      say(p, L(p.line), [[L(UI.close), hush, true]]);
+      say(p, L(p.line), [[L(UI.close), hush, true]], { voice: spoken(p.line) });
       return;
     }
     const m = all().find((q) => q.giver === p.id);
     if (!m) {
-      say(p, L(p.line), [[L(UI.close), hush, true]]);
+      say(p, L(p.line), [[L(UI.close), hush, true]], { voice: spoken(p.line) });
       return;
     }
     const text = saved[m.id] ? `${L(UI.again)}\n\n${L(m.ask)}` : L(m.ask);
     // an extra removed while its offer showed does not start
-    say(p, text, [[L(UI.accept), () => { hush(); if (!run && all().includes(m)) start(m); }, true], [L(UI.later), hush]]);
+    say(p, text, [[L(UI.accept), () => { hush(); if (!run && all().includes(m)) start(m); }, true], [L(UI.later), hush]], { voice: spoken(m.ask) });
   }
   function stopAt(m, k) {
     const s = m.stops[k];
@@ -319,7 +327,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       // under the HUD pass and fail banners last 2.2 s (3.6)
       showBanner(L(UI.passed), `+${gain} ${L(UI.points)}`, hud ? 2.2 : 3.5, 'ok');
       const last = stopAt(m, m.stops.length - 1);
-      if (last.id) say(last, L(m.done), [[L(UI.close), hush, true]]);
+      if (last.id) say(last, L(m.done), [[L(UI.close), hush, true]], { voice: spoken(m.done) });
     } else {
       showBanner(L(UI.failed), why ?? L(UI.late), hud ? 2.2 : 3, 'fail');
     }
@@ -369,7 +377,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
       run: n,
       show: ({ text, sub, card, actions = [] } = {}) => {
         if (!run || run.n !== n) return;
-        say(p, text, actions, { sub, card });
+        say(p, text, actions, { sub, card, voice: text });
       },
       done: () => {
         if (!run || run.n !== n || !run.waiting) return;
@@ -499,9 +507,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         if (d < sd) { sd = d; nearScooter = s; }
       }
     }
-    // a dialogue stop stays open within REACH_M of its person, beyond talk range too
-    const keep = run?.waiting && talking === stopAt(run.m, run.stop) && Math.hypot(talking.x - w.x, talking.z - w.z) < REACH_M * M;
-    if (talking && !riding && !keep && (!near || near.id !== talking.id)) hush();
+    if (talking && !riding && Math.hypot(talking.x - w.x, talking.z - w.z) > LEAVE_M * M) hush();
     if (hud) {
       tickT += dt;
       if (tickT >= 0.25) {
@@ -545,7 +551,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
         if (N.clock.textContent !== clockText) N.clock.textContent = clockText;
         N.clock.classList.toggle('sm-hurry', hurry);
       }
-      if (hooked && dist >= REACH_M) run.held = false; // walked away: the next arrival opens it again
+      if (hooked && dist >= REACH_M && !talking) run.held = false; // walked away: the next arrival opens it again
       if (dist < REACH_M && hooked) {
         // riding or not, the stop waits; the dialogue opens on foot when none
         // is open, once per arrival: a dialogue closed here (the HUD sheet's

@@ -1880,6 +1880,22 @@
         "2026-12-24: check-street-sounds all passed: each place plays its own sound, the switch stops them and brings them back, leaving the walk ends them"
       ],
       "notes": "The sounds are made with ElevenLabs, not recorded in Braga. The levels are not judged by ear on a real phone."
+    },
+    {
+      "id": "street-voices",
+      "priority": 86,
+      "area": "walk",
+      "title": "Hear the neighbours and the mission people speak Portuguese",
+      "user_visible_behavior": "The six neighbours and the eight mission people say their lines aloud in Portuguese, in every language of the site. The walk menu has a switch, Character voices. The street and the radio are lower while somebody speaks.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/voices.test.mjs",
+        "node scripts/check-voices.mjs --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: check-voices all passed on a desktop and a phone profile and on /play with a slow line: fourteen people speak, the errand at Dona Rosa is spoken from start to end, the switch keeps them silent"
+      ],
+      "notes": "Synthetic speech made with ElevenLabs. A speech recogniser checked the words; nobody from Portugal has checked the accent."
     }
   ]
 }

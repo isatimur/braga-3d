@@ -1314,7 +1314,7 @@ async function start() {
     localsLoad ??= Promise.all([import('./locals.js'), import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/locals.json'), ...textGate }))])
       .then(([{ createLocals }, { doc, mark: unreviewed }]) => {
         if (!doc) throw new Error('no locals.json');
-        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n) });
+        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n), voices: () => debug.voices });
       })
       .catch((e) => {
         console.warn('[braga] locals off', e);
@@ -2117,7 +2117,7 @@ async function start() {
               // the learn chunk loads with the missions chunk; the missions never wait for it
               const learnMod = LEARN ? import('./learn.js').catch((e) => { console.warn('[braga] learn off', e); return null; }) : null;
               missionsLoad = import('./street-missions.js').then(({ createStreetMissions }) => {
-                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud, lazyModels: LITE });
+                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud, lazyModels: LITE, voices: () => debug.voices });
                 debug.missions = missions;
                 learnMod?.then((m) => m && m.createLearn({
                   walk, missions, debug, hud,
@@ -2156,6 +2156,7 @@ async function start() {
         debug.walk = walk;
         if (hud) import('./heroes.js').then(({ installHeroes }) => { debug.heroes = installHeroes({ hud, walk, assetUrl }); }).catch((e) => console.warn('[braga] heroes off', e));
         if (hud) import('./rides.js').then(({ installRides }) => { debug.rides = installRides({ hud, walk, scene }); }).catch((e) => console.warn('[braga] rides off', e));
+        netLater().then(() => import('./voices.js')).then(({ createVoices }) => { debug.voices = createVoices({ walk, hud, t, assetUrl }); }).catch((e) => console.warn('[braga] voices off', e));
         netLater().then(() => import('./street-sounds.js')).then(({ createStreetSounds }) => { debug.streetSounds = createStreetSounds({ walk, project, fountains: loaded.life?.fountains ?? [], pois: debug.pois.ready, roads: roads.features, assetUrl, dressing: () => dressing, sceneClock }); }).catch((e) => console.warn('[braga] street sounds off', e));
         hud?.onInset((r) => walk?.setViewInset(r));
         return walk;
@@ -2868,6 +2869,7 @@ async function start() {
     missions?.update(dt);
     debug.rides?.update(dt);
     debug.streetSounds?.update(dt);
+    debug.voices?.update(dt);
     festas?.update(dt);
     const mapTarget = walk?.active || game?.active || intro?.active ? null : rig.controls.target;
     if (!dressingLoad && debug.ready && mapTarget) dressTheMap?.(mapTarget, camera.position);

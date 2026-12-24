@@ -550,6 +550,7 @@ export async function createLearn({ walk, missions, street, landmarks, now, text
     // D7). Under the HUD only: without it the legacy badge stays, and the
     // page without ?hud=2 does not change
     const m = structuredClone(data.mission);
+    for (const line of [m.ask, m.done]) line.voice = line.pt;
     if (hud && gate.mark) for (const f of ['title', 'goal', 'ask', 'done', 'dropped'])
       for (const k of ['pt', 'en', 'ru']) if (typeof m[f]?.[k] === 'string') m[f][k] += ' · ' + data.ui.badge_unreviewed[k];
     detach = missions.addExtra(m, { open, pass }, () => dispose());

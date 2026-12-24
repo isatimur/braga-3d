@@ -160,6 +160,8 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `check-walk.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-heroes.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-rides.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+| `check-voices.mjs` | `[--base URL] [--out DIR] [--only desktop,phone,missions]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+| `make-voices.mjs` | `[--dry] [--speaker ID] [--again CLIP] [--voice SPEAKER=VOICE_ID]`, env `ELEVENLABS_API_KEY`, `ffmpeg` | 2 no key, 1 fail, 0 done |
 | `check-street-sounds.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `smoke-flicker.mjs` | `[--frames N] [--places a,b,c] [--dist DIR]`, env `SMOKE_PORT`, `PLAYWRIGHT_CORE`, `CHROME_PATH` | 77 skip, 1 fail, 0 pass |
 | `check-offline.mjs` | `--base <url> [--out <dir>] [--modes map,walk]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |

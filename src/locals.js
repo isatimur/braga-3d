@@ -8,6 +8,7 @@ import { netProfile } from './net-adapt.js';
 import { createStore, metCount, wayTo } from './locals-core.js';
 import { buildLocal, solidsOf, standInFor } from './locals-figures.js';
 import { createTalk, text } from './locals-talk.js';
+import { localSpeaker, spoken } from './voices-core.js';
 
 const M = 1 / METRES_PER_UNIT;
 const TICK_S = 0.25;
@@ -53,7 +54,7 @@ function createSounds(walk) {
   };
 }
 
-export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {} }) {
+export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {}, voices = () => null }) {
   const reach = lite ? 'lite' : 'full';
   const ids = doc.people.map((person) => person.id);
   const store = createStore(ids, () => globalThis.localStorage);
@@ -86,7 +87,9 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
   const metresTo = (p) => Math.hypot(p.x - here().x, p.z - here().z) / M;
   const busyWalker = () => !!walk.riding || !!walk.seated;
 
+  const speak = (p, ...lines) => (lines.length ? voices()?.say(localSpeaker(p.person.id), lines, p) : voices()?.hush(localSpeaker(p.person.id)));
   const talk = createTalk({
+    aloud: (...lines) => { if (talking) speak(talking, ...lines); },
     doc, mark, store, sound, reducedMotion, tell,
     act: (cue) => { if (talking) talking.cue = cue; },
     wayFrom: (id) => {
@@ -188,6 +191,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
   }
 
   function stopTalking() {
+    if (talking) speak(talking);
     talking = null;
     talk.close();
     tick = TICK_S;
@@ -198,12 +202,14 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
     if (talking) hud.close('local');
     meet(p);
     const { person } = p;
-    const body = talk.open(person, p.lines++ % person.lines.length);
+    const line = p.lines++ % person.lines.length;
+    const body = talk.open(person, line);
     hud.open('local', body, { height: 'peek', title: text(person.name), onClose: stopTalking });
     talking = p;
     p.hailed = true;
     p.cue = 'hello';
     sound.note();
+    speak(p, spoken(person.lines[line]));
     return true;
   }
 
@@ -217,6 +223,7 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
     p.hailed = true;
     p.cue = 'hello';
     hud.say(`${text(p.person.name)}: ${text(p.person.hail)}`, { priority, ms: 3600 });
+    speak(p, spoken(p.person.hail));
   }
 
   function look() {
