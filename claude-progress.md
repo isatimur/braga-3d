@@ -27,6 +27,13 @@ updates it automatically.
 - The Worker runs on the account of the score tables and the tree. The free limits are shared, so a flood could stop all three until 00:00 UTC. The switch back is `SOCIAL_ON: "0"` and a deploy.
 - Reports go to the chat of the window coder's bot, on the owner's word. The TURN key is not set yet: without it voice does not connect.
 
+### Street sounds (2026-12-24, branch street-sounds)
+- The owner missed sounds on the streets. Fountains, café terraces, the market stalls and the busy roads now sound when the walker comes near, louder as they get closer and from their own side.
+- The places come from the data: fountains (not one that a festival prop covers), POIs with a terrace, primary and secondary roads outside tunnels, the stalls of the Christmas dressing. Cafés are silent at night, the market sounds from 10:00 to 23:00, traffic is quieter at night.
+- `src/street-sounds-core.js` holds the numbers and the places, `src/street-sounds.js` plays the loops through the walk's own sound switch. A loop loads only near its first place; a slow connection or data saving loads none. A loop that already plays still follows the walker when the signal is lost.
+- The four loops are made with ElevenLabs (`data/CREDITS.md`), 112 KB each. They are not recordings of Braga.
+- Known and left: no sound for the playground, because the data has none. The levels are not judged on a real phone.
+
 ### Four rides in the walk (2026-12-24, branch street-rides)
 - The owner missed other transport than the skateboard. The walk menu has a new line, "Transport" (key K): a skateboard, an e-scooter, a bicycle and an e-bike. The ride appears under the hero anywhere in the city. After "Off" it stays parked there, with a button to get on again. A new ride replaces the old one.
 - Each ride has its own speed, turn and sound. The rider holds the bars, sits on the saddle and turns the pedals; the ride takes the size of the hero, so a boy reaches the pedals. Only the skateboard hops; Space rings the bell on the others.

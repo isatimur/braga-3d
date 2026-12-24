@@ -2156,6 +2156,7 @@ async function start() {
         debug.walk = walk;
         if (hud) import('./heroes.js').then(({ installHeroes }) => { debug.heroes = installHeroes({ hud, walk, assetUrl }); }).catch((e) => console.warn('[braga] heroes off', e));
         if (hud) import('./rides.js').then(({ installRides }) => { debug.rides = installRides({ hud, walk, scene }); }).catch((e) => console.warn('[braga] rides off', e));
+        netLater().then(() => import('./street-sounds.js')).then(({ createStreetSounds }) => { debug.streetSounds = createStreetSounds({ walk, project, fountains: loaded.life?.fountains ?? [], pois: debug.pois.ready, roads: roads.features, assetUrl, dressing: () => dressing, sceneClock }); }).catch((e) => console.warn('[braga] street sounds off', e));
         hud?.onInset((r) => walk?.setViewInset(r));
         return walk;
       }).catch((error) => {
@@ -2866,6 +2867,7 @@ async function start() {
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
     debug.rides?.update(dt);
+    debug.streetSounds?.update(dt);
     festas?.update(dt);
     const mapTarget = walk?.active || game?.active || intro?.active ? null : rig.controls.target;
     if (!dressingLoad && debug.ready && mapTarget) dressTheMap?.(mapTarget, camera.position);
