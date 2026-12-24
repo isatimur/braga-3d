@@ -60,6 +60,9 @@ function horseGeometry({ coat, mane, saddle }, scale = 1) {
   return g;
 }
 
+const RIDE_BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 2.6, 0), 8);
+const HORSES_SEEN_M = 160;
+
 export function createCarousel({ scene, dressing, walk, hud, lite = false, onEvent = () => {} }) {
   const group = new THREE.Group();
   group.name = 'carousel-ride';
@@ -74,7 +77,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
     const m = new THREE.InstancedMesh(horseGeos[k], material, n);
     m.count = 0;
     m.castShadow = true;
-    m.frustumCulled = false;
+    m.boundingSphere = RIDE_BOUNDS;
     group.add(m);
     return m;
   });
@@ -83,7 +86,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
     const mesh = new THREE.InstancedMesh(model.geometry, model.material, count * 2);
     mesh.count = 0;
     mesh.castShadow = true;
-    mesh.frustumCulled = false;
+    mesh.boundingSphere = RIDE_BOUNDS;
     mesh.name = 'carousel-horses';
     group.add(mesh);
     for (const h of horses) { h.count = 0; h.visible = false; }
@@ -92,7 +95,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
   }).catch((e) => console.warn('[braga] carousel horse model off', e));
   const poleGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 8);
   const poles = new THREE.InstancedMesh(poleGeo, gold, count * 2);
-  poles.frustumCulled = false;
+  poles.boundingSphere = RIDE_BOUNDS;
   group.add(poles);
 
   let site = null;
@@ -227,7 +230,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
         const next = findSite();
         if (!next && riding) leave();
         site = next;
-        group.visible = !!site;
+        if (!site) group.visible = false;
         if (site) group.position.set(site.x, site.y, site.z);
         group.scale.setScalar(S);
       }
@@ -240,14 +243,14 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
       }
       spin += ((riding ? RIDE_SPIN : IDLE_SPIN) - spin) * Math.min(1, dt * 0.8);
       angle = (angle + spin * dt) % (TAU * 100);
-      layout();
+      const d = walk.active ? Math.hypot(walk.position.x - site.x, walk.position.z - site.z) / S : 0;
+      group.visible = d < HORSES_SEEN_M;
+      if (group.visible) layout();
       syncHud();
       if (!walk.active) {
         audio?.setOrgan(0);
         return;
       }
-      const w = walk.state;
-      const d = Math.hypot(w.x - site.x, w.z - site.z) / S;
       audio?.setOrgan(riding ? 0.55 : Math.max(0, 1 - d / HEAR_M) ** 2 * 0.4);
     },
     ride,

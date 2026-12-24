@@ -45,7 +45,6 @@ export function createDressingModels({ scene, dressing, models }) {
       m.visible = false;
       m.castShadow = true;
       m.receiveShadow = true;
-      m.frustumCulled = false;
       m.name = `${kind}-${variant}`;
       group.add(m);
       meshes[kind][variant] = m;
@@ -79,6 +78,7 @@ export function createDressingModels({ scene, dressing, models }) {
         m.count = fill.get(m) ?? 0;
         m.visible = m.count > 0;
         m.instanceMatrix.needsUpdate = true;
+        m.computeBoundingSphere();
       }
     }
   }

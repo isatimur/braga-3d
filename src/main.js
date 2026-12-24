@@ -472,6 +472,7 @@ async function start() {
     roadLayer.updateCells(camera, shadowCam);
     walls.updateCells(camera, shadowCam);
     schools?.updateCells(camera);
+    life?.street?.updateCells(camera);
   }
   mark('roads');
 
