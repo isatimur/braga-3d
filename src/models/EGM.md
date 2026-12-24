@@ -32,6 +32,8 @@ every landmark module, calls the builder, and calls `k.build()`.
 - `PALETTE` - named linear albedo colours.
 - `MAT` - surface ids `flat 0, ashlar 1, tile 2, render 3, azulejo 4, leaf 5,
   slate 6, water 7, smooth 8, metal 9, crown 10`.
+- `LAMP_EMIT` - the emissive weight of a street lamp: dim by day, bright at
+  night (`landmarks.js` reads it).
 - `PROFILES` - named lathe profiles as `[radius, y]` pairs.
 - `mulberry32(seed)` - seeded random generator.
 - `archPath`, `segArchPath`, `pointedPath`, `rectPath` - opening outlines.

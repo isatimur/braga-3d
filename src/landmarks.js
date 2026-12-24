@@ -15,6 +15,8 @@ import { createStoneTextures, createAzulejoTexture } from './textures.js';
 import { shrinkCheck, SHRINK_MIN } from './fit.js';
 import { S } from './geo.js';
 import { LEAF_GLSL } from './nature.js';
+import { BUILDING_UNIFORMS } from './buildings.js';
+import { LAMP_EMIT } from './models/kit.js';
 
 // Far LOD (performance): far away a model draws a vertex-clustered copy of
 // itself, grid cell = bounding radius / LOD_K, about 23 % of the triangles
@@ -149,6 +151,7 @@ function stoneMaterial(count) {
     sh.uniforms.tNormal = { value: tNormal };
     sh.uniforms.tAzulejo = { value: tAzulejo };
     Object.assign(sh.uniforms, FOCUS);
+    sh.uniforms.uNight = BUILDING_UNIFORMS.uNight;
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
@@ -167,6 +170,7 @@ varying float vLid;
 varying vec2 vDUv;
 varying vec3 vWPos;
 varying float vNy;
+uniform float uNight;
 uniform sampler2D tDetail;
 uniform sampler2D tTone;
 uniform sampler2D tNormal;
@@ -302,10 +306,10 @@ if (brgM == 1 || brgM == 2) {
   normal = brgPerturb(-vViewPosition, normal, brgD, faceDirection);
 }`,
       )
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * (int(vMat + 0.5) == 11 ? 1.35 * smoothstep(0.55, 0.97, dot(normalize(normal), normalize(vViewPosition))) : 1.0);');
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * (int(vMat + 0.5) == 11 ? 1.35 * smoothstep(0.55, 0.97, dot(normalize(normal), normalize(vViewPosition))) : 1.0);`);
   };
-  // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v8';
+  // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; LAMP_EMIT is a street lamp, which passes it only at night; every other emit stays under 0.8
+  mat.customProgramCacheKey = () => 'braga-stone-v9';
   return mat;
 }
 

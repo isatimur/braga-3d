@@ -11,7 +11,7 @@
 // fountain is the round pool of OSM w472584071 (3.3 m across) in the Largo
 // da Senhora-a-Branca east of the garden; its rim and jet are estimates.
 import * as THREE from 'three';
-import { MAT } from './kit.js';
+import { LAMP_EMIT, MAT } from './kit.js';
 import { bbox, inside, offset, centroid } from './geom.js';
 
 const TAU = Math.PI * 2;
@@ -65,7 +65,7 @@ function avenida(k, { footprint, dims }) {
       if (n++ % 2 === 0) {
         for (const x of [x0 - 1.2, x1 + 1.2]) {
           k.box(0.26, 5, 0.26, 'steel', x, 0, z + 4.2, { mat: MAT.metal });
-          k.sphere(0.4, 0xefdca0, x, 5.35, z + 4.2, { seg: 8, rings: 5, emit: 0.8 });
+          k.sphere(0.3, 0xffcf85, x, 5.3, z + 4.2, { seg: 8, rings: 5, emit: LAMP_EMIT });
         }
       }
       // shrub clumps and low box hedges inside the rows

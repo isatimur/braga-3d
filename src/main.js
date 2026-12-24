@@ -23,6 +23,7 @@ import { buildMonuments } from './monuments.js';
 import { createFountainCover } from './fountain-cover.js';
 import { createDressingOnMap } from './dressing-map.js';
 import { buildWalls } from './walls.js';
+import { basinRims } from './basins.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
@@ -543,7 +544,8 @@ async function start() {
   debug.monuments = monuments.items;
   // the free-standing walls (data/walls.json): granite in the stone
   // material; the walker and the crowd keep out of them, as out of a house
-  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material, pieceM: LITE ? 16 : 8 });
+  const rims = basinRims(loaded.nature?.areas, { project, heightAt, ids: CITY.basin_rims });
+  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material, pieceM: LITE ? 16 : 8, rims });
   scene.add(walls.group);
   debug.walls = walls;
   // the school grounds (data/schools.json): yards, pitches, covered yards,

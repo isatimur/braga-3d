@@ -1896,6 +1896,22 @@
         "2026-12-24: check-voices all passed on a desktop and a phone profile and on /play with a slow line: fourteen people speak, the errand at Dona Rosa is spoken from start to end, the switch keeps them silent"
       ],
       "notes": "Synthetic speech made with ElevenLabs. A speech recogniser checked the words; nobody from Portugal has checked the accent."
+    },
+    {
+      "id": "seated-people",
+      "priority": 87,
+      "area": "walk",
+      "title": "People with faces sit at the cafés and on the benches",
+      "user_visible_behavior": "On a computer the people who sit near the walker are detailed, turn their heads and talk with a hand. The cafés have chairs and cups, the paving of the squares has no strips of grass, the basin near the town hall has a stone rim, and the lamps of the squares shine at night.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/street-detail.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: pictures before and after at the same places by day and by night; the walk budget passes: triangles 94 % on a desktop, 80 % on a phone"
+      ],
+      "notes": "A phone keeps the simple figures."
     }
   ]
 }

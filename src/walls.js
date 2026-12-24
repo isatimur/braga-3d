@@ -12,7 +12,8 @@
 // the orbit distance) of the camera draw.
 // Returns { group, mesh, polys, stats, updateCells(camera, shadowCamera),
 // setViewDistance(d) }; polys: one thin rectangle per wall segment (world
-// units), for the walker's collider and the crowd.
+// units), for the walker's collider and the crowd. The stone rims of the
+// basins (basins.js) join the same mesh; a basin is solid as a whole.
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { createCellCuller } from './cell-runs.js';
@@ -50,13 +51,14 @@ function decode(rec, o6) {
 // pieceM: the length of one wall piece (it follows the ground piece by piece).
 // Phones take 16 m: half the vertices of a city's walls, about 45 MB of GPU
 // memory and as much JS heap, for a wall that is a little less exact on a slope.
-export function buildWalls(doc, { project, heightAt, material, render = null, pieceM = PIECE_M }) {
+export function buildWalls(doc, { project, heightAt, material, render = null, pieceM = PIECE_M, rims = [] }) {
   const group = new THREE.Group();
   group.name = 'walls';
   const stats = { walls: 0, pieces: 0, triangles: 0, km: 0 };
   const polys = [];
-  if (!doc?.walls?.length || !material) return { group, mesh: null, polys, stats, updateCells() {}, setViewDistance() {} };
-  const o6 = [Math.round(doc.origin.lat * 1e6), Math.round(doc.origin.lon * 1e6)];
+  const records = doc?.walls ?? [];
+  if (!(records.length || rims.length) || !material) return { group, mesh: null, polys, stats, updateCells() {}, setViewDistance() {} };
+  const o6 = records.length ? [Math.round(doc.origin.lat * 1e6), Math.round(doc.origin.lon * 1e6)] : null;
   let pos = [];
   let nor = [];
   let col = [];
@@ -75,7 +77,7 @@ export function buildWalls(doc, { project, heightAt, material, render = null, pi
     uv.push(ua, va, ub, va, ub, vb, ua, vb);
     idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
-  doc.walls.forEach((rec, wi) => {
+  records.forEach((rec, wi) => {
     const kind = doc.kinds[rec[0]];
     const hM = rec[1] / 10;
     const half = (rec[2] / 10 / 2) * S;
@@ -142,6 +144,28 @@ export function buildWalls(doc, { project, heightAt, material, render = null, pi
       along += L / S;
       stats.km += L / S / 1000;
     }
+  });
+  rims.forEach(({ ring, top, widthM }, ri) => {
+    const half = (widthM / 2) * S;
+    const cl = GRANITE[ri % GRANITE.length];
+    polys.push(ring);
+    ring.forEach((from, i) => {
+      const to = ring[(i + 1) % ring.length];
+      const L = Math.hypot(to.x - from.x, to.z - from.z);
+      if (L < 1e-6) return;
+      const ux = (to.x - from.x) / L, uz = (to.z - from.z) / L;
+      const nx = uz * half, nz = -ux * half;
+      const a = { x: from.x - ux * half, z: from.z - uz * half }, b = { x: to.x + ux * half, z: to.z + uz * half };
+      const foot = Math.min(heightAt(from.x, from.z), heightAt(to.x, to.z)) - SKIRT;
+      const [L0, L1, R1, R0] = [[a.x + nx, a.z + nz], [b.x + nx, b.z + nz], [b.x - nx, b.z - nz], [a.x - nx, a.z - nz]];
+      const longM = L / S, highM = (top - foot) / S;
+      polys.push([L0, L1, R1, R0].map(([x, z]) => ({ x, z })));
+      quad([L1[0], foot, L1[1]], [L0[0], foot, L0[1]], [L0[0], top, L0[1]], [L1[0], top, L1[1]], [uz, 0, -ux], cl, MAT_ASHLAR, longM, 0, 0, highM);
+      quad([R0[0], foot, R0[1]], [R1[0], foot, R1[1]], [R1[0], top, R1[1]], [R0[0], top, R0[1]], [-uz, 0, ux], cl, MAT_ASHLAR, 0, longM, 0, highM);
+      quad([L0[0], foot, L0[1]], [R0[0], foot, R0[1]], [R0[0], top, R0[1]], [L0[0], top, L0[1]], [-ux, 0, -uz], cl, MAT_ASHLAR, 0, widthM, 0, highM);
+      quad([R1[0], foot, R1[1]], [L1[0], foot, L1[1]], [L1[0], top, L1[1]], [R1[0], top, R1[1]], [ux, 0, uz], cl, MAT_ASHLAR, 0, widthM, 0, highM);
+      quad([L0[0], top, L0[1]], [R0[0], top, R0[1]], [R1[0], top, R1[1]], [L1[0], top, L1[1]], [0, 1, 0], cl, MAT_ASHLAR, 0, widthM, 0, longM);
+    });
   });
   const g = new THREE.BufferGeometry();
   const nv = pos.length / 3;

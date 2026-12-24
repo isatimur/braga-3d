@@ -54,6 +54,8 @@ export const PALETTE = {
   white: 0xfaf8f2,
 };
 
+export const LAMP_EMIT = 0.96;
+
 // Surface ids for the detail shader in landmarks.js.
 export const MAT = { flat: 0, ashlar: 1, tile: 2, render: 3, azulejo: 4, leaf: 5, slate: 6, water: 7, smooth: 8, metal: 9, crown: 10, bulb: 11 };
 
@@ -677,9 +679,9 @@ export class Kit {
     const c = o.color ?? 'lampGreen';
     this.cyl(h * 0.025, h * 0.04, h * 0.9, 5, c, x, y, z);
     // frosted globe: pale by day, the emissive weight carries it at night
-    if (o.globe) this.sphere(h * 0.065, 0xefe6cf, x, y + h * 0.95, z, { seg: 8, rings: 5, emit: 0.55 });
+    if (o.globe) this.sphere(h * 0.065, 0xf2d9a4, x, y + h * 0.95, z, { seg: 8, rings: 5, emit: LAMP_EMIT });
     else {
-      this.cyl(h * 0.07, h * 0.045, h * 0.12, 6, 'window', x, y + h * 0.86, z, { emit: 0.9 });
+      this.cyl(h * 0.07, h * 0.045, h * 0.12, 6, 'window', x, y + h * 0.86, z, { emit: LAMP_EMIT });
       this.cone(h * 0.08, h * 0.06, 6, c, x, y + h * 0.98, z);
     }
     return this;

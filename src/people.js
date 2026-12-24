@@ -26,6 +26,7 @@ import { createBikes } from './vehicle-models.js';
 
 // a person nearer the camera than this is a rigged model (crowd-models.js)
 const MODEL_NEAR = 35 * S;
+const SEATED_MODEL_NEAR = 22 * S;
 const MODEL_CAM = 40; // the models load once the view comes this close (camDist, world units)
 
 // ------------------------------------------------------------ the hour
@@ -881,6 +882,7 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
       bikes.begin();
     }
     const NEAR2 = MODEL_NEAR * MODEL_NEAR;
+    const SEATED_NEAR2 = SEATED_MODEL_NEAR * SEATED_MODEL_NEAR;
     for (let i = 0; i < active; i++) {
       if (dt > 0) step(i, dt);
       const p = locate(i);
@@ -925,9 +927,8 @@ export function createPeople({ lanes, spots, max, lite, shadows = false }) {
           if (spots.t[i] > share * 1.25 || !spotOk(i)) continue;
           if (!inView(frustum, x, spots.y[i] + 0.2, z, 0.6)) continue;
           const yaw = spots.yaw[i];
-          // a person who stands (not one who sits) may be a model too
-          if (close && !spots.sit[i] && sBuild[i] !== 4 && (x - cx) ** 2 + (z - cz) ** 2 < NEAR2) {
-            if (models.show(100000 + i, sBuild[i], i, x, spots.y[i], z, Math.sin(yaw), Math.cos(yaw), sSc[i], 0, dt)) {
+          if (close && sBuild[i] !== 4 && (x - cx) ** 2 + (z - cz) ** 2 < (spots.sit[i] ? SEATED_NEAR2 : NEAR2)) {
+            if (models.show(100000 + i, sBuild[i], i, x, spots.y[i], z, Math.sin(yaw), Math.cos(yaw), spots.sit[i] ? 1 : sSc[i], 0, dt, !!spots.sit[i])) {
               shownStaying++;
               n++;
               continue;

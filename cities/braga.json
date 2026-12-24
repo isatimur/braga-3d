@@ -55,6 +55,7 @@
   },
   "model_water": ["w132951673"],
   "not_water": ["w132951676"],
+  "basin_rims": ["w167195708"],
   "monuments": [
     {
       "id": "fonte-pelicano",

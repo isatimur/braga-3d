@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### People sit at the cafés, and the square is whole (2026-12-24, branch seated-people)
+- The owner asked for better people, objects and passers-by. Within 22 m the guests at the café tables and on the benches are now the same detailed people who walk by. They were figures without a face. They turn their heads and take turns to talk with a hand.
+- `src/seated-pose.js` works out the pose once per clone and holds every bone while the person sits: the idle clip turns the hips up to 80 degrees, so the legs swept through the chair.
+- The café has real chairs and cups. A chair costs 60 triangles; the first version, with boxes for legs, took the desktop walk to 98 % of the triangle budget. Now 94 % (92 % before the change).
+- The paving of a landmark square skipped each 2 m cell that crosses the outline, so a strip of grass lay between Praça da República and Avenida Central. `src/carpet-edge.js` cuts those cells at the outline.
+- The basin near the town hall has a stone rim, and nobody walks into the water. The city file names such basins (`basin_rims`). A rule by size put walls across the Rio Este and round water that is not there, so there is no rule.
+- The globes and lanterns of the squares are dim by day and bright at night (`LAMP_EMIT` in `src/models/kit.js`).
+- Known and left: a phone keeps the simple figures. The Christmas stalls and the ground of the Avenida Central are still dark at night.
+
 ### An invited friend starts beside the host (2026-12-24, branch invite-place)
 - Found on production after the trial started: the invite link said only `#walk`, so the friend began at the default place, 800 m from the host, out of the 120 m view.
 - The link now says `#walk=<lat>,<lon>,<degrees>`: 2 m behind the host, looking the same way. Known and left: the link keeps the place where it was made; an invite made in the Rodovia park still leads to the park entrance; a reload starts at the default place. "Go there" in the People panel helps in each case. `walkPlace` accepts only numbers with a place inside `core_bbox`; anything else starts the walk at the default place, as before.
