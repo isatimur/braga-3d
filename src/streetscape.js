@@ -39,7 +39,10 @@ import { easeDemand } from './demand.js';
 import { LEAF_GLSL } from './nature.js';
 import { MAT } from './models/kit.js';
 import { FURNITURE_TYPES } from './street-kinds.js';
+import { createCellCuller } from './cell-runs.js';
 import { floorCell, edgeTriangles, uncoveredQuads, hemQuads } from './carpet-edge.js';
+
+const FLOOR_CELLS = { cell: 40, maxRuns: 4, gapShare: 0.03 };
 
 // ------------------------------------------------------------ calçada
 // pattern ids (aPat.x): 0 none (the vertex colour)
@@ -617,6 +620,9 @@ export function createStreetscape(ctx) {
     update(dt, frustum, view) {
       built?.update(dt, frustum, view);
     },
+    updateCells(view) {
+      built?.updateCells(view);
+    },
     get built() {
       return built;
     },
@@ -1171,6 +1177,8 @@ function build(ctx, group, doc, pois, stats) {
     calcadaMesh.receiveShadow = true;
     group.add(calcadaMesh);
   }
+  const floorCells = createCellCuller();
+  for (const floor of [plateMesh, calcadaMesh]) if (floor) floorCells.add(floor, FLOOR_CELLS);
   // the build arrays are copied into the geometry: let the closures drop them
   // (CT.idx stays: the stats count it)
   CT.pos = [];
@@ -1918,5 +1926,5 @@ function build(ctx, group, doc, pois, stats) {
   // spots: where people stay (walk.js keeps the walker out of the seated ones)
   // furniture: per type a flat list of [x, y, z, yaw, scale, colour] (walk.js
   // keeps the walker out of the lamps, benches, tables and trees)
-  return { update, check, people, signs, layers, lanes, terraces, spots, glow, calcadaMesh, marks, areas, furniture: F };
+  return { update, updateCells: (view) => floorCells.update(view), check, people, signs, layers, lanes, terraces, spots, glow, calcadaMesh, marks, areas, furniture: F };
 }

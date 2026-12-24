@@ -88,6 +88,37 @@ test('connection API present: used, measurements only lower it', () => {
   assert.equal(net.snapshot().source, 'both');
 });
 
+test('a solid measurement lifts a downlink that is too low to medium, not to fast', () => {
+  const conn = { effectiveType: '4g', downlink: 1.45, rtt: 50, saveData: false, addEventListener() {} };
+  const open = () => createNetQuality({ nav: { onLine: true, connection: conn }, perf: mkPerf([]), win: fakeWin(), search: '' });
+  const good = open();
+  assert.equal(good.cls, 'slow');
+  good.addEntries([entry(120_000, 0, 120, 40)]);
+  assert.equal(good.cls, 'slow');
+  good.addEntries([entry(460_000, 0, 150, 40)]);
+  assert.equal(good.cls, 'medium');
+  const poor = open();
+  poor.addEntries([entry(460_000, 0, 3000, 40)]);
+  assert.equal(poor.cls, 'slow');
+});
+
+test('a good measurement does not outlive the line it was made on', () => {
+  const change = (next) => {
+    let cb;
+    const conn = { effectiveType: '4g', downlink: 10, rtt: 50, type: 'wifi', saveData: false, addEventListener: (n, f) => (cb = f) };
+    const net = createNetQuality({ nav: { onLine: true, connection: conn }, perf: mkPerf([]), win: fakeWin(), search: '' });
+    net.addEntries([entry(460_000, 0, 150, 40)]);
+    Object.assign(conn, next);
+    cb();
+    return net;
+  };
+  assert.equal(change({ downlink: 0.6 }).cls, 'slow');
+  assert.equal(change({ type: 'cellular' }).snapshot().measured.downMbps, null);
+  const kept = change({ downlink: 8 });
+  assert.equal(kept.cls, 'fast');
+  assert.ok(kept.snapshot().measured.downMbps > 20);
+});
+
 test('connection change event and saveData', () => {
   let cb;
   const conn = { effectiveType: '4g', downlink: 10, rtt: 50, saveData: false, addEventListener: (n, f) => (cb = f) };

@@ -1965,6 +1965,24 @@
         "2026-12-24: the whole story played on a desktop and a phone, with all three names, in pt, en and ru; leaving the walk during the concert puts back a preset and the live clock"
       ],
       "notes": "Texts not reviewed by a native speaker."
+    },
+    {
+      "id": "lighter-walk",
+      "priority": 91,
+      "area": "performance",
+      "title": "The walk draws less, and detailed people load on every good line",
+      "user_visible_behavior": "Passers-by and neighbours have faces also when the browser underrates a good connection; the walk draws only the floor, stalls and horses in view.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/net-quality.test.mjs scripts/cell-runs.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: with a downlink of 1.45 Mbps reported on a 25 Mbps line the live site loaded 0 of 8 crowd models, this build 8 of 8",
+        "2026-12-24: the walk budget passes: triangles 90 % on a desktop, 77 % on a phone; the same pictures before and after"
+      ],
+      "notes": "Without a measurement of its own the page still trusts the browser."
     }
   ]
 }

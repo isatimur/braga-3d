@@ -15,8 +15,10 @@
 //      throughput from transferSize over the time the body took, for
 //      responses over 50 KB; RTT from requestStart to responseStart on small
 //      ones. Workers report their own entries through addSample().
-//   When both exist the measured values may lower the class, never raise it:
-//   the connection API is coarse and says "4g" on a throttled line too.
+//   When both exist the measured values may lower the class: the connection API
+//   is coarse and says "4g" on a throttled line too. A solid measurement may
+//   raise it to medium, no further: Chromium at times holds a downlink near
+//   1.5 Mbps on a line that carries 25.
 // Both feed an EWMA, so the estimate follows the load as it goes on.
 // ?net=offline|slow|medium|fast forces a class (tests, screenshots, support).
 
@@ -27,6 +29,7 @@ const MIN_RTT_SAMPLES = 3; // a measured RTT counts after this many small respon
 export const SLOW_MBPS = 1.5;
 export const SLOW_RTT_MS = 400;
 export const FAST_MBPS = 5;
+const MEDIUM_MBPS = FAST_MBPS * 0.9;
 export const FAST_RTT_MS = 250; // Chrome calls under 270 ms "4g"; a 165 ms line measures about 200
 const ALPHA = 0.3; // EWMA weight of the newest sample
 const UP = 1.2; // hysteresis: to move up a class the numbers must clear the line by 20 percent
@@ -131,13 +134,23 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
   let seen = 0; // resource entries already read
   let probed = false;
 
+  const isOtherLine = (before, now) => !!before && !!now && before !== now;
+  const isDrop = (before, now) => before != null && now != null && now < before / 2;
+  function forgetMeasured() {
+    st.mDown = null;
+    st.mBytes = 0;
+  }
+
   function readConn() {
     if (!conn) return;
     st.saveData = !!conn.saveData;
     st.effectiveType = conn.effectiveType || '';
-    st.connType = conn.type || '';
+    const type = conn.type || '';
     // downlink 0 and rtt 0 mean "no estimate yet" in Chromium
-    st.connDown = conn.downlink > 0 ? conn.downlink : null;
+    const down = conn.downlink > 0 ? conn.downlink : null;
+    if (isOtherLine(st.connType, type) || isDrop(st.connDown, down)) forgetMeasured();
+    st.connType = type;
+    st.connDown = down;
     st.connRtt = conn.rtt > 0 ? conn.rtt : null;
   }
 
@@ -152,10 +165,10 @@ export function createNetQuality({ nav = globalThis.navigator, perf = globalThis
     else {
       let down = st.connDown;
       let rtt = st.connRtt;
-      // measured numbers lower the connection's; with no connection API they stand alone.
-      // A measurement needs about 200 KB behind it before it may lower the class.
+      // measured numbers lower the connection's, or raise it to medium; with no connection API
+      // they stand alone. A measurement needs about 200 KB behind it before it may do either.
       const solid = st.mBytes >= 200 * 1024;
-      if (st.mDown != null && (solid || !hasConn)) down = down == null ? st.mDown : Math.min(down, st.mDown);
+      if (st.mDown != null && (solid || !hasConn)) down = down == null ? st.mDown : Math.min(st.mDown, Math.max(down, MEDIUM_MBPS));
       if (st.mRtt != null && st.mRttN >= MIN_RTT_SAMPLES) rtt = rtt == null ? st.mRtt : Math.max(rtt, st.mRtt);
       cls = classify({ online: st.online && st.streak < STALL_FAILS, saveData: st.saveData, downMbps: down, rttMs: rtt, effectiveType: st.effectiveType }, prev);
     }

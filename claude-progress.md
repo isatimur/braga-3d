@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### A lighter walk, and people with faces on every good line (2026-12-24, branch lighter-walk)
+- The owner asked for better performance and better people. In some visits the live site showed the simple people without faces for the whole visit. Chromium's `downlink` stood near 1.5 Mbps on a line that carries 25, so the class was "slow", which loads no models. A measurement of our own with 200 KB behind it may now raise the class to medium (`src/net-quality.js`).
+- The town floor (`street-plate`, 182 thousand triangles in each pass) and the paving of the squares were drawn whole in each view, also behind the camera. They now draw by cells (`src/cell-runs.js`), each frame, beside the roads.
+- The horses and poles of the carousel, the market stalls and the other Christmas models are culled when out of view. Beyond 160 m from the walker the horses are not drawn; the carousel itself stays.
+- Walk budget: triangles 90 % on a desktop (was 94 %) and 77 % on a phone (was 79 %); draw calls 83 % (was 81 %) and 64 % (was 63 %). No limit changed.
+- Known and left: when every file arrives within 0.1 s the page has no measurement of its own, and a false estimate of Chromium stands until it changes.
+
 ### The song without a name (2026-12-24, branch song-without-name)
 - The owner asked for more story. Marta, the street musician, has a tune with no words and no name. Each of the five other neighbours gives one line. Then the player picks one of three names, and the name changes the concert: its speed, its rhythm, the colour of the sparks and what Marta says after. The neighbours come and stand around her, and it is evening.
 - `data/locals.json` holds the texts (`song`), `src/locals-song.js` the rules and the score, `src/locals-talk.js` the talk and the concert. The save lies beside the other neighbour data; an old save stays valid.

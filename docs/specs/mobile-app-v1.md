@@ -109,7 +109,7 @@ Branch feat/net-adapt. The app now knows the line it runs on, and adapts. The ne
 
 ### Estimator
 
-Sources, in order: `navigator.connection` (effectiveType, downlink, rtt, saveData, change event) where it exists; Resource Timing of our own requests everywhere else (iOS Safari has no connection API). Tile requests run in a worker, whose entries the page cannot see, so the worker sends each response's entry back with the tile. Measured values go through an EWMA (weight 0.3) and may lower a class the connection API gave, never raise it: Chromium says "4g" on a throttled line too.
+Sources, in order: `navigator.connection` (effectiveType, downlink, rtt, saveData, change event) where it exists; Resource Timing of our own requests everywhere else (iOS Safari has no connection API). Tile requests run in a worker, whose entries the page cannot see, so the worker sends each response's entry back with the tile. Measured values go through an EWMA (weight 0.3) and may lower a class the connection API gave: Chromium says "4g" on a throttled line too. With 200 KB or more behind it a measurement may also raise the class, to medium and no further: Chromium at times holds a downlink near 1.5 Mbps on a line that carries 25. A new connection type, or a downlink that falls by more than half, clears the measured speed.
 
 - Throughput: bytes of responses over 50 KB, divided by the union of their body times (parallel downloads count once). A body that arrived in under 100 ms is ignored: it landed in one burst and says nothing about the line.
 - RTT: lower quartile of requestStart to responseStart on responses under 50 KB, after at least 3 of them. Cache hits (0 bytes) and cross-origin entries without Timing-Allow-Origin (0 timings) are skipped.
