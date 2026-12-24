@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### The trial of live play, G0 (2026-12-24, branch live-trial)
+- The owner answered "go go go" to the question about a trial on the free Cloudflare plan, only by a link with `?social=1`. `SOCIAL_ON` is `"1"`, `OPEN_TALK` stays `"0"`: strangers get ready phrases only; text and voice work in invite rooms.
+- The Worker runs on the account of the score tables and the tree. The free limits are shared, so a flood could stop all three until 00:00 UTC. The switch back is `SOCIAL_ON: "0"` and a deploy.
+- Reports go to the chat of the window coder's bot, on the owner's word. The TURN key is not set yet: without it voice does not connect.
+
 ### The iPhone build runs daily, not on every PR (2026-12-24, branch ios-app-daily)
 - The owner's decision. GitHub often had no macOS machine, and a site PR waited hours for the `ios-app` job.
 - `.github/workflows/ios-app.yml` builds the app for a PR that changes `app/`, once a day on `main` (04:17 UTC), and by hand. A site change that breaks the app shows within a day, not on its PR. Before an App Store release, run it by hand.

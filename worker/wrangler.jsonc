@@ -1,6 +1,7 @@
 // The social v1 Worker p3d-social (docs/specs/social-v1.md 2b, 2f).
-// The vars below are the production source of truth: SOCIAL_ON and OPEN_TALK
-// stay "0" until the owner says G0 / G2 (section 5). No switch is ever set
+// The vars below are the production source of truth. SOCIAL_ON is "1" since
+// the owner's word for the trial (G0) on 2026-12-24; OPEN_TALK stays "0"
+// until the owner says G2 (section 5). No switch is ever set
 // with --var on a deploy; only the deploy script's VERSION is. Secrets
 // (SOCIAL_SECRET, STATS_TOKEN, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
 // TURN_KEY_ID, TURN_KEY_API_TOKEN) are set with `wrangler secret put` by the
@@ -9,6 +10,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "p3d-social",
+  "account_id": "7e0813f16f44af2eb95d10a46c3cb063",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
@@ -17,7 +19,7 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "vars": {
-    "SOCIAL_ON": "0",
+    "SOCIAL_ON": "1",
     "OPEN_TALK": "0",
     "OPEN_CAP": "160",
     "ALLOWED_ORIGINS": "https://braga-3d.com"
