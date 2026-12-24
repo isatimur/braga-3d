@@ -27,6 +27,7 @@ const WALTZ_CHORDS = [
 
 const STATION_KEY = 'braga.radio.station';
 const VOLUME_KEY = 'braga.radio.volume';
+const ROLL_GAIN = { board: 0.55, scooter: 0.16, bicycle: 0.2 };
 const SFX_KEY = 'braga.sfx.muted';
 
 const readStore = (key, fallback) => {
@@ -261,16 +262,49 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     roll = null;
     r.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     r.src.stop(ctx.currentTime + 0.3);
+    r.motor?.out.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    r.motor?.motor.stop(ctx.currentTime + 0.3);
   }
 
-  function rolling(speedMs, airborne, dt) {
+  function ring() {
+    if (!ctx || sfxMuted) return;
+    for (const at of [0, 0.16]) {
+      tone({ at, f0: 2100, dur: 0.5, gain: 0.07 });
+      tone({ at, f0: 3370, dur: 0.35, gain: 0.04 });
+    }
+  }
+
+  function startMotor() {
+    const out = ctx.createGain(), motor = ctx.createOscillator();
+    out.gain.value = 0;
+    motor.type = 'triangle';
+    motor.connect(out).connect(sfx);
+    motor.start();
+    roll.motor = { out, motor };
+  }
+
+  function rolling(speedMs, airborne, dt, sound = 'board', pedalling = true) {
     if (!ctx) return;
     if (!roll) startRoll();
     const s = Math.min(1, Math.abs(speedMs) / 9);
     const t = ctx.currentTime;
-    roll.g.gain.setTargetAtTime(airborne ? 0 : s * 0.55, t, 0.06);
+    roll.g.gain.setTargetAtTime(airborne ? 0 : s * ROLL_GAIN[sound], t, 0.06);
     roll.low.frequency.setTargetAtTime(250 + s * 1400, t, 0.08);
+    if (sound === 'scooter') {
+      if (!roll.motor) startMotor();
+      roll.motor.out.gain.setTargetAtTime(pedalling ? 0.02 + s * 0.03 : s * 0.015, t, 0.1);
+      roll.motor.motor.frequency.setTargetAtTime(110 + s * 420, t, 0.08);
+      return;
+    }
     if (airborne || s < 0.05) return;
+    if (sound === 'bicycle') {
+      roll.grit -= pedalling ? 0 : dt * (4 + s * 22);
+      if (roll.grit <= 0) {
+        roll.grit = 1;
+        burst({ dur: 0.008, gain: 0.05, freq: 4200, q: 5 });
+      }
+      return;
+    }
     roll.grit -= dt * (4 + s * 26);
     if (roll.grit <= 0) {
       roll.grit = 0.6 + Math.random() * 0.8;
@@ -494,6 +528,7 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     jump,
     land,
     rolling,
+    ring,
     stopRoll,
     setOrgan,
     animal,

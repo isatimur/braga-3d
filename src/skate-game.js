@@ -3,7 +3,7 @@ import { smooth } from './climb-body.js';
 import { createPose } from './figure-pose.js';
 import { createSession, createSkater, pressButton, TRICKS } from './skate-core.js';
 import { swapAxes } from './skate-park.js';
-import { scooterMesh } from './street-missions.js';
+import { scooterMesh } from './ride-meshes.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const AHEAD = new THREE.Vector3(0, 0, -1);

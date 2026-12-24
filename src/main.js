@@ -2155,6 +2155,7 @@ async function start() {
         });
         debug.walk = walk;
         if (hud) import('./heroes.js').then(({ installHeroes }) => { debug.heroes = installHeroes({ hud, walk, assetUrl }); }).catch((e) => console.warn('[braga] heroes off', e));
+        if (hud) import('./rides.js').then(({ installRides }) => { debug.rides = installRides({ hud, walk, scene }); }).catch((e) => console.warn('[braga] rides off', e));
         hud?.onInset((r) => walk?.setViewInset(r));
         return walk;
       }).catch((error) => {
@@ -2864,6 +2865,7 @@ async function start() {
     // (walk mode owns it while it is on, and stands lower than the orbit floor)
     if (!intro?.update(rawDt) && !walk?.update(dt)) rig.update(dt, now, rawDt);
     missions?.update(dt);
+    debug.rides?.update(dt);
     festas?.update(dt);
     const mapTarget = walk?.active || game?.active || intro?.active ? null : rig.controls.target;
     if (!dressingLoad && debug.ready && mapTarget) dressTheMap?.(mapTarget, camera.position);
@@ -3076,6 +3078,8 @@ async function start() {
     raf = requestAnimationFrame(frame);
   }
   document.addEventListener('visibilitychange', () => {
+    const sounds = walk?.audio.context;
+    (document.hidden ? sounds?.suspend() : sounds?.resume())?.catch(() => {});
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;

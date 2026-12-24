@@ -23,6 +23,7 @@ import { loadCharacter } from './character-model.js';
 import { createWardrobe, FIRST_HERO, openHeroStore } from './heroes-core.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
+import { BOARD, crankTurn } from './rides-core.js';
 import { createPadReader, isPadBusy, padMarks } from './gamepad.js';
 
 const MAP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -52,16 +53,11 @@ const TILT = 0.3; // third person: the camera sits this far above level, radians
 const CLOSE = 1.6 * M; // third person: with less room than this the camera looks from the eyes
 const PLACE_M = 25; // a place this near offers its card
 // riding an e-scooter (mount / dismount): arcade handling, metres and seconds
-const RIDE_MAX = 7.5 * M;
-const RIDE_BOOST = 10 * M;
 const RIDE_BACK = 1.5 * M;
-const RIDE_ACC = 4.5 * M;
 const RIDE_BRAKE = 7 * M;
 const RIDE_DRAG = 0.3;
-const RIDE_TURN = 2.4;
 const RIDE_BODY = 0.4 * M;
-const RIDE_DECK = 0.12 * M;
-const RIDE_STANCE = 0.3;
+const RIDE_TILT = 0.2;
 const GRAVITY = 9.8;
 const JUMP_FOOT = 3.1;
 const JUMP_BOARD = 3.6;
@@ -999,17 +995,20 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     const fx = Math.sin(yaw), fz = -Math.cos(yaw);
     camera.up.set(0, 1, 0);
     if (seat) eyeY = seat.y + EYE;
-    const feet = eyeY - EYE + (ride ? RIDE_DECK : 0);
+    const deck = ride ? ride.kind.deckM * ride.mesh.scale.y : 0;
+    const feet = eyeY - EYE + deck;
     const lift = hop.y * M;
     const airborne = hop.y > 0;
     figure.root.position.set(pos.x, feet + lift, pos.z);
-    figure.root.rotation.y = -faceYaw - (ride ? RIDE_STANCE : 0);
+    figure.root.rotation.y = -faceYaw - (ride ? ride.kind.stance : 0);
     nightFx.apply(night());
     if (ride) {
       ride.mesh.rotation.order = 'YXZ';
-      ride.mesh.position.set(pos.x, feet - RIDE_DECK + lift, pos.z);
+      ride.mesh.position.set(pos.x, feet - deck + lift, pos.z);
       ride.mesh.rotation.y = -ride.heading;
       ride.mesh.rotation.x = airborne ? THREE.MathUtils.clamp(hop.v / JUMP_BOARD, -0.4, 1) * 0.4 : 0;
+      ride.mesh.rotation.z = -ride.tilt;
+      ride.kind.pose?.(figure.root, ride);
     }
     if (view === 'first') {
       const c = Math.cos(pitch);
@@ -1056,7 +1055,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // An e-scooter (street-missions.js hands over its mesh): W / S throttle and
   // brake, A / D steer, Shift boost. The camera chases from behind and turns
   // with the scooter. A wall stops it with a small bounce.
-  let ride = null; // { mesh, speed, heading }
+  let ride = null;
   let seat = null;
   function sit(at, leave, hold = null) {
     if (!active || ride || seat) return false;
@@ -1080,9 +1079,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     feetY = null;
     return true;
   }
-  function mount(mesh) {
+  function mount(mesh, kind = BOARD) {
     if (!active || ride || seat) return false;
-    ride = { mesh, speed: 0, heading: -mesh.rotation.y };
+    ride = { mesh, kind, speed: 0, heading: -mesh.rotation.y, crank: 0, tilt: 0 };
     pos.x = mesh.position.x;
     pos.z = mesh.position.z;
     // parked before the street furniture arrived, it may stand in a table:
@@ -1101,7 +1100,11 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     if (!ride) return null;
     const mesh = ride.mesh;
     ride = null;
-    mesh.rotation.x = 0;
+    mesh.rotation.x = mesh.rotation.z = 0;
+    figure.root.rotation.x = figure.root.rotation.z = 0;
+    const shadow = figure.root.getObjectByName('walk-contact-blob');
+    if (shadow) shadow.visible = true;
+    mesh.position.y -= hop.y * M;
     hop.y = hop.v = 0;
     audio.stopRoll();
     // step off to the right, or anywhere free
@@ -1112,14 +1115,15 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   }
   function rideStep(dt, ix, iz) {
     const boost = held.has('ShiftLeft') || held.has('ShiftRight') || pad.run > 0.5;
-    const max = boost ? RIDE_BOOST : RIDE_MAX;
+    const { kind } = ride, top = kind.maxMps * M, acc = kind.accMps2 * M;
+    const max = boost ? kind.boostMps * M : top;
     let s = ride.speed;
-    if (iz > 0.1) s += RIDE_ACC * iz * dt * (s < 0 ? 3 : 1);
-    else if (iz < -0.1) s += (s > 0 ? -RIDE_BRAKE : -RIDE_ACC * 0.5) * -iz * dt;
+    if (iz > 0.1) s += acc * iz * dt * (s < 0 ? 3 : 1);
+    else if (iz < -0.1) s += (s > 0 ? -RIDE_BRAKE : -acc * 0.5) * -iz * dt;
     else s -= s * Math.min(1, RIDE_DRAG * dt);
     s = THREE.MathUtils.clamp(s, -RIDE_BACK, max);
     // steering bites with speed; reversing turns the other way
-    ride.heading += ix * RIDE_TURN * dt * THREE.MathUtils.clamp(Math.abs(s) / RIDE_MAX, 0, 1) * Math.sign(s || 1);
+    ride.heading += ix * kind.turn * dt * THREE.MathUtils.clamp(Math.abs(s) / top, 0, 1) * Math.sign(s || 1);
     const fx = Math.sin(ride.heading), fz = -Math.cos(ride.heading);
     const next = collider.move(pos.x, pos.z, fx * s * dt, fz * s * dt, RIDE_BODY);
     if (bounds) {
@@ -1127,8 +1131,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       next.z = THREE.MathUtils.clamp(next.z, Math.min(bounds.zN, bounds.zS), Math.max(bounds.zN, bounds.zS));
     }
     if (next.hit && Math.abs(s) > 2 * M) {
-      audio.land(true, Math.min(1, Math.abs(s) / RIDE_MAX));
-      padReader.rumble(Math.abs(s) / RIDE_MAX);
+      audio.land(true, Math.min(1, Math.abs(s) / top));
+      padReader.rumble(Math.abs(s) / top);
       s *= -0.25;
     }
     const stepM = Math.hypot(next.x - pos.x, next.z - pos.z) * METRES_PER_UNIT;
@@ -1136,6 +1140,10 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     pos.x = next.x;
     pos.z = next.z;
     ride.speed = s;
+    const pedalling = iz > 0.1;
+    if (pedalling) ride.crank += crankTurn(stepM);
+    const tilt = kind.hops ? 0 : ix * RIDE_TILT * Math.min(1, Math.abs(s) / top);
+    ride.tilt += (tilt - ride.tilt) * Math.min(1, dt * 6);
     // the chase camera swings in behind the scooter; a drag still looks around
     if (lookPointer == null && !pad.looking) {
       const d = Math.atan2(Math.sin(ride.heading - yaw), Math.cos(ride.heading - yaw));
@@ -1144,11 +1152,15 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     }
     faceYaw = ride.heading;
     figure.step(0, dt);
-    audio.rolling(s * METRES_PER_UNIT, hop.y > 0, dt);
+    audio.rolling(s * METRES_PER_UNIT, hop.y > 0, dt, kind.sound, pedalling);
   }
 
   function jump() {
     if (!active || hop.y > 0 || hop.v > 0) return false;
+    if (ride && !ride.kind.hops) {
+      audio.ring();
+      return false;
+    }
     hop.v = ride ? JUMP_BOARD : JUMP_FOOT;
     audio.jump(!!ride);
     return true;
@@ -1309,6 +1321,12 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     update,
     onKey,
     chooseHero,
+    get rideMesh() {
+      return ride?.mesh ?? null;
+    },
+    get facing() {
+      return faceYaw;
+    },
     onHero(watcher) {
       heroWatcher = watcher;
     },
@@ -1342,7 +1360,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     // tests: the figure's chest in CSS px, or null when it is behind the camera
     screenPoint() {
       if (!active) return null;
-      const feet = eyeY - EYE + (ride ? RIDE_DECK : 0);
+      const feet = eyeY - EYE + (ride ? ride.kind.deckM * M : 0);
       const v = new THREE.Vector3(pos.x, feet + 1.3 * M, pos.z);
       camera.updateMatrixWorld();
       v.project(camera);
@@ -1438,7 +1456,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       return hop.y;
     },
     get riding() {
-      return ride ? { speedKmh: +((ride.speed / M) * 3.6).toFixed(1), heading: +ride.heading.toFixed(3) } : null;
+      return ride ? { kind: ride.kind.id, speedKmh: +((ride.speed / M) * 3.6).toFixed(1), heading: +ride.heading.toFixed(3) } : null;
     },
     // a free point for a body within maxM metres of (x, z), or null (social
     // "Go there", docs/specs/social-v1.md 7b)

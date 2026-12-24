@@ -157,7 +157,7 @@ html[data-hud='desktop'][data-hud-any='fine'] .hud-slot[data-slot='bl'] { displa
 html[data-hud='phone-l'] .hud-act-more { flex-direction: row-reverse; }
 html[data-hud='phone-l'] #hud[data-hand='left'] :is(.hud-slot[data-slot='br'], .hud-act-more) { flex-direction: row; }
 .hud-act-more:empty, .hud-key-more:empty, #hud .hud-act-more[hidden], #hud .hud-key-more[hidden] { display: none; }
-html:is([data-hud='phone-p'], [data-hud='phone-l']) #hud .hud-slot[data-slot='br']:has(.hud-act-small) :is(.walk-view, .hud-games) { display: none; }
+html:is([data-hud='phone-p'], [data-hud='phone-l']) #hud .hud-slot[data-slot='br']:has(.hud-act-more:not([hidden]) .hud-act-small) :is(.walk-view, .hud-games) { display: none; }
 #hud .hud-act-small {
   position: relative; display: grid; place-items: center; align-content: center; gap: 1px; width: 60px; height: 60px; padding: 0; cursor: pointer;
   color: var(--text); background: var(--glass-strong); border: 2px solid var(--gold); border-radius: 50%;

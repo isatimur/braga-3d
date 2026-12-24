@@ -1,0 +1,12 @@
+.ride-note { margin: 4px 0 8px; padding: 10px 14px; font: 600 15px/1.35 var(--sans); color: #fff; background: var(--braga-red-press); border-radius: 12px; }
+.ride-note:empty { display: none; }
+.ride-list { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.ride-pick {
+  display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 4px 12px; width: 100%; min-height: 64px; padding: 8px 12px; box-sizing: border-box; cursor: pointer;
+  text-align: left; color: var(--text); background: rgba(240, 222, 192, 0.06); border: 2px solid var(--line); border-radius: 12px;
+}
+.ride-pick svg { grid-row: span 2; width: 40px; height: 40px; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ride-name { font: 700 16px/1.25 var(--sans); }
+.ride-speed { font: 400 14px/1.3 var(--sans); color: var(--text-2); }
+.ride-pick[aria-pressed='true'] { border-color: var(--gold); background: var(--gold-soft); }
+.ride-pick[aria-busy='true'] { border-style: dashed; border-color: var(--gold); cursor: progress; }

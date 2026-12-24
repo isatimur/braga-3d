@@ -64,6 +64,9 @@ export const messages = {
   'Источник': ['Fonte', 'Source'],
   'Послушать': ['Ouvir', 'Listen'],
   // the Mochila sheet (mochila.js, docs/specs/play-mobile-v3-phase-3.md Strings). pt-PT, not yet reviewed.
+  'Транспорт': ['Transportes', 'Transport'], 'Скейт': ['Skate', 'Skateboard'], 'Самокат': ['Trotinete', 'E-scooter'],
+  'Велосипед': ['Bicicleta', 'Bicycle'], 'Электровелосипед': ['Bicicleta elétrica', 'E-bike'], 'до {n} км/ч': ['até {n} km/h', 'up to {n} km/h'],
+  'Не удалось загрузить транспорт': ['Não foi possível carregar o transporte', 'Could not load the vehicle'], 'Сначала закончи игру': ['Termina primeiro o jogo', 'Finish the game first'],
   'Персонаж': ['Personagem', 'Character'], 'Выбери персонажа': ['Escolhe a personagem', 'Choose your character'],
   'Не удалось загрузить персонажа': ['Não foi possível carregar a personagem', 'Could not load the character'],
   'Рюкзак': ['Mochila', 'Backpack'], 'Книги': ['Livros', 'Books'], 'Сувениры': ['Lembranças', 'Souvenirs'],
