@@ -41,6 +41,7 @@ export function loadVehicle(name) {
     return { geometry, map };
   });
   cache.set(name, p);
+  p.catch(() => cache.delete(name));
   return p;
 }
 

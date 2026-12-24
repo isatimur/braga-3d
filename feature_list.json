@@ -1848,6 +1848,22 @@
         "2026-12-24: the ride button beside a person passed with keys, touch and a simulated gamepad"
       ],
       "notes": "No real phone or gamepad was tested. The Portuguese lines are not checked by a native reader."
+    },
+    {
+      "id": "street-rides",
+      "priority": 84,
+      "area": "walk",
+      "title": "Ride a skateboard, an e-scooter, a bicycle or an e-bike",
+      "user_visible_behavior": "The walk menu opens four rides. The ride starts where the hero stands, stays parked after getting off, and can be ridden again.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/rides.test.mjs",
+        "node scripts/check-rides.mjs --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-24: check-rides all passed on desktop, a phone profile and a simulated gamepad; screenshots read"
+      ],
+      "notes": "No real phone or gamepad was tested. The Portuguese lines are not checked by a native reader."
     }
   ]
 }

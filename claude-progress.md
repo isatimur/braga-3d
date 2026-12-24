@@ -27,6 +27,14 @@ updates it automatically.
 - The Worker runs on the account of the score tables and the tree. The free limits are shared, so a flood could stop all three until 00:00 UTC. The switch back is `SOCIAL_ON: "0"` and a deploy.
 - Reports go to the chat of the window coder's bot, on the owner's word. The TURN key is not set yet: without it voice does not connect.
 
+### Four rides in the walk (2026-12-24, branch street-rides)
+- The owner missed other transport than the skateboard. The walk menu has a new line, "Transport" (key K): a skateboard, an e-scooter, a bicycle and an e-bike. The ride appears under the hero anywhere in the city. After "Off" it stays parked there, with a button to get on again. A new ride replaces the old one.
+- Each ride has its own speed, turn and sound. The rider holds the bars, sits on the saddle and turns the pedals; the ride takes the size of the hero, so a boy reaches the pedals. Only the skateboard hops; Space rings the bell on the others.
+- `src/rides-core.js` holds the numbers, `src/ride-meshes.js` the models, `src/rides.js` the sheet and the rider. The bicycle and the e-bike are the models the cyclists already use. No new model was made.
+- Fault found on the way: a vehicle model that failed to load once never loaded again until a reload. `loadVehicle` now forgets a failed load.
+- `scripts/check-rides.mjs` checks the sheet on a desktop and a phone profile, a lost connection, every ride, a change of the hero on a bicycle, and a simulated gamepad.
+- Known and left: friends in live play see the walker without the ride. Cars, buses and the traffic do not react to a rider. The new Portuguese lines are not checked by a native reader.
+
 ### A person no longer hides the skateboard (2026-12-24, branch hero-choice)
 - The owner's report: near a person the button to get on the board is gone. The HUD had one action button, and "Talk" has a higher priority than "Ride". Every parked board stands beside a person, so on a phone the ride was out of reach there.
 - The HUD now shows up to two more actions beside the main one: small round buttons on a phone, chips with their key for a mouse, the arrow down for a gamepad. While riding, in a talk and inside a park game the main action stays alone. An action whose key is taken by a shown one stays hidden.

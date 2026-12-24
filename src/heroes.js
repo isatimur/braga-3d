@@ -22,7 +22,9 @@ export function installHeroes({ hud, walk, assetUrl }) {
     mark();
     const outcome = await change;
     mark();
-    if (outcome === 'failed') note.textContent = t('Не удалось загрузить персонажа');
+    if (outcome !== 'failed') return;
+    note.textContent = t('Не удалось загрузить персонажа');
+    hud.say(note.textContent, { priority: 3, ms: 5000 });
   }
   function build() {
     const list = document.createElement('ul');
