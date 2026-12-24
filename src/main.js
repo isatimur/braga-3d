@@ -42,7 +42,7 @@ import { createSkyline, createCinema } from './tour.js';
 import { createUI, createLoader, placesWord, mountTool } from './ui.js';
 import { createSearch, IMPORTANCE } from './search.js';
 import { createDiscovery } from './discovery.js';
-import { walkRequest } from './walk-aim.js';
+import { placeBehind, walkAddress, walkPlace, walkRequest } from './walk-aim.js';
 import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
@@ -307,7 +307,8 @@ async function start() {
   const NEAR_M = 300;
   const startD = PLAY ? CITY.walk_districts?.[0] : null;
   const backAtDoor = !!cafe && new URLSearchParams(location.hash.slice(1)).get('walk') === CAFE_ID;
-  const startAt = backAtDoor ? project(cafe.lat, cafe.lon) : startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
+  const linked = walkPlace(new URLSearchParams(location.hash.slice(1)).get('walk'), CITY.core_bbox);
+  const startAt = backAtDoor ? project(cafe.lat, cafe.lon) : linked ? project(linked.lat, linked.lon) : startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
   // a phone walk start: the ground AO is done within 1 km of the start now
   // and the rest after the first full frame (refineAo, below)
   const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
@@ -1405,7 +1406,12 @@ async function start() {
   const report = installReport({ cityId: CITY.id, proj, getTarget: () => rig.controls.target, getWalk: () => walk, language });
   debug.report = report;
   // "Walk together" (src/social.js): null unless the URL has ?social=1
-  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud, inviteParams: () => rodoviaText?.meeting() ?? {}, arrived: () => !meetInPark });
+  const invitePlace = () => {
+    if (!walk?.active) return 'walk';
+    const { x, z } = placeBehind(walk.position, 2 * M);
+    return walkAddress(proj.unproject(x, z), walk.position.yaw);
+  };
+  const social = installSocial({ city: CITY, scene, camera, getWalk: () => walk, language, lite: LITE, hud, inviteParams: () => rodoviaText?.meeting() ?? {}, invitePlace, arrived: () => !meetInPark });
   debug.social = social;
   // "You are here" (src/locate.js): asks for the position only after a tap; nothing stored or sent
   debug.locate = installLocate({ scene, camera, rig, project, heightAt, city: CITY, origin: CITY.origin, toast: (m, ms) => ui.toast(m, ms), lang: language, emit: (name, d) => emit(name, { city: CITY.id, lang: language, ...d }) });
@@ -1563,7 +1569,8 @@ async function start() {
     if (q.has('story')) return void (story?.active || startMode('story'));
     if (q.has('game')) return void (game?.active || startMode('game'));
     if (cafe && q.get('walk') === CAFE_ID) return void visitCafe();
-    if (q.has('walk')) return void (walk?.active || startMode('walk'));
+    const place = walkPlace(q.get('walk'), CITY.core_bbox);
+    if (q.has('walk')) return void (walk?.active || startMode('walk', place && { at: project(place.lat, place.lon), heading: place.heading }));
     walk?.stop(); // the link no longer says #walk (Back)
     if (q.has('quest') && hasQuest) return void (quest?.active ? quest.open(q.get('quest')) : startMode('quest', q.get('quest')));
     cancelModeLoad();

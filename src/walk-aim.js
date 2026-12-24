@@ -16,3 +16,18 @@ export function walkRequest(place, project) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   return { at: project(lat, lon), faceTarget: true };
 }
+
+export const placeBehind = ({ x, z, yaw }, distance) => ({ x: x - Math.sin(yaw) * distance, z: z + Math.cos(yaw) * distance });
+
+const PLACE = /^(-?\d{1,2}\.\d{1,8}),(-?\d{1,3}\.\d{1,8}),(\d{1,3})$/;
+const DEGREE = Math.PI / 180;
+
+export function walkAddress({ lat, lon }, yaw) {
+  const degrees = ((Math.round(yaw / DEGREE) % 360) + 360) % 360;
+  return `walk=${lat.toFixed(5)},${lon.toFixed(5)},${degrees}`;
+}
+
+export function walkPlace(value, box) {
+  const [, lat, lon, degrees] = (PLACE.exec(value ?? '') ?? []).map(Number);
+  return lat >= box?.s && lat <= box.n && lon >= box.w && lon <= box.e ? { lat, lon, heading: degrees * DEGREE } : null;
+}

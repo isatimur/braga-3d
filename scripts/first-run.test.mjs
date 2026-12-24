@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shouldShowGuide, markGuideSeen, flagKey, moveStep, STEPS } from '../src/first-run-core.js';
-import { yawToward, walkRequest } from '../src/walk-aim.js';
+import { placeBehind, walkAddress, walkPlace, walkRequest, yawToward } from '../src/walk-aim.js';
 import { nightLift, NIGHT_LIFT_MAX } from '../src/walk-night.js';
 import { messages } from '../src/locales/ui.js';
 
@@ -60,6 +60,22 @@ test('walkRequest projects a place and rejects one without coordinates', () => {
   assert.deepEqual(walkRequest({ lat: 41.55, lon: -8.42 }, project), { at: { x: -16.84, z: -41.55 }, faceTarget: true });
   assert.equal(walkRequest({ lat: 'x', lon: 1 }, project), null);
   assert.equal(walkRequest(null, project), null);
+});
+
+test('an invite address carries the place, and only a place inside the city counts', () => {
+  const box = { s: 41.52, w: -8.49, n: 41.575, e: -8.36 };
+  const address = walkAddress({ lat: 41.550701, lon: -8.422703 }, -Math.PI / 2);
+  assert.equal(address, 'walk=41.55070,-8.42270,270');
+  assert.equal(walkAddress({ lat: 41.550701, lon: -8.422703 }, 8 * Math.PI - 1e-4), 'walk=41.55070,-8.42270,0');
+  assert.deepEqual(walkPlace(new URLSearchParams(address).get('walk'), box), { lat: 41.5507, lon: -8.4227, heading: 1.5 * Math.PI });
+  for (const wrong of ['', null, 'maria-luisa', '41.5507', '10.0,10.0,0', '41.5507,-8.4227', '41.5507,-8.4227,3,4', 'NaN,NaN,NaN']) assert.equal(walkPlace(wrong, box), null, String(wrong));
+  assert.equal(walkPlace('41.55070,-8.42270,0', undefined), null);
+});
+
+test('placeBehind steps back from where the walker looks', () => {
+  assert.deepEqual(placeBehind({ x: 5, z: 5, yaw: 0 }, 2), { x: 5, z: 7 });
+  const east = placeBehind({ x: 5, z: 5, yaw: Math.PI / 2 }, 2);
+  assert.ok(Math.abs(east.x - 3) < 1e-9 && Math.abs(east.z - 5) < 1e-9);
 });
 
 test('nightLift is 0 by day, max at night, monotonic and safe on bad input', () => {

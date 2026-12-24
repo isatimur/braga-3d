@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### An invited friend starts beside the host (2026-12-24, branch invite-place)
+- Found on production after the trial started: the invite link said only `#walk`, so the friend began at the default place, 800 m from the host, out of the 120 m view.
+- The link now says `#walk=<lat>,<lon>,<degrees>`: 2 m behind the host, looking the same way. Known and left: the link keeps the place where it was made; an invite made in the Rodovia park still leads to the park entrance; a reload starts at the default place. "Go there" in the People panel helps in each case. `walkPlace` accepts only numbers with a place inside `core_bbox`; anything else starts the walk at the default place, as before.
+- `check-social` step m starts A 500 m from the default place and measures the distance of the friend.
+
 ### The trial of live play, G0 (2026-12-24, branch live-trial)
 - The owner answered "go go go" to the question about a trial on the free Cloudflare plan, only by a link with `?social=1`. `SOCIAL_ON` is `"1"`, `OPEN_TALK` stays `"0"`: strangers get ready phrases only; text and voice work in invite rooms.
 - The Worker runs on the account of the score tables and the tree. The free limits are shared, so a flood could stop all three until 00:00 UTC. The switch back is `SOCIAL_ON: "0"` and a deploy.

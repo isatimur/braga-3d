@@ -420,7 +420,7 @@ async function start(p, { welcome = true } = {}) {
 // 12c asks for 60 m among the 8 compass points; the start street is narrow
 // (54 m free to the west, 24 m to the east, under 15 m elsewhere), so this
 // takes the longest run and checks it against what the step needs.
-async function glideDir(page, need) {
+async function glideDir(page, need, from = probe.start) {
   return page.evaluate(({ start, mpu, need }) => {
     const w = window.__braga.walk;
     let best = null, bestD = -1;
@@ -435,7 +435,7 @@ async function glideDir(page, need) {
       }
     }
     return bestD >= need ? best : null;
-  }, { start: probe.start, mpu: MPU, need });
+  }, { start: from, mpu: MPU, need });
 }
 
 // move m metres along yaw, 4 m every 300 ms (each pose is a step, 6c)
@@ -1010,7 +1010,10 @@ async function stepH(browser) {
 // m. invite, join by link, and the end of the invite
 async function stepM(browser) {
   const A = await openPage(browser);
+  A.url = A.url.replace('#walk', '#walk=41.55130,-8.42300,180');
   await start(A);
+  const awayM = await A.page.evaluate(() => Math.hypot(window.__braga.walk.position.x - window.__braga.project(41.55024, -8.42935).x, window.__braga.walk.position.z - window.__braga.project(41.55024, -8.42935).z)) * MPU;
+  ok(awayM > 300, `m: A starts at the place in the address, ${awayM.toFixed(0)} m from the default start`);
   await tap(A, '.social-people');
   const label = await A.page.locator('.social-room').textContent();
   ok(label === 'Invite a friend', `m: the People panel offers "Invite a friend" (${label})`);
@@ -1035,9 +1038,11 @@ async function stepM(browser) {
   await A.page.screenshot({ path: join(OUT, 'm-invite-made.png') });
   // B opens the link
   const link = new URL(sa.inviteUrl);
+  const place = link.hash;
+  ok(/^#walk=\d+\.\d{5},-\d+\.\d{5},180$/.test(place), `m: the link carries A's place (${place})`);
   link.searchParams.set('intro', '0');
   link.searchParams.set('socialUrl', `ws://localhost:${PORT}`);
-  link.hash = probe.hash;
+  link.hash = probe.hash.replace('#walk', place);
   const B = await openPage(browser);
   B.url = link.href;
   await start(B);
@@ -1045,6 +1050,14 @@ async function stepM(browser) {
   ok(sb.room === code && sb.caps.text === true, `m: B is in the invite room (${sb.room === code}), free text on (${sb.caps.text})`);
   const see = (await until(A.page, (id) => !!window.__braga.social.state.peers[id], B.id, 3000)) && (await until(B.page, (id) => !!window.__braga.social.state.peers[id], A.id, 3000));
   ok(see, 'm: A and B see each other in the invite room');
+  const [hostAt, friendAt] = [await pose(A.page), await pose(B.page)];
+  const apart = Math.hypot(hostAt.x - friendAt.x, hostAt.z - friendAt.z) * MPU;
+  ok(apart > 0.5 && apart < 25, `m: the friend starts ${apart.toFixed(1)} m from A`);
+  ok(Math.cos(hostAt.yaw - friendAt.yaw) > 0.99, `m: the friend looks the way A looks (${friendAt.yaw.toFixed(2)}, ${hostAt.yaw.toFixed(2)})`);
+  await glide(B.page, await glideDir(B.page, 20, friendAt), 20);
+  const left = await pose(B.page);
+  const strolled = Math.hypot(hostAt.x - left.x, hostAt.z - left.z) * MPU;
+  ok(strolled > 10, `m: B walks ${strolled.toFixed(1)} m away before "Go there"`);
   // "Go there" (invite rooms only): disabled while its 10 s timer runs
   await tap(B, '.social-people');
   const goBtn = `.social-row[data-id="${A.id}"] [data-act="go"]`;
