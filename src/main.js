@@ -117,6 +117,7 @@ const RODOVIA_LOAD_M = 700;
 const VISIT_STAY_M = 25;
 const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
 const NEIGHBOURS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3a2.2 2.2 0 1 0 .01 0M1.8 13c.2-2.8 1.500-4.200 3.700-4.200S9 10.200 9.200 13M8.800 2.500h5.400v3.800h-2.700L9.800 7.800V6.300h-1" /></svg>';
+const CHESTNUT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.200c1.300 2 5.300 3.200 5.300 6.600A5.200 4.800 0 0 1 8 13.600a5.200 4.800 0 0 1-5.300-4.800C2.700 5.400 6.700 4.200 8 2.200zM3.100 10.300c2.900 1.300 6.900 1.300 9.800 0" /></svg>';
 const CAFE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 6h8.500v3.500a3.500 3.500 0 0 1-3.500 3.500H6a3.500 3.500 0 0 1-3.500-3.500zM11 6.800h1a1.700 1.700 0 0 1 0 3.400h-1M5.200 2.300v1.700M8.200 2.300v1.700" /></svg>';
 const QUEST_SVG ='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
@@ -1240,6 +1241,7 @@ async function start() {
         rodoviaText.boards = debug.scoreBoards = createBoards({ doc, readSave: rodoviaText.store.read, now: festasNow, hud, site: SITE, copy: copyText, url: liveUrl(CITY.id, location) });
         rodoviaText.menu = debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, boards: rodoviaText.boards, others: [
           ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour, scored: ['claps', 'keepups'] }] : []),
+          ...(LOCALS ? [{ id: 'castanhas', label: doc.boards.names.castanhas[language] ?? doc.boards.names.castanhas.en, about: doc.ui.chestnuts, icon: CHESTNUT_SVG, press: startDelivery, scored: ['castanhas'] }] : []),
           ...(cafe ? [{ id: 'cafe', label: cafe.name, about: doc.ui.cafe, icon: CAFE_SVG, press: visitCafe }] : []),
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
@@ -1314,6 +1316,8 @@ async function start() {
   let locals = null;
   let localsLoad = null;
   let localsWait = null;
+  let ridesLoad = null;
+  let delivery = null;
   const LOCALS_RETRY_MS = 30000;
   let timeBeforeConcert = null;
   const concertEvening = (on) => {
@@ -1333,7 +1337,7 @@ async function start() {
     localsLoad ??= Promise.all([import('./locals.js'), import('./festas-store.js').then((m) => m.loadFestasDoc({ url: assetUrl('data/locals.json'), ...textGate }))])
       .then(([{ createLocals }, { doc, mark: unreviewed }]) => {
         if (!doc) throw new Error('no locals.json');
-        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n), voices: () => debug.voices, evening: concertEvening, night: () => atmosphere.night });
+        locals = debug.locals = createLocals({ scene, walk, hud, project, landmarks, doc, mark: unreviewed, lite: LITE, reducedMotion, onEvent: festasEmit, tell: (id, n) => rodoviaText?.boards?.tell(id, n), voices: () => debug.voices, evening: concertEvening, night: () => atmosphere.night, deliver: startDelivery });
       })
       .catch((e) => {
         console.warn('[braga] locals off', e);
@@ -1347,11 +1351,44 @@ async function start() {
     } catch (e) {
       console.error('[braga] locals failed', e);
       try { locals.dispose(); } catch (again) { console.error('[braga] locals failed to close', again); }
+      delivery?.dispose();
+      delivery = debug.delivery = null;
       locals = debug.locals = null;
       retryLocals();
     }
   };
+  const watchPlayer = (stayM) => {
+    const { x, z } = walk.position, riding = !!walk.riding, seated = !!walk.seated, request = modeRequest;
+    return () => !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > stayM * M;
+  };
+  const sayAway = () => hud.say(rodoviaText.doc.ui.away[language] ?? rodoviaText.doc.ui.away.en, { priority: 2, ms: 4000 });
+  const DELIVERY_STAY_M = 60;
+  const beginDelivery = async () => {
+    if (!walk?.active && !(await startMode('walk', { at: project(...LOCALS.centre) }))) return;
+    const movedOn = watchPlayer(DELIVERY_STAY_M);
+    await Promise.all([loadLocals(), ridesLoad]);
+    if (movedOn()) return;
+    if (!locals) {
+      sayAway();
+      return;
+    }
+    const { lines, sound, vfx } = locals;
+    let started = false;
+    try {
+      const [{ createDelivery }, { ways }] = await Promise.all([import('./castanhas-run.js'), fetch(assetUrl('data/castanhas.json')).then((r) => r.json())]);
+      if (movedOn()) return;
+      locals.goHome();
+      delivery ??= debug.delivery = createDelivery({ scene, camera, project, ways, walk, hud, rides: debug.rides, locals: () => locals, lines, sound, vfx, reducedMotion, tell: (id, n) => rodoviaText?.boards?.tell(id, n) });
+      started = await delivery.start();
+    } catch (e) {
+      console.warn('[braga] chestnut run off', e);
+    }
+    if (!started && walk.active) hud.say(lines.off[language] ?? lines.off.en, { priority: 3, ms: 4000 });
+  };
+  let deliveryStart = null;
+  const startDelivery = () => (deliveryStart ??= beginDelivery().finally(() => { deliveryStart = null; }));
   const updateLocals = (dt) => {
+    if (locals) delivery?.update(dt);
     if (locals) return stepLocals(dt);
     if (!LOCALS || localsWait || localsLoad || !walk?.active || !debug.ready) return;
     const centre = project(...LOCALS.centre);
@@ -1360,11 +1397,10 @@ async function start() {
   };
   const visitNeighbour = async () => {
     if (!walk?.active && !(await startMode('walk', { at: project(...LOCALS.centre) }))) return;
-    const { x, z } = walk.position, riding = !!walk.riding, seated = !!walk.seated, request = modeRequest;
+    const movedOn = watchPlayer(VISIT_STAY_M);
     await loadLocals();
-    const movedOn = !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > VISIT_STAY_M * M;
-    if (movedOn) return;
-    if (!locals?.visitNext()) hud.say(rodoviaText.doc.ui.away[language] ?? rodoviaText.doc.ui.away.en, { priority: 2, ms: 4000 });
+    if (movedOn()) return;
+    if (!locals?.visitNext()) sayAway();
   };
   let cafeDoor = null;
   const enterCafe = () => {
@@ -1380,10 +1416,9 @@ async function start() {
   const visitCafe = async () => {
     meetInPark = false;
     if (!walk?.active && !(await startMode('walk', { at: cafePosition }))) return;
-    const { x, z } = walk.position, riding = !!walk.riding, seated = !!walk.seated, request = modeRequest;
+    const movedOn = watchPlayer(DOOR_STAY_M);
     await farDone;
-    const movedOn = !walk.active || request !== modeRequest || !!walk.riding !== riding || !!walk.seated !== seated || Math.hypot(walk.position.x - x, walk.position.z - z) > DOOR_STAY_M * M;
-    if (!movedOn) openCafeDoor()?.visit();
+    if (!movedOn()) openCafeDoor()?.visit();
   };
   let walkLoad = null;
   let missions = null; // street missions in the walk districts (street-missions.js)
@@ -2091,8 +2126,8 @@ async function start() {
         // Praça da República and Avenida Central (cities/braga.json)
         const WALK_OPEN = new Set(CITY.walk_open_landmarks || []);
         // ... but its fountain basin is (issue #2: walkers stood in the Praça's pool)
-        // and the landmark's own buildings outside its outline (not on an open one)
-        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? pools[i] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i], ...partSolids[i]]));
+        // and the landmark's own buildings outside its outline (on an open one too: the palace beside the garden)
+        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? [...pools[i], ...partSolids[i]] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i], ...partSolids[i]]));
         walk = createWalk({
           camera,
           rig,
@@ -2136,7 +2171,7 @@ async function start() {
               // the learn chunk loads with the missions chunk; the missions never wait for it
               const learnMod = LEARN ? import('./learn.js').catch((e) => { console.warn('[braga] learn off', e); return null; }) : null;
               missionsLoad = import('./street-missions.js').then(({ createStreetMissions }) => {
-                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud, lazyModels: LITE, voices: () => debug.voices });
+                missions = createStreetMissions({ scene, walk, project, heightAt, heading: (CITY.walk_districts[0].headingDeg ?? 90) * (Math.PI / 180), onEvent: (name, data) => emit(name, { city: CITY.id, route: data.id, lang: language }), hud, lazyModels: LITE, voices: () => debug.voices, speedShown: () => debug.rides?.speedShown ?? true });
                 debug.missions = missions;
                 learnMod?.then((m) => m && m.createLearn({
                   walk, missions, debug, hud,
@@ -2175,7 +2210,7 @@ async function start() {
         });
         debug.walk = walk;
         if (hud) import('./heroes.js').then(({ installHeroes }) => { debug.heroes = installHeroes({ hud, walk, assetUrl }); }).catch((e) => console.warn('[braga] heroes off', e));
-        if (hud) import('./rides.js').then(({ installRides }) => { debug.rides = installRides({ hud, walk, scene }); }).catch((e) => console.warn('[braga] rides off', e));
+        if (hud) ridesLoad = import('./rides.js').then(({ installRides }) => { debug.rides = installRides({ hud, walk, scene }); }).catch((e) => console.warn('[braga] rides off', e));
         netLater().then(() => import('./voices.js')).then(({ createVoices }) => { debug.voices = createVoices({ walk, hud, t, assetUrl }); }).catch((e) => console.warn('[braga] voices off', e));
         netLater().then(() => import('./street-sounds.js')).then(({ createStreetSounds }) => { debug.streetSounds = createStreetSounds({ walk, project, fountains: loaded.life?.fountains ?? [], pois: debug.pois.ready, roads: roads.features, assetUrl, dressing: () => dressing, sceneClock }); }).catch((e) => console.warn('[braga] street sounds off', e));
         hud?.onInset((r) => walk?.setViewInset(r));

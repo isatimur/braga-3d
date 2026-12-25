@@ -86,6 +86,28 @@
       }
     ]
   },
+  "run": {
+    "job": {"pt": "Levar castanhas", "en": "Deliver chestnuts", "ru": "Развезти каштаны", "reviewed": false},
+    "go": {"pt": "Quentes e boas!", "en": "Hot and good!", "ru": "Горячие, вкусные!", "reviewed": false},
+    "goal": {"pt": "Cinco vizinhos à espera. As brasas aquecem!", "en": "Five neighbours wait. Embers keep it hot!", "ru": "Пять соседей ждут. Угольки греют!", "reviewed": false},
+    "help": {"pt": "Segue a seta. Não batas, que as castanhas caem!", "en": "Follow the arrow. A crash spills chestnuts!", "ru": "Следуй за стрелкой. Врежешься: каштаны рассыплются!", "reviewed": false},
+    "status": {"pt": "Calor {heat} · Faltam {left} · {n} pontos", "en": "Heat {heat} · {left} to go · {n} points", "ru": "Тепло {heat} · осталось {left} · очки: {n}", "reviewed": false},
+    "spill": {"pt": "Ai! Caíram castanhas!", "en": "Oh no! Chestnuts on the ground!", "ru": "Ой! Каштаны рассыпались!", "reviewed": false},
+    "all": {"pt": "Todos servidos!", "en": "Everyone is served!", "ru": "Все накормлены!", "reviewed": false},
+    "some": {"pt": "Alguns ficaram à espera", "en": "Some are still waiting", "ru": "Кто-то так и не дождался", "reviewed": false},
+    "cold": {"pt": "Arrefeceram todas!", "en": "They all went cold!", "ru": "Все остыли!", "reviewed": false},
+    "again": {"pt": "Fala com o Fausto e tenta outra vez.", "en": "Talk to Fausto and try again.", "ru": "Поговори с Фаушту и попробуй ещё раз.", "reviewed": false},
+    "points": {"pt": "{n} pontos", "en": "{n} points", "ru": "очки: {n}", "reviewed": false},
+    "off": {"pt": "A entrega não começou. Tenta outra vez.", "en": "The delivery did not start. Try again.", "ru": "Доставка не началась. Попробуй ещё раз.", "reviewed": false},
+    "send": {"pt": "Leva estes cinco cartuchos aos vizinhos. Depressa, que arrefecem!", "en": "Take these five cones to the neighbours. Quick, they are getting cold!", "ru": "Отвези эти пять кульков соседям. Скорее, остывают!", "reviewed": false},
+    "thanks": {
+      "avo": {"pt": "Ai, que quentinhas! Os pombos vão ficar com inveja.", "en": "Oh, so warm! The pigeons will be jealous.", "ru": "Ой, горяченькие! Голуби обзавидуются.", "reviewed": false},
+      "musica": {"pt": "Que bem cheira! A próxima canção é para ti.", "en": "That smells so good! The next song is for you.", "ru": "Как пахнет! Следующая песня для тебя.", "reviewed": false},
+      "estudante": {"pt": "Salvaste-me o exame! Com fome ninguém estuda.", "en": "You saved my exam! Nobody studies hungry.", "ru": "Экзамен спасён! На голодный желудок не учатся.", "reviewed": false},
+      "vizinha": {"pt": "Já sabia que vinhas. Eu sei tudo nesta rua!", "en": "I knew you were coming. I know everything in this street!", "ru": "Я знала, что ты едешь. Я на этой улице всё знаю!", "reviewed": false},
+      "bola": {"pt": "Bué rápido! Assim ganhas qualquer corrida!", "en": "So fast! You would win any race like that!", "ru": "Вот это скорость! Так любую гонку выиграешь!", "reviewed": false}
+    }
+  },
   "people": [
     {
       "id": "musica",

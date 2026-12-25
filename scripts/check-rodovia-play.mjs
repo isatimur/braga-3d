@@ -557,7 +557,7 @@ async function checkMenu(browser) {
   await page.locator('#hud .hud-games').tap();
   await page.waitForTimeout(600);
   await shot('games-sheet');
-  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 4,`${who}: the games sheet opens in the old town with every game`);
+  report(far && await page.locator('.gm [data-game]:not([data-game^="natal-"])').count() === DOORS.length + 5,`${who}: the games sheet opens in the old town with every game`);
   for (const [id, at, name] of DOORS) {
     if (!(await page.locator('.gm').isVisible())) await page.locator('#hud .hud-games').tap();
     await page.locator(`.gm [data-game="${id}"]`).tap();

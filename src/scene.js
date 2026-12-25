@@ -214,7 +214,7 @@ ${SEASON_GLSL}
   // darken and turn glossy, with smoother puddles in patches.
   // Winter (src/seasons.js): settled snow on up-facing surfaces above the
   // snow line (Sameiro, the top of Bom Jesus), broken up by noise; a
-  // faint frost on low ground. The roofs of the city stay clear. Water
+  // faint frost on low ground. No snow lies in the city. Water
   // (BRG_WATER) takes neither snow nor the wet-ground darkening.
   C.lights_physical_fragment += `
 #if defined( USE_FOG ) && !defined( BRG_WATER )

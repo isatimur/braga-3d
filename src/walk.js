@@ -23,7 +23,7 @@ import { loadCharacter } from './character-model.js';
 import { createWardrobe, FIRST_HERO, openHeroStore } from './heroes-core.js';
 import { onVoices, pickVoice, speak } from './speech.js';
 import { createWalkAudio } from './walk-audio.js';
-import { BOARD, crankTurn } from './rides-core.js';
+import { BOARD, crankTurn, steerBite, touchWall } from './rides-core.js';
 import { createPadReader, isPadBusy, padMarks } from './gamepad.js';
 
 const MAP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -1124,8 +1124,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     else if (iz < -0.1) s += (s > 0 ? -RIDE_BRAKE : -acc * 0.5) * -iz * dt;
     else s -= s * Math.min(1, RIDE_DRAG * dt);
     s = THREE.MathUtils.clamp(s, -RIDE_BACK, max);
-    // steering bites with speed; reversing turns the other way
-    ride.heading += ix * kind.turn * dt * THREE.MathUtils.clamp(Math.abs(s) / top, 0, 1) * Math.sign(s || 1);
+    // steering bites with speed, and half as hard at a crawl; reversing turns the other way
+    ride.heading += ix * kind.turn * dt * steerBite(s / M, kind.maxMps) * Math.sign(s || 1);
     const fx = Math.sin(ride.heading), fz = -Math.cos(ride.heading);
     const next = collider.move(pos.x, pos.z, fx * s * dt, fz * s * dt, RIDE_BODY);
     if (bounds) {
@@ -1133,9 +1133,13 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       next.z = THREE.MathUtils.clamp(next.z, Math.min(bounds.zN, bounds.zS), Math.max(bounds.zN, bounds.zS));
     }
     if (next.hit && Math.abs(s) > 2 * M) {
-      audio.land(true, Math.min(1, Math.abs(s) / top));
-      padReader.rumble(Math.abs(s) / top);
-      s *= -0.25;
+      const touch = touchWall({ speed: s, heading: ride.heading, wantX: fx * s * dt, wantZ: fz * s * dt, gotX: next.x - pos.x, gotZ: next.z - pos.z, dt });
+      if (touch.bounced) {
+        audio.land(true, Math.min(1, Math.abs(s) / top));
+        padReader.rumble(Math.abs(s) / top);
+      }
+      s = touch.speed;
+      ride.heading = touch.heading;
     }
     const stepM = Math.hypot(next.x - pos.x, next.z - pos.z) * METRES_PER_UNIT;
     walked += stepM;

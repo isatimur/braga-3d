@@ -17,6 +17,17 @@ updates it automatically.
 
 ## Session Log
 
+### Hot chestnut run: a street game through the old town (2026-12-25, branch castanhas)
+- The owner asked for more fun. Fausto the chestnut seller now gives you five paper cones to take to the five other neighbours on your ride. The cones cool all the time, a crash spills some, and each cone is worth the heat that is left (500 points at most, medals at 120, 260 and 380). Start it from the Games sheet or from Fausto.
+- Glowing embers lie along the streets, about 50 of them, and each one warms the cones. Without them the cones go cold in 90 s. The full round is about 1 km.
+- The arrow follows the streets. `scripts/make-castanhas-ways.mjs` finds the ways between the neighbours on the collision map of a running build and writes `data/castanhas.json`. Run it again when a neighbour or a street moves. The rules and the street graph are in `src/castanhas-core.js`, the models in `src/castanhas-props.js`.
+- Every ride in the city feels better: a glancing touch now scrapes along the wall, only a real hit bounces, and a slow ride still turns (`touchWall`, `steerBite` in `src/rides-core.js`).
+- Bug found on the way: a walker could pass through the walls of the Paço beside the Santa Bárbara garden, because an open landmark kept none of its buildings solid. `walk_solid_parts` in `cities/braga.json` now works for open landmarks too.
+- A run cannot start while the neighbours still stand at the song of Marta: they go home first. A slow load never pulls you out of something else you began.
+- Six new Portuguese lines are recorded. The texts are not yet read by a native speaker.
+- `scripts/check-castanhas.mjs` rides the whole round by following the arrow, and checks the phone.
+- The city table needs a deploy of `scores-worker/` after the merge, or it refuses the new game.
+
 ### Real roof colours from the 2025 aerial photo (2026-12-25, branch real-roofs)
 - The owner asked for the most realistic open data about the city. Roof colours were a random choice of 8 tile shades, except on 413 buildings that OpenStreetMap tags.
 - `scripts/fetch-roofs.mjs` reads the Ortofotos 2025 of the DGT (CC BY 4.0, open WMS, 28 sheets at 0.75 m, cached in `data/.cache/ortos2025`). Each roof takes the mean of its sunlit pixels, away from its edge and without leaves. Haze is removed, tiles get their warmth back, and 64 colours remain. 99 % of the core OpenStreetMap buildings and 97 % of the Microsoft ones have a colour.

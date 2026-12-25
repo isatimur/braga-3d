@@ -80,7 +80,7 @@ const build = async (id) => {
 
 export function installRides({ hud, walk, scene }) {
   const made = new Map();
-  let parked = null, lastTap = 0, clock = 0, buttons = [];
+  let parked = null, lastTap = 0, clock = 0, buttons = [], speedShown = true;
   const note = document.createElement('p');
   note.className = 'ride-note';
   note.setAttribute('role', 'status');
@@ -178,7 +178,7 @@ export function installRides({ hud, walk, scene }) {
     const riding = walk.active ? walk.riding : null;
     if (riding && walk.rideMesh === parked?.mesh) {
       hud.action.set({ id: 'mission-off', label: t('Сойти'), kbd: 'F', priority: 50, onPress: getOff });
-      hud.status('ride', `${Math.max(0, Math.round(riding.speedKmh))} km/h`);
+      hud.status('ride', speedShown ? `${Math.max(0, Math.round(riding.speedKmh))} km/h` : null);
     } else if (!riding) {
       hud.action.clear('mission-off');
       hud.status('ride', null);
@@ -188,5 +188,9 @@ export function installRides({ hud, walk, scene }) {
     else hud.action.clear('mission-own');
   }
   hud.menu.add({ id: 'rides', label: t('Транспорт'), icon: ICONS.bicycle, group: 'play', order: 7, kbd: 'K', modes: ['walk'], onPress: open });
-  return { take, update };
+  function showSpeed(on) {
+    speedShown = on;
+    if (!on) hud.status('ride', null);
+  }
+  return { take, update, showSpeed, get speedShown() { return speedShown; } };
 }

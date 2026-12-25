@@ -3,6 +3,7 @@ import { beam as makeBeam } from './beam.js';
 import { lisbonDay } from './festas-core.js';
 import { createGameAudio } from './game-audio.js';
 import { createGameVfx } from './game-vfx.js';
+import { SELLER } from './castanhas-core.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { netProfile } from './net-adapt.js';
 import { createStore, metCount, wayTo } from './locals-core.js';
@@ -44,6 +45,7 @@ function createSounds(walk) {
   };
   return {
     note: () => play(() => audio.pickup(1)),
+    ember: (row) => play(() => audio.pickup(row)),
     win: () => play(() => audio.chain()),
     miss: () => play(() => audio.nudge()),
     party: () => play(() => audio.complete()),
@@ -60,7 +62,7 @@ function createSounds(walk) {
   };
 }
 
-export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {}, voices = () => null, evening = () => {}, night = () => 0 }) {
+export function createLocals({ scene, walk, hud, project, landmarks, doc, mark = false, lite = false, reducedMotion = false, onEvent = () => {}, tell = () => {}, voices = () => null, evening = () => {}, night = () => 0, deliver = null }) {
   const reach = lite ? 'lite' : 'full';
   const ids = doc.people.map((person) => person.id);
   const store = createStore(ids, () => globalThis.localStorage, (raw) => cleanSong(raw, doc.song));
@@ -113,6 +115,13 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
       const next = nearestStranger();
       return next ? { person: next.person, ...wayTo(here(), next, M) } : null;
     },
+    job: (id) => (deliver && id === SELLER ? {
+      label: text(doc.run.job),
+      press: () => {
+        hud.close('local');
+        deliver();
+      },
+    } : null),
     wayToPerson: (id) => ({ person: byId.get(id).person, ...wayTo(here(), byId.get(id), M) }),
     concert: {
       piece: (line) => hud.say(text(line), { priority: 2, ms: 2600 }),
@@ -359,6 +368,18 @@ export function createLocals({ scene, walk, hud, project, landmarks, doc, mark =
         drawn: drawn(),
         people: people.map((p) => ({ id: p.person.id, x: p.x, z: p.z, turn: p.turn, metres: p.metres, placed: p.placed, rich: p.rich, solids: p.offs.length })),
       };
+    },
+    lines: doc.run,
+    sound,
+    vfx,
+    goHome,
+    places: () => people.map(({ person, x, z, turn }) => ({ id: person.id, name: person.name, x, z, turn })),
+    tellAloud(id, line, color = null) {
+      const p = byId.get(id);
+      p.cue = 'hello';
+      p.hailed = true;
+      speak(p, spoken(line));
+      if (color !== null) sparks(p, color, lite ? 14 : 36);
     },
     visitNext,
     talkTo: (id) => startTalking(byId.get(id)),
