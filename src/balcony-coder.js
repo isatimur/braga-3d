@@ -34,6 +34,7 @@ import { createReplier } from './balcony-coder-replies.js';
 import { t, language } from './i18n.js';
 import { S } from './geo.js';
 import { apiFetch } from './api-origin.js';
+import { IN_APP } from './app-build.js';
 import './balcony-coder.css';
 
 const MODEL = 'assets/characters/3d/crowd/passante-5.glb';
@@ -846,7 +847,8 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
   // polls for his replies while it is open (POLL_FOR_MS after the last
   // message), and the scripted reply comes after LIVE_WAIT_MS without one.
   const API = '/api/coder';
-  const NOTE_OFF = 'Пасхалка: ответы написаны заранее, без сервера и без ИИ.';
+  const HAS_BRIDGE = !IN_APP;
+  const NOTE_OFF = 'Это шутка: ответы написаны заранее, без сервера и без ИИ.';
   const NOTE_LIVE = 'Сообщения уходят ему в Telegram, не пишите личных данных. Если он не ответит, ответят заготовки.';
   const LIVE_WAIT_MS = 12e3;
   const POLL_MS = 4e3;
@@ -954,7 +956,7 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
         <button type="submit" class="bc-send"></button>
       </form>`;
     panel.querySelector('.bc-title').textContent = `✻ ${t('Кодер у окна')}`;
-    panel.querySelector('.bc-note').textContent = t(live ? NOTE_LIVE : NOTE_OFF);
+    panel.querySelector('.bc-note').textContent = t(HAS_BRIDGE && live ? NOTE_LIVE : NOTE_OFF);
     panel.querySelector('.bc-log').setAttribute('aria-label', t('Переписка'));
     const close = panel.querySelector('.bc-close');
     close.setAttribute('aria-label', t('Закрыть (Esc)'));
@@ -970,7 +972,7 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
       if (!text || thinking) return;
       input.value = '';
       addLine(line('bc-you', '>', text));
-      if (live) sendLive(text);
+      if (HAS_BRIDGE && live) sendLive(text);
       else say(replier.reply(text));
     });
     // Esc closes; Tab stays inside the panel
@@ -989,8 +991,10 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
     });
     document.body.appendChild(panel);
     replier = createReplier({ siteLang: language });
-    sid = sessionId();
-    probe();
+    if (HAS_BRIDGE) {
+      sid = sessionId();
+      probe();
+    }
   }
 
   function open() {
@@ -1006,7 +1010,7 @@ export function createBalconyCoder({ scene, camera, project, heightAt, footprint
       const title = panel.querySelector('.bc-title').textContent;
       hud.open('coder', panel, { height: 'full', title, focus: panel.querySelector('.bc-input'), onClose: hide });
     } else panel.querySelector('.bc-input').focus({ preventScroll: true });
-    startPolling(); // back within the window: listen again
+    if (HAS_BRIDGE) startPolling(); // back within the window: listen again
   }
   function hide() {
     if (!isOpen()) return;

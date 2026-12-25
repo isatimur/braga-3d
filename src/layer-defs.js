@@ -20,6 +20,10 @@
 //             Braga has no such layer, so its Standard is the same as Full
 //             and the panel shows two presets (PRESET_ORDER below).
 
+import { IN_APP } from './app-build.js';
+
+export const LIVE_NAME = IN_APP ? 'Автобусы' : 'Самолёты и автобусы';
+
 export const LAYERS = [
   {
     id: 'ring',
@@ -45,8 +49,8 @@ export const LAYERS = [
   },
   {
     id: 'live',
-    name: 'Самолёты и автобусы',
-    hint: 'Самолёты в реальном времени и автобусы TUB по расписанию',
+    name: LIVE_NAME,
+    hint: IN_APP ? 'Автобусы TUB по расписанию' : 'Самолёты в реальном времени и автобусы TUB по расписанию',
     files: ['data/gtfs/**'],
     chunks: ['liveair', 'livebus'],
     liveExtra: true,

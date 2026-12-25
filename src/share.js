@@ -8,6 +8,7 @@ import { CAMPAIGN_KEYS } from './campaign.js';
 import { language, locale } from './i18n.js';
 import { mountTool } from './ui.js';
 import { CITY, cityName, cityT } from './city.js';
+import { IN_APP } from './app-build.js';
 
 // the canonical site of this city (cities/<id>.json domain), else this origin
 export const SITE = () => CITY.domain || location.origin;
@@ -153,8 +154,10 @@ function hashParams() {
   return h;
 }
 // the app itself, without the embed / screenshot switches
+export const publicUrl = () => (IN_APP ? new URL(`${location.search}${location.hash}`, SITE()) : new URL(location.href));
+
 function appUrl() {
-  const u = new URL(location.href);
+  const u = publicUrl();
   for (const k of ['embed', 'ui', 'intro', 'fx', ...CAMPAIGN_KEYS]) u.searchParams.delete(k);
   const h = hashParams().toString();
   u.hash = h ? `#${h}` : '';
@@ -452,7 +455,7 @@ export function installShare(ctx) {
   pop.querySelector('.share-pop-close').setAttribute('aria-label', tr('close'));
   for (const el of pop.querySelectorAll('[data-s]')) el.textContent = tr(el.dataset.s);
   for (const el of pop.querySelectorAll('[data-act]')) el.textContent = tr('copy');
-  document.getElementById('app')?.append(pop) ?? document.body.append(pop);
+  (document.getElementById('app') ?? document.body).append(pop);
 
   function place() {
     // phones: the buttons sit in the tools sheet at the bottom (closing as

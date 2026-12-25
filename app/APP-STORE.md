@@ -2,7 +2,9 @@
 
 App record: "Braga 3D", bundle id `com.timurisachenko.braga3d`, team B3569FZ44H, SKU `braga3d-ios`.
 iPhone only. Primary language: English (U.K.). Category: Travel; secondary: Education.
-Price: free. No in-app purchases. Age rating: 4+ (no objectionable content; unrestricted web access: no).
+Price: free. No in-app purchases.
+Age rating form: user-generated content: yes (the drawn ornaments on the Christmas tree); messaging and chat between
+users: no; unrestricted web access: no; advertising: no. App Store Connect works out the rating from the answers.
 
 Privacy policy URL: https://braga-3d.com/privacy
 Support URL: https://braga-3d.com/privacy#support
@@ -18,30 +20,45 @@ with PLAYWRIGHT_CORE set and a dev server running (gitignored).
 
 ## Promotional text (170)
 
-Braga é Natal is here: walk Praça da República at night under the great tree, through the market gate and the tunnel of lights to the wheel.
+Christmas in Braga is here: walk the Praça da República at night, under the great tree and through the tunnel of lights to the Ferris wheel.
 
 ## Description
 
 Walk Braga, one of Portugal's oldest cities, in 3D.
 
-Braga 3D is the whole city as a living model: every street, square and building, the hills around it, and the sanctuary of Bom Jesus on its slope. Fly over it on the map, then step down and walk.
+Braga 3D is a living model of the city: its streets, squares and buildings, the hills around it, and the sanctuary of Bom Jesus on its slope. Fly over it on the map, then step down and walk.
 
 WALK THE STREETS
-Walk from the Arco da Porta Nova to the Cathedral, along the Avenida Central to the Praça da República. Day turns to night, the street lamps and windows light up, and the city fills with walkers.
+Walk from the Arco da Porta Nova to the Cathedral, along the Avenida Central to the Praça da República. Day turns to night, the street lamps and windows light up, and passers-by fill the streets. The app moves them: they are not other users. Ride a bicycle, a skateboard or an e-scooter, and stroke the cats and dogs you meet.
 
-THE CITY'S FESTIVALS
-When Braga celebrates, so does the model. At Christmas the Praça has its great lit tree, the market chalets, the carousel and the Ferris wheel.
+PLACES, HISTORY AND ROUTES
+Read the story of each place, with photos, and some with a video or a 360° video. Follow a history route, open History for 2,000 years of Braga, or watch a film of the city from morning to night.
 
 A PLACE EVERY DAY
-Each day the app shows you one place, with its story and a photo, and takes you there on foot.
+Each day the app shows you one place and takes you there on foot. The Today tab lists events in the city.
+
+PLAY IN THE CITY
+Carry hot chestnuts through the old town, skate, climb, take penalties and train at the bars in the Parque da Rodovia. Hunt for azulejo tiles. Visit the Maria Luísa café. Choose your character and collect finds in your backpack. Your results stay on your phone, unless you send a friend a challenge link.
+
+MEET THE NEIGHBOURS
+Talk to six characters in the old town: a street musician, a chestnut seller, a student and more. A coder at a tower window answers what you type. All of them are fictional. Every answer is written ahead of time: no AI and no person writes to you. The voices are recordings made with AI.
+
+CHRISTMAS IN BRAGA
+From 1 December to 6 January, the centre has its market chalets, a carousel, a tunnel of lights and a Ferris wheel. The great lit tree stays until 10 January. Until 7 January, draw an ornament and hang it on the shared tree. An automatic check looks at each ornament first. Then it is public, with your country and your name if you add one, in the app and at xmas-tree.online. You can report an ornament.
 
 LEARN AS YOU GO
-Names of places in Portuguese and English, with the sound of the Portuguese name.
+Read about the traditions of Braga in Portuguese, side by side with your language, and collect new words in your stamp book. Tap to hear them.
+
+SET THE SCENE
+Change the time of day, the season and the weather. Turn on live Portuguese radio while you walk.
+
+SHARE
+Make a postcard of your view, or send a link to a place.
 
 WORKS OFFLINE
-The city ships inside the app. Download the extra map and photo packs once and walk with no connection.
+The city centre ships inside the app. Download the extra packs once, for the wider city and the photos, and walk with no connection. Radio, videos, the weather and the shared tree need a connection.
 
-No account, no ads, no tracking.
+In English, Portuguese and Russian. No account, no ads, no tracking.
 
 Map data © OpenStreetMap contributors. Terrain: Copernicus DEM.
 
@@ -51,11 +68,51 @@ Map data © OpenStreetMap contributors. Terrain: Copernicus DEM.
 
 ## Review notes
 
-Braga 3D is a 3D model of the city of Braga, Portugal. The city model, the walk mode and the map are built
-into the app and work with no network: the app is not a wrapper of a website. No sign-in is needed.
+GUIDELINE 2.5.19 (rejection of build 1)
+You were right. Build 1 contained the code of a voice and text chat between nearby users. It is a trial on our website, and the app had no button for it. Build 2 does not contain that code. It has no microphone permission. Users cannot talk or write to each other in the app. The only thing they publish there is drawn ornaments, with an optional name, on a Christmas tree.
+We also removed other website features that the app did not offer: the AI guide, the map report form, the online score table, live climbing races, the route editor, the kiosk mode, live aircraft and news headlines.
 
-How to try it: the app opens on the map. Tap "Walk" (bottom bar) to walk in the street: drag the round pad
-to move, drag the view to look around. The "..." menu has Settings, where the offline pack can be downloaded.
+ABOUT THE APP
+A 3D model of the city of Braga, Portugal. The city centre and the walk mode are inside the app and work with no network. No sign-in. Please hold the phone upright.
 
-The microphone is asked for only if the user turns on voice chat; motion only for the 360° panorama view.
-Network use: extra map tiles and photos from braga-3d.com; the guide's questions go to braga-3d.com.
+ON THE MAP (first screen)
+- Tap a place for its story, photos and videos. "Search" finds places.
+- "B", top left: History (later "Story", 2,000 years of Braga), Routes, Game (find azulejo tile pieces), Stamp book, Backpack, Legend, Map layers (wider city, extra houses, street details, timetable buses), Share, Postcard, Effects (on or off), language (English, Portuguese, Russian).
+- Top right: time, season and weather. Below it: Games, Cinema (a film of the city), your position, layers, compass.
+- Card above the tabs: the place of the day, with "Walk here".
+- Tabs: Map; Walk; Today (events); Learn (stamp book with traditions and the Portuguese words you find, read aloud by "Listen"); Offline (extra packs; "Saved" after a download).
+
+IN WALK MODE
+- Drag the round pad to move, the view to look around.
+- "Radio", top left: live Portuguese stations, after a tap.
+- "...", top right: Character, and Transport (bicycles, skateboard, e-scooter).
+- "Stroke": near cats and dogs.
+- "Talk" appears near six fictional neighbours (see Games) and near the coder's window. A tap on that window on the map opens the same panel. The coder takes typed text. All answers are scripted in the app: no server, AI or person. No text leaves the phone. The characters' voices are recordings made with AI.
+- To find the coder: on the map, search for "Holiday Inn". The tower is about 170 m west of it. Put its west side in the middle of the map, then tap "Walk".
+
+GAMES (controller button)
+Christmas tree, Carousel, Ferris wheel (listed until 6 January); climbs, pull-ups, push-ups, leg raises, skate line, penalties; Neighbours (takes you to them); hot chestnut run; Maria Luísa café; Azulejo; history routes. "Challenge a friend" in a result table makes a link with the result, the day and a random name. That link and "Share" links open our website, not the app.
+
+CONTENT FROM USERS: CHRISTMAS ORNAMENTS
+Games, "Christmas tree" opens the drawing pad. So does "Ornament" near the tree in walk mode. After 7 January the tree takes no new ornaments, and "Ornament" opens only the report list. The tree leaves the app after 10 January. Ornaments come from One Tree (xmas-tree.online), our own service.
+- OpenAI's moderation service checks each drawing and name first. The pad says so above "Hang it on the tree" and asks the user to agree by tapping it. Then drawing, name and country are public.
+- To report one: "Report an ornament" at the bottom of the pad, pick it, "Send report". It disappears at once for that user, and for everyone after three reports, when the developer gets an alert.
+- With no accounts, profiles or messages, there is no user to block. We can remove any ornament and pause new ones.
+- Deletion or other requests: https://braga-3d.com/privacy#support.
+
+ONLINE SERVICES
+Wider map and photos: braga-3d.com. Weather: Open-Meteo. Fonts: Google Fonts. Videos and their still images: YouTube. Radio: the stations. Ornaments: One Tree. Some links open other websites: maps, event pages, sources and licences.
+
+PERMISSIONS
+- Location: only after a tap on the position button. The position stays on the phone.
+- Add to photos: only when the user saves a postcard with "Save Image".
+
+## Internal: do not paste into App Store Connect
+
+The promotional text holds until 6 January 2027. Then the market, the carousel, the wheel and the tunnel of lights go.
+The App Privacy answers must cover what One Tree keeps: the drawing, the optional name, the country, and a coded form of
+the IP address with each ornament and each report.
+
+When you add a feature, describe it here and in App Store Connect before the build goes to review.
+`node scripts/check-app-build.mjs` runs in `app/build-web.sh` and stops a build that holds a website-only feature
+(`TRIAL_MODULES` in `scripts/app-trials.mjs`). Add each new website-only module to that list.

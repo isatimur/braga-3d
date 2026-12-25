@@ -49,7 +49,8 @@ import { placeBehind, walkAddress, walkPlace, walkRequest } from './walk-aim.js'
 import { assetUrl } from './data.js';
 import { createRouteLayer, createFlyAlong } from './routes.js';
 import { createPanorama } from './panorama.js';
-import { copyText, embedded, installShare, SITE } from './share.js';
+import { LIVE_NAME } from './layer-defs.js';
+import { copyText, embedded, installShare, publicUrl, SITE } from './share.js';
 import { CAFE_ID, cafeHref, doorAddress } from './maria-luisa/link.js';
 import { createCafeDoor } from './cafe-door.js';
 import { createMapPad } from './map-pad.js';
@@ -1689,7 +1690,7 @@ async function start() {
 
   async function share() {
     if (kioskCfg) return; // a public screen: no link to copy
-    const url = location.href.split('#')[0].replace(/\?$/, '') + (currentHash() ? `#${currentHash()}` : '');
+    const url = publicUrl().href.split('#')[0].replace(/\?$/, '') + (currentHash() ? `#${currentHash()}` : '');
     let ok = false;
     try {
       await navigator.clipboard.writeText(url);
@@ -3339,7 +3340,7 @@ async function start() {
         task.endedAt = Date.now();
       });
   }
-  const LAYER_LABEL = { street: 'Уровень улицы', live: 'Самолёты и автобусы' };
+  const LAYER_LABEL = { street: 'Уровень улицы', live: LIVE_NAME };
   function stateOf(id) {
     if (!layers.on(id)) return 'off';
     if (id === 'ring' || id === 'ms') {

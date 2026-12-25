@@ -6,6 +6,7 @@ export const ORNAMENT_M = 1.35;
 export const OUT_M = 0.62;
 export const LOW_Y = 2.4;
 export const HIGH_Y = 23.5;
+const REPORT_TIMEOUT_MS = 9000;
 
 export function apiOrigin(search) {
   const asked = new URLSearchParams(search).get('onetree');
@@ -15,6 +16,16 @@ export function apiOrigin(search) {
 
 export function liveUrl(origin, room) {
   return `${origin.replace(/^http/, 'ws')}/api/live?room=${encodeURIComponent(room)}`;
+}
+
+export async function sendReport(origin, id, { send = fetch, timeoutMs = REPORT_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await send(`${origin}/api/o/${encodeURIComponent(id)}/report`, { method: 'POST', mode: 'no-cors', credentials: 'omit', signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function hash32(text, seed) {
@@ -56,9 +67,9 @@ export function layoutPoints(list, coneR, top, { gap = ORNAMENT_M * 0.95, tries 
   return out;
 }
 
-export function pickOrnaments(own, fill, cap) {
+export function pickOrnaments(own, fill, cap, reported = []) {
   const isOrnament = (it) => it && it.k === 'ornament' && typeof it.id === 'string';
-  const seen = new Set();
+  const seen = new Set(reported);
   const out = [];
   for (const [room, items] of [[OWN_ROOM, own], [FILL_ROOM, fill]]) {
     for (const it of items ?? []) {

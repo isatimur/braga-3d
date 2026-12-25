@@ -11,7 +11,7 @@ import { language } from './i18n.js';
 import { isNativeShell } from './api-origin.js';
 import { packChanged } from './pack-fetch.js';
 
-const BASE = import.meta.env.BASE_URL;
+const BASE = import.meta.env?.BASE_URL ?? '/';
 const MANIFEST_URL = 'pack-manifest.json';
 
 let corePromise = null;
@@ -69,8 +69,10 @@ export function createPackClient({ origin = '', scope = null } = {}) {
     if (isNativeShell()) {
       // the app's own page and code come with the app, not with the site's release
       const keep = (f) => !/^(index\.html|manifest\.webmanifest|icons\/|static\/)/.test(f[0]);
-      const files = m.packs.core.files.filter(keep);
-      m.packs.core = { files, count: files.length, bytes: files.reduce((a, f) => a + f[1], 0) };    }
+      const shipped = (await bundled())?.core;
+      const files = m.packs.core.files.filter(keep).map((f) => shipped?.get(f[0]) || f);
+      m.packs.core = { files, count: files.length, bytes: files.reduce((a, f) => a + f[1], 0) };
+    }
     return m;
   }
 
@@ -83,7 +85,7 @@ export function createPackClient({ origin = '', scope = null } = {}) {
     if (!isNativeShell()) return Promise.resolve(null);
     bundledP ||= fetch(`${BASE}${MANIFEST_URL}`, { cache: 'no-store' })
       .then((r) => r.json())
-      .then((m) => ({ version: m.version, hashes: new Set(Object.values(m.packs).flatMap((p) => p.files.flatMap((f) => [f[2], f[3]]).filter(Boolean))) }))
+      .then((m) => ({ version: m.version, core: new Map(m.packs.core.files.map((f) => [f[0], f])), hashes: new Set(Object.values(m.packs).flatMap((p) => p.files.flatMap((f) => [f[2], f[3]]).filter(Boolean))) }))
       .catch(() => null);
     return bundledP;
   };

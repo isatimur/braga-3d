@@ -2,6 +2,7 @@ import { language, locale, t } from './i18n.js';
 import { loadPhoto } from './net-adapt.js';
 import { CITY } from './city.js';
 import { apiFetch } from './api-origin.js';
+import { IN_APP } from './app-build.js';
 import { assetUrl } from './data.js';
 import { dailyPlace, readSaved, osmLink, walkingLink } from './discovery-state.js';
 
@@ -218,10 +219,13 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, onWalk, toast
     const agenda = el('section', 'discover-section discover-agenda');
     agenda.append(el('h2', 'discover-heading', c.agenda), el('p', 'discover-description', c.agendaText), link(c.programme, 'https://theatrocirco.com/programa/'));
     root.append(agenda);
-    newsSection.append(el('h2', 'discover-heading', c.news), el('p', 'discover-note', c.newsNote), newsList, newsStatus, retry, link(c.source, 'https://ominho.pt/'));
-    root.append(newsSection);
+    if (!IN_APP) {
+      newsSection.append(el('h2', 'discover-heading', c.news), el('p', 'discover-note', c.newsNote), newsList, newsStatus, retry, link(c.source, 'https://ominho.pt/'));
+      root.append(newsSection);
+    }
   }
   async function loadHeadlines(force = false) {
+    if (IN_APP) return;
     if (CITY.id !== 'braga' || loadingNews || (!force && Date.now() - newsAt < 900000)) return;
     loadingNews = true; newsStatus.textContent = c.loading; retry.hidden = true;
     try {

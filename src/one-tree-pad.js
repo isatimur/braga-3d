@@ -130,7 +130,7 @@ export function openOrnamentPad({ origin, room, toast }) {
     name.placeholder = t('Ваше имя (необязательно)');
     name.setAttribute('aria-label', t('Ваше имя (необязательно)'));
 
-    const note = el('p', 'ot-note', t('Игрушка появится после проверки. Она будет висеть и на xmas-tree.online/r/braga'));
+    const note = el('p', 'ot-note', t('Кнопка «Повесить на ёлку» отправит рисунок и имя в OpenAI на автоматическую проверку. Нажимая её, вы соглашаетесь. После проверки рисунок, имя и страна видны всем, здесь и на xmas-tree.online/r/braga'));
     const actions = el('div', 'ot-actions');
     const cancel = el('button', 'ot-cancel', t('Отмена'));
     cancel.type = 'button';
@@ -167,11 +167,15 @@ export function openOrnamentPad({ origin, room, toast }) {
     const finish = () => { dialog.close(); };
     dialog.addEventListener('close', () => { dialog.remove(); resolve(result); });
     cancel.addEventListener('click', finish);
+    const report = el('button', 'ot-text-btn ot-report', t('Сообщить о плохой игрушке'));
+    report.type = 'button';
+    report.addEventListener('click', () => { result = { report: true }; finish(); });
     dialog.addEventListener('keydown', (e) => e.stopPropagation());
 
     hang.addEventListener('click', async () => {
       if (hang.disabled) return;
       sending = true;
+      report.disabled = true;
       canHang();
       hang.textContent = t('Отправляем…');
       try {
@@ -192,11 +196,12 @@ export function openOrnamentPad({ origin, room, toast }) {
         toast(t('Не удалось отправить игрушку'), 4500);
       }
       sending = false;
+      report.disabled = false;
       hang.textContent = t('Повесить на ёлку');
       canHang();
     });
 
-    dialog.append(title, canvas, shapes, balls, inks, tools, name, note, actions);
+    dialog.append(title, canvas, shapes, balls, inks, tools, name, note, actions, report);
     document.body.append(dialog);
     render();
     canHang();

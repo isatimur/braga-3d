@@ -17,6 +17,22 @@ updates it automatically.
 
 ## Session Log
 
+### iPhone app: no hidden features (2026-12-25, branch app-no-hidden-features)
+- Apple rejected build 1 on 2026-12-17 under guideline 2.5.19: the app held the voice chat of "Walk together", a trial that only a link opens, and the listing did not describe it.
+- The phone build now leaves out every website feature that app users cannot open: "Walk together" (chat and voice), the talking guide, the map report form, the online score table, live climbing races, the route editor and the kiosk mode. `scripts/app-trials.mjs` holds the list. It also takes their texts, styles and server addresses out of the app's data. The microphone permission is gone. The website build keeps all of them.
+- The window chat never reached Telegram from the app, because `/api/coder` sends no CORS header. The app now has only the scripted replies.
+- The app ships its own `cities/braga.json` and `data/rodovia.json`, so the offline panel compared them with the website's and always offered an update. `src/pack-client.js` now takes the app's own entry for each file that the app ships.
+- `scripts/check-app-build.mjs` runs in `app/build-web.sh` and stops an app build that holds one of these. The build itself fails when a listed module is no longer imported.
+- The Share panel sits in `#app` again, so its white card style applies (it was see-through over the map buttons).
+- The drawing pad names OpenAI's safety check above the button and asks the user to agree by tapping it (guideline 5.1.2(i)).
+- `app/APP-STORE.md`, the privacy page and the About page say what the app has and what only the website has. Build number 2.
+- A downloaded map tile now opens offline also when the website has newer data than the app (`src/pack-fetch.js`).
+- Aircraft, flight routes and news never loaded in the app, for the same CORS reason. The app no longer has them. `src/app-build.js` tells the code that it runs in the app build.
+- In the app, "Share" and the postcard copied a link to the app's own address, which opens nowhere. They now give the website's address (`publicUrl` in `src/share.js`).
+- New on the website and in the app: "Report an ornament" in the drawing pad of the Christmas tree. The ornament goes at once for the person who reports it. The tree service hides it for everyone after three reports.
+- The app no longer asks for the motion sensors, because no place has a picture panorama. It can now save a postcard to the photos: before, iOS had no permission text for it.
+- Known: `?tomtom=` and `?tubkey=` still exist in the app code, without a key. A user cannot delete an ornament in the app, only ask by e-mail: a delete button needs a change in the tree service.
+
 ### The missing rows of houses (2026-12-25, branch missing-houses)
 - Whole blocks of the centre were empty ground, because neither OpenStreetMap nor Microsoft has their houses. The DGT "Mapa de Construções LiDAR 2024" (CC BY 4.0, no account) has their outlines, but neighbours are merged and there are no heights.
 - `scripts/street-rows.mjs` walks along every street, cuts the missing row into lots about 5.5 to 9 m wide that share their walls, and puts lower back buildings behind. It works in the 134 core cells of 100 m where we drew too little, and 800 m around the Sé. A lot stays only when it stands in a row of three or more, off parks and streets, with no footpath through it (some fronts reach over the edge of a mapped sidewalk, mostly under 0.5 m), and when the 2025 photo shows a roof and not leaves or shade.
