@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#5c0f20" />
+    <title>Braga in a snow globe</title>
+    <meta name="description" content="The real houses of Praça da República in a snow globe. Shake it, write a name on the plate and send it to someone." />
+    <link rel="canonical" href="https://braga-3d.com/globe" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Braga 3D" />
+    <meta property="og:title" content="Um globo de neve para ti · A snow globe for you" />
+    <meta property="og:description" content="Abre e agita. Open it and shake it. Braga, Portugal." />
+    <meta property="og:url" content="https://braga-3d.com/globe" />
+    <meta property="og:image" content="https://braga-3d.com/og/globe.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A snow globe with the centre of Braga, a lit Christmas tree and fireworks" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Figtree:wght@400;600&display=swap" />
+  </head>
+  <body>
+    <canvas id="globe" role="img" tabindex="0"></canvas>
+    <header>
+      <h1 id="title" tabindex="-1" aria-describedby="plate">Braga in a snow globe</h1>
+      <p id="plate" class="unseen"></p>
+      <p id="hint"></p>
+    </header>
+    <footer>
+      <div class="row">
+        <button id="send" class="main" type="button"></button>
+        <button id="shake" type="button"></button>
+        <button id="music" type="button"></button>
+      </div>
+      <p><a id="square" href="/#walk=41.55085,-8.42305,0"></a></p>
+      <p id="credit"></p>
+    </footer>
+    <section id="gift" aria-labelledby="gift-from" hidden>
+      <h2 id="gift-from"></h2>
+      <p id="gift-to"></p>
+      <button id="open" class="main" type="button"></button>
+    </section>
+    <form id="sheet" aria-labelledby="sheet-title" hidden>
+      <button id="close" type="button">×</button>
+      <h2 id="sheet-title"></h2>
+      <div class="names">
+        <label><span id="to-label"></span><input id="to" name="to" maxlength="24" autocomplete="off" /></label>
+        <label><span id="from-label"></span><input id="from" name="from" maxlength="24" autocomplete="given-name" /></label>
+      </div>
+      <fieldset>
+        <legend id="wish-label"></legend>
+        <div id="wishes"></div>
+      </fieldset>
+      <button id="share" class="main" type="submit"></button>
+      <p id="said" role="status"></p>
+    </form>
+    <noscript>The snow globe needs JavaScript.</noscript>
+    <script type="module" src="../src/globe/globe.js"></script>
+  </body>
+</html>

@@ -130,7 +130,7 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
     if (others.length) {
       panel.append(el('h3', 'gm-h', text(doc.ui.elsewhere)));
       const list = el('ul', 'gm-list');
-      for (const { id, label, about, icon, press, scored = [] } of others) {
+      for (const { id, label, about, icon, press, scored = [], inSeason = null } of others) {
         const b = button('gm-row', () => {
           hud.close('games');
           press();
@@ -140,6 +140,10 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
         const item = el('li');
         item.append(b);
         if (scored.length) item.append(boards.under(scored));
+        if (inSeason) {
+          item.hidden = true;
+          inSeason().then((on) => { item.hidden = !on; }, () => {});
+        }
         list.append(item);
       }
       panel.append(list);

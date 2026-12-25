@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### Snow globe card (2026-12-25, branch snow-globe-card)
+- New page `/globe`: the houses around Praça da República in a snow globe. A visitor shakes it, writes two names, picks one of five wishes and sends a link. The receiver opens a wrapped gift with snow, music and a heart firework. Texts in pt, en and ru, not reviewed by a native speaker.
+- The names live only in the part of the link after `#`. They never reach a server, and `beforeSend` cuts them from the analytics address.
+- `src/globe/city.json` holds the houses, cut from the map data. Heights are stretched, and the page says so.
+- The website's games list links to the page while the Christmas set is in season. The iPhone app has neither the page nor the link; `scripts/check-app-build.mjs` looks for both.
+- Without WebGL the page still shows the wish and the names.
+- Not checked: a real phone, the shake of a real phone, the music by ear.
+
 ### iPhone app: photos, video and postcard (2026-12-25, branch app-photos-postcard)
 - Found in the iPhone simulator, not in the browser tests: no place photo and no ring tile outside the bundle loaded. `relOf` in `src/pack-fetch.js` compared full paths with the build's relative base `./`. The old tests ran with the base `/`. A new test uses `./`.
 - The extra houses (`src/buildings-ms.js`) did not use `resolveAsset` at all. They do now.

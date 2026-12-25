@@ -2087,6 +2087,22 @@
         "2026-12-25: iPhone 17 simulator, driven with XCUITest: se-braga.jpg loads from braga-3d.com, the cathedral video plays, Save Image puts the postcard in Photos"
       ],
       "notes": "Not checked on a real phone."
+    },
+    {
+      "id": "snow-globe-card",
+      "priority": 98,
+      "area": "social",
+      "title": "A snow globe of Braga to send to someone",
+      "user_visible_behavior": "At /globe a visitor shakes a snow globe with the real houses of the centre, engraves two names and a wish on the plate and sends the link. The receiver unwraps it.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/globe-card.test.mjs",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-25: headless Chrome at phone size: write, share, open, music, copy on desktop, the page without WebGL, the walk link, and the games list in December and in July"
+      ],
+      "notes": "Not checked on a real phone."
     }
   ]
 }

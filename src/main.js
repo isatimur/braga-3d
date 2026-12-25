@@ -52,6 +52,8 @@ import { createPanorama } from './panorama.js';
 import { LIVE_NAME } from './layer-defs.js';
 import { copyText, embedded, installShare, publicUrl, SITE } from './share.js';
 import { CAFE_ID, cafeHref, doorAddress } from './maria-luisa/link.js';
+import { GLOBE_DOOR } from './globe/door.js';
+import { IN_APP } from './app-build.js';
 import { createCafeDoor } from './cafe-door.js';
 import { createMapPad } from './map-pad.js';
 import { readDuel } from './scores-core.js';
@@ -1243,6 +1245,7 @@ async function start() {
         rodoviaText.menu = debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, boards: rodoviaText.boards, others: [
           ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour, scored: ['claps', 'keepups'] }] : []),
           ...(LOCALS ? [{ id: 'castanhas', label: doc.boards.names.castanhas[language] ?? doc.boards.names.castanhas.en, about: doc.ui.chestnuts, icon: CHESTNUT_SVG, press: startDelivery, scored: ['castanhas'] }] : []),
+          ...(natal && !IN_APP ? [{ id: 'globe', label: GLOBE_DOOR.label[language], about: GLOBE_DOOR.about, icon: GLOBE_DOOR.icon, inSeason: async () => { const clock = sceneClock(); return !!clock && festiveOn(clock.ymd); }, press: () => { location.href = `/globe?lang=${language}`; } }] : []),
           ...(cafe ? [{ id: 'cafe', label: cafe.name, about: doc.ui.cafe, icon: CAFE_SVG, press: visitCafe }] : []),
           { id: 'azulejo', label: t('Азулежу'), about: doc.ui.shards, icon: AZULEJO_SVG, press: () => startMode('game') },
           ...(hasQuest ? [{ id: 'history', label: t('Исторические маршруты'), about: doc.ui.history, icon: QUEST_SVG, press: () => startMode('quest') }] : []),
