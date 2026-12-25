@@ -482,6 +482,8 @@ async function killSwitch() {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   watch(page, errors);
+  let brokenPrograms = 0;
+  page.on('console', (m) => { if (/program not valid/.test(m.text())) brokenPrograms++; });
   await page.goto(`${BASE}play?lang=en&walklod=0#time=day&weather=clear&live=0`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__braga?.ready === true, null, { timeout: 240000 });
   await page.waitForFunction(() => window.__braga.walk?.active === true, null, { timeout: 40000 });
@@ -491,17 +493,19 @@ async function killSwitch() {
   // /play's mission people stand on the drawn paving, never under a roof
   // (Amélia once waited inside the Sé porch, waist-deep in its floor)
   await page.waitForFunction(() => { let n = 0; window.__braga.scene.traverse((o) => { if (/^mission-(?!scooter)/.test(o.name)) n++; }); return n > 0; }, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(5000);
   const people = await page.evaluate(() => {
     const P = window.__braga, out = [];
     P.scene.traverse((o) => {
-      if (!/^mission-(?!scooter)/.test(o.name)) return;
+      if (!/^mission-/.test(o.name)) return;
       const st = P.walk.standAt(o.position.x, o.position.z);
       out.push({ id: o.name, roofed: st.roofed, sunkM: +((st.y - o.position.y) * 4).toFixed(2) });
     });
     return out;
   });
   const bad = people.filter((q) => q.roofed || Math.abs(q.sunkM) > 0.1);
-  ok(people.length > 0 && !bad.length, `/play: ${people.length} mission people stand on the paving, none under a roof${bad.length ? ` (${JSON.stringify(bad)})` : ''}`);
+  ok(people.length > 0 && !bad.length, `/play: ${people.length} mission people and scooters stand on the paving, none under a roof${bad.length ? ` (${JSON.stringify(bad)})` : ''}`);
+  ok(brokenPrograms === 0, `/play: every shader compiles${brokenPrograms ? ` (${brokenPrograms} warnings)` : ''}`);
   ok(errors.length === 0, `walklod=0: no page errors${errors.length ? ': ' + errors[0] : ''}`);
   await browser.close();
 }
