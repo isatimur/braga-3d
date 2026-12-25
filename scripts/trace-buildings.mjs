@@ -43,6 +43,11 @@ function readSources() {
   for (const f of readdirSync(SRC_DIR).filter((n) => n.endsWith('.json')).sort()) {
     const doc = JSON.parse(readFileSync(join(SRC_DIR, f), 'utf8'));
     for (const [i, it] of (doc.items || []).entries()) {
+      if (it.ll) {
+        if (it.ll.length < 3 || !(it.h > 0)) throw new Error(`${f} item ${i}: needs ll (3+ corners) and h > 0`);
+        buildings.push({ p: it.ll, h: it.h, area: doc.area, note: it.note || '', file: f });
+        continue;
+      }
       const w = doc.windows?.[it.win];
       if (!w) throw new Error(`${f} item ${i}: no window "${it.win}"`);
       if (!Array.isArray(it.px) || it.px.length < 3 || !(it.h > 0)) throw new Error(`${f} item ${i}: needs px (3+ corners) and h > 0`);
@@ -100,8 +105,9 @@ if (args[0] === '--view') {
   const buildings = readSources();
   const doc = {
     city: CITY.id,
-    about: 'Buildings traced by hand; built by scripts/trace-buildings.mjs from data/traced/*.json. Do not edit.',
+    about: 'Buildings traced by hand, and rows of houses cut out of the DGT LiDAR building map by scripts/street-rows.mjs (file street-rows.json); built by scripts/trace-buildings.mjs from data/traced/*.json. Do not edit.',
     imagery: 'Ortofotos 2021 (25 cm), Direção-Geral do Território, CC BY 4.0, https://cartografia.dgterritorio.gov.pt/wms/ortos2021',
+    survey: 'Mapa de Construções LiDAR 2024, Direção-Geral do Território, CC BY 4.0',
     credit: 'Informação geográfica cedida pela Direção-Geral do Território',
     buildings,
   };

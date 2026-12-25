@@ -2135,6 +2135,7 @@ async function start() {
           dom: canvas,
           scene,
           polys: [...solidPolys, ...walkPolys],
+          houses: () => ms?.solid ?? null,
           // the passages through houses stay open (src/passages.js)
           open: city.corridors,
           places: () => marks.items.map((it, i) => ({ i, name: it.labelEl.textContent, x: it.center.x, z: it.center.z, outline: outlines[i] })),

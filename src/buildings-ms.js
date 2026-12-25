@@ -26,6 +26,7 @@ import { walkCasts } from './walk-lod.js';
 import { planMask } from './model-cover.js';
 import { netFetch, netProfile } from './net-adapt.js';
 import { getNet } from './net-quality.js';
+import { createCollider } from './walk-collide.js';
 
 const CORE_TILE_M = 2000;
 const GROUP = 3; // far ring tiles per merged block side
@@ -304,6 +305,9 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
   let begun = false;
   let ringIndexDone = false;
   const api = {
+    get solid() {
+      return !off && enabled && coreDone ? coreHouses : null;
+    },
     group,
     stats,
     update() {},
@@ -347,6 +351,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
   let reqId = 0;
   const jobs = []; // extrusion jobs, highest priority first
   const coreMeshes = [];
+  const coreHouses = createCollider([]);
   const coreCents = []; // kept centres x, z (world), for countNear
 
   const tiles = api.tiles;
@@ -429,6 +434,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
           continue;
         }
         const h = J.h(rec);
+        J.solid?.add(f.pts);
         const T = J.tileOf ? J.tileOf(f) : J.T;
         const roofSeen = J.roofSeenAt?.(i);
         const seen = roofSeen ? { roofSeen } : null;
@@ -477,6 +483,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
       i: 0,
       n: 0,
       cents: coreCents,
+      solid: coreHouses,
       seed: 0x4d5300,
       roofSeenAt: seenRoofs(doc),
       decode: (b) => (Array.isArray(b.p) && b.p.length >= 3 && b.h > 0 ? b.p.map((q) => proj.project(q[0], q[1])) : null),

@@ -84,7 +84,9 @@ in `scripts/` import them.
   `FADE_FRAG`, `setBuildingsLite`, `createBuildingMaterial`, `attrsOf`,
   `buildBuildings(data, project, heightAt, masks)`.
 - `buildings-ms.js` - `createMsBuildings(opts)` returns `{ update, idle,
-  countNear, setEnabled, retry, mainMs, group, stats, tiles, wave, begun }`.
+  countNear, setEnabled, retry, mainMs, group, stats, tiles, wave, begun,
+  solid }`; `solid` is the collider of the core houses, null until they are
+  drawn and while the layer is off (walk.js `houses`).
 - `buildings-pack.js` (pure) - `packBuildings(data)`, `unpackBuildings(buf)`.
 - `facades.js` (pure) - `setFacadeConfig`, `getFacadeConfig`, `HIST_M`,
   `RING_M`, `STYLE`, `centreDist`, `hexLinear`, `facadeStyle`, `wallBase`,

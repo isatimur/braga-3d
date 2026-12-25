@@ -78,6 +78,27 @@ test('freeNear leaves a house by the short way', () => {
   assert.deepEqual(c.freeNear(12, 5, 0.1), { x: 12, z: 5 });
 });
 
+test('houses that arrive later are solid, passages stay open and a layer switched off is not', () => {
+  const later = createCollider([], 8);
+  let on = true;
+  const passage = [[4, 38], [6, 38], [6, 52], [4, 52]];
+  const world = createCollider([A], 8, null, [passage], () => (on ? later : null));
+  const house = [{ x: 0, z: 40 }, { x: 10, z: 40 }, { x: 10, z: 50 }, { x: 0, z: 50 }];
+  assert.equal(world.blocked(2, 45, 0.1), false);
+  later.add(house);
+  assert.equal(later.count, 1);
+  assert.equal(world.count, 1);
+  assert.equal(world.inside(2, 45), true);
+  assert.equal(world.blocked(-0.05, 45, 0.1), true);
+  assert.equal(world.blocked(5, 45, 0.1), false);
+  const stopped = world.move(-3, 45, 6, 0, 0.1);
+  assert.ok(stopped.hit && stopped.x < 0, JSON.stringify(stopped));
+  const out = world.freeNear(1, 45, 0.1);
+  assert.equal(world.blocked(out.x, out.z, 0.1), false);
+  on = false;
+  assert.equal(world.inside(2, 45), false);
+});
+
 test('a gate blocks at its piers and lets the walker through the middle', () => {
   // an arch 8 long (across the street, along z) and 3 deep (along x), turned 20 degrees
   const t = (20 * Math.PI) / 180, rot = ([x, z]) => [x * Math.cos(t) - z * Math.sin(t), x * Math.sin(t) + z * Math.cos(t)];

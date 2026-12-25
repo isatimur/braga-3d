@@ -534,12 +534,12 @@
    },
    "collar": false,
    "at": [
-    41.551675,
-    -8.428534
+    41.551756,
+    -8.428378
    ],
    "zone": "vinha",
    "home_m": 3,
-   "yaw_deg": 331,
+   "yaw_deg": 151,
    "pose": "sit",
    "shy": false,
    "seed": {
