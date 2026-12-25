@@ -280,6 +280,8 @@ At build time the DGT Ortofotos 2021 (Direção-Geral do Território, CC BY 4.0,
 
 ## Buildings traced over the DGT orthophotos
 
+Roof colours (`roofs` and `roofPalette` in `data/buildings.json` and `data/buildings-ms.json`): measured on the Ortofotos 2025 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://geo.dgterritorio.gov.pt/wms/ortos2025 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish one colour per building, not the imagery. Tool: `scripts/fetch-roofs.mjs`.
+
 `data/traced/*.json` and `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.
 
 ## Sources used only to check coverage

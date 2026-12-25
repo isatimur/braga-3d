@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### Real roof colours from the 2025 aerial photo (2026-12-25, branch real-roofs)
+- The owner asked for the most realistic open data about the city. Roof colours were a random choice of 8 tile shades, except on 413 buildings that OpenStreetMap tags.
+- `scripts/fetch-roofs.mjs` reads the Ortofotos 2025 of the DGT (CC BY 4.0, open WMS, 28 sheets at 0.75 m, cached in `data/.cache/ortos2025`). Each roof takes the mean of its sunlit pixels, away from its edge and without leaves. Haze is removed, tiles get their warmth back, and 64 colours remain. 99 % of the core OpenStreetMap buildings and 97 % of the Microsoft ones have a colour.
+- One byte per building travels inside `buildings.json`, `buildings.bin.gz` (+17 KB) and `buildings-ms.json`. After `fetch-buildings` or `fetch-ms-buildings`, run `fetch-roofs` and `pack-buildings` again; a unit test fails when the counts differ.
+- Only the core has real roofs. The streamed tiles round it still draw invented colours.
+- Other open sources checked: the DGT "Mapa de Construções LiDAR 2024" (CC BY, no account, outlines without heights) shows 136 cells of 100 m where we draw too little, 32 in the centre: next step. Contours of the DGT are 1:50 000, too coarse. GlobalBuildingAtlas heights are for non-commercial use only. LiDAR terrain and surface models (50 cm, CC BY) still need an account.
+
 ### Feet on the ground, fewer twins, round bulbs (2026-12-25, branch polish-trio)
 - The people and scooters of the street missions took their height once, before the paving had loaded. The taxi driver stood 23 cm deep and his scooter 33 cm. `src/street-missions.js` now reads the ground again every 0.5 s. A scooter that the player rode away only rises, by less than one step, so it never falls through a porch.
 - Two passers-by with the same face could walk side by side. A new person now takes the face whose nearest wearer is farthest away (`src/passer-choice.js`). There are two older people and one child among the models, so repeats still happen in a crowd.

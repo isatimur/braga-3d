@@ -146,6 +146,7 @@ export function roofBase(flat, h2, a) {
     // OSM roof colours are often loud (#E96B39): pull them toward the tile
     if (c) return [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8];
   }
+  if (a?.roofSeen) return a.roofSeen;
   const p = flat ? FLAT_ROOF : TERRACOTTA;
   return p[Math.floor(h2 * p.length) % p.length];
 }

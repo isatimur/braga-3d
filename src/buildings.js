@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { S } from './geo.js';
 import { passagePlan, raisedOf, cutsOf, vaultGeometry } from './passages.js';
 import { planMask } from './model-cover.js';
+import { seenRoofs } from './roofs-seen.js';
 import { setFacadeConfig, facadeStyle, courtPitched, wallBase, roofBase, roofPlan, extrudeRoofed, minRect, STYLE, CHURCH_W, SCHOOL_HIP_M2, FACADE_VERT_PARS, FACADE_VERT, FACADE_FRAG_PARS, FACADE_FRAG } from './facades.js';
 
 const TILE_M = 1000; // 1 km: about 60 draw calls for the city, not 230
@@ -75,7 +76,7 @@ export function buildingColors(seed, k, areaM2, x = 0, z = 0, hM = 7, a = null, 
   const wb = church && !cs ? CHURCH_WALL : wallBase(style, h4, a);
   const wk = tint * WALL_DIM;
   const rb = roofBase(shed, h2, a);
-  const rk = 0.92 + h1 * 0.16;
+  const rk = a?.roofSeen && !a.rc ? 1 : 0.92 + h1 * 0.16;
   return {
     wc: [wb[0] * wk, wb[1] * wk, wb[2] * wk],
     rc: [rb[0] * rk, rb[1] * rk, rb[2] * rk],
@@ -469,6 +470,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
   // below it (data.gaps, ascending; scripts/fetch-buildings.mjs), so leaving
   // a building out does not re-roll every facade after it
   const gaps = Array.isArray(data.gaps) ? data.gaps : [];
+  const roofSeenAt = seenRoofs(data);
   let gi = 0;
   const seedOf = (bi) => {
     while (gi < gaps.length && gaps[gi] <= bi + gi) gi++;
@@ -534,6 +536,8 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     const t = 2 * n + (n - 2);
     tris += t;
     let attrs = attrsOf(b, pts, area2 < 0);
+    const roofSeen = roofSeenAt(bi);
+    if (roofSeen) attrs = { ...(attrs || {}), roofSeen };
     // the courtyards (b.in), clockwise: their walls face into the court
     if (Array.isArray(b.in) && b.in.length) {
       const holes = [];
