@@ -67,6 +67,8 @@ const HEIGHT_M = { 'avo-minhota': 1.55, estudante: 1.65, fadista: 1.65, futeboli
 // hud (HUD v2, ?hud=2; play-mobile-v1 3.5-3.7, 4.3): the context button takes
 // Talk, Ride and Off, the bar is the objective, the dialogue is the `mission`
 // sheet and the banner is the HUD's; no prompt and no key listener of our own.
+const GROUND_EVERY_S = 0.5;
+const ONE_STEP_M = 0.6;
 const MODEL_NEAR_M = 80; // lazyModels: load a person's model inside this distance
 export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false, voices = () => null }) {
   const group = new THREE.Group();
@@ -171,6 +173,22 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     group.add(mesh);
     return mesh;
   });
+  const parkedAt = scooters.map((s) => s.position.clone());
+  const standOnDrawnGround = () => {
+    for (const p of people) {
+      p.y = standY(p.x, p.z);
+      p.col.position.y = p.fig.root.position.y = p.y;
+    }
+    if (walk.riding) return;
+    scooters.forEach((s, i) => {
+      const { x, y, z } = s.position;
+      const ground = standY(x, z);
+      const neverMoved = x === parkedAt[i].x && z === parkedAt[i].z;
+      const underPaving = ground > y && ground - y < ONE_STEP_M * M;
+      if (neverMoved || underPaving) s.position.y = ground;
+    });
+  };
+  let groundT = 0;
   const stopBeam = beam(0x4ad8ff, 1.6, 22);
   stopBeam.visible = false;
   group.add(stopBeam);
@@ -466,6 +484,11 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     }
     root.hidden = false;
     group.visible = true;
+    groundT += dt;
+    if (groundT >= GROUND_EVERY_S) {
+      groundT = 0;
+      standOnDrawnGround();
+    }
     const w = walk.position;
     for (const p of people) {
       p.col.material.uniforms.uTime.value = clock;

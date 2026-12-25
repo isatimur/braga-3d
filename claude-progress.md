@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### Feet on the ground, fewer twins, round bulbs (2026-12-25, branch polish-trio)
+- The people and scooters of the street missions took their height once, before the paving had loaded. The taxi driver stood 23 cm deep and his scooter 33 cm. `src/street-missions.js` now reads the ground again every 0.5 s. A scooter that the player rode away only rises, by less than one step, so it never falls through a porch.
+- Two passers-by with the same face could walk side by side. A new person now takes the face whose nearest wearer is farthest away (`src/passer-choice.js`). There are two older people and one child among the models, so repeats still happen in a crowd.
+- The Christmas bulbs were diamonds and hearts when seen from the side. The landmark shader now cuts the corners off each bulb from its raw normal, so it is round or nearly round from any side, with the same 8 triangles. Far away, where a bulb is a pixel, nothing is cut.
+- Production builds do not report shader errors. A first version failed to compile in the flat-shaded variant, and only the browser's `useProgram` warnings showed it. The `/play` step of `scripts/check-walk.mjs` now fails on them, and on a scooter under the paving.
+
 ### A lighter walk, and people with faces on every good line (2026-12-24, branch lighter-walk)
 - The owner asked for better performance and better people. In some visits the live site showed the simple people without faces for the whole visit. Chromium's `downlink` stood near 1.5 Mbps on a line that carries 25, so the class was "slow", which loads no models. A measurement of our own with 200 KB behind it may now raise the class to medium (`src/net-quality.js`).
 - The town floor (`street-plate`, 182 thousand triangles in each pass) and the paving of the squares were drawn whole in each view, also behind the camera. They now draw by cells (`src/cell-runs.js`), each frame, beside the roads.

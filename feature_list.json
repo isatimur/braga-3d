@@ -1983,6 +1983,24 @@
         "2026-12-24: the walk budget passes: triangles 90 % on a desktop, 77 % on a phone; the same pictures before and after"
       ],
       "notes": "Without a measurement of its own the page still trusts the browser."
+    },
+    {
+      "id": "polish-trio",
+      "priority": 92,
+      "area": "graphics",
+      "title": "Mission people stand on the paving, fewer twins, round bulbs",
+      "user_visible_behavior": "The taxi driver and his scooter stand on the ground, neighbouring passers-by have different faces where possible, and Christmas bulbs look round, not square, from the side.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/passer-choice.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <preview>"
+      ],
+      "evidence": [
+        "2026-12-25: on /play the taxi driver was 23 cm and his scooter 33 cm under the paving, now 0 cm at every sample",
+        "2026-12-25: night pictures of the same views on main and on this branch"
+      ],
+      "notes": "Two models of older people and one child: repeats remain possible."
     }
   ]
 }

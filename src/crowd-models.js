@@ -12,6 +12,7 @@ import { netProfile } from './net-adapt.js';
 import { createSeatedPose } from './seated-pose.js';
 import { nightMaterials } from './walk-night.js';
 import { createNoticePose } from './street-manners.js';
+import { leastFamiliar } from './passer-choice.js';
 
 const DIR = 'assets/characters/3d/';
 // file, height in metres, the crowd kinds it may stand for (people.js:
@@ -82,19 +83,14 @@ export function createCrowdModels(group) {
 
   const held = new Map(); // person key -> slot
   let frame = 0;
+  const shownPlaces = () => [...held.values()].map(({ m, root }) => ({ m, x: root.position.x, z: root.position.z }));
   // a person key wants a model of its kind; null when none is free
-  function take(key, kind, seed) {
+  function take(key, kind, seed, x, z) {
     let s = held.get(key);
     if (s) return s;
-    // the model of this kind with the most clones free: the least seen now,
-    // so the street does not show three of the same person
-    const list = byKind[kind] || byKind[0];
-    let m = -1;
-    for (let t = 0; t < list.length; t++) {
-      const c = list[(seed + t) % list.length];
-      if (free[c].length > (m < 0 ? 0 : free[m].length)) m = c;
-    }
-    if (m < 0) return null;
+    const list = (byKind[kind] || byKind[0]).filter((c) => free[c].length);
+    if (!list.length) return null;
+    const m = leastFamiliar(list, seed, shownPlaces(), x, z);
     s = free[m].pop();
     s.owner = key;
     s.notice?.reset();
@@ -125,7 +121,7 @@ export function createCrowdModels(group) {
     // speedMs: ground speed (metres per second), 0 for a person who stands
     show(key, kind, seed, x, y, z, hx, hz, scale, speedMs, dt, seated = false) {
       if (state !== 'ready') return false;
-      const s = take(key, kind, seed);
+      const s = take(key, kind, seed, x, z);
       if (!s || (seated && !s.seat)) return false;
       s.seen = frame;
       s.root.visible = true;

@@ -134,6 +134,8 @@ const FOCUS = {
   uLm: { value: [] }, // per landmark: bounding sphere (x, y, z, r)
 };
 
+const BULB_DISC = '0.70';
+
 function stoneMaterial(count) {
   const { detail: tDetail, tone: tTone, normal: tNormal } = createStoneTextures();
   const tAzulejo = createAzulejoTexture();
@@ -238,6 +240,14 @@ float brgRough = roughness;
 vec2 brgNUv = vec2(0.0);    // uv of the normal map, when one applies
 vec2 brgN = vec2(0.0);
 float brgWall = 1.0 - step(0.5, abs(vNy)); // vertical-ish faces
+float brgBulbGlow = 1.0;
+#ifndef FLAT_SHADED
+if (brgM == 11) {
+  float brgOffCentre = length(cross(vNormal, normalize(vViewPosition)));
+  if (brgOffCentre > ${BULB_DISC} + fwidth(brgOffCentre)) discard;
+  brgBulbGlow = 1.35 * (1.0 - smoothstep(0.12, 0.66, brgOffCentre));
+}
+#endif
 if (brgM == 1) {            // granite ashlar: two-tone blocks, thin joints
   brgNUv = vDUv * 0.22;
   brgH = texture2D(tDetail, brgNUv).r;
@@ -306,10 +316,10 @@ if (brgM == 1 || brgM == 2) {
   normal = brgPerturb(-vViewPosition, normal, brgD, faceDirection);
 }`,
       )
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * (int(vMat + 0.5) == 11 ? 1.35 * smoothstep(0.55, 0.97, dot(normalize(normal), normalize(vViewPosition))) : 1.0);`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * brgBulbGlow;`);
   };
   // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; LAMP_EMIT is a street lamp, which passes it only at night; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v9';
+  mat.customProgramCacheKey = () => 'braga-stone-v10';
   return mat;
 }
 
