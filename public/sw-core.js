@@ -12,7 +12,7 @@
   }
 
   function isOwnPage(pathname) {
-    return /^\/maria-luisa(\/|$)/.test(pathname);
+    return /^\/(maria-luisa|globe)(\/|$)/.test(pathname);
   }
 
   // The URLs a first visit should store: same origin, GET-able files, one per

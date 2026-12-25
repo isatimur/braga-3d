@@ -1,0 +1,50 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 38%, #8d1b2f 0, #5c0f20 45%, #2c0610 100%); color: #fff3e4; font: 16px/1.45 Figtree, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; transition: filter 1.2s ease; }
+canvas:active { cursor: grabbing; }
+canvas:focus-visible { outline: 3px solid #ffd98a; outline-offset: -6px; }
+.is-wrapped canvas { filter: blur(16px) brightness(0.8); }
+.is-wrapped :is(header, footer), .is-writing :is(header, footer) { visibility: hidden; }
+header, footer { position: fixed; left: 0; right: 0; padding: 16px 20px; text-align: center; pointer-events: none; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+header { top: env(safe-area-inset-top); }
+footer { bottom: env(safe-area-inset-bottom); }
+h1, h2 { margin: 0; font-weight: 400; font-family: "Berkshire Swash", Georgia, serif; text-wrap: balance; }
+h1 { font-size: clamp(30px, 5.4vw, 50px); line-height: 1.05; }
+h1:focus { outline: none; }
+h2 { font-size: 28px; line-height: 1.15; }
+header p { margin: 6px 0 0; opacity: 0.85; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+button { min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: #2c0610; color: #fff3e4; box-shadow: inset 0 0 0 1.5px #c98a75; font: 600 16px Figtree, system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
+button.main { background: #fff3e4; color: #5c0f20; box-shadow: none; }
+:is(button, a, input):focus-visible { outline: 3px solid #ffd98a; outline-offset: 3px; }
+.is-asking #send { animation: ask 1.6s ease-in-out 4; }
+@keyframes ask { 50% { transform: scale(1.07); box-shadow: 0 0 28px #ffd98a; } }
+footer p { margin: 8px auto 0; max-width: 760px; }
+footer a { display: inline-block; padding: 10px; color: #ffd98a; font-weight: 600; pointer-events: auto; }
+#credit { margin-top: 0; font-size: 12px; line-height: 1.35; opacity: 0.75; }
+#gift { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+#gift h2 { max-width: 14em; font-size: clamp(34px, 7vw, 58px); overflow-wrap: anywhere; }
+#gift p { margin: 0 0 12px; font-size: 20px; overflow-wrap: anywhere; }
+#gift button { min-height: 60px; padding: 0 44px; border-radius: 30px; font-size: 20px; }
+#sheet { position: fixed; left: 50%; bottom: 0; width: min(560px, 100%); max-height: 62%; overflow-y: auto; transform: translateX(-50%); padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #fff6ea; color: #3a0b16; color-scheme: light; }
+#sheet h2 { padding-right: 48px; font-size: 24px; }
+#close { position: absolute; top: 10px; right: 10px; width: 44px; min-height: 44px; padding: 0; background: none; color: #5c0f20; box-shadow: none; font-size: 28px; font-weight: 400; }
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+label span, legend { display: block; margin-bottom: 4px; padding: 0; font-size: 14px; font-weight: 600; }
+.names input { width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid #a4616b; border-radius: 12px; background: #fff; color: #3a0b16; font: 16px Figtree, system-ui, sans-serif; }
+fieldset { margin: 0 0 16px; padding: 0; border: 0; }
+#wishes { display: flex; flex-wrap: wrap; gap: 8px; }
+#wishes label { position: relative; }
+#wishes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+#wishes span { display: flex; align-items: center; min-height: 44px; margin: 0; padding: 0 14px; border: 1.5px solid #a4616b; border-radius: 22px; font-weight: 400; font-size: 15px; }
+#wishes input:checked + span { background: #5c0f20; border-color: #5c0f20; color: #fff6ea; }
+#wishes input:focus-visible + span { outline: 3px solid #b8690a; outline-offset: 2px; }
+#sheet .main { width: 100%; background: #5c0f20; color: #fff6ea; }
+#said { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; text-align: center; overflow-wrap: anywhere; user-select: text; }
+@media (max-width: 480px) { .row button { padding: 0 16px; font-size: 15px; } #send { width: 100%; } #credit { font-size: 10.5px; } }
+@media (max-height: 560px) { #credit, body:not(.is-flat) header p:not(.unseen) { display: none; } h1 { font-size: 26px; } #sheet { max-height: 100%; } }
+@media (prefers-reduced-motion: reduce) { canvas { transition: none; } .is-asking #send { animation: none; box-shadow: 0 0 0 3px #ffd98a; } }
