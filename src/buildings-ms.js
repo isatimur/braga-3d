@@ -20,6 +20,7 @@ import { assetUrl } from './data.js';
 import { dataPath } from './city.js';
 import { groundAxes } from './scene.js';
 import { BUILDING_UNIFORMS, createBuildingMaterial, extrudeBuilding } from './buildings.js';
+import { seenRoofs } from './roofs-seen.js';
 import { createWave } from './load-status.js';
 import { walkCasts } from './walk-lod.js';
 import { planMask } from './model-cover.js';
@@ -429,14 +430,16 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
         }
         const h = J.h(rec);
         const T = J.tileOf ? J.tileOf(f) : J.T;
-        extrudeBuilding(T, f.pts, h, 'ms', f.areaM2, J.seed + i, ground);
+        const roofSeen = J.roofSeenAt?.(i);
+        const seen = roofSeen ? { roofSeen } : null;
+        extrudeBuilding(T, f.pts, h, 'ms', f.areaM2, J.seed + i, ground, false, seen);
         if (J.Tfar && f.areaM2 >= FAR_MIN_M2) {
           const box = orientedBox(f.pts);
           extrudeBuilding(J.Tfar, box, h, 'ms', f.areaM2, J.seed + i, ground, false, FAR);
           extrudeBuilding(J.Tvf, box, h, 'ms', f.areaM2, J.seed + i, ground, true);
         }
         // the core: the same building, roof only, for the tiles far from view
-        if (J.tileOfVf) extrudeBuilding(J.tileOfVf(f), f.pts, h, 'ms', f.areaM2, J.seed + i, ground, true);
+        if (J.tileOfVf) extrudeBuilding(J.tileOfVf(f), f.pts, h, 'ms', f.areaM2, J.seed + i, ground, true, seen);
         J.n++;
         J.cents.push(f.cx, f.cz);
       }
@@ -475,6 +478,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
       n: 0,
       cents: coreCents,
       seed: 0x4d5300,
+      roofSeenAt: seenRoofs(doc),
       decode: (b) => (Array.isArray(b.p) && b.p.length >= 3 && b.h > 0 ? b.p.map((q) => proj.project(q[0], q[1])) : null),
       h: (b) => b.h,
       tileOf(f) {

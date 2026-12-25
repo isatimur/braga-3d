@@ -77,7 +77,7 @@ export function packBuildings(data) {
   });
   if (heights.length > 255 || kinds.length > 255) throw new Error('too many distinct heights or kinds');
   const head = new TextEncoder().encode(
-    JSON.stringify({ origin: data.origin, bbox: data.bbox, hist: data.hist, gaps: data.gaps, count: n, points, kinds, heights, extras, firstBytes: firsts.length, stepBytes: steps.length }),
+    JSON.stringify({ origin: data.origin, bbox: data.bbox, hist: data.hist, gaps: data.gaps, roofPalette: data.roofPalette, roofs: data.roofs, count: n, points, kinds, heights, extras, firstBytes: firsts.length, stepBytes: steps.length }),
   );
   const blocks = [counts, kind, height, Uint8Array.from(firsts), Uint8Array.from(steps)];
   const start = 8 + head.length;
@@ -187,5 +187,6 @@ export function unpackBuildings(buf) {
       return Array.from({ length: n }, (_, i) => this.at(i));
     },
   };
-  return header.gaps ? { origin: header.origin, bbox: header.bbox, hist: header.hist, gaps: header.gaps, buildings } : { origin: header.origin, bbox: header.bbox, hist: header.hist, buildings };
+  const { origin, bbox, hist, gaps, roofPalette, roofs } = header;
+  return { origin, bbox, hist, ...(gaps && { gaps }), ...(roofs && { roofPalette, roofs }), buildings };
 }

@@ -2001,6 +2001,23 @@
         "2026-12-25: night pictures of the same views on main and on this branch"
       ],
       "notes": "Two models of older people and one child: repeats remain possible."
+    },
+    {
+      "id": "real-roofs",
+      "priority": 93,
+      "area": "graphics",
+      "title": "Roofs in the colour they have on the 2025 aerial photo",
+      "user_visible_behavior": "In the core of the map, tiled, white and grey roofs stand where they stand in Braga. In winter no snow hides them.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/roof-colour.test.mjs",
+        "node scripts/pack-buildings.mjs --check"
+      ],
+      "evidence": [
+        "2026-12-25: outlines drawn over the photo lie on the roofs; the same three views of the city on main and on this branch"
+      ],
+      "notes": "Core only. Heights are still mostly estimates."
     }
   ]
 }
