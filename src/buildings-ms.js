@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { assetUrl } from './data.js';
+import { resolveAsset } from './pack-fetch.js';
 import { dataPath } from './city.js';
 import { groundAxes } from './scene.js';
 import { BUILDING_UNIFORMS, createBuildingMaterial, extrudeBuilding } from './buildings.js';
@@ -563,7 +564,7 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     wave.send();
     let tile;
     try {
-      const res = await netFetch(T.url); // first-byte timeout, retries with backoff
+      const res = await netFetch(await resolveAsset(T.url)); // first-byte timeout, retries with backoff
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       if (!(res.headers.get('content-type') || '').includes('json')) throw new Error('not JSON');
       tile = await res.json();

@@ -2071,6 +2071,22 @@
         "2026-12-25: check-app-build finds none of 311 marks in the app build and refuses the website build; the walk and the games list open from the app files, and the old trial links do nothing; a reported ornament goes from the list and stays away, checked with a stand-in for the tree service"
       ],
       "notes": "Apple's answer to build 2 is open."
+    },
+    {
+      "id": "app-photos-video-postcard",
+      "priority": 97,
+      "area": "app",
+      "title": "Photos, videos and the postcard work in the iPhone app",
+      "user_visible_behavior": "In the iPhone app, place photos and the wider map load from the site, YouTube videos play, and a postcard goes to the photos. The place details cover the map buttons on a phone.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/pack-fetch.test.mjs scripts/video-src.test.mjs",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2026-12-25: iPhone 17 simulator, driven with XCUITest: se-braga.jpg loads from braga-3d.com, the cathedral video plays, Save Image puts the postcard in Photos"
+      ],
+      "notes": "Not checked on a real phone."
     }
   ]
 }

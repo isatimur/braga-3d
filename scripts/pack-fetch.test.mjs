@@ -23,7 +23,12 @@ globalThis.fetch = async (u) => {
 const blobUrls = [];
 URL.createObjectURL = (b) => (blobUrls.push(b), `blob:capacitor://localhost/${blobUrls.length}`);
 
-const { resolveAsset, packChanged, NATIVE_SCOPE, setImgSrc } = await import('../src/pack-fetch.js');
+const { resolveAsset, relOf, packChanged, NATIVE_SCOPE, setImgSrc } = await import('../src/pack-fetch.js');
+
+test('the relative base of the real build still finds the path of a photo', () => {
+  assert.equal(relOf(new URL('capacitor://localhost/assets/img/se-braga.jpg'), './'), 'assets/img/se-braga.jpg');
+  assert.equal(relOf(new URL('https://i.ytimg.com/vi/x/hq.jpg'), './'), null);
+});
 
 test('a bundled file keeps its own url', async () => {
   const u = 'capacitor://localhost/data/tiles/index.json?v=1';

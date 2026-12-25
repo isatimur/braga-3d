@@ -25,6 +25,8 @@ const STR = {
   open: { ru: 'Открыть карту ↗', en: 'Open the map ↗', pt: 'Abrir o mapa ↗' },
   making: { ru: 'Готовим открытку…', en: 'Making the postcard…', pt: 'A preparar o postal…' },
   saved: { ru: 'Открытка сохранена:', en: 'Postcard saved:', pt: 'Postal guardado:' },
+  ready: { ru: 'Открытка готова', en: 'The postcard is ready', pt: 'O postal está pronto' },
+  send: { ru: 'Сохранить или отправить', en: 'Save or send', pt: 'Guardar ou enviar' },
   failed: { ru: 'Не удалось сделать открытку', en: 'Could not make the postcard', pt: 'Não foi possível criar o postal' },
   linkCopied: { ru: 'Ссылка скопирована:', en: 'Link copied:', pt: 'Ligação copiada:' },
   copyManually: { ru: 'Скопируйте ссылку:', en: 'Copy the link:', pt: 'Copie a ligação:' },
@@ -75,6 +77,9 @@ const CSS = `
 .share-pop-close { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--text-2); font-size: 20px; cursor: pointer; }
 .share-h { margin: 10px 0 5px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
 .share-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.share-row[hidden] { display: none; }
+#postcard-ready { margin-top: 8px; }
+#app .share-pop .tool.share-send { min-height: 44px; color: #fff; background: var(--cob, #671a2d); }
 .share-field {
   flex: 1 1 160px; min-width: 0; padding: 5px 8px; border-radius: 8px;
   font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2);
@@ -417,14 +422,37 @@ export function installShare(ctx) {
       } catch (err) {
         // AbortError: the user closed the sheet, nothing to do.
         // NotAllowedError: the render outlived the click; fall back to a download.
-        if (err?.name === 'AbortError') shared = true;
+        if (err?.name === 'AbortError') return debug.lastPostcard;
       }
+    }
+    if (!shared && IN_APP) {
+      offerPostcard(file);
+      return debug.lastPostcard;
     }
     if (!shared) download(blob, res.name);
     toast(`${tr('saved')} ${res.name}`, 3200);
     return debug.lastPostcard;
   }
   debug.postcard = postcard;
+
+  let readyFile = null;
+  function setReady(file) {
+    readyFile = file;
+    pop.querySelector('#postcard-ready').hidden = !file;
+  }
+  function offerPostcard(file) {
+    setReady(file);
+    toast(tr('ready'), 3200);
+    openPop('[data-act="send-postcard"]');
+  }
+  async function sendReadyPostcard() {
+    try {
+      await navigator.share({ files: [readyFile] });
+      setReady(null);
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast(tr('failed'), 4000);
+    }
+  }
 
   // ---------------------------------------------------------- popover
   const shareBtn = document.getElementById('share');
@@ -446,6 +474,9 @@ export function installShare(ctx) {
     <div class="share-row" id="postcard-presets">
       ${Object.entries(PRESETS).map(([k, v]) => `<button type="button" class="tool" data-preset="${k}">${v.label}</button>`).join('')}
     </div>
+    <div class="share-row" id="postcard-ready" hidden>
+      <button type="button" class="tool share-send" data-act="send-postcard" data-s="send"></button>
+    </div>
     <p class="share-h" data-s="embed"></p>
     <div class="share-row">
       <textarea class="share-field" id="share-embed" readonly spellcheck="false"></textarea>
@@ -454,7 +485,7 @@ export function installShare(ctx) {
   pop.querySelector('.share-pop-title').textContent = tr('shareTitle');
   pop.querySelector('.share-pop-close').setAttribute('aria-label', tr('close'));
   for (const el of pop.querySelectorAll('[data-s]')) el.textContent = tr(el.dataset.s);
-  for (const el of pop.querySelectorAll('[data-act]')) el.textContent = tr('copy');
+  for (const el of pop.querySelectorAll('[data-act^="copy"]')) el.textContent = tr('copy');
   (document.getElementById('app') ?? document.body).append(pop);
 
   function place() {
@@ -515,9 +546,12 @@ export function installShare(ctx) {
       await flash(btn, l.link);
     } else if (btn.dataset.act === 'copy-embed') {
       await flash(btn, fill().embed);
+    } else if (btn.dataset.act === 'send-postcard') {
+      await sendReadyPostcard();
     } else if (btn.dataset.preset) {
       if (btn.getAttribute('aria-busy') === 'true') return;
       btn.setAttribute('aria-busy', 'true');
+      setReady(null);
       toast(tr('making'), 8000);
       try {
         await postcard(btn.dataset.preset);

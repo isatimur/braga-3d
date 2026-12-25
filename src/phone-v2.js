@@ -451,6 +451,7 @@ export function installPhoneV2() {
   const lateWatch = () => {
     watch($('#offline-open'), ['data-pack-state', 'data-pack-pct'], syncTabs);
     watch($('#offline-panel'), ['hidden'], panelsChanged);
+    watch($('#detail'), ['class', 'hidden'], panelsChanged);
     watch($('#calendar'), ['hidden'], panelsChanged);
     watch($('#hud'), ['data-sheet-id'], panelsChanged);
     const disc = $('#view-discover');
