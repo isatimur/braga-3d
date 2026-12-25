@@ -60,7 +60,7 @@ export async function resolveAsset(url, { origin = apiOrigin() } = {}) {
   if (rel === null) return url;
   const { local, core, state } = await index();
   if (local.has(rel)) return url;
-  const hash = core && state ? core.packHashFor(state, rel, u.searchParams.get('v')) : null;
+  const hash = core && state ? core.packHashFor(state, rel, null) : null;
   if (hash) {
     if (blobs.has(hash)) return blobs.get(hash);
     try {

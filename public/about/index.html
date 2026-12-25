@@ -58,17 +58,17 @@ País: <strong>Portugal</strong></p>
 <tr><td>Wikidata e Wikipedia</td><td>coordenadas e factos dos locais (só factos, sem copiar texto)</td><td>CC0 (Wikidata)</td></tr>
 <tr><td>OSRM (project-osrm.org, FOSSGIS)</td><td>geometria dos percursos</td><td>dados © OpenStreetMap contributors, ODbL 1.0</td></tr>
 <tr><td><a href="https://open-meteo.com/">Open-Meteo</a></td><td>tempo atual no modo «Agora em Braga»</td><td>CC BY 4.0</td></tr>
-<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>aviões perto de Braga (via braga-3d.com)</td><td>adsb.lol: ODbL; adsb.fi: dados abertos, uso pessoal e não comercial; OpenSky: acesso anónimo</td></tr>
-<tr><td>O MINHO</td><td>apenas os títulos do feed RSS público, com ligação à notícia</td><td>os títulos pertencem ao editor</td></tr>
+<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>aviões perto de Braga (só no site)</td><td>adsb.lol: ODbL; adsb.fi: dados abertos, uso pessoal e não comercial; OpenSky: acesso anónimo</td></tr>
+<tr><td>O MINHO</td><td>apenas os títulos do feed RSS público, com ligação à notícia (só no site)</td><td>os títulos pertencem ao editor</td></tr>
 </tbody>
 </table>
-<p>As personagens e os veículos 3D do jogo são ficções geradas para este projeto com ferramentas de inteligência artificial (Higgsfield, a partir de descrições escritas; nenhuma representa uma pessoa real ou uma marca). Os vídeos são ligações para o YouTube; pertencem aos seus canais. O guia por voz e texto usa o modelo Claude, da Anthropic, com os dados verificados deste site.</p>
+<p>As personagens e os veículos 3D do jogo são ficções geradas para este projeto com ferramentas de inteligência artificial (Higgsfield, a partir de descrições escritas; nenhuma representa uma pessoa real ou uma marca). Os vídeos são ligações para o YouTube; pertencem aos seus canais. O guia por voz e texto só funciona no site, em fase de teste. Usa o modelo Claude, da Anthropic, com os dados verificados deste site.</p>
 <p>Onde os dados são estimados (por exemplo, a altura de um edifício que o OpenStreetMap não indica), o ficheiro de dados diz qual é a fonte da estimativa.</p>
 
 <h2>Onde os dados estão alojados</h2>
 <ul>
 <li><strong>Vercel</strong> aloja o site braga-3d.com: os ficheiros do mapa, as fotografias, os modelos 3D e as funções de servidor em <code>api/</code> (guia, notícias, aviões, percursos de voo, relatórios de erros e a conversa na janela). Estas funções não têm base de dados; os limites de pedidos ficam na memória da própria função. Os registos de pedidos ficam na Vercel. Contagem de visitas: Vercel Web Analytics, sem cookies.</li>
-<li><strong>Cloudflare Workers</strong> corre o serviço «passeio em conjunto» (<code>p3d-social</code>, em workers.dev), que usa Durable Objects com armazenamento SQLite para as salas. Está em fase de teste, só para quem abre uma ligação de teste ou um convite. Guarda por pouco tempo dados mínimos da sala (veja a <a href="/privacy.html" data-keep-lang>página de privacidade</a>).</li>
+<li><strong>Cloudflare Workers</strong> corre o serviço «passeio em conjunto» (<code>p3d-social</code>, em workers.dev), que usa Durable Objects com armazenamento SQLite para as salas. Só funciona no site, em fase de teste, para quem abre uma ligação de teste ou um convite. Guarda por pouco tempo dados mínimos da sala (veja a <a href="/privacy.html" data-keep-lang>página de privacidade</a>).</li>
 <li><strong>Anthropic</strong> recebe a pergunta ao guia (a API do Claude). <strong>Telegram</strong> entrega ao responsável os relatórios de erros e as mensagens da conversa na janela.</li>
 </ul>
 <p>O código não indica a região de alojamento, por isso não indicamos nenhuma região aqui.</p>
@@ -111,17 +111,17 @@ Country: <strong>Portugal</strong></p>
 <tr><td>Wikidata and Wikipedia</td><td>place coordinates and facts (facts only, no copied text)</td><td>CC0 (Wikidata)</td></tr>
 <tr><td>OSRM (project-osrm.org, FOSSGIS)</td><td>route geometry</td><td>data © OpenStreetMap contributors, ODbL 1.0</td></tr>
 <tr><td><a href="https://open-meteo.com/">Open-Meteo</a></td><td>current weather in the "Now in Braga" mode</td><td>CC BY 4.0</td></tr>
-<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>aircraft near Braga (through braga-3d.com)</td><td>adsb.lol: ODbL; adsb.fi: open data, personal and non-commercial use; OpenSky: anonymous access</td></tr>
-<tr><td>O MINHO</td><td>headlines only, from the public RSS feed, each linked to the story</td><td>the headlines belong to the publisher</td></tr>
+<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>aircraft near Braga (website only)</td><td>adsb.lol: ODbL; adsb.fi: open data, personal and non-commercial use; OpenSky: anonymous access</td></tr>
+<tr><td>O MINHO</td><td>headlines only, from the public RSS feed, each linked to the story (website only)</td><td>the headlines belong to the publisher</td></tr>
 </tbody>
 </table>
-<p>The game's characters and 3D vehicles are fictional. We generated them for this project with AI tools (Higgsfield, from written prompts; none shows a real person or a brand). Videos are links to YouTube and belong to their channels. The voice and text guide uses Anthropic's Claude model, grounded in this site's checked data.</p>
+<p>The game's characters and 3D vehicles are fictional. We generated them for this project with AI tools (Higgsfield, from written prompts; none shows a real person or a brand). Videos are links to YouTube and belong to their channels. The voice and text guide works only on the website, in a trial. It uses Anthropic's Claude model, grounded in this site's checked data.</p>
 <p>Where a figure is an estimate (for example the height of a building that OpenStreetMap does not give), the data file names the source of the estimate.</p>
 
 <h2>Where the data is hosted</h2>
 <ul>
 <li><strong>Vercel</strong> hosts braga-3d.com: the map files, photos, 3D models and the server functions in <code>api/</code> (guide, news, aircraft, flight routes, map-fix reports and the window chat). These functions have no database; their rate limits live in the memory of the function itself. Request logs stay with Vercel. Visit counts come from Vercel Web Analytics, without cookies.</li>
-<li><strong>Cloudflare Workers</strong> runs the "walk together" service (<code>p3d-social</code>, on workers.dev). It uses Durable Objects with SQLite storage for the rooms. It is in a trial, only for people who open a trial or invitation link. It keeps a small amount of room data for a short time (see the <a href="/privacy.html" data-keep-lang>privacy page</a>).</li>
+<li><strong>Cloudflare Workers</strong> runs the "walk together" service (<code>p3d-social</code>, on workers.dev). It uses Durable Objects with SQLite storage for the rooms. It works only on the website, in a trial, for people who open a trial or invitation link. It keeps a small amount of room data for a short time (see the <a href="/privacy.html" data-keep-lang>privacy page</a>).</li>
 <li><strong>Anthropic</strong> receives your question to the guide (the Claude API). <strong>Telegram</strong> delivers map-fix reports and window-chat messages to the operator.</li>
 </ul>
 <p>The code does not name a hosting region, so this page names none.</p>
@@ -164,17 +164,17 @@ Country: <strong>Portugal</strong></p>
 <tr><td>Wikidata и Wikipedia</td><td>координаты и факты о местах (только факты, без копирования текста)</td><td>CC0 (Wikidata)</td></tr>
 <tr><td>OSRM (project-osrm.org, FOSSGIS)</td><td>геометрия маршрутов</td><td>данные © участники OpenStreetMap, ODbL 1.0</td></tr>
 <tr><td><a href="https://open-meteo.com/">Open-Meteo</a></td><td>текущая погода в режиме «Сейчас в Браге»</td><td>CC BY 4.0</td></tr>
-<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>самолёты над Брагой (через braga-3d.com)</td><td>adsb.lol: ODbL; adsb.fi: открытые данные, личное некоммерческое использование; OpenSky: анонимный доступ</td></tr>
-<tr><td>O MINHO</td><td>только заголовки из публичной RSS-ленты со ссылкой на материал</td><td>заголовки принадлежат издателю</td></tr>
+<tr><td>adsb.lol, adsb.fi, OpenSky</td><td>самолёты над Брагой (только на сайте)</td><td>adsb.lol: ODbL; adsb.fi: открытые данные, личное некоммерческое использование; OpenSky: анонимный доступ</td></tr>
+<tr><td>O MINHO</td><td>только заголовки из публичной RSS-ленты со ссылкой на материал (только на сайте)</td><td>заголовки принадлежат издателю</td></tr>
 </tbody>
 </table>
-<p>Персонажи и 3D-транспорт игры вымышленные. Мы создали их для проекта с помощью ИИ-инструментов (Higgsfield, по текстовым описаниям; никто из них не изображает реального человека или бренд). Видео — ссылки на YouTube, они принадлежат своим каналам. Голосовой и текстовый гид использует модель Claude от Anthropic и проверенные данные этого сайта.</p>
+<p>Персонажи и 3D-транспорт игры вымышленные. Мы создали их для проекта с помощью ИИ-инструментов (Higgsfield, по текстовым описаниям; никто из них не изображает реального человека или бренд). Видео — ссылки на YouTube, они принадлежат своим каналам. Голосовой и текстовый гид работает только на сайте, в режиме испытания. Он использует модель Claude от Anthropic и проверенные данные этого сайта.</p>
 <p>Если число — оценка (например, высота здания, которой нет в OpenStreetMap), файл данных называет источник оценки.</p>
 
 <h2>Где хранятся данные</h2>
 <ul>
 <li><strong>Vercel</strong> размещает braga-3d.com: файлы карты, фотографии, 3D-модели и серверные функции в <code>api/</code> (гид, новости, самолёты, маршруты рейсов, сообщения об ошибках карты и чат у окна). У этих функций нет базы данных; лимиты запросов живут в памяти самой функции. Журналы запросов остаются у Vercel. Счётчик посещений — Vercel Web Analytics, без cookie.</li>
-<li><strong>Cloudflare Workers</strong> запускает сервис «прогулка вместе» (<code>p3d-social</code>, на workers.dev). Он держит комнаты в Durable Objects с хранилищем SQLite. Он проходит испытание и работает только по пробной ссылке или приглашению. Он недолго хранит минимум данных комнаты (см. <a href="/privacy.html" data-keep-lang>страницу конфиденциальности</a>).</li>
+<li><strong>Cloudflare Workers</strong> запускает сервис «прогулка вместе» (<code>p3d-social</code>, на workers.dev). Он держит комнаты в Durable Objects с хранилищем SQLite. Он работает только на сайте, в режиме испытания, по пробной ссылке или приглашению. Он недолго хранит минимум данных комнаты (см. <a href="/privacy.html" data-keep-lang>страницу конфиденциальности</a>).</li>
 <li><strong>Anthropic</strong> получает ваш вопрос гиду (API Claude). <strong>Telegram</strong> доставляет оператору сообщения об ошибках карты и сообщения чата у окна.</li>
 </ul>
 <p>Код не называет регион размещения, поэтому здесь регион не указан.</p>

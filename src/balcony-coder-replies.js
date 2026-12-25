@@ -109,9 +109,9 @@ export const REPLIES = {
     ru: ['привет!', 'хай. давай', 'о, нашёл моё окно', 'привет. спрашивай, сделаю вид что знаю'],
   },
   who: {
-    en: ['the one who builds this map. well, a scripted copy. the real one is fixing shadows somewhere', 'I build these city maps with Claude Code. you found the easter egg', 'a builder behind a window. that is the whole bio'],
-    pt: ['quem constrói este mapa. bem, uma cópia com falas escritas. o verdadeiro está algures a corrigir sombras', 'faço estes mapas de cidades com o Claude Code. encontraste o easter egg', 'um construtor atrás de uma janela. é a biografia toda'],
-    ru: ['тот, кто строит эту карту. ну, его заскриптованная копия. настоящий где-то тени чинит', 'делаю эти карты городов вместе с Claude Code. ты нашёл пасхалку', 'строитель за окном. вся биография'],
+    en: ['the one who builds this map. well, a scripted copy. the real one is fixing shadows somewhere', 'I build these city maps with Claude Code. this is my desk', 'a builder behind a window. that is the whole bio'],
+    pt: ['quem constrói este mapa. bem, uma cópia com falas escritas. o verdadeiro está algures a corrigir sombras', 'faço estes mapas de cidades com o Claude Code. esta é a minha secretária', 'um construtor atrás de uma janela. é a biografia toda'],
+    ru: ['тот, кто строит эту карту. ну, его заскриптованная копия. настоящий где-то тени чинит', 'делаю эти карты городов вместе с Claude Code. вот мой стол', 'строитель за окном. вся биография'],
   },
   doing: {
     en: ['fixing layers. there were layers sticking out everywhere', 'one more fix and I am done (not really)', 'telling Claude Code "давай делай не спрашивай". it works', 'porting a fix from Porto back to Braga'],
@@ -169,9 +169,9 @@ export const REPLIES = {
     ru: ['третий кофе. никому не говори', 'галан и паштел-де-ната. вот и всё топливо', 'пообедаю после этого коммита. (говорил это два часа назад)'],
   },
   time: {
-    en: ['it is always deploy o clock here', 'night is best. fewer pings, more commits', 'I sit here day and night. easter egg duty'],
-    pt: ['aqui é sempre hora de deploy', 'a noite é melhor. menos mensagens, mais commits', 'fico aqui dia e noite. dever de easter egg'],
-    ru: ['тут всегда время деплоя', 'ночью лучше всего. меньше пингов, больше коммитов', 'сижу тут днём и ночью. служба пасхалки'],
+    en: ['it is always deploy o clock here', 'night is best. fewer pings, more commits', 'I sit here day and night. window duty'],
+    pt: ['aqui é sempre hora de deploy', 'a noite é melhor. menos mensagens, mais commits', 'fico aqui dia e noite. de serviço à janela'],
+    ru: ['тут всегда время деплоя', 'ночью лучше всего. меньше пингов, больше коммитов', 'сижу тут днём и ночью. дежурю у окна'],
   },
   thanks: {
     en: ['anytime!', 'thanks for walking around the city', 'glad you like it. tell a friend'],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apiOrigin, liveUrl, hangPoint, layoutPoints, pickOrnaments, missingImages, arrivals, assignCells, ONE_TREE_ORIGIN, LOW_Y, HIGH_Y, IMG_BATCH, OUT_M, ORNAMENT_M } from '../src/one-tree-core.js';
+import { apiOrigin, liveUrl, hangPoint, layoutPoints, pickOrnaments, missingImages, arrivals, assignCells, sendReport, ONE_TREE_ORIGIN, LOW_Y, HIGH_Y, IMG_BATCH, OUT_M, ORNAMENT_M } from '../src/one-tree-core.js';
 
 const TOP = 27.2;
 const coneR = (y) => 6.5 * Math.pow(1 - y / TOP, 0.8);
@@ -59,6 +59,7 @@ test('pickOrnaments: Braga first, then the world tree, no repeats, ornaments onl
   const out = pickOrnaments(own, fill, 4);
   assert.deepEqual(out.map((o) => [o.id, o.room]), [['braga-0001', 'braga'], ['shared-001', 'braga'], ['world-0001', 'main'], ['world-0002', 'main']]);
   assert.deepEqual(pickOrnaments(null, undefined, 10), []);
+  assert.deepEqual(pickOrnaments(own, fill, 3, ['shared-001']).map((o) => o.id), ['braga-0001', 'world-0001', 'world-0002'], 'a reported ornament goes and another takes its place');
 });
 
 test('missingImages: only ids without an image, in batches the API takes', () => {
@@ -87,4 +88,18 @@ test('assignCells: an ornament keeps its atlas cell, freed cells are reused, cap
   assert.ok(!second.cells.has('a'));
   assert.ok(!second.cells.has('e'));
   assert.equal(new Set(second.cells.values()).size, second.cells.size);
+});
+
+test('sendReport: one POST for the ornament, also on iOS 15 where AbortSignal.timeout is missing', async (t) => {
+  const { timeout } = AbortSignal;
+  AbortSignal.timeout = undefined;
+  t.after(() => { AbortSignal.timeout = timeout; });
+  const calls = [];
+  await sendReport('https://tree.example', 'a-1', { send: async (url, init) => { calls.push([url, init.method, init.mode]); } });
+  assert.deepEqual(calls, [['https://tree.example/api/o/a-1/report', 'POST', 'no-cors']]);
+});
+
+test('sendReport: a silent server ends in an error, not in a wait without end', async () => {
+  const silent = (url, { signal }) => new Promise((_, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); });
+  await assert.rejects(sendReport('https://tree.example', 'a-1', { send: silent, timeoutMs: 10 }));
 });

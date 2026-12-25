@@ -14,6 +14,8 @@ const STATUS_GIVE_UP_MS = 4 * 60000;
 const GLOW_S = 9;
 const FETCH_TIMEOUT_MS = 9000;
 const MINE_KEY = 'braga-onetree-mine';
+const REPORTED_KEY = 'braga-onetree-reported';
+const REPORTED_MAX = 200;
 
 async function getJson(url) {
   const ctl = new AbortController();
@@ -42,6 +44,14 @@ function readMine() {
 
 function writeMine(list) {
   try { localStorage.setItem(MINE_KEY, JSON.stringify(list.slice(-20))); } catch { return; }
+}
+
+function readReported() {
+  try { return JSON.parse(localStorage.getItem(REPORTED_KEY) || '[]').filter((id) => typeof id === 'string'); } catch { return []; }
+}
+
+function writeReported(list) {
+  try { localStorage.setItem(REPORTED_KEY, JSON.stringify(list.slice(-REPORTED_MAX))); } catch { return; }
 }
 
 function ornamentMaterial(texture, cellScale) {
@@ -116,6 +126,7 @@ export function createOneTree({ scene, dressing, walk, hud, lite = false, toast 
   const at = new THREE.Vector3();
   const scale = new THREE.Vector3();
   let points = new Map();
+  let reported = readReported();
 
   function cellOrigin(cell) {
     const col = cell % perRow, row = Math.floor(cell / perRow);
@@ -179,7 +190,7 @@ export function createOneTree({ scene, dressing, walk, hud, lite = false, toast 
       ]);
       if (!own && !fill) return;
       frozen = !!(own?.frozen || own?.paused);
-      const next = pickOrnaments(own?.items, fill?.items, capacity);
+      const next = pickOrnaments(own?.items, fill?.items, capacity, reported);
       const news = arrivals(shown, next);
       await fetchImages(next);
       const assigned = assignCells(next.filter((o) => images.has(o.id)), cells, capacity);
@@ -258,18 +269,38 @@ export function createOneTree({ scene, dressing, walk, hud, lite = false, toast 
 
   async function openPad() {
     if (padOpen) return;
-    if (frozen) { toast(t('Ёлка закрыта до следующего Рождества'), 4000); return; }
     padOpen = true;
     try {
+      if (frozen) {
+        if (reportable().length) await reportOne({ closed: true });
+        else toast(t('Ёлка закрыта до следующего Рождества'), 4000);
+        return;
+      }
       pad ??= await import('./one-tree-pad.js');
-      const sent = await pad.openOrnamentPad({ origin, room: OWN_ROOM, toast });
-      if (sent) watch(sent);
+      const done = await pad.openOrnamentPad({ origin, room: OWN_ROOM, toast });
+      if (done?.report) await reportOne();
+      else if (done) watch(done);
     } catch (e) {
       console.warn('[braga] one tree pad failed', e);
       toast(t('Не удалось отправить игрушку'), 4000);
     } finally {
       padOpen = false;
     }
+  }
+
+  const reportable = () => (shown ?? []).filter((o) => images.has(o.id)).map(({ id, name }) => ({ id, name, src: images.get(id).src }));
+
+  async function reportOne({ closed = false } = {}) {
+    const ornaments = reportable();
+    if (!ornaments.length) { toast(t('Игрушки ещё загружаются, попробуйте чуть позже'), 4000); return; }
+    const { openReportDialog } = await import('./one-tree-report.js');
+    const id = await openReportDialog({ origin, ornaments, toast, closed });
+    if (!id) return;
+    reported = [...reported, id];
+    writeReported(reported);
+    shown = shown.filter((o) => o.id !== id);
+    layout();
+    refetch();
   }
 
   function watch({ id, token }) {

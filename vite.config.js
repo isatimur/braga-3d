@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { cpSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { dropTrialData, withoutTrials } from './scripts/app-trials.mjs';
 import { fitsHash } from './scripts/fits-hash.mjs';
 import { networkHash } from './scripts/network-hash.mjs';
 import { writePackManifest, classify, mb } from './scripts/pack-manifest.mjs';
@@ -96,6 +97,7 @@ function copyRuntimeData(known, phone = false) {
         });
         console.log(`[copy-runtime-data] copied ${dir}/ -> ${outDir}/${dir}/`);
       }
+      if (phone) dropTrialData(resolve(ROOT, outDir));
     },
   };
 }
@@ -134,6 +136,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       // the native shell draws the page under the status bar: ask for the insets (env(safe-area-inset-*))
       phone && { name: 'phone-viewport', transformIndexHtml: (html) => html.replace('initial-scale=1.0"', 'initial-scale=1.0, viewport-fit=cover"') },
+      phone && withoutTrials(),
       copyRuntimeData(known, phone), packManifest(mode === 'development' ? '' : dataVersion(ROOT)), localNews()],
   };
 });

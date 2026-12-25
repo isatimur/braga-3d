@@ -47,6 +47,14 @@ test('a downloaded file answers from the pack as a blob: URL, read once', async 
   assert.equal(blobUrls.length, 1);
 });
 
+test('a downloaded file opens when the website has a newer data version than the app', async () => {
+  const cache = await caches.open(core.PACK_CACHE);
+  const state = await core.readState(cache, NATIVE_SCOPE);
+  await core.writeState(cache, NATIVE_SCOPE, { ...state, dataV: 'site' });
+  packChanged();
+  assert.match(await resolveAsset('capacitor://localhost/data/tiles/3_4.json?v=app', { origin: SITE }), /^blob:/);
+});
+
 test('other origins pass through', async () => {
   assert.equal(await resolveAsset('https://i.ytimg.com/vi/x/hq.jpg', { origin: SITE }), 'https://i.ytimg.com/vi/x/hq.jpg');
 });

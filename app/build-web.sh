@@ -8,11 +8,11 @@
 set -e
 APP=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$APP/.." && pwd)
-( cd "$ROOT" && npm run build:phone )
+( cd "$ROOT" && npm run build:phone && node scripts/check-app-build.mjs )
 rm -rf "$APP/www"
 mkdir -p "$APP/www"
 cp -R "$ROOT/dist-phone/." "$APP/www/"
 # the service worker and the crawler files do nothing in the app
-rm -rf "$APP/www/sw.js" "$APP/www/robots.txt" "$APP/www/sitemap.xml" "$APP/www/og" "$APP/www/p" "$APP/www/route" "$APP/www/404.html"
+rm -rf "$APP/www/sw.js" "$APP/www/robots.txt" "$APP/www/sitemap.xml" "$APP/www/og" "$APP/www/p" "$APP/www/route" "$APP/www/404.html" "$APP/www/report" "$APP/www/qr"
 du -sh "$APP/www"
 ( cd "$APP" && npx cap sync ios )
