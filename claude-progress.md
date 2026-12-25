@@ -22,6 +22,7 @@ updates it automatically.
 - `scripts/fetch-roofs.mjs` reads the Ortofotos 2025 of the DGT (CC BY 4.0, open WMS, 28 sheets at 0.75 m, cached in `data/.cache/ortos2025`). Each roof takes the mean of its sunlit pixels, away from its edge and without leaves. Haze is removed, tiles get their warmth back, and 64 colours remain. 99 % of the core OpenStreetMap buildings and 97 % of the Microsoft ones have a colour.
 - One byte per building travels inside `buildings.json`, `buildings.bin.gz` (+17 KB) and `buildings-ms.json`. After `fetch-buildings` or `fetch-ms-buildings`, run `fetch-roofs` and `pack-buildings` again; a unit test fails when the counts differ.
 - Only the core has real roofs. The streamed tiles round it still draw invented colours.
+- In December the city still looked grey: winter put a blue-white dusting on every roof and pavement. Snow almost never lies in the centre of Braga, so the dusting is gone (`src/scene.js`, `src/seasons.js`). Snow stays on the high ground (Sameiro, the top of Bom Jesus), and flakes still fall.
 - Other open sources checked: the DGT "Mapa de Construções LiDAR 2024" (CC BY, no account, outlines without heights) shows 136 cells of 100 m where we draw too little, 32 in the centre: next step. Contours of the DGT are 1:50 000, too coarse. GlobalBuildingAtlas heights are for non-commercial use only. LiDAR terrain and surface models (50 cm, CC BY) still need an account.
 
 ### Feet on the ground, fewer twins, round bulbs (2026-12-25, branch polish-trio)

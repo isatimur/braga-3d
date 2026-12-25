@@ -210,8 +210,7 @@ export function createSurfaces(shared, { lite = false } = {}) {
   const standard = (name, options, edit) => {
     const material = new THREE.MeshStandardMaterial({ metalness: 0, ...options });
     material.name = name;
-    material.defines = { ...material.defines, BRG_NO_DUST: '' };
-    if (NEVER_PUDDLES.has(name)) material.defines.BRG_WATER = '';
+    if (NEVER_PUDDLES.has(name)) material.defines = { ...material.defines, BRG_WATER: '' };
     return patch(material, shared, edit);
   };
   const ground = standard('ground', { map: shared.tGround.value, roughness: 0.96 }, (s) => {

@@ -51,8 +51,8 @@ export const FOG_UNIFORMS = {
 //                z wetness 0..1, w rain 0..1 (rings on the water)
 //   seasonW:     the season blend [spring, summer, fall, winter], sums to 1
 //                (src/seasons.js); foliage, ground and snow all read it
-//   seasonSnow:  x settled snow on high ground 0..1, y dusting on roofs
-//                0..1, z snow line (world y), w frost on low ground 0..1
+//   seasonSnow:  x settled snow on high ground 0..1, y unused,
+//                z snow line (world y), w frost on low ground 0..1
 export const WEATHER_UNIFORMS = {
   tCloud: { value: null },
   cloudParams: { value: { x: 0, y: 0, z: 0, w: 0 } },
@@ -213,23 +213,18 @@ ${SEASON_GLSL}
   // Wet ground after rain: up-facing surfaces (streets, squares, roofs)
   // darken and turn glossy, with smoother puddles in patches.
   // Winter (src/seasons.js): settled snow on up-facing surfaces above the
-  // snow line (Sameiro, the top of Bom Jesus), broken up by noise; a light
-  // dusting on roofs and paving city-wide (every lit material except those
-  // that define BRG_NO_DUST: the ground, the trees); a
-  // faint frost on low ground. Water (BRG_WATER) takes neither snow nor
-  // the wet-ground darkening.
+  // snow line (Sameiro, the top of Bom Jesus), broken up by noise; a
+  // faint frost on low ground. The roofs of the city stay clear. Water
+  // (BRG_WATER) takes neither snow nor the wet-ground darkening.
   C.lights_physical_fragment += `
 #if defined( USE_FOG ) && !defined( BRG_WATER )
-if (seasonSnow.x + seasonSnow.y + seasonSnow.w > 0.001) {
+if (seasonSnow.x + seasonSnow.w > 0.001) {
   vec3 brgSN = (vec4(normal, 0.0) * viewMatrix).xyz;
   float brgN = texture2D(tCloud, vFogWorld.xz * 0.021).b;
   float brgN2 = texture2D(tCloud, vFogWorld.xz * 0.093 + 0.37).b;
   float brgUp = smoothstep(0.42, 0.86, brgSN.y + (brgN2 - 0.5) * 0.25);
   float brgAlt = smoothstep(seasonSnow.z - 3.0, seasonSnow.z + 6.0, vFogWorld.y + (brgN - 0.5) * 14.0);
   float brgSnow = seasonSnow.x * brgAlt;
-  #ifndef BRG_NO_DUST
-  brgSnow = max(brgSnow, seasonSnow.y * (0.45 + 0.55 * smoothstep(0.35, 0.75, brgN2 * 0.7 + brgN * 0.3)));
-  #endif
   brgSnow *= brgUp;
   float brgFrost = seasonSnow.w * brgUp * smoothstep(0.45, 0.75, brgN2) * (1.0 - brgAlt);
   // r18x lights the diffuse term from diffuseContribution (diffuseColor
@@ -1387,8 +1382,6 @@ export function createGround(terrain, opts = {}) {
     polygonOffsetUnits: 4,
   });
   mat.name = 'ground';
-  // winter: settled snow above the snow line and frost, no roof dusting
-  mat.defines = { BRG_NO_DUST: '' };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader

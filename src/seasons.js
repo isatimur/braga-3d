@@ -15,7 +15,7 @@
 //     meadows follow the same weights;
 //   - ground (scene.js): grass and field tints, the woods turning in patches;
 //   - snow (scene.js chunk patch): settled snow above ~450 m (Sameiro, the
-//     top of Bom Jesus), a light dusting on the roofs, frost below;
+//     top of Bom Jesus), frost below; the roofs of the city stay clear;
 //   - light (scene.js applySeason): sun height and bearing, colour
 //     temperature and haze on top of the time of day and the weather;
 //   - particles: petals in spring and leaves in autumn (leaves.js), slow
@@ -255,7 +255,6 @@ export function createSeasons({ renderer, scene, camera, atmosphere, nature, fx,
     SW.w = wi;
     const sm = THREE.MathUtils.smoothstep;
     SN.x = sm(wi, 0.35, 0.95);
-    SN.y = 0.34 * sm(wi, 0.4, 1);
     SN.w = 0.35 * wi;
     atmosphere.setSeason(weights);
 

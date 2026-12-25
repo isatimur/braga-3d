@@ -2007,7 +2007,7 @@
       "priority": 93,
       "area": "graphics",
       "title": "Roofs in the colour they have on the 2025 aerial photo",
-      "user_visible_behavior": "In the core of the map, tiled, white and grey roofs stand where they stand in Braga.",
+      "user_visible_behavior": "In the core of the map, tiled, white and grey roofs stand where they stand in Braga. In winter no snow hides them.",
       "status": "passing",
       "verification": [
         "npm run verify",

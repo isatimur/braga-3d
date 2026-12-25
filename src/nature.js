@@ -1484,7 +1484,6 @@ float brgLeaf(vec3 p) {
 function treeMaterial(uniforms, s) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
   mat.name = 'trees';
-  mat.defines = { BRG_NO_DUST: '' }; // crowns take snow only above the snow line
   const su = seasonUniforms(s);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, su);
