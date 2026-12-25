@@ -56,6 +56,8 @@ const PLACE_M = 25; // a place this near offers its card
 const RIDE_BACK = 1.5 * M;
 const RIDE_BRAKE = 7 * M;
 const RIDE_DRAG = 0.3;
+const HOUSE_REACH = 30 * M;
+const STREET_ROOM = 1.2 * M;
 const RIDE_BODY = 0.4 * M;
 const RIDE_TILT = 0.2;
 const GRAVITY = 9.8;
@@ -93,7 +95,7 @@ const KEYS = {
 // place sheet (placeInfo(i) → { name, short, image, fallback } | null), the
 // report button becomes a menu item, a drag past the stick ring runs, and
 // the hint shows once per device as a toast. Without it: today's HUD.
-export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, places = () => [], street = () => null, water = () => null, reducedMotion = false, night = () => 0, bounds = null, onEnter, onExit, onPlace, onReport, hud = null, placeInfo = null }) {
+export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = null, houses = () => null, places = () => [], street = () => null, water = () => null, reducedMotion = false, night = () => 0, bounds = null, onEnter, onExit, onPlace, onReport, hud = null, placeInfo = null }) {
   // Open water blocks the walker, but not where a street, a sidewalk or a
   // paved square is drawn over it (a bridge, a quay).
   let wet = null;
@@ -121,7 +123,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     return false;
   };
   const also = (x, z) => wetAt(x, z) || inBlocker(x, z);
-  let collider = createCollider(polys, 8, also, open);
+  let collider = createCollider(polys, 8, also, open, houses);
   let seatCount = 0;
   let solidCount = 0; // furniture obstacles in the collider
   // The street layer may arrive after this module, or be switched off. At
@@ -342,17 +344,28 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
   // walk mode at once), so update() reads it again until it is in.
   let streetSeen = null;
   let streetSolids = []; // the furniture and seated people the collider holds beside `polys`
+  function stepOut(reach, step = 0.1 * M, room = 0) {
+    if (!active) return;
+    const body = ride ? RIDE_BODY : BODY;
+    if (!collider.blocked(pos.x, pos.z, body)) return;
+    const free = (room > body && collider.freeNear(pos.x, pos.z, room, reach, step)) || collider.freeNear(pos.x, pos.z, body, reach, step);
+    if (free) { pos.x = free.x; pos.z = free.z; }
+  }
+  let housesSeen = 0;
+  function leaveNewHouse() {
+    const count = houses()?.count ?? 0;
+    if (count === housesSeen) return;
+    housesSeen = count;
+    stepOut(HOUSE_REACH, 0.25 * M, STREET_ROOM);
+  }
   // Houses built after the walk started (main.js nearFirst): they join the
   // solids and the collider is made again. A walker who now stands in one
   // steps out of it.
   function addSolids(more) {
     if (!more?.length) return;
     for (const p of more) polys.push(p);
-    collider = createCollider([...polys, ...streetSolids], 8, also, open);
-    if (active && collider.blocked(pos.x, pos.z, BODY)) {
-      const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);
-      if (free) { pos.x = free.x; pos.z = free.z; }
-    }
+    collider = createCollider([...polys, ...streetSolids], 8, also, open, houses);
+    stepOut(4 * M);
   }
   function readStreet() {
     readLanes();
@@ -381,12 +394,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     }
     solidCount = extra.length - before;
     streetSolids = extra;
-    collider = createCollider([...polys, ...extra], 8, also, open);
+    collider = createCollider([...polys, ...extra], 8, also, open, houses);
     // a walker who now stands in a new obstacle steps out of it
-    if (active && collider.blocked(pos.x, pos.z, BODY)) {
-      const free = collider.freeNear(pos.x, pos.z, BODY, 4 * M, 0.1 * M);
-      if (free) { pos.x = free.x; pos.z = free.z; }
-    }
+    stepOut(4 * M);
   }
   // People and vehicles are bodies too: the walker cannot stand inside one.
   // Their places come from the instance matrices the crowd and the traffic
@@ -1196,6 +1206,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
 
   function update(dt) {
     if (!active) return false;
+    leaveNewHouse();
     readPad(dt);
     if (!active) return false;
     easeLook(dt);

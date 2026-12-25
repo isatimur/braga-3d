@@ -282,13 +282,15 @@ At build time the DGT Ortofotos 2021 (Direção-Geral do Território, CC BY 4.0,
 
 Roof colours (`roofs` and `roofPalette` in `data/buildings.json` and `data/buildings-ms.json`): measured on the Ortofotos 2025 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://geo.dgterritorio.gov.pt/wms/ortos2025 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish one colour per building, not the imagery. Tool: `scripts/fetch-roofs.mjs`.
 
-`data/traced/*.json` and `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.
+The `avenida-*.json` and `centre-*.json` files in `data/traced/` and their part of `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.
+
+`data/traced/street-rows.json` (also merged with `k: "dgt"`): rows of houses cut out of the "Mapa de Construções LiDAR 2024" of the Direção-Geral do Território, licence CC BY 4.0 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". The survey merges neighbours; we cut each row into single houses along its street, so the walls between houses and all heights are estimates. Tool: `scripts/street-rows.mjs`.
 
 ## Sources used only to check coverage
 
 `scripts/check-coverage.mjs` compares the drawn buildings with other open sources. It reads them from a cache or from `/tmp`; none of their data is in the site: Overture Maps buildings 2026-11-18.0 (ODbL for the OSM and Microsoft parts; it holds no building here that those two do not) and the GHSL built-up surface GHS-BUILT-S R2023A, 10 m, epoch 2018 (European Commission JRC, CC BY 4.0).
 
-Checked and not used: DGT LiDAR 2024-25 (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Maps, Google 3D tiles and Apple data (forbidden).
+Checked and not used: the DGT LiDAR 2024-25 point clouds and height models (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Maps, Google 3D tiles and Apple data (forbidden).
 
 ## Street mission characters
 

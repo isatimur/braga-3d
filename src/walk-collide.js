@@ -44,12 +44,14 @@ export function gatePiers(outline, open = 0.5) {
 // also(x, z): an extra rule that blocks a point (walk mode: open water).
 // open: outlines that are free even inside a building (the passages through
 // houses, src/passages.js corridors).
-export function createCollider(polys, cell = 8, also = null, open = null) {
+export function createCollider(polys, cell = 8, also = null, open = null, laterHouses = null) {
   const gaps = open?.length ? createCollider(open, cell) : null;
   const grid = new Map();
   const list = [];
-  for (const src of polys || []) {
-    if (!src || src.length < 3) continue;
+  for (const src of polys || []) add(src);
+
+  function add(src) {
+    if (!src || src.length < 3) return;
     const xs = new Float64Array(src.length);
     const zs = new Float64Array(src.length);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -62,7 +64,7 @@ export function createCollider(polys, cell = 8, also = null, open = null) {
       if (z < z0) z0 = z;
       if (z > z1) z1 = z;
     }
-    if (!Number.isFinite(x0)) continue;
+    if (!Number.isFinite(x0)) return;
     const id = list.push({ xs, zs, x0, x1, z0, z1 }) - 1;
     for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) {
       for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) {
@@ -88,9 +90,8 @@ export function createCollider(polys, cell = 8, also = null, open = null) {
   // the point is inside a building
   function inside(x, z) {
     const bucket = grid.get(Math.floor(x / cell) + ',' + Math.floor(z / cell));
-    if (!bucket) return false;
-    for (const id of bucket) if (inPoly(list[id], x, z)) return !(gaps && gaps.inside(x, z));
-    return false;
+    const built = bucket?.some((id) => inPoly(list[id], x, z)) || laterHouses?.()?.inside(x, z);
+    return !!built && !(gaps && gaps.inside(x, z));
   }
 
   // a body of radius r at the point touches a building: the centre and
@@ -150,5 +151,5 @@ export function createCollider(polys, cell = 8, also = null, open = null) {
     return null;
   }
 
-  return { inside, blocked, move, freeNear, count: list.length };
+  return { add, inside, blocked, move, freeNear, get count() { return list.length; } };
 }

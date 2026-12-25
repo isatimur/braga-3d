@@ -2035,6 +2035,25 @@
         "2026-12-25: a bot that only follows the arrow served four of five neighbours in three rides of three, 297 to 315 points in about 155 s; phone and desktop pictures viewed"
       ],
       "notes": "Portuguese texts and voices await a native reader. The scores worker needs a deploy."
+    },
+    {
+      "id": "street-rows",
+      "priority": 95,
+      "area": "graphics",
+      "title": "The missing rows of houses in the centre",
+      "user_visible_behavior": "Blocks of the centre that were empty ground have their rows of houses, back buildings and gardens.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/street-rows-core.test.mjs",
+        "node scripts/check-walk.mjs --budget only --base <build>/",
+        "node scripts/check-castanhas.mjs --base <build>/"
+      ],
+      "evidence": [
+        "2026-12-25: outlines drawn over the 2025 photo lie on the rows; the same views from the air and the street on main and on this branch",
+        "2026-12-25: 979 of 980 new houses within 900 m of the centre stop the walker; the chestnut run still reaches 4 of 5 stops; walk budget 83 % of calls and 91 % of triangles on the desktop profile"
+      ],
+      "notes": "House widths and heights are estimates until the DGT LiDAR surface model is available."
     }
   ]
 }

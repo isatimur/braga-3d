@@ -17,6 +17,17 @@ updates it automatically.
 
 ## Session Log
 
+### The missing rows of houses (2026-12-25, branch missing-houses)
+- Whole blocks of the centre were empty ground, because neither OpenStreetMap nor Microsoft has their houses. The DGT "Mapa de Construções LiDAR 2024" (CC BY 4.0, no account) has their outlines, but neighbours are merged and there are no heights.
+- `scripts/street-rows.mjs` walks along every street, cuts the missing row into lots about 5.5 to 9 m wide that share their walls, and puts lower back buildings behind. It works in the 134 core cells of 100 m where we drew too little, and 800 m around the Sé. A lot stays only when it stands in a row of three or more, off parks and streets, with no footpath through it (some fronts reach over the edge of a mapped sidewalk, mostly under 0.5 m), and when the 2025 photo shows a roof and not leaves or shade.
+- Result: 1,373 street houses and 706 back buildings. OpenStreetMap, the landmarks and the outlines traced by hand always win. Where a rough Microsoft outline covered the same row, the new houses replace it, and the parts of it that stand clear of them stay as buildings of 40 m² or more. Thin edges of the old outlines are gone: 1.8 ha of ground that the survey calls built is now empty, against 16 ha of empty ground filled. 1,077 of the new buildings stand mostly on ground that was empty; the others replace rough outlines.
+- The outlines come from the survey. The widths of single houses and all heights are estimates.
+- To run again: `node scripts/street-rows.mjs --lidar <outlines> --gaps <cells>`, then `trace-buildings`, `fetch-ms-buildings --build`, `fetch-roofs`, `pack-buildings`, `npm run prebuild`. The two inputs are extracts of the DGT file and are not in the repo.
+- Four survey outlines are a car park, a forecourt, a path and a paved garden on the 2025 photo. They are left out by hand (`NO_BUILDING_ON_PHOTO` in `scripts/street-rows.mjs`); the other 35 largest were checked on the photo.
+- The extra houses are solid now, the Microsoft ones too. Before, a walker went through their walls. `src/buildings-ms.js` keeps a collider of the core houses, and `src/walk.js` asks it through `houses`. They become solid when they are drawn. A walker or a rider who stands where a house appears steps out to the street: 62 of 62 on foot and 62 of 62 on a scooter could go on. With the houses, 155 of 49,769 street points within 850 m can no longer be reached, mostly at the edge of the tested box. The streamed tiles outside the core stay open.
+- Known: a café terrace at 41.54925,-8.41819 and two street lamps stand inside real houses, because the street layer does not know these houses. The game sees them only from outside.
+- Tigre the cat moved 15 m on the Campo da Vinha: a house stands on the old spot.
+
 ### Hot chestnut run: a street game through the old town (2026-12-25, branch castanhas)
 - The owner asked for more fun. Fausto the chestnut seller now gives you five paper cones to take to the five other neighbours on your ride. The cones cool all the time, a crash spills some, and each cone is worth the heat that is left (500 points at most, medals at 120, 260 and 380). Start it from the Games sheet or from Fausto.
 - Glowing embers lie along the streets, about 50 of them, and each one warms the cones. Without them the cones go cold in 90 s. The full round is about 1 km.

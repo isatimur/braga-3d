@@ -12,11 +12,11 @@
   "STREET_M": 10
  },
  "world": {
-  "solids": 15199,
+  "solids": 17530,
   "solidSrc": {
    "buildings.json": 6093,
-   "buildings-ms.json": 1557,
-   "buildings-traced.json": 64,
+   "buildings-ms.json": 2638,
+   "buildings-traced.json": 1314,
    "landmark-outline": 21,
    "landmark-pool": 5,
    "wall": 3495,
@@ -33,7 +33,7 @@
   },
   "carSegs": 4368,
   "lineSegs": 10419,
-  "props": 94,
+  "props": 106,
   "finds": 10,
   "people": 8
  },
@@ -255,7 +255,7 @@
     "road": 8,
     "person": 324.54,
     "find": 10.551,
-    "prop": 7.004,
+    "prop": 28.209,
     "pet": 246.32,
     "start": 762.98,
     "area": 589.769,
@@ -270,24 +270,24 @@
    "dz": 10,
    "home_m": 3,
    "r": 3,
-   "x": -710.959,
-   "z": -152.039,
+   "x": -697.962,
+   "z": -160.996,
    "at": [
-    41.551675,
-    -8.428534
+    41.551756,
+    -8.428378
    ],
-   "yaw_deg": 331,
-   "moved_m": 3.5,
+   "yaw_deg": 151,
+   "moved_m": 17.1,
    "m": {
-    "solid": 0.784,
-    "road": 2.435,
-    "person": 145.882,
-    "find": 166.875,
-    "prop": 76.413,
-    "pet": 164.542,
-    "start": 169.623,
-    "area": 246.549,
-    "street": 0.626
+    "solid": 0.685,
+    "road": 1.401,
+    "person": 152.526,
+    "find": 181.449,
+    "prop": 72.061,
+    "pet": 177.752,
+    "start": 183.164,
+    "area": 247.862,
+    "street": 1.013
    }
   },
   {
@@ -451,7 +451,7 @@
     "road": 8,
     "person": 295.424,
     "find": 7.521,
-    "prop": 2.635,
+    "prop": 7.493,
     "pet": 20.016,
     "start": 733.319,
     "area": 569.065,
@@ -508,7 +508,7 @@
     "person": 88.099,
     "find": 150.363,
     "prop": 14.338,
-    "pet": 59.413,
+    "pet": 59.568,
     "start": 150.28,
     "area": 182.3,
     "street": 5.492
@@ -706,7 +706,7 @@
     "road": 8,
     "person": 324.54,
     "find": 10.551,
-    "prop": 7.004,
+    "prop": 28.209,
     "pet": 20.016,
     "start": 762.98,
     "area": 589.769,
@@ -716,15 +716,15 @@
   {
    "id": "tigre",
    "m": {
-    "solid": 0.784,
-    "road": 2.435,
-    "person": 145.882,
-    "find": 166.875,
-    "prop": 76.413,
-    "pet": 59.413,
-    "start": 169.623,
-    "area": 246.549,
-    "street": 0.626
+    "solid": 0.685,
+    "road": 1.401,
+    "person": 152.526,
+    "find": 181.449,
+    "prop": 72.061,
+    "pet": 59.568,
+    "start": 183.164,
+    "area": 247.862,
+    "street": 1.013
    }
   },
   {
@@ -804,7 +804,7 @@
     "road": 8,
     "person": 295.424,
     "find": 7.521,
-    "prop": 2.635,
+    "prop": 7.493,
     "pet": 20.016,
     "start": 733.319,
     "area": 569.065,
@@ -833,7 +833,7 @@
     "person": 88.099,
     "find": 150.363,
     "prop": 14.338,
-    "pet": 59.413,
+    "pet": 59.568,
     "start": 150.28,
     "area": 182.3,
     "street": 5.492
@@ -889,7 +889,6 @@
   "nata",
   "pantufa",
   "bolacha",
-  "tigre",
   "bobi",
   "trovao"
  ]

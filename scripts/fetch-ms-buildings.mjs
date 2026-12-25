@@ -660,7 +660,7 @@ function build() {
       });
       if (ll.length < 3 || !(b.h > 0)) throw new Error(`${dataRel('buildings-traced.json')}: a building needs p (3+ points) and h > 0: ${JSON.stringify(b).slice(0, 120)}`);
       if (excluded({ ll }, 'traced')) continue; // never reaches tracedIdx, so it blocks no MS outline
-      const P = polyOf(ll, { ll, msH: -1, traced: true, h: b.h });
+      const P = polyOf(ll, { ll, msH: -1, traced: true, row: b.file === 'street-rows.json', h: b.h });
       P.c = centroidXY(P.xy);
       P.cLL = toLL(P.c);
       P.area = Math.abs(area(P.xy));
@@ -892,6 +892,8 @@ function build() {
   const REMAINDER_MIN_M2 = 80;
   const REMAINDER_SHARE = 0.25;
   const TWIN_AREA = 0.4;
+  const ROW_REST = { minArea: 40, open: 2 };
+  c.rowRest = 0;
   c.remainderTwin = 0;
   c.remainder = 0;
   c.remainderFrom = 0;
@@ -899,19 +901,21 @@ function build() {
   if (!args.includes('--no-remainder')) {
     dups.sort((a, b) => b.area - a.area || a.c[0] - b.c[0] || a.c[1] - b.c[1]);
     for (const P of dups) {
-      if (P.area > REMAINDER_MAX_M2 || P.area < REMAINDER_MIN_M2 * 2) continue;
+      P.underRow = shareIn(P, tracedIdx.query(P.box).filter((T) => T.row)) > 0;
+      const least = P.underRow ? ROW_REST.minArea : REMAINDER_MIN_M2;
+      if (P.area > REMAINDER_MAX_M2 || P.area < least * 2) continue;
       const box = { x0: P.box.x0 - 4, y0: P.box.y0 - 4, x1: P.box.x1 + 4, y1: P.box.y1 + 4 };
       const blockers = [...markIdx.query(box), ...osmIdx.query(box), ...tracedIdx.query(box), ...msIdx.query(box)];
       // the twin of one drawn building (as large, and mostly under this
       // outline) is that building seen a few metres off: a tall house leans
       // in the aerial image and its outline takes in the wall and the shadow
-      if (blockers.some((B) => Math.abs(area(B.xy)) >= TWIN_AREA * P.area && shareIn(B, [P]) >= 0.5)) {
+      if (!P.underRow && blockers.some((B) => Math.abs(area(B.xy)) >= TWIN_AREA * P.area && shareIn(B, [P]) >= 0.5)) {
         c.remainderTwin++;
         continue;
       }
-      const cut = remainderRings(P.xy, blockers.map((B) => B.xy), { minArea: REMAINDER_MIN_M2, open: 3 });
+      const cut = remainderRings(P.xy, blockers.map((B) => B.xy), P.underRow ? ROW_REST : { minArea: REMAINDER_MIN_M2, open: 3 });
       // a small leftover of a large outline is the misfit round its buildings
-      const rings = cut.reduce((s, r) => s + Math.abs(area(r)), 0) >= REMAINDER_SHARE * P.area ? cut : [];
+      const rings = cut.reduce((s, r) => s + Math.abs(area(r)), 0) >= REMAINDER_SHARE * P.area || P.underRow ? cut : [];
       let any = false;
       for (const ring of rings) {
         let ll = ring.map((p) => toLL(p).map(r5));
@@ -922,18 +926,19 @@ function build() {
         if (ll.length < 3) continue;
         const Q0 = polyOf(ll, { ll, msH: P.msH, rem: true });
         Q0.area = Math.abs(area(Q0.xy));
-        if (Q0.area < REMAINDER_MIN_M2) continue;
+        if (Q0.area < least) continue;
         Q0.c = centroidXY(Q0.xy);
         Q0.cLL = toLL(Q0.c);
         // a piece on a street is cut at it, and what is left must still be a house
         for (const Q of clipStreet(Q0)) {
-          if (Q !== Q0 && Q.area < REMAINDER_MIN_M2) continue;
+          if (Q !== Q0 && Q.area < least) continue;
           if (excluded(Q, 'remainder')) continue;
           // the same tests an outline of its own would meet
           if (inCorridor(Q) || centreBlob(Q) || onGround(Q, 'remainder') || overlaps(Q, blockers) || crown(Q, 'remainder')) continue;
           msIdx.add(Q);
           kept.push(Q);
           c.remainder++;
+          if (P.underRow) c.rowRest++;
           c.remainderHa += Q.area / 1e4;
           any = true;
         }
@@ -1011,7 +1016,7 @@ function build() {
   const coreDoc = {
     origin: ORIGIN,
     bbox: CORE_BBOX,
-    source: 'Microsoft Global ML Building Footprints, ODbL 1.0 (https://github.com/microsoft/GlobalMLBuildingFootprints)' + (traced.length ? '; k "dgt": outlines traced over the DGT orthophotos of 2021, CC BY 4.0 (data/buildings-traced.json)' : ''),
+    source: 'Microsoft Global ML Building Footprints, ODbL 1.0 (https://github.com/microsoft/GlobalMLBuildingFootprints)' + (traced.length ? '; k "dgt": outlines traced over the DGT orthophotos of 2021 or cut out of the DGT LiDAR building map of 2024, CC BY 4.0 (data/buildings-traced.json)' : ''),
     fetched: raw.fetched,
     buildings: coreList,
   };
