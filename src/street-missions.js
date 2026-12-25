@@ -70,7 +70,7 @@ const HEIGHT_M = { 'avo-minhota': 1.55, estudante: 1.65, fadista: 1.65, futeboli
 const GROUND_EVERY_S = 0.5;
 const ONE_STEP_M = 0.6;
 const MODEL_NEAR_M = 80; // lazyModels: load a person's model inside this distance
-export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false, voices = () => null }) {
+export function createStreetMissions({ scene, walk, project, heightAt, heading = Math.PI / 2, onEvent = () => {}, hud = null, lazyModels = false, voices = () => null, speedShown = () => true }) {
   const group = new THREE.Group();
   group.name = 'street-missions';
   scene.add(group);
@@ -458,7 +458,7 @@ export function createStreetMissions({ scene, walk, project, heightAt, heading =
     const riding = walk.riding;
     if (riding) {
       hud.action.set({ id: 'mission-off', label: t('Сойти'), kbd: 'F', priority: 50, onPress: () => walk.riding && walk.dismount() });
-      hud.status('ride', kmh());
+      hud.status('ride', speedShown() ? kmh() : null);
     } else {
       hud.action.clear('mission-off');
       hud.status('ride', null);

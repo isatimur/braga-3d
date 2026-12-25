@@ -39,7 +39,7 @@ function quickButton(label, press) {
   return node;
 }
 
-export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour, aloud, wayToPerson, concert }) {
+export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFrom, showWay, act, nextNeighbour, aloud, wayToPerson, concert, job = () => null }) {
   const { ui, song } = doc;
   const songNow = () => songStage(store.read().song, song);
   const titleNow = () => song.titles.find(({ id }) => id === store.read().song.title);
@@ -348,7 +348,9 @@ export function createTalk({ doc, mark, store, sound, reducedMotion, tell, wayFr
       row.hidden = true;
     };
     const about = songButton(person, stage, say, unlessLastTap, begin);
-    row.append(start, more, ...(about ? [about] : []));
+    const work = job(person.id);
+    const accept = work && button('is-main', work.label, unlessLastTap(work.press));
+    row.append(start, ...(accept ? [accept] : []), more, ...(about ? [about] : []));
     body.append(el('p', 'lc-role', text(person.role)), said, stage, row);
     const n = metCount(store.read()), total = doc.people.length;
     const next = nextNeighbour();

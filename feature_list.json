@@ -2018,6 +2018,23 @@
         "2026-12-25: outlines drawn over the photo lie on the roofs; the same three views of the city on main and on this branch"
       ],
       "notes": "Core only. Heights are still mostly estimates."
+    },
+    {
+      "id": "castanhas",
+      "priority": 94,
+      "area": "games",
+      "title": "Hot chestnut run: five cones, five neighbours, one bicycle",
+      "user_visible_behavior": "Fausto or the Games sheet starts a delivery round through the old town. The arrow follows the streets, embers warm the cones, a crash spills some, and the score goes to the tables.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/castanhas-core.test.mjs scripts/rides.test.mjs",
+        "node scripts/check-castanhas.mjs --base <build>"
+      ],
+      "evidence": [
+        "2026-12-25: a bot that only follows the arrow served four of five neighbours in three rides of three, 297 to 315 points in about 155 s; phone and desktop pictures viewed"
+      ],
+      "notes": "Portuguese texts and voices await a native reader. The scores worker needs a deploy."
     }
   ]
 }

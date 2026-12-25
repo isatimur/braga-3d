@@ -16,3 +16,19 @@ export const pedalAt = ({ crank, arm }, turn, side) => {
   const angle = turn + (side > 0 ? 0 : Math.PI);
   return [crank[0] + Math.cos(angle) * arm, crank[1] - Math.sin(angle) * arm];
 };
+
+const ROLLS_MPS = 0.3;
+const SLOW_BITE = 0.5;
+const GLANCE = 0.6;
+const SCRAPE = 5;
+const ALIGN = 4;
+const BOUNCE = -0.25;
+export const steerBite = (mps, topMps) => Math.min(1, Math.abs(mps) < ROLLS_MPS ? (Math.abs(mps) / ROLLS_MPS) * SLOW_BITE : Math.max(SLOW_BITE, Math.abs(mps) / topMps));
+
+export function touchWall({ speed, heading, wantX, wantZ, gotX, gotZ, dt }) {
+  const want = Math.hypot(wantX, wantZ), got = Math.hypot(gotX, gotZ), share = want ? got / want : 1;
+  if (share < GLANCE) return { bounced: true, speed: speed * BOUNCE, heading };
+  const along = Math.atan2(gotX * Math.sign(speed), -gotZ * Math.sign(speed));
+  const off = Math.atan2(Math.sin(along - heading), Math.cos(along - heading));
+  return { bounced: false, speed: speed * (1 - (1 - share) * Math.min(1, SCRAPE * dt)), heading: heading + off * Math.min(1, ALIGN * dt) };
+}

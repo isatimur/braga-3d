@@ -7,7 +7,7 @@ import { createScoresLive, KEY_NAME } from './scores-live.js';
 import { WORKOUTS } from './workout-core.js';
 import './game-boards.css';
 
-const UNITS = { climb: 'seconds', skate: 'points', penalty: 'goals', claps: 'claps', keepups: 'touches' };
+const UNITS = { climb: 'seconds', skate: 'points', penalty: 'goals', claps: 'claps', keepups: 'touches', castanhas: 'points' };
 const SHOWN_AT_THE_SPOT = { priority: 3, ms: 3500 };
 const BEST_FIRST = [...MEDALS].reverse();
 const unitOf = (id) => UNITS[id] ?? (id.startsWith('crux-') ? 'points' : 'reps');

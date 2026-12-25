@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { SELLER } from '../src/castanhas-core.js';
 import { CLAPS, CLAPS_TO_WIN } from '../src/locals-core.js';
 import { SINGER } from '../src/locals-song.js';
 import { MISSIONS, PEOPLE } from '../src/street-missions-data.js';
@@ -32,8 +33,12 @@ function songLines({ ask, wait, name, pieces, titles }) {
   ];
 }
 
-function localLines({ people, ui, song }) {
-  return [...songLines(song), ...people.flatMap(({ id, hail, lines, play }) => [spoken(hail), ...lines.map((line) => spoken(line)), ...PLAY_LINES[play.kind](play, ui)]
+function runLines({ send, thanks }) {
+  return [[SELLER, send], ...Object.entries(thanks)].map(([id, line]) => ({ speaker: localSpeaker(id), text: spoken(line) }));
+}
+
+function localLines({ people, ui, song, run }) {
+  return [...songLines(song), ...runLines(run), ...people.flatMap(({ id, hail, lines, play }) => [spoken(hail), ...lines.map((line) => spoken(line)), ...PLAY_LINES[play.kind](play, ui)]
     .map((text) => ({ speaker: localSpeaker(id), text })))];
 }
 

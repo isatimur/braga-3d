@@ -341,7 +341,7 @@ async function run(profile) {
     // landmark parts outside the landmark outline that the model draws
     // (cities/braga.json walk_solid_parts, braga-059): a walker 9 m out
     // heads for the part's centre and stops at its wall.
-    const SOLID_PARTS = [['se-braga', 'w953084304'], ['ucp-braga', 'w118358119'], ['coimbras', 'w146342996'], ['sao-marcos', 'w146343003']];
+    const SOLID_PARTS = [['se-braga', 'w953084304'], ['ucp-braga', 'w118358119'], ['coimbras', 'w146342996'], ['sao-marcos', 'w146343003'], ['santa-barbara', 'r20123877']];
     const fp = JSON.parse(readFileSync(join(ROOT, 'data/footprints.json'), 'utf8'));
     for (const [id, osm] of SOLID_PARTS) {
       const pts = fp[id]?.parts?.find((p) => p.osm === osm)?.pts;

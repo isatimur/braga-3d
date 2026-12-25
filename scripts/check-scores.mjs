@@ -22,7 +22,7 @@ const { chromium, devices } = await import(pathToFileURL(CORE).href);
 if (OUT) mkdirSync(OUT, { recursive: true });
 
 const TODAY = lisbonDay(new Date()).ymd;
-const GAMES = ['climb', 'crux-easy crux-middle crux-hard', 'workout-pull workout-push workout-legs', 'skate', 'penalty', 'claps keepups'];
+const GAMES = ['climb', 'crux-easy crux-middle crux-hard', 'workout-pull workout-push workout-legs', 'skate', 'penalty', 'claps keepups', 'castanhas'];
 const failures = [];
 const report = (good, text) => {
   console.log(`${good ? 'ok  ' : 'FAIL'} ${text}`);

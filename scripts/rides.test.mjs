@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARD, crankTurn, GEAR_M, pedalAt, RIDES } from '../src/rides-core.js';
+import { BOARD, crankTurn, GEAR_M, pedalAt, RIDES, steerBite, touchWall } from '../src/rides-core.js';
 import { messages } from '../src/locales/ui.js';
 
 test('four rides, each with its own id, name and translation', () => {
@@ -33,4 +33,29 @@ test('the pedals stand opposite each other around the crank', () => {
       assert.ok(Math.min(ay, by) > 0.1);
     }
   }
+});
+
+test('a ride turns at half strength at a crawl, fully at its top speed, and not when it stands', () => {
+  assert.equal(steerBite(0, 9), 0);
+  assert.equal(steerBite(1, 9), 0.5);
+  assert.equal(steerBite(-1.5, 9), 0.5);
+  assert.equal(steerBite(9, 9), 1);
+  assert.equal(steerBite(12, 9), 1);
+});
+
+test('a head-on hit bounces, a glancing touch scrapes along the wall', () => {
+  const dt = 1 / 60, ahead = { speed: 8, heading: 0, wantX: 0, wantZ: -8 * dt, dt };
+  assert.deepEqual(touchWall({ ...ahead, gotX: 0, gotZ: 0 }), { bounced: true, speed: -2, heading: 0 });
+  const slide = Math.PI / 6, share = Math.cos(slide);
+  const scrape = touchWall({ ...ahead, gotX: Math.sin(slide) * share * 8 * dt, gotZ: -Math.cos(slide) * share * 8 * dt });
+  assert.equal(scrape.bounced, false);
+  assert.ok(scrape.speed < 8 && scrape.speed > 7.8, `${scrape.speed}`);
+  assert.ok(scrape.heading > 0 && scrape.heading < slide, `${scrape.heading}`);
+});
+
+test('a glancing touch in reverse turns the ride along the same wall', () => {
+  const dt = 1 / 60, slide = 0.4, share = Math.cos(slide);
+  const back = touchWall({ speed: -1.5, heading: 0, wantX: 0, wantZ: 1.5 * dt, gotX: -Math.sin(slide) * share * 1.5 * dt, gotZ: Math.cos(slide) * share * 1.5 * dt, dt });
+  assert.equal(back.bounced, false);
+  assert.ok(back.heading > 0 && back.heading < slide, `${back.heading}`);
 });
