@@ -1,4 +1,5 @@
 import { t, language, locale } from './i18n.js';
+import { playerUrl } from './video-src.js';
 // Video cards for the «Видео» tab. A card shows the YouTube thumbnail only;
 // the iframe (youtube-nocookie.com) is created on click, never on load.
 // stopVideos() removes live iframes so playback ends when the tab or the
@@ -48,7 +49,7 @@ export function renderVideos(host, videos) {
 function play(li, button, v) {
   const frame = document.createElement('iframe');
   frame.className = 'video-frame';
-  frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube_id)}?autoplay=1&rel=0`;
+  frame.src = playerUrl(v.youtube_id);
   frame.title = v.title || t('Видео YouTube');
   frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
   frame.allowFullscreen = true;

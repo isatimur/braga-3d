@@ -43,9 +43,10 @@ function index() {
 }
 
 // The path under BASE with no query, or null for a file of another origin.
-export function relOf(u) {
-  if (u.origin !== location.origin || !u.pathname.startsWith(BASE)) return null;
-  return decodeURIComponent(u.pathname.slice(BASE.length));
+export function relOf(u, base = BASE) {
+  const root = new URL(base, globalThis.document?.baseURI ?? location.href);
+  if (u.host !== root.host || u.protocol !== root.protocol || !u.pathname.startsWith(root.pathname)) return null;
+  return decodeURIComponent(u.pathname.slice(root.pathname.length));
 }
 
 export async function resolveAsset(url, { origin = apiOrigin() } = {}) {

@@ -150,6 +150,9 @@
   html body.ph2 .side[data-detent='full'] { height: calc(100vh - var(--ph-t) - 8px); height: calc(100dvh - var(--ph-t) - 8px); }
   html body.ph2 .side[data-detent='closed'] { transform: translateY(105%); visibility: hidden; transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.1, 1), visibility 0s linear 0.28s; }
   html body.ph2 .side.is-dragging { transition: none; }
+  html body.ph2.is-tools-open .ph-col { visibility: hidden; }
+  html body.ph2 #detail { z-index: 5; }
+  html body.ph2:has(#detail.is-open) .toast { z-index: 6; }
   /* a full sheet reaches the top: the tile and the column step aside */
   html body.ph2:has(.side[data-detent='full']) .brand,
   html body.ph2:has(.side[data-detent='full']) .ph-col { visibility: hidden; }

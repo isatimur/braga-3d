@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### iPhone app: photos, video and postcard (2026-12-25, branch app-photos-postcard)
+- Found in the iPhone simulator, not in the browser tests: no place photo and no ring tile outside the bundle loaded. `relOf` in `src/pack-fetch.js` compared full paths with the build's relative base `./`. The old tests ran with the base `/`. A new test uses `./`.
+- The extra houses (`src/buildings-ms.js`) did not use `resolveAsset` at all. They do now.
+- YouTube answers an app page with error 153, because it sends no web address. The app now plays videos through `public/video/index.html` on braga-3d.com (`src/video-src.js`). The page must be online before the app build goes to Apple.
+- iOS refuses the share sheet when the postcard takes too long. The app said "Postcard saved" and saved nothing. It now shows a "Save or send" button that opens the sheet.
+- On phones, the place details panel sits above the map buttons, and the "place of the day" card steps aside. The compass no longer covers the close button of the menu.
+- Checked in the simulator with taps: photo, video, 360 list, share sheet, "Save Image" and the picture in Photos.
+
 ### iPhone app: no hidden features (2026-12-25, branch app-no-hidden-features)
 - Apple rejected build 1 on 2026-12-17 under guideline 2.5.19: the app held the voice chat of "Walk together", a trial that only a link opens, and the listing did not describe it.
 - The phone build now leaves out every website feature that app users cannot open: "Walk together" (chat and voice), the talking guide, the map report form, the online score table, live climbing races, the route editor and the kiosk mode. `scripts/app-trials.mjs` holds the list. It also takes their texts, styles and server addresses out of the app's data. The microphone permission is gone. The website build keeps all of them.
