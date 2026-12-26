@@ -26,7 +26,7 @@ const _v = new THREE.Vector3();
 const _box = new THREE.Box3();
 
 // Z-order key of a cell: neighbours in space are mostly neighbours in the list
-function morton(ix, iz) {
+export function morton(ix, iz) {
   let r = 0;
   for (let b = 0; b < 15; b++) r |= (((ix >> b) & 1) << (2 * b)) | (((iz >> b) & 1) << (2 * b + 1));
   return r >>> 0;
@@ -235,13 +235,13 @@ const PREPARED = new WeakMap(); // geometry -> cells (a glow shares its line's g
 // Braga's tiles.js may later give a core line a joined geometry (the core's
 // segments plus the ring's); while the object holds any geometry but this
 // one, it draws whole on its own layer, as before the culling.
-export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad = 0, min = 3000, geometry = null } = {}) {
+export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad = 0, min = 3000, geometry = null, liveCells = null } = {}) {
   const isLine = !!object.isLineSegments2;
   const g = geometry || object.geometry;
   if (isLine ? !g.attributes.instanceStart : !g.index) return null;
   // small sets are not worth their slots (min: segments or triangles)
   if ((isLine ? g.attributes.instanceStart.count : g.index.count / 3) < min) return null;
-  let cells = PREPARED.get(g);
+  let cells = liveCells ? liveCells() : PREPARED.get(g);
   let prepMs = 0;
   if (!cells) {
     const t0 = performance.now();
@@ -249,8 +249,9 @@ export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad
     prepMs = Math.round((performance.now() - t0) * 10) / 10;
     PREPARED.set(g, cells);
   }
-  if (cells.length < 2) return null;
-  const total = isLine ? g.attributes.instanceStart.count : g.index.count;
+  if (!liveCells && cells.length < 2) return null;
+  const countOf = () => (liveCells ? cells.reduce((sum, c) => sum + c.count, 0) : isLine ? g.attributes.instanceStart.count : g.index.count);
+  let total = countOf();
   const slots = [];
   for (let i = 0; i < maxRuns; i++) {
     const s = isLine ? lineSlot(object, g) : meshSlot(object, g);
@@ -263,7 +264,7 @@ export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad
   }
   const ownMask = object.layers.mask;
   object.layers.set(HIDDEN_LAYER);
-  const vis = new Uint8Array(cells.length);
+  let vis = new Uint8Array(cells.length);
   const runs = [{ start: 0, end: total }]; // until the first update: everything, as before
   const stats = { name: object.name, cells: cells.length, runs: 1, drawn: total, total, prepMs, whole: false };
 
@@ -297,6 +298,17 @@ export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad
     }
   }
   sync();
+
+  function refresh() {
+    const next = liveCells?.();
+    if (!next || next === cells) return false;
+    cells = next;
+    total = countOf();
+    vis = new Uint8Array(cells.length);
+    Object.assign(stats, { cells: cells.length, total });
+    for (const s of slots) s.geometry.setIndex(g.index);
+    return true;
+  }
 
   // frustum: the view; shadow: the shadow camera's frustum or null
   function cull(frustum, shadow) {
@@ -336,7 +348,7 @@ export function cellRuns(object, { cell = 250, maxRuns = 3, gapShare = 0.06, pad
     stats.runs = runs.length;
     stats.drawn = runs.reduce((a, r) => a + r.end - r.start, 0);
   }
-  return { object, cull, sync, stats };
+  return { object, cull, sync, refresh, stats };
 }
 const _ID = new THREE.Matrix4();
 
@@ -374,6 +386,7 @@ export function createCellCuller() {
     // camera: the view (its matrices current); shadowCamera: the sun's shadow
     // camera with its matrices for this frame, or null without shadows
     update(camera, shadowCamera = null) {
+      for (const h of handles) if (h.refresh()) dirty = true;
       if (dirty || changed(camera, shadowCamera)) {
         dirty = false;
         frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));

@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### Draw less of what is out of view (2026-12-26, branch draw-less)
+- The ground was one draw of the whole window around the walker (165,000 triangles) and of the whole map (592,000), also behind the camera. `src/ground-blocks.js` now writes the same triangles in blocks, and `cell-runs.js` draws the blocks in view, in at most five draws.
+- The roads, sidewalks and markings are culled in 500 m cells (were 1 km), still in at most three draws.
+- The market stalls and other prop models draw only the ones in view (`src/instances-in-view.js`). All of them still cast shadows.
+- Checked in one frozen frame, drawn lean and in full, in 8 directions at four places: the pictures differ no more than two equal frames do.
+
 ### Snow globe card (2026-12-25, branch snow-globe-card)
 - New page `/globe`: the houses around Praça da República in a snow globe. A visitor shakes it, writes two names, picks one of five wishes and sends a link. The receiver opens a wrapped gift with snow, music and a heart firework. Texts in pt, en and ru, not reviewed by a native speaker.
 - The names live only in the part of the link after `#`. They never reach a server, and `beforeSend` cuts them from the analytics address.
