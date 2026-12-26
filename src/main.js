@@ -483,6 +483,7 @@ async function start() {
     }
     groundCells.update(camera);
     dressingModels?.cull(camera);
+    carousel?.cull(camera);
     roadLayer.updateCells(camera, shadowCam);
     walls.updateCells(camera, shadowCam);
     schools?.updateCells(camera);
