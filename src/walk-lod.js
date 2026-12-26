@@ -9,7 +9,7 @@
 //     (buildings.js) takes the same roof-only distance;
 //   - the camera far plane is WALK_FAR_U, and the fog shader (scene.js)
 //     fades everything into the fog colour from 0.6 to 0.95 of it;
-//   - the ground grid (34 km, one draw call) draws only nested squares
+//   - the ground grid (34 km) draws only nested squares, and only the blocks in view,
 //     around the walker, coarser outward (WALK_GROUND, scene.js
 //     setWalkWindow);
 //   - shadows: only meshes within CAST_M of the walker cast (walkCasts).

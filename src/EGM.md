@@ -73,6 +73,8 @@ in `scripts/` import them.
   opts)` returns `{ setEnabled, setPostLevel, setSize, setQuality,
   setSunSource, setHaze, update, render, dispose, ... }`.
 - `bounds.js` - `setRingBounds(mesh, cx, cz, R, ylo, yhi, smax)`.
+- `ground-blocks.js` - `blockIndex({ xs, zs, low, high, levels, out })`: the ground index in blocks, for the culler.
+- `instances-in-view.js` - `drawInstancesInView(mesh)`: draws the instances in view; all cast shadows.
 - `cell-runs.js` - `cellRuns(object, opts)`, `createCellCuller()`.
 - `textures.js` - `createStoneTextures(size)`, `createAzulejoTexture(size)`.
 

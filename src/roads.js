@@ -1100,7 +1100,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
 
   // Every mesh and line set here spans the whole city: each draws only the
   // grid cells in view (cell-runs.js; the shadow camera's too for the
-  // structures, which cast). 1 km cells, at most 3 draws per object; over the
+  // structures, which cast). 500 m cells, at most 3 draws per object; over the
   // whole city it is one draw each, as before. The one-time sort of each
   // object waits for prepareCells(), which main.js calls one object per idle
   // slot after `ready`; until then an object draws whole. The geometry is
@@ -1189,7 +1189,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     prepareCells(n = Infinity) {
       for (let k = 0; k < n && pendingCells.length; k++) {
         const [o, geometry] = pendingCells.shift();
-        culler.add(o, { cell: 250, maxRuns: 3, pad: o.isLineSegments2 ? 30 : 0, geometry });
+        culler.add(o, { cell: 125, maxRuns: 3, pad: o.isLineSegments2 ? 30 : 0, geometry });
       }
       return pendingCells.length;
     },
@@ -1206,7 +1206,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
       counts.detailTriangles += d.tris;
       counts.zebras += d.zebraCount;
       prep?.(d.meshes);
-      for (const m of d.meshes) culler.add(m, { cell: 250, maxRuns: 3, pad: 0, geometry: m.geometry });
+      for (const m of d.meshes) culler.add(m, { cell: 125, maxRuns: 3, pad: 0, geometry: m.geometry });
       return d.meshes;
     },
   };

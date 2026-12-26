@@ -31,6 +31,7 @@ import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
 import { buildWayside } from './wayside.js';
 import { buildBuildings, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
+import { createCellCuller } from './cell-runs.js';
 import { WALK_LOD, WALK_FAR_U, WALK_GROUND, walkTiersU, walkCasts } from './walk-lod.js';
 import { buildNature } from './nature.js';
 import { createEffects } from './effects.js';
@@ -462,6 +463,7 @@ async function start() {
   // The road layer's city-wide meshes draw only their cells in view
   // (cell-runs.js): right before each render, with this frame's camera and
   // shadow camera (three.js would update both inside render, too late here).
+  let groundCells = null;
   function cullCells() {
     camera.updateMatrixWorld();
     const sun = atmosphere.sun;
@@ -473,6 +475,14 @@ async function start() {
       sun.shadow.updateMatrices(sun);
       shadowCam = sun.shadow.camera;
     }
+    if (!groundCells) {
+      groundCells = createCellCuller();
+      groundCells.add(ground, { maxRuns: 5, gapShare: 0.03, liveCells: () => ground.userData.cells });
+      debug.groundCells = () => groundCells.stats[0];
+      debug.cullCells = cullCells;
+    }
+    groundCells.update(camera);
+    dressingModels?.cull(camera);
     roadLayer.updateCells(camera, shadowCam);
     walls.updateCells(camera, shadowCam);
     schools?.updateCells(camera);
@@ -3103,7 +3113,7 @@ async function start() {
     let sceneTris = 0;
     let meshes = 0;
     scene.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh) return;
+      if (!o.isMesh || o.isInstancedMesh || /-run\d$/.test(o.name)) return;
       meshes++;
       const g = o.geometry;
       sceneTris += (g.index ? g.index.count : g.attributes.position.count) / 3;

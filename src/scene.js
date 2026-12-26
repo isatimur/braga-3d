@@ -17,6 +17,7 @@
 // hills fade into exactly the colour the sky has at the horizon.
 import * as THREE from 'three';
 import { GROUND_HALF } from './terrain.js';
+import { blockIndex } from './ground-blocks.js';
 import { anisotropy } from './aniso.js';
 
 // ------------------------------------------------------------ shared fog uniforms
@@ -1256,6 +1257,8 @@ function shadowProxy(terrain) {
   return m;
 }
 
+const BLOCK_MARGIN = 25;
+
 // Ground mesh on the real terrain: a rectilinear grid, 4 x 4 quads per DEM
 // cell over the DEM (so draped lines and buildings match it), coarser out
 // to the fogged edge. Vertex colour: an ambient-occlusion term from the
@@ -1311,23 +1314,15 @@ export function createGround(terrain, opts = {}) {
       }
     }
   }
-  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
-  let o = 0;
-  for (let j = 0; j < nz - 1; j++) {
-    for (let i = 0; i < nx - 1; i++) {
-      const a = j * nx + i;
-      const bb = a + 1;
-      const c = a + nx;
-      const d = c + 1;
-      // counter-clockwise seen from above (+y)
-      idx[o++] = a;
-      idx[o++] = c;
-      idx[o++] = bb;
-      idx[o++] = bb;
-      idx[o++] = c;
-      idx[o++] = d;
-    }
+  let low = Infinity;
+  let high = -Infinity;
+  for (let k = 1; k < pos.length; k += 3) {
+    low = Math.min(low, pos[k]);
+    high = Math.max(high, pos[k]);
   }
+  const heights = { low: low - BLOCK_MARGIN, high: high + BLOCK_MARGIN };
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  const fullCells = blockIndex({ xs, zs, ...heights, levels: [{ rect: [0, nx - 1, 0, nz - 1], step: 1 }], out: idx }).cells;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
@@ -1530,10 +1525,12 @@ export function createGround(terrain, opts = {}) {
   // centimetres, 1.5 km and more away). The index is rebuilt when the walker
   // has gone a quarter of the first half-size. null draws the whole grid.
   // three.js cannot resize an index buffer, so one of the largest size is
-  // filled with a draw range. walk.js builds its surface from the whole grid
+  // filled with a draw range, in blocks (ground-blocks.js) that main.js draws
+  // only in view. walk.js builds its surface from the whole grid
   // (geometry.userData.fullIndex): the walker may land outside the window.
   const fullIndex = geo.index;
   geo.userData.fullIndex = fullIndex;
+  mesh.userData.cells = fullCells;
   const ALIGN = 4;
   let win = null; // { x, z, key }
   let buf = null; // { key, attr }
@@ -1559,6 +1556,7 @@ export function createGround(terrain, opts = {}) {
     if (x == null) {
       win = null;
       if (geo.index !== fullIndex) geo.setIndex(fullIndex);
+      mesh.userData.cells = fullCells;
       geo.setDrawRange(0, Infinity);
       return;
     }
@@ -1572,38 +1570,13 @@ export function createGround(terrain, opts = {}) {
       buf = { key, attr: new THREE.BufferAttribute(new fullIndex.array.constructor(cap), 1) };
     }
     const attr = buf.attr;
-    const out = attr.array;
-    let o = 0;
-    let inner = null;
-    for (const { halfU, step } of levels) {
-      const [i0, i1, j0, j1] = box(x, z, halfU);
-      for (let j = j0; j < j1; j += step) {
-        const jn = Math.min(j + step, j1);
-        for (let i = i0; i < i1; i += step) {
-          if (inner && i >= inner[0] && i < inner[1] && j >= inner[2] && j < inner[3]) {
-            i = inner[1] - step; // skip across the finer square
-            continue;
-          }
-          if (o + 6 > out.length) break;
-          const a = j * nx + i;
-          const bb = j * nx + Math.min(i + step, i1);
-          const c = jn * nx + i;
-          const d = jn * nx + Math.min(i + step, i1);
-          out[o++] = a;
-          out[o++] = c;
-          out[o++] = bb;
-          out[o++] = bb;
-          out[o++] = c;
-          out[o++] = d;
-        }
-      }
-      inner = [i0, i1, j0, j1];
-    }
+    const { count, cells } = blockIndex({ xs, zs, ...heights, levels: levels.map(({ halfU, step }) => ({ rect: box(x, z, halfU), step })), out: attr.array });
+    mesh.userData.cells = cells;
     attr.clearUpdateRanges();
-    attr.addUpdateRange(0, Math.max(o, 3));
+    attr.addUpdateRange(0, Math.max(count, 3));
     attr.needsUpdate = true;
     if (geo.index !== attr) geo.setIndex(attr);
-    geo.setDrawRange(0, o);
+    geo.setDrawRange(0, count);
   };
   // tests: the triangles of the ground drawn now
   mesh.userData.drawnTris = () => Math.min(geo.index.count, geo.drawRange.count) / 3;

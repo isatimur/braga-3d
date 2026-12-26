@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { METRES_PER_UNIT } from './geo.js';
 import { loadPropModel } from './prop-models.js';
+import { drawInstancesInView } from './instances-in-view.js';
 
 const S = 1 / METRES_PER_UNIT;
 const MAX_PER_VARIANT = 24;
@@ -37,6 +38,7 @@ export function createDressingModels({ scene, dressing, models }) {
   group.name = 'dressing-models';
   scene.add(group);
   const meshes = {};
+  const views = new Map();
   for (const [kind, { models: variants }] of Object.entries(models)) {
     meshes[kind] = {};
     for (const [variant, model] of Object.entries(variants)) {
@@ -47,10 +49,10 @@ export function createDressingModels({ scene, dressing, models }) {
       m.receiveShadow = true;
       m.name = `${kind}-${variant}`;
       group.add(m);
+      views.set(m, drawInstancesInView(m));
       meshes[kind][variant] = m;
     }
   }
-  const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const at = new THREE.Vector3();
@@ -65,20 +67,18 @@ export function createDressingModels({ scene, dressing, models }) {
       if (!kind) continue;
       const variant = kind.spec.variantOf ? kind.spec.variantOf(p) : Object.keys(kind.models)[0];
       const mesh = meshes[p.kind][variant];
-      const n = fill.get(mesh) ?? 0;
-      if (!mesh || n >= MAX_PER_VARIANT) continue;
+      if (!fill.has(mesh)) fill.set(mesh, []);
+      const placed = fill.get(mesh);
+      if (!mesh || placed.length >= MAX_PER_VARIANT) continue;
       q.setFromAxisAngle(up, p.ry ?? 0);
       at.set(p.x, p.y, p.z);
-      m4.compose(at, q, size);
-      mesh.setMatrixAt(n, m4);
-      fill.set(mesh, n + 1);
+      placed.push(new THREE.Matrix4().compose(at, q, size));
     }
     for (const variants of Object.values(meshes)) {
       for (const m of Object.values(variants)) {
-        m.count = fill.get(m) ?? 0;
-        m.visible = m.count > 0;
-        m.instanceMatrix.needsUpdate = true;
-        m.computeBoundingSphere();
+        const placed = fill.get(m) ?? [];
+        m.visible = placed.length > 0;
+        views.get(m).place(placed);
       }
     }
   }
@@ -98,8 +98,11 @@ export function createDressingModels({ scene, dressing, models }) {
         place(props);
       }
     },
+    cull(camera) {
+      if (group.visible) for (const view of views.values()) view.cull(camera);
+    },
     get state() {
-      return { drawn: all().reduce((n, m) => n + m.count, 0), visible: group.visible, kinds: Object.keys(models) };
+      return { drawn: [...views.values()].reduce((n, view) => n + view.total, 0), visible: group.visible, kinds: Object.keys(models) };
     },
     dispose() {
       scene.remove(group);
