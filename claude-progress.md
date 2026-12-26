@@ -17,6 +17,11 @@ updates it automatically.
 
 ## Session Log
 
+### Lighter carousel horses from afar (2026-12-26, branch lighter-far)
+- Beyond about 24 m on foot (42 m on the map, whose lens is longer) the carousel draws each horse with 1,248 triangles, not 5,000. `assets/props/carousel-horse-far.bin` lists which points of the full model to join, so the two share their points and texture. A zoomed lens brings the full horse back.
+- Make the file again after a change of the model: `node scripts/make-far-horse.mjs`. `scripts/prop-far.test.mjs` fails when it is stale. Give both files a new name then: `/assets` is cached for a year.
+- The market stall was tried and left alone: its surface is cut in 1,579 pieces by texture seams and hard edges. The versions made with the same tool showed a dark gash in the roof, or saved almost nothing. It needs a new model.
+
 ### Draw less of what is out of view (2026-12-26, branch draw-less)
 - The ground was one draw of the whole window around the walker (165,000 triangles) and of the whole map (592,000), also behind the camera. `src/ground-blocks.js` now writes the same triangles in blocks, and `cell-runs.js` draws the blocks in view, in at most five draws.
 - The roads, sidewalks and markings are culled in 500 m cells (were 1 km), still in at most three draws.

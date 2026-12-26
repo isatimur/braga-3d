@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { S } from './geo.js';
 import { t } from './i18n.js';
 import { loadPropModel } from './prop-models.js';
+import { pickByDistance } from './prop-far.js';
 
 const HORSE_MODEL = 'assets/props/carousel-horse.glb';
 const HORSE_HEIGHT_M = 1.05;
@@ -62,6 +63,7 @@ function horseGeometry({ coat, mane, saddle }, scale = 1) {
 
 const RIDE_BOUNDS = new THREE.Sphere(new THREE.Vector3(0, 2.6, 0), 8);
 const HORSES_SEEN_M = 160;
+const HORSES_FAR = 25 * S;
 
 export function createCarousel({ scene, dressing, walk, hud, lite = false, onEvent = () => {} }) {
   const group = new THREE.Group();
@@ -82,7 +84,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
     return m;
   });
   let carved = null;
-  loadPropModel(HORSE_MODEL, { heightM: HORSE_HEIGHT_M }).then((model) => {
+  loadPropModel(HORSE_MODEL, { heightM: HORSE_HEIGHT_M, withFar: true }).then((model) => {
     const mesh = new THREE.InstancedMesh(model.geometry, model.material, count * 2);
     mesh.count = 0;
     mesh.castShadow = true;
@@ -90,7 +92,7 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
     mesh.name = 'carousel-horses';
     group.add(mesh);
     for (const h of horses) { h.count = 0; h.visible = false; }
-    carved = { mesh, lift: KIT_BACK_Y - model.backY };
+    carved = { mesh, near: model.geometry, far: model.far, lift: KIT_BACK_Y - model.backY };
     layout();
   }).catch((e) => console.warn('[braga] carousel horse model off', e));
   const poleGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 8);
@@ -223,6 +225,9 @@ export function createCarousel({ scene, dressing, walk, hud, lite = false, onEve
   }
 
   return {
+    cull(camera) {
+      if (group.visible && carved) pickByDistance(carved.mesh, carved, camera, group.position, HORSES_FAR);
+    },
     update(dt) {
       checkClock -= dt;
       if (checkClock <= 0) {
