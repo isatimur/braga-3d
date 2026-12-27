@@ -72,9 +72,41 @@
     },
     "names": {
       "claps": { "pt": "Marta: palmas", "en": "Marta: claps", "ru": "Марта: хлопки", "reviewed": false },
+      "passas": {"pt": "Doze passas", "en": "Twelve raisins", "ru": "Двенадцать изюминок", "reviewed": false},
       "castanhas": {"pt": "Castanhas a correr", "en": "Hot chestnut run", "ru": "Горячая доставка", "reviewed": false},
       "keepups": { "pt": "Dinis: toques na bola", "en": "Dinis: keep-ups", "ru": "Динис: чеканка", "reviewed": false }
     }
+  },
+  "midnight": {
+    "about": {"pt": "Doze badaladas, doze passas, doze desejos. Depois, fogo de artifício.", "en": "Twelve chimes, twelve raisins, twelve wishes. Then fireworks.", "ru": "Двенадцать ударов, двенадцать изюминок, двенадцать желаний. Потом салют.", "reviewed": false},
+    "menu": {"pt": "Meia-noite em Braga: {days} d {time}", "en": "Midnight in Braga: {days} d {time}", "ru": "До полуночи в Браге: {days} д {time}", "reviewed": false},
+    "help": {"pt": "Come uma passa em cada badalada", "en": "Eat a raisin on every chime", "ru": "Съедай изюминку на каждый удар", "reviewed": false},
+    "ready": {"pt": "Toca quando o anel fechar", "en": "Tap when the ring closes", "ru": "Нажимай, когда кольцо сомкнётся", "reviewed": false},
+    "eat": {"pt": "Comer a passa", "en": "Eat the raisin", "ru": "Съесть изюминку", "reviewed": false},
+    "early": {"pt": "Boca cheia! Espera pela badalada.", "en": "Mouth full! Wait for the chime.", "ru": "Полный рот! Дождись удара.", "reviewed": false},
+    "happy": {"pt": "Feliz {year}!", "en": "Happy {year}!", "ru": "С Новым {year} годом!", "reviewed": false},
+    "eaten": {"pt": "Passas: {n} de 12 · Pontos: {points}", "en": "Raisins: {n} of 12 · Points: {points}", "ru": "Изюминок: {n} из 12 · Очки: {points}", "reviewed": false},
+    "again": {"pt": "As passas ficaram no prato. Tenta outra vez!", "en": "The raisins stayed on the plate. Try again!", "ru": "Изюм остался на тарелке. Попробуй ещё раз!", "reviewed": false},
+    "closed": {"pt": "A praça ainda não abriu. Tenta outra vez.", "en": "The square is not open yet. Try again.", "ru": "Площадь ещё не открылась. Попробуй ещё раз.", "reviewed": false},
+    "soon": {"pt": "Faltam dez minutos para a meia-noite em Braga. Vai buscar as passas!", "en": "Ten minutes to midnight in Braga. Get your raisins!", "ru": "До полуночи в Браге десять минут. Готовь изюм!", "reviewed": false},
+    "minute": {"pt": "Falta um minuto! Toda a gente vê o mesmo céu.", "en": "One minute left! Everyone sees the same sky.", "ru": "Осталась минута! Небо у всех одно.", "reviewed": false},
+    "left": {"pt": "Faltam {time} para a meia-noite", "en": "Midnight in {time}", "ru": "До полуночи {time}", "reviewed": false},
+    "join": {"pt": "Pegar nas passas", "en": "Take the raisins", "ru": "Взять изюм", "reviewed": false},
+    "watch": {"pt": "Ver o céu", "en": "Watch the sky", "ru": "Смотреть на небо", "reviewed": false},
+    "wishes": [
+      {"pt": "Saúde para todos", "en": "Health for everyone", "ru": "Здоровья всем", "reviewed": false},
+      {"pt": "Lugar para estacionar no centro", "en": "A parking spot in the centre", "ru": "Место для парковки в центре", "reviewed": false},
+      {"pt": "Um sábado sem chuva", "en": "A Saturday without rain", "ru": "Субботу без дождя", "reviewed": false},
+      {"pt": "Mais tempo com a família", "en": "More time with the family", "ru": "Больше времени с семьёй", "reviewed": false},
+      {"pt": "Um golo nos descontos", "en": "A goal in added time", "ru": "Гол в добавленное время", "reviewed": false},
+      {"pt": "Café sempre quente", "en": "Coffee that stays hot", "ru": "Чтобы кофе не остывал", "reviewed": false},
+      {"pt": "Coragem para dançar no São João", "en": "The nerve to dance at São João", "ru": "Смелости танцевать на Сан-Жуан", "reviewed": false},
+      {"pt": "Subir ao Bom Jesus sem parar", "en": "Bom Jesus stairs without a stop", "ru": "Подняться на Бон-Жезуш без остановки", "reviewed": false},
+      {"pt": "Uma viagem com amigos", "en": "A trip with friends", "ru": "Путешествие с друзьями", "reviewed": false},
+      {"pt": "Vizinhos que cantem afinados", "en": "Neighbours who sing in tune", "ru": "Чтобы соседи попадали в ноты", "reviewed": false},
+      {"pt": "Mais uma fatia de bolo-rei", "en": "One more slice of bolo-rei", "ru": "Ещё кусочек болу-рей", "reviewed": false},
+      {"pt": "Paz", "en": "Peace", "ru": "Мира", "reviewed": false}
+    ]
   },
   "natal": {
     "title": { "pt": "Natal na praça", "en": "Christmas on the square", "ru": "Рождество на площади", "reviewed": false },
