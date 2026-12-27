@@ -38,8 +38,56 @@ test('the tracker follows a run through every there-and-back leg', () => {
 });
 
 test('the tracker finds the runner again after four silent minutes', () => {
-  const { state } = run({ minutes: 55, gap: [1500, 1740] });
-  assert.ok(state.finished);
+  for (const minutes of [55, 70]) {
+    const { worst, state } = run({ minutes, gap: [1500, 1740] });
+    assert.ok(worst < 120, `${minutes} min: ${worst.toFixed(0)} m off`);
+    assert.ok(state.finished);
+  }
+});
+
+test('the finish time is right and the distance never goes back', () => {
+  for (const minutes of [45, 55, 70]) for (const everyS of [6, 30, 60]) {
+    const { samples } = run({ minutes, everyS }).state;
+    assert.ok(Math.abs(samples.at(-1)[0] - START - minutes * 60) <= 45, `${minutes} min, every ${everyS} s`);
+    assert.ok(samples.every(([t, d], i) => !i || (t >= samples[i - 1][0] && d >= samples[i - 1][1])));
+  }
+});
+
+function trackerAt(metres, t) {
+  const saved = { t: START + t, d: metres, finished: false, samples: [[START + t, metres]] };
+  return createTracker({ points: route.points, stepM: route.step_m, startsAt: START, saved });
+}
+const placeOf = (metres) => { const [lat, lon] = route.points[Math.round(metres / route.step_m)]; return { lat, lon }; };
+
+test('one wrong point on the finish line does not end the run', () => {
+  const tracker = trackerAt(9750, 3200);
+  assert.equal(tracker.accept({ t: START + 3230, ...placeOf(10_000) }), 'arrived');
+  assert.equal(tracker.accept({ t: START + 3240, ...placeOf(9870) }), 'kept');
+  assert.equal(tracker.state.finished, false);
+  assert.ok(tracker.state.d < 9950);
+});
+
+test('the run ends when the runner leaves the finish or stops the live run there', () => {
+  for (const end of [(tracker) => tracker.accept({ t: START + 3300, lat: 41.6, lon: -8.42 }), (tracker) => tracker.stop()]) {
+    const tracker = trackerAt(9900, 3200);
+    tracker.accept({ t: START + 3235, ...placeOf(10_000) });
+    end(tracker);
+    assert.ok(tracker.state.finished);
+    assert.equal(tracker.state.d, tracker.length);
+  }
+});
+
+test('a stop on the course keeps the place where it happened', () => {
+  const tracker = trackerAt(4000, 1300);
+  tracker.stop();
+  assert.ok(tracker.state.finished);
+  assert.equal(tracker.state.d, 4000);
+});
+
+test('the tracker keeps no coordinates', () => {
+  const { state } = run({ minutes: 55 });
+  assert.deepEqual(Object.keys(state).sort(), ['arrived', 'd', 'finished', 'samples', 't']);
+  assert.ok(!/41\.5|-8\.4/.test(JSON.stringify(state)));
 });
 
 test('points before the start, far away, old or vague are left out', () => {
@@ -53,11 +101,11 @@ test('points before the start, far away, old or vague are left out', () => {
   assert.equal(tracker.accept({ t: START + 8, lat, lon }), 'old');
 });
 
-test('standing at the finish right after the start is not a finish', () => {
+test('standing at the finish too soon is not a finish, even after a long silence', () => {
   const tracker = createTracker({ points: route.points, stepM: route.step_m, startsAt: START });
-  const [lat, lon] = route.points.at(-1);
-  tracker.accept({ t: START + 20, lat, lon });
+  for (const t of [20, 1470, 1480, 1490]) tracker.accept({ t: START + t, ...placeOf(tracker.length) });
   assert.equal(tracker.state.finished, false);
+  assert.ok(!tracker.state.arrived);
 });
 
 test('nothing is kept after the finish', () => {

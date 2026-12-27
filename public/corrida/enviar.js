@@ -19,6 +19,7 @@ const post = async (message) => {
 
 const time = (at) => new Date(at * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
 const describe = (result) => {
+  if (result.over) return 'Эфир окончен.';
   if (!result.open) return `Связь есть. Эфир откроется в ${time(result.opensAt)}.`;
   if (result.finished) return 'Эфир окончен.';
   if (result.last === 'away') return 'Связь есть, но ты далеко от трассы.';
@@ -86,7 +87,8 @@ byId('stop').addEventListener('click', async () => {
   if (!confirm('Остановить эфир? Начать его снова не получится.')) return;
   halt();
   try {
-    say(describe(await post({ stop: true })));
+    const result = await post({ stop: true });
+    say(result.open && !result.finished ? 'Забег ещё не начался, эфир не тронут.' : describe(result));
   } catch (error) {
     say(error.message);
   }

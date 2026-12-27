@@ -17,6 +17,13 @@ updates it automatically.
 
 ## Session Log
 
+### São Silvestre course and live run (2026-12-27, branch sao-silvestre)
+- `/corrida` shows the 10 km course of the 48th São Silvestre at night: a fly-over, a run at the pace of a chosen finish time, breathing and spoken cues for each kilometre. `scripts/make-corrida-route.py` builds `src/corrida/route.json` from `data/roads.json` and the streets in the race rules.
+- With `?r=<view id>` the page follows a real runner. `corrida-worker/` takes GPS points from the phone, turns them into distance on the course and throws the coordinates away. It is open from 18:50 to 21:15 on the day.
+- Two secrets live only in Cloudflare: `RUN_KEY` (send) and `VIEW_ID` (watch). The Worker is deployed by hand: `npx wrangler deploy` in `corrida-worker/`.
+- `/corrida/enviar.html#<key>` is the runner's own page: it sets up OwnTracks and can send from the browser.
+- Not checked: a real phone and OwnTracks on it, the voices by ear. The start, the finish and the last turn are approximate.
+
 ### Midnight in the square (2026-12-27, branch new-year)
 - New game "Twelve raisins" in the Games sheet while the Christmas set is in season: a raisin on each of twelve chimes, then fireworks. More raisins make a longer show.
 - On 31 December the show runs by itself at midnight in Lisbon. It is a function of the clock only (`src/midnight-core.js`), so every page draws the same burst at the same second and no server takes part. Within a day of midnight the page asks its own server for the time once, and corrects a device clock that is more than 1.5 s wrong.

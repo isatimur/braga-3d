@@ -1,5 +1,8 @@
 const FASTEST = 7;
 const USUAL = 3;
+const SLOWEST_USUAL = 1.2;
+const QUICKEST_USUAL = 5;
+const RECENT_S = 60;
 const FURTHEST_OFF_M = 70;
 const WORST_ACCURACY_M = 80;
 const BACK_M = 40;
@@ -26,9 +29,11 @@ export function createTracker({ points, stepM, startsAt, saved = null }) {
     if (t <= state.t) return 'old';
     if (acc > WORST_ACCURACY_M) return 'vague';
     const passed = t - state.t;
-    const expected = state.d + USUAL * passed;
+    const expected = state.d + recentSpeed() * passed;
+    const canFinish = t - startsAt > SOONEST_FINISH_S;
+    const furthest = canFinish ? length : length - FINISH_ZONE_M - stepM;
     const first = Math.max(0, Math.floor((state.d - BACK_M) / stepM));
-    const last = Math.min(points.length - 1, Math.ceil((state.d + FASTEST * passed + SPARE_M) / stepM));
+    const last = Math.min(Math.floor(furthest / stepM), Math.ceil((state.d + FASTEST * passed + SPARE_M) / stepM));
     let best = null;
     for (let i = first; i <= last; i++) {
       const off = offset(i, lat, lon);
@@ -36,18 +41,42 @@ export function createTracker({ points, stepM, startsAt, saved = null }) {
       const score = off + PULL * Math.abs(i * stepM - expected);
       if (!best || score < best.score) best = { score, d: i * stepM };
     }
+    const isAtFinish = best?.d >= length - FINISH_ZONE_M;
+    if (state.arrived && (isAtFinish || !best)) return finish(t);
+    if (isAtFinish) {
+      state.arrived = { t, d: best.d };
+      return 'arrived';
+    }
     if (!best) return 'away';
+    state.arrived = null;
     state.t = t;
     state.d = Math.max(state.d, best.d);
-    if (state.d >= length - FINISH_ZONE_M && t - startsAt > SOONEST_FINISH_S) {
-      state.d = length;
-      state.finished = true;
-    }
     state.samples.push([Math.round(t), state.d]);
-    return state.finished ? 'finished' : 'kept';
+    return 'kept';
   }
 
-  return { accept, state, length };
+  function recentSpeed() {
+    const [backT, backD] = state.samples.findLast(([at]) => at <= state.t - RECENT_S) ?? [startsAt, 0];
+    if (state.t - backT < RECENT_S) return USUAL;
+    return Math.min(QUICKEST_USUAL, Math.max(SLOWEST_USUAL, (state.d - backD) / (state.t - backT)));
+  }
+
+  function finish(latest) {
+    const { t, d } = state.arrived;
+    state.t = Math.min(latest, t + (length - d) / recentSpeed());
+    state.d = length;
+    state.finished = true;
+    state.samples.push([Math.round(state.t), length]);
+    return 'finished';
+  }
+
+  function stop() {
+    if (state.finished) return;
+    if (state.arrived) finish(Infinity);
+    state.finished = true;
+  }
+
+  return { accept, stop, state, length };
 }
 
 const LONGEST_GUESS_S = 40;

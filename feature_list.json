@@ -2120,6 +2120,22 @@
         "2026-12-27: a bot played the rehearsal on desktop and phone and the real midnight with ?now=2026-12-31T23:59:30; pictures of the square, the map and a phone on its side viewed"
       ],
       "notes": "Portuguese texts await a native reader. The scores worker needs a deploy. Not heard by ear and not tried on a real phone."
+    },
+    {
+      "id": "corrida",
+      "priority": 100,
+      "area": "walk",
+      "title": "The São Silvestre course in 3D and a live run",
+      "user_visible_behavior": "At /corrida a visitor flies over the 10 km course or runs it at a chosen pace, with breathing and spoken cues. A private link follows a runner live during the race.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/corrida.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-27: headless Chrome on desktop and phone size in pt, en and ru; pictures of the key places viewed. A simulated runner sent points to a local Worker and the page showed 4.09 km for a true 4.098 km"
+      ],
+      "notes": "Not tried with a real phone or OwnTracks. The voices were not heard by ear."
     }
   ]
 }

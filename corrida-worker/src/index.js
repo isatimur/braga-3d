@@ -53,10 +53,10 @@ export class Run extends DurableObject {
   async take(message) {
     await this.load();
     const now = Date.now() / 1000;
-    if (now < this.times.opens || now > this.times.closes) return { open: false, opensAt: this.times.opens };
+    if (now < this.times.opens || now > this.times.closes) return { open: false, opensAt: this.times.opens, over: now > this.times.closes };
     const { state } = this.tracker;
-    if (message.stop === true) state.finished = true;
-    const points = pointsFrom(message).filter((point) => point.t <= now + 60).sort((a, b) => a.t - b.t);
+    if (message.stop === true && now >= this.times.starts) this.tracker.stop();
+    const points = pointsFrom(message).filter((point) => point?.t <= now + 60).sort((a, b) => a.t - b.t);
     const results = points.map((point) => this.tracker.accept(point));
     if (points.length && !state.finished) this.heardAt = now;
     await this.ctx.storage.put({ state, heardAt: this.heardAt });

@@ -16,16 +16,19 @@ export function createLive(id) {
   let samples = [];
   let shift = 0;
   let failed = false;
+  let missing = false;
 
   async function ask() {
     const after = samples.at(-1)?.[0] ?? 0;
     try {
       const reply = await fetch(`${base}/run/${encodeURIComponent(id)}?after=${after}`);
-      if (reply.status === 404) return;
+      missing = reply.status === 404;
       if (!reply.ok) throw new Error(String(reply.status));
       const news = await reply.json();
+      if (info && news.now < info.now) return;
+      const newest = samples.at(-1)?.[0] ?? 0;
       shift = news.now - Date.now() / 1000;
-      samples = samples.concat(news.samples.filter(([t]) => t > after));
+      samples = samples.concat(news.samples.filter(([t]) => t > newest));
       info = news;
       failed = false;
     } catch {
@@ -35,6 +38,7 @@ export function createLive(id) {
 
   const now = () => Date.now() / 1000 + shift;
   function status() {
+    if (!info && missing) return 'missing';
     if (!info) return failed ? 'offline' : 'loading';
     if (info.finished) return 'finished';
     if (now() < info.startsAt) return 'before';
