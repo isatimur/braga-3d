@@ -58,6 +58,7 @@ export class Run extends DurableObject {
     if (message.stop === true && now >= this.times.starts) this.tracker.stop();
     const points = pointsFrom(message).filter((point) => point?.t <= now + 60).sort((a, b) => a.t - b.t);
     const results = points.map((point) => this.tracker.accept(point));
+    this.tracker.settle(now);
     if (points.length && !state.finished) this.heardAt = now;
     await this.ctx.storage.put({ state, heardAt: this.heardAt });
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(this.times.closes * 1000 + KEPT_FOR_MS);
@@ -67,6 +68,7 @@ export class Run extends DurableObject {
   async show(after) {
     await this.load();
     const { state } = this.tracker;
+    if (this.tracker.settle(Date.now() / 1000)) await this.ctx.storage.put({ state });
     return {
       now: Date.now() / 1000,
       runner: this.env.RUNNER,

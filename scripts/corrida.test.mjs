@@ -67,8 +67,16 @@ test('one wrong point on the finish line does not end the run', () => {
   assert.ok(tracker.state.d < 9950);
 });
 
-test('the run ends when the runner leaves the finish or stops the live run there', () => {
-  for (const end of [(tracker) => tracker.accept({ t: START + 3300, lat: 41.6, lon: -8.42 }), (tracker) => tracker.stop()]) {
+test('a point sent twice or followed at once by another wrong point does not end the run', () => {
+  const tracker = trackerAt(9750, 3200);
+  const wrong = { t: START + 3230, ...placeOf(10_000) };
+  for (const point of [wrong, wrong, { t: START + 3238, lat: 41.6, lon: -8.42 }]) assert.equal(tracker.accept(point), 'arrived');
+  assert.equal(tracker.settle(START + 3300), false);
+  assert.equal(tracker.accept({ t: START + 3246, ...placeOf(9890) }), 'kept');
+});
+
+test('the run ends when the runner leaves the finish, stops there or the phone goes silent', () => {
+  for (const end of [(tracker) => tracker.settle(START + 3500),(tracker) => tracker.accept({ t: START + 3300, lat: 41.6, lon: -8.42 }), (tracker) => tracker.stop()]) {
     const tracker = trackerAt(9900, 3200);
     tracker.accept({ t: START + 3235, ...placeOf(10_000) });
     end(tracker);

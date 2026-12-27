@@ -10,6 +10,9 @@ const SPARE_M = 60;
 const PULL = 0.12;
 const FINISH_ZONE_M = 40;
 const SOONEST_FINISH_S = 25 * 60;
+const CONFIRMED_AT_FINISH_S = 5;
+const CONFIRMED_AWAY_S = 20;
+const CONFIRMED_BY_SILENCE_S = 180;
 const METRES_PER_DEGREE = 111_195;
 
 export function createTracker({ points, stepM, startsAt, saved = null }) {
@@ -42,7 +45,10 @@ export function createTracker({ points, stepM, startsAt, saved = null }) {
       if (!best || score < best.score) best = { score, d: i * stepM };
     }
     const isAtFinish = best?.d >= length - FINISH_ZONE_M;
-    if (state.arrived && (isAtFinish || !best)) return finish(t);
+    if (state.arrived && (isAtFinish || !best)) {
+      const waited = t - state.arrived.t;
+      return waited >= (isAtFinish ? CONFIRMED_AT_FINISH_S : CONFIRMED_AWAY_S) ? finish(t) : 'arrived';
+    }
     if (isAtFinish) {
       state.arrived = { t, d: best.d };
       return 'arrived';
@@ -66,8 +72,14 @@ export function createTracker({ points, stepM, startsAt, saved = null }) {
     state.t = Math.min(latest, t + (length - d) / recentSpeed());
     state.d = length;
     state.finished = true;
-    state.samples.push([Math.round(state.t), length]);
+    state.samples.push([Math.max(Math.round(state.t), (state.samples.at(-1)?.[0] ?? 0) + 1), length]);
     return 'finished';
+  }
+
+  function settle(now) {
+    if (state.finished || !state.arrived || now - state.arrived.t < CONFIRMED_BY_SILENCE_S) return false;
+    finish(now);
+    return true;
   }
 
   function stop() {
@@ -76,7 +88,7 @@ export function createTracker({ points, stepM, startsAt, saved = null }) {
     state.finished = true;
   }
 
-  return { accept, stop, state, length };
+  return { accept, settle, stop, state, length };
 }
 
 const LONGEST_GUESS_S = 40;

@@ -36,7 +36,7 @@ const flush = async () => {
   try {
     const result = await post({ points: batch });
     say(describe(result));
-    if (result.finished) halt();
+    if (result.finished || result.over) halt();
   } catch (error) {
     waiting = [...batch, ...waiting].slice(-MOST_WAITING);
     say(`${error.message} Точек в очереди: ${waiting.length}.`);
@@ -85,12 +85,12 @@ byId('go').addEventListener('click', () => {
 
 byId('stop').addEventListener('click', async () => {
   if (!confirm('Остановить эфир? Начать его снова не получится.')) return;
-  halt();
   try {
     const result = await post({ stop: true });
+    if (result.finished || result.over) halt();
     say(result.open && !result.finished ? 'Забег ещё не начался, эфир не тронут.' : describe(result));
   } catch (error) {
-    say(error.message);
+    say(`Эфир не остановлен. ${error.message} Нажми ещё раз.`);
   }
 });
 
