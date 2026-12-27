@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "braga-corrida",
+  "account_id": "7e0813f16f44af2eb95d10a46c3cb063",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://braga-3d.com",
+    "RUNNER": "Timur",
+    "OPENS_AT": "2026-12-27T18:50:00Z",
+    "STARTS_AT": "2026-12-27T19:00:00Z",
+    "CLOSES_AT": "2026-12-27T21:15:00Z"
+  },
+  "observability": { "enabled": false }
+}

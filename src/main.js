@@ -1122,6 +1122,7 @@ async function start() {
   const routeById = new Map(routes.map((r) => [r.id, r]));
   let active = -1; // landmark index in the detail panel
   let route = null; // { route, plan, path, box, stopIdx: [] } while a route is shown
+  let corrida = null;
   let tour = null; // fly-along driver while it plays
   let cinema = null; // cinema and story modes, created further down
   let routeEditorFitted = false; // the first drawing fits the camera; edits after it leave the view alone
@@ -2995,13 +2996,13 @@ async function start() {
     openCafeDoor()?.update();
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)
-    const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active ? 0.38 : 2);
+    const floorY = heightAt(camera.position.x, camera.position.z) + (walk?.active || corrida?.onFoot ? 0.38 : 2);
     if (camera.position.y < floorY) camera.position.y = floorY;
     const camDist = intro?.active ? camera.position.distanceTo(home.target) : camera.position.distanceTo(rig.controls.target);
     // near plane follows the orbit distance: 0.5 units (2 m) in a close-up,
     // up to 6 units over the whole city, for depth precision far away
     // walk mode: 0.3 m, so a wall beside the walker is not cut open
-    const near = walk?.active ? 0.075 : THREE.MathUtils.clamp(camDist * 0.004, 0.5, 6);
+    const near = walk?.active || corrida?.onFoot ? 0.075 : THREE.MathUtils.clamp(camDist * 0.004, 0.5, 6);
     if (Math.abs(near - camera.near) > camera.near * 0.1) {
       camera.near = near;
       camera.updateProjectionMatrix();
@@ -3010,8 +3011,8 @@ async function start() {
     // the walk profile follows the walker; a walk that ended by any path
     // the onExit hook missed (a failed start) still gets it reverted
     if (WALK_LOD.on) {
-      if (walk?.active) {
-        const p = walk.position;
+      if (walk?.active || corrida?.onFoot) {
+        const p = walk?.active ? walk.position : camera.position;
         WALK_LOD.x = p.x;
         WALK_LOD.z = p.z;
         ground.userData.setWalkWindow(p.x, p.z, WALK_GROUND); // rebuilt after 375 m of walking
@@ -3261,6 +3262,11 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    if (params.has('corrida')) {
+      const { createCorrida } = await import('./corrida/corrida.js');
+      corrida = debug.corrida = createCorrida({ scene, camera, rig, project, heightAt, atmosphere, walkProfile, metre: M, liveId: params.get('r') });
+      return;
+    }
     // first visit only: a short skippable guide, never before the scene is ready
     import('./first-run.js').then(({ initFirstRun }) => {
       debug.firstRun = initFirstRun({ kiosk: !!kioskCfg, play: PLAY, isReady: () => !intro?.active });

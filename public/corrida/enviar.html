@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Эфир забега</title>
+    <style>
+      body { margin: 0; min-height: 100svh; display: grid; align-content: center; gap: 20px; padding: 24px; box-sizing: border-box; background: #000; color: #fff; font: 500 18px/1.45 system-ui, sans-serif; }
+      h1 { margin: 0; font-size: 30px; line-height: 1.15; }
+      p { margin: 0; }
+      #state { font-size: 22px; color: #ffc7ae; }
+      button, a { min-height: 56px; border: 0; border-radius: 14px; padding: 0 20px; font: 700 18px system-ui, sans-serif; background: #ff5a1f; color: #14192b; text-align: center; text-decoration: none; display: grid; place-content: center; }
+      .quiet { background: #23283a; color: #fff; }
+      small { color: #aab1c8; font-size: 15px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <h1>Эфир забега</h1>
+    <p id="state" role="status">Готово к проверке.</p>
+    <a id="app" class="main" href="#">Настроить OwnTracks</a>
+    <button id="test" class="quiet">Проверить связь и GPS</button>
+    <button id="go" class="quiet">Запасной вариант: вести с этой страницы</button>
+    <button id="stop" class="quiet">Остановить эфир</button>
+    <small>Запасной вариант работает, только пока экран включён. Не блокируй телефон.</small>
+    <script type="module" src="./enviar.js"></script>
+  </body>
+</html>
