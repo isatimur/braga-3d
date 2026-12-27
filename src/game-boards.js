@@ -7,7 +7,7 @@ import { createScoresLive, KEY_NAME } from './scores-live.js';
 import { WORKOUTS } from './workout-core.js';
 import './game-boards.css';
 
-const UNITS = { climb: 'seconds', skate: 'points', penalty: 'goals', claps: 'claps', keepups: 'touches', castanhas: 'points' };
+const UNITS = { climb: 'seconds', skate: 'points', penalty: 'goals', claps: 'claps', keepups: 'touches', castanhas: 'points', passas: 'points' };
 const SHOWN_AT_THE_SPOT = { priority: 3, ms: 3500 };
 const BEST_FIRST = [...MEDALS].reverse();
 const unitOf = (id) => UNITS[id] ?? (id.startsWith('crux-') ? 'points' : 'reps');
@@ -143,8 +143,9 @@ export function createBoards({ doc, readSave, now, hud, site, copy, url }) {
   const lineOf = ({ rating, mine, rows }) => [text(words.rating, { n: rating }), mine && rows.some((run) => run.name) && text(words.place, { n: mine.place })].filter(Boolean).join(' · ');
 
   function cityView(id) {
-    const isOld = LEAGUE[id].daily && live.state.boards[id].day !== scores.today();
-    const { rows, players } = isOld ? { rows: [], players: 0 } : live.state.boards[id];
+    const board = live.state.boards[id];
+    const isOld = !board || (LEAGUE[id].daily && board.day !== scores.today());
+    const { rows, players } = isOld ? { rows: [], players: 0 } : board;
     const mine = live.mineIn(id), me = live.state.name;
     const shown = rows.map((row) => ({ ...row, own: row.name === me }));
     if (mine && !shown.some((row) => row.own)) shown.push({ ...mine, own: true });

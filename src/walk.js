@@ -1229,7 +1229,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       } else {
         const { hold } = seat;
         hold?.input(ix, iz);
-        const s = seat.at(dt);
+        const s = seat?.at(dt);
         if (!seat) {
           figure.step(0, dt);
           place(dt);

@@ -22,6 +22,7 @@ export const LEAGUE = {
   claps: { levels: [5, 7, 8], to: 8 },
   keepups: { levels: [5, 12, 25], to: 1000 },
   castanhas: { levels: [120, 260, 380], to: 500 },
+  passas: { levels: [420, 780, 1040], to: 1200 },
 };
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

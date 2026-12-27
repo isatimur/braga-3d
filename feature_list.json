@@ -2103,6 +2103,23 @@
         "2026-12-25: headless Chrome at phone size: write, share, open, music, copy on desktop, the page without WebGL, the walk link, and the games list in December and in July"
       ],
       "notes": "Not checked on a real phone."
+    },
+    {
+      "id": "midnight",
+      "priority": 99,
+      "area": "games",
+      "title": "Midnight in the square: twelve raisins and one sky for everyone",
+      "user_visible_behavior": "The Games sheet starts a rehearsal: a raisin on each of the twelve chimes, then fireworks that end with the new year written in sparks. On 31 December the same show starts by itself at midnight in Lisbon for everyone who has the page open, on foot and on the map.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/midnight-core.test.mjs",
+        "node scripts/check-midnight.mjs --base <build>/"
+      ],
+      "evidence": [
+        "2026-12-27: a bot played the rehearsal on desktop and phone and the real midnight with ?now=2026-12-31T23:59:30; pictures of the square, the map and a phone on its side viewed"
+      ],
+      "notes": "Portuguese texts await a native reader. The scores worker needs a deploy. Not heard by ear and not tried on a real phone."
     }
   ]
 }

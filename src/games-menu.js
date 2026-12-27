@@ -130,13 +130,13 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
     if (others.length) {
       panel.append(el('h3', 'gm-h', text(doc.ui.elsewhere)));
       const list = el('ul', 'gm-list');
-      for (const { id, label, about, icon, press, scored = [], inSeason = null } of others) {
+      for (const { id, label, about, icon, press, scored = [], inSeason = null, best = null } of others) {
         const b = button('gm-row', () => {
           hud.close('games');
           press();
         });
         b.dataset.game = id;
-        b.append(...head(icon, label, text(about)));
+        b.append(...head(icon, label, text(about), best?.()));
         const item = el('li');
         item.append(b);
         if (scored.length) item.append(boards.under(scored));

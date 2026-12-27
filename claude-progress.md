@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### Midnight in the square (2026-12-27, branch new-year)
+- New game "Twelve raisins" in the Games sheet while the Christmas set is in season: a raisin on each of twelve chimes, then fireworks. More raisins make a longer show.
+- On 31 December the show runs by itself at midnight in Lisbon. It is a function of the clock only (`src/midnight-core.js`), so every page draws the same burst at the same second and no server takes part. Within a day of midnight the page asks its own server for the time once, and corrects a device clock that is more than 1.5 s wrong.
+- See it on any day: open the site with `?now=2026-12-31T23:59:30`.
+- All sparks are one draw (`src/midnight-sky.js`), moved in the shader. The desktop has about 71,000 points in it, the phone 22,000.
+- At most three bursts start in one second (a test holds it). With reduced motion there are no fireworks and the raisins stay.
+- Deploy the scores worker after the merge: the table has a new game, `passas`.
+- Not checked: the sound by ear, a real phone.
+
 ### Lighter carousel horses from afar (2026-12-26, branch lighter-far)
 - Beyond about 24 m on foot (42 m on the map, whose lens is longer) the carousel draws each horse with 1,248 triangles, not 5,000. `assets/props/carousel-horse-far.bin` lists which points of the full model to join, so the two share their points and texture. A zoomed lens brings the full horse back.
 - Make the file again after a change of the model: `node scripts/make-far-horse.mjs`. `scripts/prop-far.test.mjs` fails when it is stale. Give both files a new name then: `/assets` is cached for a year.
