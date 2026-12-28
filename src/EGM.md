@@ -153,8 +153,16 @@ in `scripts/` import them.
 
 - `life.js` - `setLifeData(doc)`, `surfaceHeights(mesh, xs, zs, lo, hi)`,
   `createLife(ctx)` returns `{ update, setStreet, retryStreet, setLive, ... }`.
-- `streetscape.js` - `CALCADA`, `calcadaPatternOf`, `calcadaMaterial`,
-  `createStreetscape(ctx)`.
+- `calcada-pattern.js` (pure) - `CALCADA`, `calcadaPatternOf(name, kind)`,
+  `besideSquares(asked, x, z, slabSquares, reach)`.
+- `streetscape.js` - `calcadaMaterial`, `createStreetscape(ctx)`; re-exports
+  `calcada-pattern.js`.
+- `hour-bell.js` - `strikesAt(hour)`, `createHourBell({ tower, metre, getWalk,
+  hourNow, quiet, say, t, seconds })` returns `{ update }` (in walk mode the
+  cathedral strikes the hour: loud on its square, faint across the town, silent
+  while `quiet()`, which is the New Year show; the only hour bell of the app).
+- `polygon.js` (pure) - `pip(poly, x, z)`, `nearEdge(poly, x, z, reach)`,
+  `withinReach(poly, x, z, reach)` for polygons of `{ x, z }` points.
 - `demand.js` (pure) - `WEEKDAY`, `WEEKEND`, `CROWD_CURVES`, `lerpHour`,
   `pedestrianDemand(hour, weekend, crowd)` (crowd: a `CROWD_CURVES` key or
   null), `DEMAND_MAX`.
@@ -417,8 +425,8 @@ in `scripts/` import them.
   `FACADE_FRAG`.
 - `[facades.js:extrudeRoofed]` `aWall.w` holds `style * 2 + seed`; `aWall.z`
   holds height, plus 1000 for a shop front.
-- `[streetscape.js:CALCADA]` `aPat.x` pattern ids: 1 waves, 2 net, 3 sidewalk,
-  4 street; 0 means vertex colour.
+- `[calcada-pattern.js:CALCADA]` `aPat.x` pattern ids: 1 waves, 2 net,
+  3 sidewalk, 4 street, 5 slabs (Rossio da Sé); 0 means vertex colour.
 - `[nature.js:SPECIES]` Species indices 0 to 4 keep their meaning;
   `tile-worker.js` picks from the same `TREE_TABLES`.
 - `[road-structures.js:CUT_ORDER]` A cutting's inside (-4) and the traffic

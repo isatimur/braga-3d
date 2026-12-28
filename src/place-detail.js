@@ -6,7 +6,9 @@ import { CLUMP_FLOATS, createSiteMask, plantGrove } from './grove.js';
 
 const PLACES = {
   'bom-jesus': () => import('./places/bom-jesus.js'),
+  'se-braga': () => import('./places/se-braga.js'),
 };
+const WOODED = new Set(['bom-jesus']);
 
 const WOODS_M = { show: 1200, hide: 1600 };
 const CARVING_M = { show: 140, hide: 200 };
@@ -153,7 +155,7 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
   const hasDetail = ({ fit: { geometry: { userData } } }) => Boolean(userData.figures?.length || (!lite && userData.carvings?.length));
 
   const woods = createNearestSlot({
-    items: items.filter((item) => PLACES[item.data.id]),
+    items: items.filter((item) => WOODED.has(item.data.id)),
     range: WOODS_M,
     metresTo,
     async open(item) {
