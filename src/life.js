@@ -20,6 +20,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CITY } from './city.js';
+import { box } from './life-box.js';
+import { CAR_M, carGeometry } from './funicular-car.js';
+import { createRinger } from './funicular-bell.js';
 
 // <data_dir>/life.json (funicular tracks, fountains; Braga: scripts/
 // fetch-funicular.mjs), set by main.js from loadData() before createLife().
@@ -142,19 +145,6 @@ export function surfaceHeights(mesh, xs, zs, lo, hi, mats = null) {
   return out;
 }
 
-function box(w, h, d, x, y, z, color, glow = 0) {
-  const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-  g.translate(x, y + h / 2, z);
-  const n = g.attributes.position.count;
-  const c = new Float32Array(n * 3);
-  const col = new THREE.Color(color);
-  for (let i = 0; i < n; i++) col.toArray(c, i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(glow), 1));
-  g.deleteAttribute('uv');
-  return g;
-}
-
 // A lit material with vertex colours, and an emissive term at night from
 // aGlow (lit windows) plus an optional lamp shader chunk.
 function lifeMaterial({ roughness = 0.7, metalness = 0, lamps = '', vertexColors = true } = {}) {
@@ -182,24 +172,8 @@ ${lamps}`,
 // ------------------------------------------------------------ funicular
 const TRIP_S = 32; // one run down or up (real: about 4 minutes)
 const DWELL_S = 8; // at the stations
-const CAR_M = 10;
 
-function carGeometry() {
-  // metres, then to world units: a stepped car of four compartments on an
-  // inclined chassis, cream with maroon trim; the windows light at night
-  const parts = [box(2.4, 0.8, CAR_M, 0, 0, 0, 0x221e1b)];
-  for (let c = 0; c < 4; c++) {
-    const zc = -3.75 + c * 2.5;
-    parts.push(box(2.3, 2.1, 2.4, 0, 0.8, zc, 0xe9dcb4));
-    parts.push(box(2.36, 0.9, 2.2, 0, 1.75, zc, 0x27404f, 1));
-    parts.push(box(2.5, 0.12, 2.5, 0, 2.9, zc, 0xc26a66));
-  }
-  const g = mergeGeometries(parts);
-  g.scale(S, S, S);
-  return g;
-}
-
-function buildFunicular({ project, heightAt, items }) {
+function buildFunicular({ project, heightAt, items, onRing }) {
   const tracks = LIFE?.funicular?.tracks;
   const it = items.find((i) => i.data.id === 'bom-jesus');
   if (!Array.isArray(tracks) || tracks.length < 2) return null;
@@ -221,7 +195,7 @@ function buildFunicular({ project, heightAt, items }) {
     const g = xs.map((x, i) => heightAt(x, zs[i]));
     // the model's bed: the highest up-facing surface a little above the
     // ground; a median removes single bumps (sleepers, piers)
-    const hits = surfaceHeights(mesh, xs, zs, g.map((v) => v - 1), g.map((v) => v + 0.8));
+    const hits = surfaceHeights(mesh, xs, zs, g.map((v) => v - 1), g.map((v) => v + 1.1));
     const raw = g.map((v, i) => (Number.isFinite(hits[i]) ? hits[i] : v + 0.35));
     const ys = raw.map((_, i) => {
       const w = raw.slice(Math.max(0, i - 2), i + 3).sort((p, q) => p - q);
@@ -234,7 +208,7 @@ function buildFunicular({ project, heightAt, items }) {
     return { xs, zs, ys, g, cum, total: cum[cum.length - 1], hits: hits.filter(Number.isFinite).length };
   });
 
-  const geo = carGeometry();
+  const geo = carGeometry(S);
   const cars = new THREE.InstancedMesh(geo, lifeMaterial({ roughness: 0.6 }), 2);
   cars.name = 'funicular-cars';
   cars.castShadow = true;
@@ -306,6 +280,19 @@ function buildFunicular({ project, heightAt, items }) {
     place(0, L0, half + u * (L0.total - 2 * half));
     place(1, L1, L1.total - half - u * (L1.total - 2 * half));
     cars.instanceMatrix.needsUpdate = true;
+    ringBell();
+  }
+  const ringer = createRinger({ trip: TRIP_S, dwell: DWELL_S });
+  function ringBell() {
+    const ring = ringer(time);
+    if (!ring) return;
+    const { rings, rung } = ring;
+    const ends = lines.map((L, i) => sampleSpot(L, (u < 0.5) === (i === 0) ? half : L.total - half));
+    onRing?.({ rings, rung, stations: ends });
+  }
+  function sampleSpot(L, s) {
+    const { x, y, z } = sample(L, s);
+    return { x, y, z };
   }
   update(0, { position: new THREE.Vector3(it?.x ?? 0, 0, it?.z ?? 0) });
   return {
@@ -315,6 +302,9 @@ function buildFunicular({ project, heightAt, items }) {
     // tests: 0 at the stations (car A up), 0.5 mid-track, 1 (car A down)
     seek(k) {
       time = DWELL_S + TRIP_S * THREE.MathUtils.clamp(k, 0, 1) * 0.999;
+    },
+    arrive() {
+      time = 0;
     },
     get u() {
       return u;
@@ -1323,7 +1313,7 @@ export function createLife(ctx) {
     createTrafficModel({ max: carMax, getNow: live.now, isLive: () => live.live, getPreset: () => atmosphere.time, project, mobile }),
   );
 
-  const funicular = safe('funicular', () => buildFunicular({ project, heightAt, items }));
+  const funicular = safe('funicular', () => buildFunicular({ project, heightAt, items, onRing: ctx.onFunicularRing }));
   const traffic = safe('traffic', () => buildTraffic({ roads, project, heightAt, mobile, model, N: carMax }));
   const birds = safe('birds', () => buildBirds({ items, heightAt, project, nature, mobile, lite }));
   const fountains = safe('fountains', () => buildFountains({ project, heightAt, items, mobile }));

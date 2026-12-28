@@ -27,7 +27,8 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { S } from './geo.js';
 import { buildNetwork, surfaceOf } from './road-network.js';
-import { bridgeGeometry, tunnelStructures, CUT_ORDER, quad as embankmentQuad } from './road-structures.js';
+import { CITY } from './city.js';
+import { bridgeGeometry,tunnelStructures, CUT_ORDER, quad as embankmentQuad } from './road-structures.js';
 import { language } from './i18n.js';
 import { calcadaMaterial, calcadaPatternOf, CALCADA } from './streetscape.js';
 
@@ -527,6 +528,7 @@ function dashes(T, net, w, off, halfM, dashM, gapM, lift, col) {
 // within 450 units instead of 900. (The main-street glow stays: one draw,
 // and the golden streets are the look.)
 export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite = false, detailNear = null } = {}) {
+  const bridgesInModels = new Set(CITY.model_bridges || []);
   const DETAIL_U = lite ? 450 : 900;
   const group = new THREE.Group();
   group.name = 'roads';
@@ -644,6 +646,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     // centre (scripts/fetch-roads.mjs FOOT_R) and their bridges everywhere;
     // not the crossings on a road deck: the deck is their surface
     if (w.kind === 'foot' && w.onDeck) continue;
+    if (bridgesInModels.has(w.f.osm)) continue;
     if (w.kind === 'foot' && !w.bridge && !w.tunnel) {
       const q0 = T.pos.length / 12;
       strip(T, net, w.start, w.start + w.n - 1, 0, (w.widthM / 2) * S, RIBBON_LIFT, colOf(surfaceOf(w.f)));
@@ -769,7 +772,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
   }
   for (const wi of net.bridges) {
     const w = net.ways[wi];
-    if (w.onDeck) continue;
+    if (w.onDeck || bridgesInModels.has(w.f.osm)) continue;
     const pts = [];
     for (let i = w.start; i < w.start + w.n; i++) pts.push({ x: X[i], z: Z[i], y: Y[i], g: G[i], s: net.C[i] });
     const arch = w.t.bs === 'arch' || ARCH.test(w.t.name || '') || ARCH.test(w.t.bn || '');

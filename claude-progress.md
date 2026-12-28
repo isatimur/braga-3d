@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### Bom Jesus rebuilt after the survey (2026-12-28, branch places-wow)
+- First of ten steps in `docs/specs/places-wow-v1.md`: every landmark is worked over from published drawings and photos. The research is for looking only. No reference picture ships.
+- Bom Jesus: the church has its measured heights and a tiled lantern in place of the dome, the two curved stairs and the Pelican fountain stand under the Adro, the senses and virtues fountains have their own figures, the woods grow round the stair, and a walker can climb from the Pórtico to the church door.
+- `src/place-detail.js` loads close detail (carvings, trees with leaves) near a place and frees it when the visitor leaves. A model draws a cheap shape and calls `k.carving(kind, data)`; the carver of that kind in `src/models/bomjesus-carving.js` draws the fine one.
+- The funicular has 7 m cars. In walk mode the hand bell counts: one ring is five people and 500 litres of water. The number of rings is made up for each departure; the rule is the real one.
+- All 30 landmarks have floodlit stone at night, as the other churches already had (`src/landmarks.js`).
+- Limits: the terrain data is coarse, so the hill rises about 106 m, not 116 m. The new Portuguese texts wait for a native reader. A real phone was not tried.
+
 ### São Silvestre course and live run (2026-12-27, branch sao-silvestre)
 - `/corrida` shows the 10 km course of the 48th São Silvestre at night: a fly-over, a run at the pace of a chosen finish time, breathing and spoken cues for each kilometre. `scripts/make-corrida-route.py` builds `src/corrida/route.json` from `data/roads.json` and the streets in the race rules.
 - With `?r=<view id>` the page follows a real runner. `corrida-worker/` takes GPS points from the phone, turns them into distance on the course and throws the coordinates away. It is open from 18:50 to 21:15 on the day.

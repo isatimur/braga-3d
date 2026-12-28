@@ -316,10 +316,12 @@ if (brgM == 1 || brgM == 2) {
   normal = brgPerturb(-vViewPosition, normal, brgD, faceDirection);
 }`,
       )
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * brgBulbGlow;`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * brgBulbGlow;
+bool brgStone = vLid > -0.5 && (brgM == 1 || brgM == 3 || brgM == 4 || brgM == 8);
+if (brgStone && uNight > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.54) * uNight * mix(0.07, 0.3, brgWall);`);
   };
   // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; LAMP_EMIT is a street lamp, which passes it only at night; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v10';
+  mat.customProgramCacheKey = () => 'braga-stone-v11';
   return mat;
 }
 

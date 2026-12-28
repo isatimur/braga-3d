@@ -370,24 +370,24 @@
           "view": { "az": 0, "elev": 0.4, "k": 0.95 },
           "from": { "text": "history, facts", "items": "history", "visit": "tip" },
           "sources": [
-            "https://en.wikipedia.org/wiki/Bom_Jesus_do_Monte",
-            "https://pt.wikipedia.org/wiki/Santu%C3%A1rio_do_Bom_Jesus_do_Monte",
-            "https://bomjesus.pt/bom-jesus/historia/",
-            "https://bomjesus.pt/bom-jesus/elevador-ou-funicular/"
+            "https://bomjesus.pt/doc/2-Nomination%20Text-en.pdf",
+            "http://www.monumentos.gov.pt/Site/APP_PagesUser/SIPA.aspx?id=5694",
+            "http://www.monumentos.gov.pt/Site/APP_PagesUser/SIPA.aspx?id=21298",
+            "https://sol.iol.pt/2014/01/22/o-irmao-mais-velho-dos-elevadores-de-lisboa/"
           ],
           "text": {
             "ru": [
-              "На каждой площадке стоит фонтан, и вода течёт из глаз, ушей, носа или рта статуи.",
+              "На каждой площадке стоит фонтан, и вода течёт из глаз, ушей, носа или рта статуи, а в фонтане Осязания — из кувшина в руках статуи.",
               "Вся лестница поднимается на 116 метров.",
               "Верхний вагон наполняют водой, он идёт вниз и тянет второй вагон вверх."
             ],
             "en": [
-              "Water flows from the eyes, ears, nose or mouth of the fountain figures.",
+              "Water flows from the eyes, ears, nose or mouth of the fountain figures; the figure of Touch pours it from a jar.",
               "The staircase climbs 116 metres.",
               "Its wooded park welcomes pilgrims and visitors; the staircase was conceived as a spiritual journey as well as an ascent."
             ],
             "pt": [
-              "O escadório vence um desnível de 116 metros em 583 degraus.",
+              "O escadório vence um desnível de 116 metros em 573 degraus.",
               "O parque florestal acolhe devotos e visitantes num percurso concebido tanto como ascensão física como itinerário espiritual."
             ]
           },

@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { S } from './geo.js';
 import { createCellCuller } from './cell-runs.js';
+import { outsideStrips } from './wall-cuts.js';
 
 const PIECE_M = 8;
 const SKIRT = 0.15; // world units below the lower ground of the two faces
@@ -51,7 +52,7 @@ function decode(rec, o6) {
 // pieceM: the length of one wall piece (it follows the ground piece by piece).
 // Phones take 16 m: half the vertices of a city's walls, about 45 MB of GPU
 // memory and as much JS heap, for a wall that is a little less exact on a slope.
-export function buildWalls(doc, { project, heightAt, material, render = null, pieceM = PIECE_M, rims = [] }) {
+export function buildWalls(doc, { project, heightAt, material, render = null, pieceM = PIECE_M, rims = [], ownGround = [] }) {
   const group = new THREE.Group();
   group.name = 'walls';
   const stats = { walls: 0, pieces: 0, triangles: 0, km: 0 };
@@ -77,18 +78,19 @@ export function buildWalls(doc, { project, heightAt, material, render = null, pi
     uv.push(ua, va, ub, va, ub, vb, ua, vb);
     idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
-  records.forEach((rec, wi) => {
+  const runs = records.flatMap((rec, wi) => {
+    const line = decode(rec, o6).map(([la, lo]) => project(la, lo));
+    return line.length < 2 ? [] : outsideStrips(line, ownGround).map((P) => ({ rec, wi, P }));
+  });
+  runs.forEach(({ rec, wi, P }) => {
     const kind = doc.kinds[rec[0]];
     const hM = rec[1] / 10;
     const half = (rec[2] / 10 / 2) * S;
-    const ll = decode(rec, o6);
-    if (ll.length < 2) return;
     const brick = kind === 'wall' && hash(wi * 7 + 3) < 0.22; // some walls are rendered and whitewashed
     const m = brick ? MAT_RENDER : MAT_ASHLAR;
     const tone = brick ? RENDER[Math.floor(hash(wi) * RENDER.length)] : GRANITE[Math.floor(hash(wi) * GRANITE.length)];
     const k = 0.9 + 0.2 * hash(wi * 13 + 1);
     const cl = tone.map((c) => c * k);
-    const P = ll.map(([la, lo]) => project(la, lo));
     stats.walls++;
     let along = 0;
     for (let s = 1; s < P.length; s++) {
