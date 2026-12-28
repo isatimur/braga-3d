@@ -126,6 +126,7 @@ const VISIT_STAY_M = 25;
 const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
 const NEIGHBOURS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3a2.2 2.2 0 1 0 .01 0M1.8 13c.2-2.8 1.500-4.200 3.700-4.200S9 10.200 9.200 13M8.800 2.500h5.400v3.800h-2.700L9.800 7.800V6.300h-1" /></svg>';
 const RAISINS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l3 2M12 3v1.500M21 12h-1.500M12 21v-1.500M3 12h1.500" /></svg>';
+const RINGS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.500 3.500a2.300 4.500 0 1 0 .01 0M11.500 3.500a2.300 4.500 0 1 0 .01 0M1 8h1.500M7 8h2.500M14 8h1" /></svg>';
 const CHESTNUT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.200c1.300 2 5.300 3.200 5.300 6.600A5.200 4.800 0 0 1 8 13.600a5.200 4.800 0 0 1-5.300-4.800C2.700 5.400 6.700 4.200 8 2.200zM3.100 10.300c2.900 1.300 6.900 1.300 9.800 0" /></svg>';
 const CAFE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 6h8.500v3.500a3.500 3.500 0 0 1-3.500 3.500H6a3.500 3.500 0 0 1-3.500-3.500zM11 6.800h1a1.700 1.700 0 0 1 0 3.400h-1M5.200 2.300v1.700M8.200 2.300v1.700" /></svg>';
 const QUEST_SVG ='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
@@ -1290,6 +1291,7 @@ async function start() {
         if (festiveCentre && doc.midnight) await loadMidnight(doc).catch((e) => { console.warn('[braga] midnight off', e); });
         rodoviaText.boards = debug.scoreBoards = createBoards({ doc, readSave: rodoviaText.store.read, now: festasNow, hud, site: SITE, copy: copyText, url: liveUrl(CITY.id, location) });
         rodoviaText.menu = debug.gamesMenu = installGamesMenu({ hud, mountTool, doc, mark: unreviewed, readSave: rodoviaText.store.read, visit: visitGame, natal, boards: rodoviaText.boards, others: [
+          ...(CITY.id === 'braga' && doc.aneis ? [{ id: 'aneis', label: doc.boards.names.aneis[language] ?? doc.boards.names.aneis.en, about: doc.ui.rings, icon: RINGS_SVG, press: startRingRun, scored: ['aneis'] }] : []),
           ...(LOCALS ? [{ id: 'neighbours', label: doc.ui.neighbours[language] ?? doc.ui.neighbours.en, about: doc.ui.greet, icon: NEIGHBOURS_SVG, press: visitNeighbour, scored: ['claps', 'keepups'] }] : []),
           ...(LOCALS ? [{ id: 'castanhas', label: doc.boards.names.castanhas[language] ?? doc.boards.names.castanhas.en, about: doc.ui.chestnuts, icon: CHESTNUT_SVG, press: startDelivery, scored: ['castanhas'] }] : []),
           ...(midnight ? [{ id: 'passas', label: doc.boards.names.passas[language] ?? doc.boards.names.passas.en, about: doc.midnight.about, icon: RAISINS_SVG, press: startMidnight, scored: ['passas'], best: midnightLeft, inSeason: async () => { const clock = sceneClock(); return !!clock && festiveOn(clock.ymd); } }] : []),
@@ -1439,6 +1441,23 @@ async function start() {
   };
   let deliveryStart = null;
   const startDelivery = () => (deliveryStart ??= beginDelivery().finally(() => { deliveryStart = null; }));
+  let ringRun = null;
+  let ringRunStart = null;
+  const beginRingRun = async () => {
+    const lines = rodoviaText?.doc?.aneis;
+    if (!lines) return;
+    const request = modeRequest, wasWalking = !!walk?.active;
+    const [{ createRingRun }, { RING_ROUTE }] = await Promise.all([import('./ring-run.js'), import('./ring-run-core.js')]);
+    if (request !== modeRequest || (wasWalking && !walk?.active)) return;
+    if (!walk?.active &&!(await startMode('walk', { at: project(...RING_ROUTE[0]) }))) return;
+    ringRun ??= debug.ringRun = createRingRun({ scene, project, walk, hud, lines, language, reducedMotion, tell: (id, n) => rodoviaText?.boards?.tell(id, n) });
+    if (!ringRun.start()) hud.say(lines.off[language] ?? lines.off.en, { priority: 3, ms: 4000 });
+  };
+  const startRingRun = () => (ringRunStart ??= beginRingRun().catch((e) => {
+    console.warn('[braga] ring run off', e);
+    const off = rodoviaText?.doc?.aneis?.off;
+    if (off) hud.say(off[language] ?? off.en, { priority: 3, ms: 4000 });
+  }).finally(() => { ringRunStart = null; }));
   const updateLocals = (dt) => {
     if (locals) delivery?.update(dt);
     if (locals) return stepLocals(dt);
@@ -3001,6 +3020,7 @@ async function start() {
     social?.update(dt);
     updateRodovia(dt);
     updateLocals(dt);
+    ringRun?.update(dt);
     openCafeDoor()?.update();
     coder?.update(dt);
     // never below the ground, whoever moved the camera (parallax included)

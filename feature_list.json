@@ -2203,6 +2203,23 @@
         "2026-12-28: npm run verify exits 0; four rounds of fresh code review and one of the texts, all findings fixed"
       ],
       "notes": "The heights of the palace, the arches and the fountain come from photos. The places of the masons' marks on the walls are ours; the counts per face are the survey's. Portuguese texts await a native reader. A real phone was not tried."
+    },
+    {
+      "id": "ring-run",
+      "priority": 105,
+      "area": "games",
+      "title": "Corrida dos Anéis: a timed ring run on foot from the Arcada to the Arco da Porta Nova",
+      "user_visible_behavior": "In walk mode, Jogos opens Corrida dos Anéis. Eleven rings lead along Rua do Souto, past the Sé and down Rua D. Diogo de Sousa to the Arco da Porta Nova. The clock starts at the first ring. The best run returns as a ghost, and each ring shows the gap to it. Medals at 165, 145 and 134 s; the result goes to the city board. The finish tells why people ask «És de Braga?».",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/ring-run-core.test.mjs scripts/scores-league.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-28: headless Chrome drove two runs: 157.7 s with one star and a saved ghost, then a record of 127.1 s with three stars; the ghost was seen beside the runner, the board showed both rows, no page errors; screenshots viewed",
+        "2026-12-28: npm run verify exits 0; one round of fresh code review (correctness, tests, conventions), all findings fixed"
+      ],
+      "notes": "The scores worker accepts the game only after it is redeployed. Medal times wait for a real human run. Roof running is not possible yet: the walk surface holds paving only. The Portuguese texts wait for a native reader."
     }
   ]
 }
