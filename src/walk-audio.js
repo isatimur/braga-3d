@@ -67,7 +67,7 @@ function noiseBuffer(ctx, seconds, pink) {
   return buffer;
 }
 
-export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = () => {} } = {}) {
+export function createWalkAudio({ onRadioChange = () => {} } = {}) {
   let ctx = null;
   let sfx = null;
   let white = null;
@@ -77,8 +77,6 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
   let sfxMuted = readStore(SFX_KEY, '0') === '1';
   let running = false;
   let birdTimer = 0;
-  let tolledHour = -1;
-  let bellQueue = [];
 
   const radio = new Audio();
   radio.preload = 'none';
@@ -351,13 +349,6 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
     }
   }
 
-  function bell(at) {
-    const fundamental = 196;
-    for (const [ratio, gain, dur] of [[0.5, 0.05, 4.5], [1, 0.07, 3.6], [1.19, 0.035, 2.8], [1.5, 0.03, 2.4], [2, 0.03, 2], [2.66, 0.018, 1.4]]) {
-      tone({ at, f0: fundamental * ratio, dur, gain, attack: 0.008 });
-    }
-  }
-
   let organ = null;
   const BEAT = 0.36;
   const midi = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -447,23 +438,11 @@ export function createWalkAudio({ lisbonNow = () => new Date(), onRadioChange = 
       birdTimer = 5 + Math.random() * 12;
       bird();
     }
-    const now = lisbonNow();
-    const hour = now.getHours();
-    if (now.getMinutes() === 0 && tolledHour !== hour && bellQueue.length === 0) {
-      tolledHour = hour;
-      const count = hour % 12 || 12;
-      for (let i = 0; i < count; i++) bellQueue.push(i * 2.4);
-    }
-    if (bellQueue.length) {
-      for (const at of bellQueue) bell(at);
-      bellQueue = [];
-    }
   }
 
   function start() {
     running = true;
     birdTimer = 2;
-    tolledHour = lisbonNow().getHours();
     if (ctx) startAmbience();
   }
 

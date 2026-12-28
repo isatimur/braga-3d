@@ -41,21 +41,15 @@ import { MAT } from './models/kit.js';
 import { FURNITURE_TYPES } from './street-kinds.js';
 import { createCellCuller } from './cell-runs.js';
 import { floorCell, edgeTriangles, uncoveredQuads, hemQuads } from './carpet-edge.js';
+import { CALCADA, besideSquares, calcadaPatternOf } from './calcada-pattern.js';
+import { pip, withinReach } from './polygon.js';
 
 const FLOOR_CELLS = { cell: 40, maxRuns: 4, gapShare: 0.03 };
+const SLAB_REACH = 7 * S;
 
 // ------------------------------------------------------------ calçada
-// pattern ids (aPat.x): 0 none (the vertex colour)
-export const CALCADA = { waves: 1, net: 2, sidewalk: 3, street: 4 };
+export { CALCADA, calcadaPatternOf };
 const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-const WAVE_NAMES = /Pra[çc]a da Rep[úu]blica|Avenida Central|Largo do Pa[çc]o|Rossio|Pra[çc]a do Munic[íi]pio/i;
-const SQUARE_NAMES = /^(Largo|Pra[çc]a|Praceta|Campo|Terreiro|Rossio|Adro|Avenida|Alameda)\b/i;
-// the pattern of a street or square by its OSM name; kind 'square' for areas
-export function calcadaPatternOf(name = '', kind = 'street') {
-  if (WAVE_NAMES.test(name || '')) return CALCADA.waves;
-  if (kind === 'square' || SQUARE_NAMES.test(name || '')) return CALCADA.net;
-  return CALCADA.street;
-}
 
 // p: metres (x east, y south); pat: pattern, metres across the strip from
 // its middle, half width (metres). Returns the linear albedo.
@@ -67,9 +61,48 @@ float cNoise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), f.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+vec3 slabGrid(vec2 p, float px) {
+  vec2 q = vec2(dot(p, vec2(-0.979, 0.202)), dot(p, vec2(0.202, 0.979)));
+  vec2 toLine = (0.5 - abs(fract(q / 6.0) - 0.5)) * 6.0;
+  float strip = 1.0 - smoothstep(0.3 - px, 0.3 + px, min(toLine.x, toLine.y));
+  strip = mix(strip, 0.19, smoothstep(0.7, 2.1, px));
+  vec3 col = mix(vec3(0.33, 0.305, 0.26), vec3(0.45, 0.425, 0.37), strip);
+  col *= mix(1.0, 0.84 + 0.3 * cNoise(p * 0.9), 1.0 - smoothstep(0.1, 0.5, px));
+#ifndef CALCADA_LITE
+  float close = 1.0 - smoothstep(0.05, 0.16, px);
+  if (close > 0.0) {
+    vec2 cell = floor(q / 0.55);
+    vec2 inCell = fract(q / 0.55);
+    float nearest = 8.0;
+    float second = 8.0;
+    float tone = 0.0;
+    for (int j = -1; j <= 1; j++) {
+      for (int i = -1; i <= 1; i++) {
+        vec2 step2 = vec2(float(i), float(j));
+        vec2 id = cell + step2;
+        float d = length(step2 + 0.15 + 0.7 * vec2(cHash(id), cHash(id + 17.3)) - inCell);
+        if (d < nearest) {
+          second = nearest;
+          nearest = d;
+          tone = cHash(id + 5.1);
+        } else {
+          second = min(second, d);
+        }
+      }
+    }
+    float rubble = (0.86 + 0.28 * tone) * (1.0 - 0.42 * (1.0 - smoothstep(0.03, 0.12, second - nearest)));
+    float along = toLine.x < toLine.y ? q.y : q.x;
+    float slabJoint = 1.0 - smoothstep(0.012, 0.03 + px, abs(fract(along / 1.2) - 0.5) * 1.2);
+    float slab = (0.93 + 0.14 * cHash(floor(vec2(along / 1.2 + 0.5, 3.0)))) * (1.0 - 0.35 * slabJoint);
+    col *= mix(1.0, mix(rubble, slab, strip), close);
+  }
+#endif
+  return col;
+}
 vec3 calcada(vec2 p, vec3 pat) {
   float px = max(length(fwidth(p)), 1e-4); // metres per pixel
   float k = pat.x;
+  if (k > 4.5) return slabGrid(p, px);
   float m = 0.0;   // share of black basalt
   float avg = 0.0; // the pattern's mean, for the far view
   float P = 1.0;
@@ -133,7 +166,7 @@ vec3 calcada(vec2 p, vec3 pat) {
 const calNight = { value: 0 }; // 0 by day, 1 at night: set by the streetscape's update
 export function calcadaMaterial({ polygonOffsetUnits = -2, roughness = 0.9, lite = false } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits });
-  mat.customProgramCacheKey = () => `calcada:${lite ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `calcada-v2:${lite ? 1 : 0}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCalNight = calNight;
     sh.vertexShader = sh.vertexShader
@@ -152,15 +185,6 @@ function lcg(seed) {
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 
-function pip(poly, x, z) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i];
-    const b = poly[j];
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-  }
-  return inside;
-}
 const polyArea = (poly) => {
   let a = 0;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += poly[j].x * poly[i].z - poly[i].x * poly[j].z;
@@ -814,7 +838,7 @@ function build(ctx, group, doc, pois, stats) {
   let repaved = 0;
   if (ctx.roadGroup) {
     const boxes = areas
-      .filter((a) => a.pat === CALCADA.waves || a.pat === CALCADA.net)
+      .filter((a) => a.pat !== CALCADA.street)
       .map((a) => {
         let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
         for (const p of a.poly) {
@@ -823,7 +847,8 @@ function build(ctx, group, doc, pois, stats) {
           z0 = Math.min(z0, p.z);
           z1 = Math.max(z1, p.z);
         }
-        return { a, x0, x1, z0, z1 };
+        const reach = a.pat === CALCADA.slabs ? SLAB_REACH : 0;
+        return { a, reach, x0: x0 - reach, x1: x1 + reach, z0: z0 - reach, z1: z1 + reach };
       })
       .sort((p, q) => p.a.pat - q.a.pat); // waves win over the net
     ctx.roadGroup.traverse((o) => {
@@ -836,7 +861,7 @@ function build(ctx, group, doc, pois, stats) {
         if (k !== CALCADA.street && k !== CALCADA.sidewalk) continue;
         const x = pos.getX(i), z = pos.getZ(i);
         for (const b of boxes) {
-          if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || !pip(b.a.poly, x, z)) continue;
+          if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || !withinReach(b.a.poly, x, z, b.reach)) continue;
           pat.setX(i, b.a.pat);
           changed = true;
           repaved++;
@@ -869,7 +894,9 @@ function build(ctx, group, doc, pois, stats) {
   // calçada meshes: draped on the terrain, or laid on a landmark's paving
   const CT = { pos: [], pat: [], idx: [] };
   let carpets = 0;
-  function tri(T, a, b, c, pat) {
+  const slabSquares = areas.filter((area) => area.pat === CALCADA.slabs);
+  function tri(T, a, b, c, asked) {
+    const pat = besideSquares(asked, (a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3, slabSquares, SLAB_REACH);
     const v = T.pos.length / 3;
     for (const p of [a, b, c]) {
       T.pos.push(p.x, p.y, p.z);

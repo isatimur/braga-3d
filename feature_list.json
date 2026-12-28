@@ -2152,6 +2152,23 @@
         "2026-12-28: headless Chrome walked the whole stair, foot to church; pictures of the place on desktop and phone size, by day, at night and in winter viewed; 39,937 of 40,000 triangles"
       ],
       "notes": "Portuguese texts await a native reader. Not heard by ear and not tried on a real phone. The terrain data is coarse: the hill rises about 106 m, not 116 m."
+    },
+    {
+      "id": "se-braga-rebuilt",
+      "priority": 102,
+      "area": "landmarks",
+      "title": "Sé de Braga after its plan and photos, with close detail and the hour bell",
+      "user_visible_behavior": "A visitor sees the porch with its iron screen, the crowned towers, the Porta do Sol and the carved apse. Fine detail loads near the place. The Rossio da Sé has its stone paving. On foot near the cathedral the bell strikes the hour.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/se-braga.test.mjs scripts/hour-bell.test.mjs scripts/place-detail.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-28: headless Chrome pictures of the front, both sides, the apse, the square and the arrival on desktop and phone size, by day, at night and in winter viewed; 31,462 of 40,000 triangles",
+        "2026-12-28: npm run verify OK, 1 check skipped (osm coverage, no cached data); three rounds of fresh review, the last one clean"
+      ],
+      "notes": "Heights come from photos, not a survey. Portuguese texts await a native reader. The bell was not heard by ear and a real phone was not tried."
     }
   ]
 }

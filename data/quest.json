@@ -203,23 +203,24 @@
           "view": { "az": 0, "elev": 0.42, "k": 1.1 },
           "from": { "text": "history", "basis": "history (ru: facts)", "visit": "tip" },
           "sources": [
+            "http://www.monumentos.gov.pt/Site/APP_PagesUser/SIPA.aspx?id=1050",
             "https://pt.wikipedia.org/wiki/S%C3%A9_de_Braga",
-            "https://en.wikipedia.org/wiki/Braga_Cathedral",
+            "https://visitbraga.travel/en/highlights/mitos-e-lendas/lenda-de-s-geraldo/",
             "https://se-braga.pt/"
           ],
           "text": {
             "ru": [
               "Собор стоит в самом сердце старой Браги.",
               "Под ним лежат остатки римской постройки и раннехристианской базилики.",
-              "Первый храм строили в бургундском романском стиле, по образцу аббатства Клюни."
+              "Наверху северной, левой башни ищите каменные часы с римскими цифрами: стрелок у них нет."
             ],
             "en": [
               "The cathedral stands over Roman remains and an early Christian basilica.",
-              "Its Romanesque design drew on Burgundy and Cluny."
+              "High on the north tower, on the left, look for a stone clock with Roman numerals and no hands."
             ],
             "pt": [
               "A catedral assenta sobre vestígios romanos e uma basílica paleocristã.",
-              "O plano românico de influência borgonhesa e cluniacense desenvolveu-se até ao século XIII, seguindo-se intervenções góticas e manuelinas."
+              "No alto da torre norte, à esquerda, procure um relógio de pedra com numeração romana e sem ponteiros."
             ]
           },
           "task": {
@@ -232,22 +233,22 @@
             },
             "answer": true,
             "basis": {
-              "ru": "Епископ Педру освятил собор 28 августа 1089 года, за полвека до рождения Португалии.",
-              "en": "Following the restoration of the bishopric around 1070, Bishop Pedro began the new building and consecrated it on 28 August 1089, before the foundation of the Portuguese kingdom.",
-              "pt": "Após a restauração da diocese por volta de 1070, o bispo D. Pedro iniciou a nova catedral e consagrou-a a 28 de agosto de 1089, antes da fundação de Portugal."
+              "ru": "Собор освятили 28 августа 1089 года, за полвека до рождения Португалии.",
+              "en": "It was consecrated on 28 August 1089, before the foundation of the Portuguese kingdom.",
+              "pt": "Foi sagrada a 28 de agosto de 1089, antes da fundação de Portugal."
             }
           },
           "visit": {
             "ru": [
-              "Капеллы и Сокровищницу смотрят по отдельному маршруту, оставьте на них час.",
+              "Капеллы и Сокровищница — два отдельных маршрута, оставьте на них час.",
               "До арки Порта-Нова отсюда 3 минуты пешком."
             ],
             "en": [
-              "Allow an hour for the separate chapels and Treasury visit.",
+              "The chapels and the Treasury are two separate routes; allow an hour for both.",
               "Arco da Porta Nova is a three-minute walk away."
             ],
             "pt": [
-              "Reserve cerca de uma hora para visitar as capelas anexas e o Tesouro-Museu.",
+              "As capelas e o Tesouro-Museu são dois percursos distintos; reserve cerca de uma hora para ambos.",
               "O Arco da Porta Nova fica a três minutos a pé."
             ]
           }
@@ -580,25 +581,27 @@
           "view": { "az": 0.3, "elev": 0.45, "k": 1.15 },
           "from": { "text": "history", "basis": "history", "visit": "tip" },
           "sources": [
+            "http://www.monumentos.gov.pt/Site/APP_PagesUser/SIPA.aspx?id=1050",
             "https://pt.wikipedia.org/wiki/S%C3%A9_de_Braga",
-            "https://en.wikipedia.org/wiki/Braga_Cathedral",
+            "https://visitbraga.travel/en/highlights/mitos-e-lendas/lenda-de-s-geraldo/",
             "https://se-braga.pt/"
           ],
           "text": {
             "ru": [
               "Это первый собор Португалии: он старше самого королевства.",
-              "Первый храм строили в бургундском романском стиле, по образцу аббатства Клюни.",
+              "Потом каждая эпоха добавляла своё.",
               "Собор остаётся живым храмом и кафедрой архиепископа-примаса.",
-              "Здесь служат мессу по особому, брагскому обряду."
+              "У Браги есть и собственный богослужебный обряд — брагский."
             ],
             "en": [
-              "Its Romanesque design drew on Burgundy and Cluny.",
-              "Construction continued into the 13th century, followed by Gothic and Manueline additions.",
-              "The cathedral remains a working church, with worship in the distinctive Braga rite; the former chapter house contains the Treasury Museum."
+              "The bishopric was restored around 1070, and Bishop Pedro began a new church.",
+              "Between 1505 and 1532 Archbishop Diogo de Sousa rebuilt the main chapel with João de Castilho.",
+              "The cathedral remains a working church, and Braga has a rite of its own."
             ],
             "pt": [
-              "O plano românico de influência borgonhesa e cluniacense desenvolveu-se até ao século XIII, seguindo-se intervenções góticas e manuelinas.",
-              "É a sede do antiquíssimo rito bracarense, e as antigas salas capitulares acolhem o Museu do Tesouro."
+              "A diocese foi restaurada por volta de 1070, e o bispo D. Pedro iniciou uma nova igreja.",
+              "Entre 1505 e 1532, D. Diogo de Sousa refez a capela-mor com João de Castilho.",
+              "A catedral é a sede do antiquíssimo rito bracarense, e a antiga casa do Cabido acolhe o Tesouro-Museu."
             ]
           },
           "task": {
@@ -614,9 +617,9 @@
             }
           },
           "visit": {
-            "ru": ["Капеллы и Сокровищницу смотрят по отдельному маршруту, оставьте на них час."],
-            "en": ["Allow an hour for the separate chapels and Treasury visit."],
-            "pt": ["Reserve cerca de uma hora para visitar as capelas anexas e o Tesouro-Museu."]
+            "ru": ["Капеллы и Сокровищница — два отдельных маршрута, оставьте на них час."],
+            "en": ["The chapels and the Treasury are two separate routes; allow an hour for both."],
+            "pt": ["As capelas e o Tesouro-Museu são dois percursos distintos; reserve cerca de uma hora para ambos."]
           }
         },
         {

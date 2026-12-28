@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### Sé de Braga rebuilt after the plan and photos (2026-12-28, branch places-se)
+- Second step of `docs/specs/places-wow-v1.md`. The model is new: a Gothic porch with its iron screen, two towers with stone crowns, two square lanterns (the old model had a dome that does not exist), the Porta do Sol, the sacristy, the Manueline apse, the cloister and the chapels. The parts are in `src/models/se-*.js`.
+- Near the cathedral the page loads 143,000 triangles of carving (`src/models/se-carving.js`). The far model has 31,462.
+- The Rossio da Sé has its own paving: rough stones in a grid of slabs (`CALCADA.slabs`). The pavement and the street along the square take the same paving.
+- `src/hour-bell.js`: a walker on the square hears the bell strike the hour, once on arrival and then at each new hour. Across the town the new hour is faint. It replaces the hour bell of `walk-audio.js`, which had no place and used the clock of the device. It is silent during the New Year show and the raisin game (checked in Chrome at `?now=2026-12-31T23:59:20`).
+- Texts corrected from SIPA and the cathedral's site: no dome, no remake of the front in 1688, who built the organs, visiting hours from 09:30, a late Gothic porch, a Manueline vault, and no claim that Mass is said in the Braga rite today. New: the rebuilding of 1118–1137, the stone clock without hands on the north tower and the sundial on the south one, the moved iron screen, fruit on the altars on 5 December.
+- Limits: the heights come from photos, checked against each other, not from a survey. The new Portuguese texts wait for a native reader. The bell was not heard by ear, and a real phone was not tried.
+
 ### Bom Jesus rebuilt after the survey (2026-12-28, branch places-wow)
 - First of ten steps in `docs/specs/places-wow-v1.md`: every landmark is worked over from published drawings and photos. The research is for looking only. No reference picture ships.
 - Bom Jesus: the church has its measured heights and a tiled lantern in place of the dome, the two curved stairs and the Pelican fountain stand under the Adro, the senses and virtues fountains have their own figures, the woods grow round the stair, and a walker can climb from the Pórtico to the church door.

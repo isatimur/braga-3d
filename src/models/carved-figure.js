@@ -91,6 +91,12 @@ const ATTRIBUTES = {
     kit.sphere(h * 0.08, color, -h * 0.01, h * 0.6, h * 0.2, { ...stone, seg: 9, rings: 7, sx: 1.6 });
     kit.sphere(h * 0.045, color, h * 0.13, h * 0.65, h * 0.22, { ...stone, seg: 8, rings: 6, sx: 1.3 });
   },
+  child: (kit, h, color, stone) => {
+    kit.sphere(h * 0.062, color, h * 0.05, h * 0.62, h * 0.17, { ...stone, seg: 9, rings: 7, sy: 1.5 });
+    kit.sphere(h * 0.042, color, h * 0.045, h * 0.745, h * 0.18, { ...stone, seg: 9, rings: 7 });
+    rod(kit, [h * 0.07, h * 0.55, h * 0.2], [h * 0.02, h * 0.46, h * 0.23], h * 0.035, color, stone);
+    rod(kit, [h * 0.03, h * 0.66, h * 0.21], [-h * 0.03, h * 0.69, h * 0.16], h * 0.025, color, stone);
+  },
   children: (kit, h, color, stone) => {
     for (const s of [-1, 1]) {
       kit.lathe(ROBE.map(([y, r]) => [r, y]), 10, color, s * h * 0.23, 0, h * 0.1, { ...stone, sr: h * 0.5, sh: h * 0.5, smooth: true });

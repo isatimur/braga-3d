@@ -251,14 +251,14 @@
       "length": 72,
       "width": 52,
       "matches_osm": false,
-      "note": "OSM way 22746378 covers the church plus the galilee and attached chapels/cloister ranges on the north side; the three-nave church itself is about 22 m wide. Separate OSM parts: Capela dos Reis, Sao Geraldo, Sao Nicolau, N.S. da Piedade, a 47 x 27 m range, and a 5 x 4 m lantern turret."
+      "note": "OSM way 22746378 covers the church plus the galilee, the sacristy and the cloister; the front across the two towers is about 19 m wide. Separate OSM parts: Capela dos Reis, Sao Geraldo, the Capela da Gloria (OSM calls it Sao Nicolau), N.S. da Piedade, a 47 x 27 m range, and the 5 x 4 m tower of the Gloria chapel."
     },
     "height_m": {
-      "total": 29,
-      "towers": 29,
+      "total": 31.7,
+      "towers": 30.9,
       "tower_parapet": 25,
-      "galilee": 10,
-      "nave_ridge": 18
+      "galilee": 8.6,
+      "nave_ridge": 14.8
     },
     "elements": {
       "towers": 2,
@@ -266,7 +266,7 @@
       "nave_bays": 6,
       "galilee_arches": 3,
       "apse_absidioles": 2,
-      "west_facade_width_m": 22
+      "west_facade_width_m": 19.3
     },
     "facade_faces": "W",
     "facade_azimuth_deg": 258,
@@ -301,7 +301,7 @@
         ],
         "source": "estimate",
         "fact": "heights and front width",
-        "reasoning": "No published height (pt/en Wikipedia, se-braga.pt, e-cultura checked). West front about 22 m wide (galilee edges in OSM, 20-23 m). Straight-on photo (se-braga.jpg) at 22 m / 560 px: tower parapet about 25 m, pinnacles and vanes about 29 m, galilee about 10 m."
+        "reasoning": "No published height (SIPA 1050, pt/en Wikipedia, se-braga.pt, e-cultura checked). The galilee front is 20.2 m wide in OSM. Straight-on photo (se-braga.jpg) at that scale: galilee terrace 8.6 m, tower cornice 18.6 m, balustrade 25 m, front across the towers about 19.3 m. A level photo from the Museu da Imagem (Commons, Joseolgon, 2026) at the scale of the two cornices puts the stone spires at 30.9 m and the vanes at 31.7 m; the straight-on photo gives the same after correction for perspective. Nave ridge 14.8 m from the south photo (Commons, Kent Wang, 2026), corrected for distance."
       },
       {
         "paths": [

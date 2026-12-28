@@ -25,6 +25,7 @@ import { createDressingOnMap } from './dressing-map.js';
 import { festiveGlow, isTree, nearMarket } from './festive-light.js';
 import { createGreetingBubble } from './greeting-bubble.js';
 import { createFunicularNotice } from './funicular-notice.js';
+import { createHourBell } from './hour-bell.js';
 import { buildWalls } from './walls.js';
 import { solidsOfFit, stripsOfFits } from './wall-cuts.js';
 import { basinRims } from './basins.js';
@@ -1141,6 +1142,7 @@ async function start() {
   let natalGames = null;
   let salute = null;
   let midnight = null;
+  let hourBell = null;
   const withSalute = async (use) => {
     if (reducedMotion) return;
     try {
@@ -2990,6 +2992,7 @@ async function start() {
     if (play3Walk) try { play3Walk.update(); } catch (e) { console.warn('[braga] play3 walk failed', e); try { play3Walk.dispose(); } catch { /* gone */ } play3Walk = null; }
     play3Vfx?.update(dt);
     salute?.update(dt);
+    if (debug.ready && hourBell) try { hourBell.update(); } catch (e) { console.error('[braga] hour bell failed', e); hourBell = null; }
     if (debug.ready && midnight) try { midnight.update(dt); } catch (e) { console.error('[braga] midnight failed', e); try { midnight.dispose(); } catch { midnight = null; } midnight = null; }
     pets?.update(dt);
     if (learn) try { learn.update(dt); } catch (e) { console.error('[braga] learn failed', e); try { learn.dispose(); } catch { /* gone */ } learn = null; }
@@ -3243,6 +3246,8 @@ async function start() {
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
       life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      const cathedral = debug.landmarks.find((mark) => mark.id === 'se-braga');
+      if (cathedral) hourBell = createHourBell({ tower: cathedral, metre: 1 / METRES_PER_UNIT, getWalk: () => walk, hourNow: () => sceneClock()?.hour ?? null, quiet: () => { const show = midnight?.state; return !!(show?.eve || show?.round); }, say: sayAnywhere, t });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

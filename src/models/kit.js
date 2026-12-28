@@ -18,6 +18,8 @@ export const PALETTE = {
   graniteWarm: 0xc6b597,
   graniteGrey: 0x8f9291,
   graniteGold: 0xc4a574, // the golden granite of the Pópulo front (photos)
+  carvedStone: 0xc0b197,
+  statueStone: 0xb79a83,
   plaster: 0xf0ebe0,
   cream: 0xe9dcb4,
   ochre: 0xe3cf88,
@@ -44,6 +46,7 @@ export const PALETTE = {
   window: 0xf3c877,
   dark: 0x221e1b,
   iron: 0x2c2d30,
+  wroughtIron: 0x6e655e,
   lampGreen: 0x2f4a3a,
   earth: 0x8a6f52,
   sand: 0xcbb793,
@@ -66,7 +69,8 @@ const MAT_OF = {
   azulejo: MAT.azulejo,
   hedge: MAT.leaf, grass: MAT.leaf, foliage: MAT.leaf, foliageDark: MAT.leaf,
   flowerRed: MAT.leaf, flowerYellow: MAT.leaf, flowerPink: MAT.leaf,
-  water: MAT.water, gold: MAT.metal, bronze: MAT.metal, iron: MAT.metal, steel: MAT.metal, lampGreen: MAT.metal,
+  water: MAT.water, gold: MAT.metal, bronze: MAT.metal, iron: MAT.metal, wroughtIron: MAT.metal, steel: MAT.metal, lampGreen: MAT.metal,
+  carvedStone: MAT.smooth, statueStone: MAT.smooth,
   earth: MAT.smooth, sand: MAT.smooth, trunk: MAT.smooth, brick: MAT.ashlar, rust: MAT.smooth,
 };
 

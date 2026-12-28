@@ -48,7 +48,7 @@ export function createMidnightSound(outlet) {
     if (kit) sound(kit, kit.context.currentTime + 0.01);
   };
   return {
-    bell: () => play((kit, now) => BELL.forEach(([part, loud, long]) => tone(kit, BELL_HZ * part, BELL_HZ * part * 0.998, now, long, loud * BELL_GAIN))),
+    bell: (loud = 1) => play((kit, now) => BELL.forEach(([part, share, long]) => tone(kit, BELL_HZ * part, BELL_HZ * part * 0.998, now, long, share * loud * BELL_GAIN))),
     handBell: (loud) => play((kit, now) => HAND_BELL.forEach(([part, share, long]) => tone(kit, HAND_BELL_HZ * part, HAND_BELL_HZ * part * 0.999, now, long, Math.max(0.0002, share * loud * HAND_BELL_GAIN)))),
     tick: () => play((kit, now) => tone(kit, 880, 880, now, 0.09, 0.12, 'triangle')),
     eat: (perfect) => play((kit, now) => {
