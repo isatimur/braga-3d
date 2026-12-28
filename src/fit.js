@@ -387,7 +387,8 @@ export function fitModel(l, ctx, site) {
   // rule.cityDrawn: parts the city layers pave and the model leaves bare
   // (a square under streetscape.js calçada): the site as seen is the model
   // plus those parts, so they count in its plan size
-  const sb = { x0: mb.min.x, x1: mb.max.x, z0: mb.min.z, z1: mb.max.z };
+  const built = groups.site || mb;
+  const sb = { x0: built.min.x, x1: built.max.x, z0: built.min.z, z1: built.max.z };
   if (Array.isArray(rule.cityDrawn)) {
     for (const p of frame.parts) {
       if (!rule.cityDrawn.some((re) => matches(p, re))) continue;

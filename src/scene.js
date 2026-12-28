@@ -956,6 +956,11 @@ const _focus = new THREE.Vector3();
 const _lr = new THREE.Vector3();
 const _lu = new THREE.Vector3();
 const _lf = new THREE.Vector3();
+const SUN_DISTANCE = 3200;
+export function shadowBias(texel, depth, sunHeight) {
+  const groundSlope = Math.sqrt(1 - sunHeight ** 2) / Math.max(sunHeight, 0.05);
+  return -THREE.MathUtils.clamp(texel * Math.max(2, groundSlope * 1.3), 0.05, 0.6) / depth;
+}
 function fitShadow(sun, camera, dir) {
   // main.js keeps camera.userData.focus on the orbit target; without it,
   // aim where the view ray meets the city level
@@ -991,8 +996,9 @@ function fitShadow(sun, camera, dir) {
     cam.updateProjectionMatrix();
   }
   sun.shadow.normalBias = texel * 1.1;
+  sun.shadow.bias = shadowBias(texel, cam.far - cam.near, THREE.MathUtils.clamp(dir.y, 0, 1));
   sun.target.position.copy(_focus);
-  sun.position.copy(_focus).addScaledVector(dir, 3200);
+  sun.position.copy(_focus).addScaledVector(dir, SUN_DISTANCE);
   sun.updateMatrixWorld();
   sun.target.updateMatrixWorld();
 }

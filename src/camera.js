@@ -391,7 +391,7 @@ export function createCameraRig(camera, dom, heightAt, { reducedMotion, onFlight
   // focus (optional): { x, y, fill } in CSS px, where the subject should
   // land on screen (the callout card takes the rest), and the share of the
   // view height it may fill (1 = the whole height). orbit: see flyTo.
-  function frame(box, { panelOpen = true, bearing = null, base = null, focus = null, orbit = 0 } = {}) {
+  function frame(box, { panelOpen = true, bearing = null, base = null, focus = null, orbit = 0, elevation = null } = {}) {
     const size = box.getSize(new THREE.Vector3());
     const r = 0.5 * size.length();
     const tanV = Math.tan((camera.fov * Math.PI) / 360);
@@ -410,11 +410,12 @@ export function createCameraRig(camera, dom, heightAt, { reducedMotion, onFlight
     if (bearing != null) {
       const px = Math.sin(bearing);
       const pz = Math.cos(bearing);
-      if (_dir.x * px + _dir.z * pz < 0.42) _dir.set(px + _dir.x * 0.3, 0, pz + _dir.z * 0.3).normalize();
+      if (elevation != null) _dir.set(px, 0, pz);
+      else if (_dir.x * px + _dir.z * pz < 0.42) _dir.set(px + _dir.x * 0.3, 0, pz + _dir.z * 0.3).normalize();
     }
     // radians above horizontal; small subjects in narrow streets get a
     // steeper view, over the roofs of their real neighbours
-    const elev = 0.5 + 0.3 * (1 - THREE.MathUtils.smoothstep(r, 3, 15));
+    const elev = elevation ?? 0.5 + 0.3 * (1 - THREE.MathUtils.smoothstep(r, 3, 15));
     const tgt = center.clone().setY(center.y + height * 0.05);
     _right.set(_dir.z, 0, -_dir.x); // camera right = forward(-_dir) x up
     if (focus) {

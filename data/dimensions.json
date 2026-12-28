@@ -933,17 +933,20 @@
       "note": "OSM relation 11244034 (767 m2) is the baths core; a second ruins way of 42 x 40 m covers the wider excavated area incl. the palaestra."
     },
     "height_m": {
-      "total": 6,
-      "canopy": 6,
-      "walls": 1.5
+      "total": 9,
+      "hall_above_deck": 8,
+      "walls": 1.5,
+      "hypocaust_pillars": 0.75
     },
     "elements": {
-      "excavated_area_m2": 850
+      "palaestra_m2": 786,
+      "tepidarium_length_m": 6.6,
+      "tepidarium_width_m": 3.9
     },
     "facade_faces": "E",
     "facade_azimuth_deg": 73,
     "facade_axis_rel": "bearing_deg - 90",
-    "facade_note": "Ruins under a protective canopy; no facade. The visitor side faces ENE towards Rua Dr. Rocha Peixoto.",
+    "facade_note": "A closed hall of dark red steel stands over the pit with the ruins. The azimuth is the long side towards Rua Dr. Rocha Peixoto; the visitors' portal is on the opposite, west side (DGT orthophoto 2025).",
     "sources": [
       {
         "paths": [
@@ -964,21 +967,24 @@
       },
       {
         "paths": [
-          "elements.excavated_area_m2"
+          "elements.palaestra_m2",
+          "elements.tepidarium_length_m",
+          "elements.tepidarium_width_m",
+          "height_m.hypocaust_pillars"
         ],
-        "url": "http://bragapatrimonio.blogspot.com/p/termas-romanas-maximinos.html",
-        "fact": "excavated area",
-        "value": "A area escavada das termas ocupa cerca de 850 metros quadrados"
+        "url": "https://repositorium.sdum.uminho.pt/handle/1822/13410",
+        "fact": "Martins 2005, As termas romanas do Alto da Cividade: first palaestra, late tepidarium (area 32), original height of the brick pillars",
+        "value": "6,60 x 3,90 m (22 x 13 pés); a sua altura original deveria ser de 0,75 m"
       },
       {
         "paths": [
           "height_m.total",
-          "height_m.canopy",
+          "height_m.hall_above_deck",
           "height_m.walls"
         ],
         "source": "estimate",
-        "fact": "canopy and walls",
-        "reasoning": "No published figure. Canopy reads as a single high storey (about 6 m) in photos; surviving walls about 1-1.5 m."
+        "fact": "hall and surviving walls",
+        "reasoning": "No published figure. In photos the steel wall reaches about 8 m above the visitors' boardwalk, which is about 1 m above the ruins floor; surviving walls about 1-2 m."
       }
     ],
     "confidence": "low"
@@ -988,22 +994,25 @@
       "length": 33.4,
       "width": 6.8,
       "matches_osm": false,
-      "note": "OSM way 146343020 is the interpretation centre built over the fountain (2001-2004), below street level on Rua do Raio. The carved granite outcrop itself is only about 3 m long."
+      "note": "OSM way 146343020 is the building over the fountain (works from November 2002, open since 11 January 2006). The carved granite face itself is only about 3 m wide."
     },
     "height_m": {
-      "total": 5,
-      "centre_building": 5,
-      "carved_rock": 1.5,
-      "figure": 1.2
+      "total": 6.3,
+      "centre_building": 6.3,
+      "carved_rock": 1.2,
+      "figure": 1.1,
+      "niche": 0.7
     },
     "elements": {
       "rock_length_m": 3,
-      "niches": 1
+      "niches": 1,
+      "niche_width_m": 0.6,
+      "niche_depth_m": 0.12
     },
     "facade_faces": "E",
     "facade_azimuth_deg": 70,
     "facade_axis_rel": "bearing_deg - 90",
-    "facade_note": "Long side of the centre faces ENE towards Rua do Raio / Avenida da Liberdade.",
+    "facade_note": "The azimuth is the long side. The entrance is at the north end, on Rua do Raio.",
     "sources": [
       {
         "paths": [
@@ -1025,15 +1034,25 @@
       {
         "paths": [
           "height_m.total",
-          "height_m.centre_building",
-          "height_m.carved_rock",
-          "height_m.figure",
-          "elements.rock_length_m",
-          "elements.niches"
+          "height_m.centre_building"
         ],
         "source": "estimate",
-        "fact": "rock and building",
-        "reasoning": "No figure on the fetched pages (pt.wikipedia, cm-braga). Search snippets from local blogs give a rock of about 3 m, a standing togate figure of 1.1-1.2 m and heights of 1.2-1.5 m; not verified. Single-storey centre about 5 m."
+        "fact": "building",
+        "reasoning": "No published figure. In photos the pit wall rises at least 4 m above the back of the rock (scale: the 1.10 m figure), so the pit is about 6 m from floor to ceiling."
+      },
+      {
+        "paths": [
+          "height_m.carved_rock",
+          "height_m.figure",
+          "height_m.niche",
+          "elements.rock_length_m",
+          "elements.niches",
+          "elements.niche_width_m",
+          "elements.niche_depth_m"
+        ],
+        "url": "https://www.municipiosefreguesias.pt/ponto-de-interesse/1473/fonte-do-idolo",
+        "fact": "carved rock, standing figure and niche",
+        "value": "rock about 3 m wide and 1.20 m high; figure 1.10 m; niche 0.70 x 0.60 x 0.12 m"
       }
     ],
     "confidence": "low"

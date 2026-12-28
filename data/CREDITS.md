@@ -18,7 +18,7 @@ All photos come from Wikimedia Commons. Files in `assets/img/` are the Commons t
 | santa-cruz | Igreja de Santa Cruz em Braga.jpg | Joseolgon | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Igreja_de_Santa_Cruz_em_Braga.jpg |
 | estadio-braga | Eduardo Souto de Moura - Braga Stadium 02 (6010593292).jpg | 準建築人手札網站 Forgemind ArchiMedia from Taichung, Taiwan, Taiwan | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Eduardo_Souto_de_Moura_-_Braga_Stadium_02_(6010593292).jpg |
 | termas-romanas | Termas romanas do Alto da Cividade 09.JPG | Joseolgon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Termas_romanas_do_Alto_da_Cividade_09.JPG |
-| fonte-idolo | Fonte do ídolo 2025 1.jpg | Joseolgon | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Fonte_do_%C3%ADdolo_2025_1.jpg |
+| fonte-idolo | Fonte do Ídolo (1).jpg | Joseolgon | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Fonte_do_%C3%8Ddolo_(1).jpg |
 | tibaes | Mosteiro Tibaes (1).JPG | Joseolgon | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Mosteiro_Tibaes_(1).JPG |
 | biscainhos | Biscainhos 2023 (9).jpg | Joseolgon | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Biscainhos_2023_(9).jpg |
 | avenida-central | Braga, Avenida Central.jpg | K. Kendall from Portland, OR, USA | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:Braga,_Avenida_Central.jpg |
@@ -227,9 +227,10 @@ Published figures come from these pages (facts only; no text or images copied):
 | torre-menagem | Revista RUA: https://www.revistarua.pt/o-castelo-de-braga/ |
 | santa-cruz | https://pt.wikipedia.org/wiki/Igreja_de_Santa_Cruz_em_Braga, https://irmandadesantacruz.pt/patrimonio/arquitetonico/ |
 | estadio-braga | AFA / ADF engineers' paper "The New Braga Municipal Stadium": https://adfconsultores.com/media/3732/the-new-braga-municipal-stadium.pdf; ETH Zürich eQUILIBRIUM case study: https://block.arch.ethz.ch/eq/course/4/exercise/20?aid=34; https://engenhariacivil.wordpress.com/2007/07/05/estadio-municipal-de-braga/; https://pt.wikipedia.org/wiki/Est%C3%A1dio_Municipal_de_Braga |
-| termas-romanas | http://bragapatrimonio.blogspot.com/p/termas-romanas-maximinos.html |
+| termas-romanas | Manuela Martins, As termas romanas do Alto da Cividade (2005): https://repositorium.sdum.uminho.pt/handle/1822/13410; the height of the steel hall is estimated from photos |
 | tibaes | https://www.mosteirodetibaes.gov.pt/conjunto-monastico/o-mosteiro-e-os-seus-espacos/, https://pt.wikipedia.org/wiki/Mosteiro_de_Tib%C3%A3es |
-| arco-porta-nova, fonte-idolo | No published dimensions found; all numbers are estimates. |
+| fonte-idolo | https://www.municipiosefreguesias.pt/ponto-de-interesse/1473/fonte-do-idolo, https://bragavirtual.pt/fonte-do-idolo/ (rock, figure, niche); the building is estimated from photos and the OSM outline |
+| arco-porta-nova | No published dimensions found; all numbers are estimates. |
 | populo | https://www.e-cultura.pt/patrimonio_item/2451, https://anightingalesings.blogs.sapo.pt/igreja-do-populo-braga-visitar-sem-6090 |
 | ucp-braga | https://pt.wikipedia.org/wiki/Universidade_Cat%C3%B3lica_Portuguesa |
 | estadio-1-maio | https://pt.wikipedia.org/wiki/Est%C3%A1dio_1.%C2%BA_de_Maio_(Braga), https://en.wikipedia.org/wiki/Est%C3%A1dio_1%C2%BA_de_Maio |

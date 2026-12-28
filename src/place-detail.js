@@ -3,10 +3,13 @@ import { S } from './geo.js';
 import { Kit } from './models/kit.js';
 import { carvedFigure } from './models/carved-figure.js';
 import { CLUMP_FLOATS, createSiteMask, plantGrove } from './grove.js';
+import { createRoofShutters } from './roof-shutter.js';
 
 const PLACES = {
   'bom-jesus': () => import('./places/bom-jesus.js'),
   'se-braga': () => import('./places/se-braga.js'),
+  'termas-romanas': () => import('./places/termas-romanas.js'),
+  'fonte-idolo': () => import('./places/fonte-idolo.js'),
 };
 const WOODED = new Set(['bom-jesus']);
 
@@ -149,7 +152,8 @@ export async function carveDetail({ figures = [], carvings = [] }, { sides, carv
   return kit.build();
 }
 
-export function createPlaceDetails({ items, material, nature, heightAt, project, buildings, roads, lite, debug }) {
+export function createPlaceDetails({ items, material, nature, heightAt, project, buildings, roads, lite, reducedMotion, debug }) {
+  const roofs = createRoofShutters({ items, reducedMotion });
   const state = (debug.places = { woods: null, trees: 0, carving: null, tris: 0 });
   const metresTo = (item, eye) => item.fit.box.distanceToPoint(eye) / S;
   const hasDetail = ({ fit: { geometry: { userData } } }) => Boolean(userData.figures?.length || (!lite && userData.carvings?.length));
@@ -196,9 +200,10 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
   });
 
   return {
-    update(eye) {
+    update(eye, dt, walking) {
       woods.update(eye);
       carving.update(eye);
+      roofs.update(eye, dt, walking);
     },
   };
 }

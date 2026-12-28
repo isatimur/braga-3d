@@ -161,6 +161,14 @@ in `scripts/` import them.
   hourNow, quiet, say, t, seconds })` returns `{ update }` (in walk mode the
   cathedral strikes the hour: loud on its square, faint across the town, silent
   while `quiet()`, which is the New Year show; the only hour bell of the app).
+- `roof-shutter.js` - `createRoofShutters({ items, reducedMotion })` returns
+  `{ update(eye, dt, walking) }`: a piece built with `shutter: { from }` rolls
+  back towards `from` (local x in metres) while the map camera is near, and is
+  shut in walk mode.
+- `roman-moments.js` - `createRomanMoments({ items, glow, getWalk, say, t,
+  reducedMotion })` returns `{ update(eye, dt) }`: moves the two lamps of
+  `PLACE_GLOW` (`landmarks.js`, uniforms of the stone material) in the Roman
+  baths and the Fonte do Ídolo, and says one line to a walker who arrives.
 - `polygon.js` (pure) - `pip(poly, x, z)`, `nearEdge(poly, x, z, reach)`,
   `withinReach(poly, x, z, reach)` for polygons of `{ x, z }` points.
 - `demand.js` (pure) - `WEEKDAY`, `WEEKEND`, `CROWD_CURVES`, `lerpHour`,
