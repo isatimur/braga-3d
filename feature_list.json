@@ -2186,6 +2186,23 @@
         "2026-12-28: npm run verify exits 0; four rounds of fresh code review and one of the texts, all findings fixed"
       ],
       "notes": "Heights come from photos, not a survey. Portuguese texts await a native reader. A real phone was not tried."
+    },
+    {
+      "id": "garden-and-keep-rebuilt",
+      "priority": 104,
+      "area": "landmarks",
+      "title": "Santa Bárbara garden, the old palace and the castle keep after drone photos and a survey",
+      "user_visible_behavior": "The garden has its 23 beds, the stepped fountain, the four moved arches and the carved stones. The flowers take the colours of the season and open outwards from the fountain when a visitor comes near. The keep has its stone courses, royal arms and 533 masons' marks, and a walker can climb to its door.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/garden-tower.test.mjs scripts/place-detail.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-28: headless Chrome pictures of both places from the air, on foot and on arrival at desktop and phone size, by day, at night and in winter viewed; the season changed on foot in the garden",
+        "2026-12-28: npm run verify exits 0; four rounds of fresh code review and one of the texts, all findings fixed"
+      ],
+      "notes": "The heights of the palace, the arches and the fountain come from photos. The places of the masons' marks on the walls are ours; the counts per face are the survey's. Portuguese texts await a native reader. A real phone was not tried."
     }
   ]
 }

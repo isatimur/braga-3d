@@ -12,12 +12,12 @@
   "STREET_M": 10
  },
  "world": {
-  "solids": 17530,
+  "solids": 17526,
   "solidSrc": {
    "buildings.json": 6093,
-   "buildings-ms.json": 2638,
-   "buildings-traced.json": 1314,
-   "landmark-outline": 21,
+   "buildings-ms.json": 2637,
+   "buildings-traced.json": 1313,
+   "landmark-outline": 19,
    "landmark-pool": 5,
    "wall": 3495,
    "structure": 22,
@@ -182,28 +182,28 @@
    "id": "pantufa",
    "zone": "santa-barbara",
    "anchor": "santa-barbara",
-   "dx": -12,
-   "dz": -10,
-   "home_m": 2,
-   "r": 2,
-   "x": -504.019,
-   "z": -129.04,
+   "dx": -2.9,
+   "dz": -3.6,
+   "home_m": 1,
+   "r": 1,
+   "x": -494.022,
+   "z": -122.958,
    "at": [
-    41.551467,
-    -8.42605
+    41.551412,
+    -8.42593
    ],
-   "yaw_deg": 133,
-   "moved_m": 0.6,
+   "yaw_deg": 153,
+   "moved_m": 0.4,
    "m": {
-    "solid": 3,
+    "solid": 2.907,
     "road": 8,
-    "person": 103.325,
-    "find": 251.297,
-    "prop": 121.38,
-    "pet": 88.641,
-    "start": 304.575,
-    "area": 202.599,
-    "street": 0.553
+    "person": 94.126,
+    "find": 241.774,
+    "prop": 131.083,
+    "pet": 85.411,
+    "start": 312.004,
+    "area": 200.292,
+    "street": 0.935
    }
   },
   {
@@ -406,28 +406,28 @@
    "id": "estrela",
    "zone": "santa-barbara",
    "anchor": "santa-barbara",
-   "dx": 12,
-   "dz": 12,
-   "home_m": 3,
-   "r": 3,
-   "x": -479.027,
-   "z": -107.036,
+   "dx": -4.3,
+   "dz": 5,
+   "home_m": 1,
+   "r": 1,
+   "x": -496.022,
+   "z": -114.002,
    "at": [
-    41.551268,
-    -8.42575
+    41.551331,
+    -8.425954
    ],
-   "yaw_deg": 24,
-   "moved_m": 0.6,
+   "yaw_deg": 126,
+   "moved_m": 0.5,
    "m": {
     "solid": 3,
     "road": 8,
-    "person": 71.296,
-    "find": 223.975,
-    "prop": 142.432,
-    "pet": 28.299,
-    "start": 317.731,
-    "area": 195.855,
-    "street": 1.416
+    "person": 87.32,
+    "find": 243.189,
+    "prop": 127.959,
+    "pet": 7.177,
+    "start": 306.563,
+    "area": 191.4,
+    "street": 0.555
    }
   },
   {
@@ -637,7 +637,7 @@
     "person": 34.533,
     "find": 254.92,
     "prop": 122.326,
-    "pet": 73.59,
+    "pet": 76.235,
     "start": 264.352,
     "area": 116.956,
     "street": 3.28
@@ -651,7 +651,7 @@
     "person": 34.172,
     "find": 172.469,
     "prop": 162.798,
-    "pet": 86.571,
+    "pet": 96.296,
     "start": 366.347,
     "area": 195.819,
     "street": 0.77
@@ -674,15 +674,15 @@
   {
    "id": "pantufa",
    "m": {
-    "solid": 3,
+    "solid": 2.907,
     "road": 8,
-    "person": 103.325,
-    "find": 251.297,
-    "prop": 121.38,
-    "pet": 28.299,
-    "start": 304.575,
-    "area": 202.599,
-    "street": 0.553
+    "person": 94.126,
+    "find": 241.774,
+    "prop": 131.083,
+    "pet": 7.177,
+    "start": 312.004,
+    "area": 200.292,
+    "street": 0.935
    }
   },
   {
@@ -788,13 +788,13 @@
    "m": {
     "solid": 3,
     "road": 8,
-    "person": 71.296,
-    "find": 223.975,
-    "prop": 142.432,
-    "pet": 28.299,
-    "start": 317.731,
-    "area": 195.855,
-    "street": 1.416
+    "person": 87.32,
+    "find": 243.189,
+    "prop": 127.959,
+    "pet": 7.177,
+    "start": 306.563,
+    "area": 191.4,
+    "street": 0.555
    }
   },
   {
@@ -889,6 +889,7 @@
   "nata",
   "pantufa",
   "bolacha",
+  "estrela",
   "bobi",
   "trovao"
  ]

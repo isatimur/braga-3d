@@ -392,19 +392,22 @@
       "note": "OSM way 22745314 is the garden only. The medieval wing of the Paco on its west edge is OSM relation 20123877 (99 x 61 m palace), not inside extent_m."
     },
     "height_m": {
-      "total": 15,
-      "palace_wing": 15,
-      "fountain": 5
+      "total": 14,
+      "palace_wing": 13.1,
+      "medieval_range": 11.3,
+      "arcade_ruin": 4.5,
+      "fountain": 4.3
     },
     "elements": {
       "garden_paths": 8,
       "fountains": 1,
+      "arcade_arches": 4,
       "arcade_ruin_length_m": 18
     },
     "facade_faces": "E",
     "facade_azimuth_deg": 77,
     "facade_axis_rel": "bearing_deg (garden west edge faces 257; the wing looks the other way, east over the garden)",
-    "facade_note": "Flat garden. The main vertical element is the crenellated medieval wing on the west side; its garden front faces east towards Rua Dr. Justino Cruz. The arcade ruin stands at the south-west corner.",
+    "facade_note": "Garden on two levels: the flower parterre in the east and a strip about 1.3 m lower in the west, behind a retaining wall. The main vertical element is the crenellated medieval wing on the west side; its garden front faces east towards Rua Dr. Justino Cruz. The arcade ruin runs north to south on the lower level, along the southern half of the west side.",
     "sources": [
       {
         "paths": [
@@ -437,11 +440,14 @@
         "paths": [
           "height_m.total",
           "height_m.palace_wing",
-          "height_m.fountain"
+          "height_m.medieval_range",
+          "height_m.arcade_ruin",
+          "height_m.fountain",
+          "elements.arcade_arches"
         ],
         "source": "estimate",
-        "fact": "wing and fountain heights",
-        "reasoning": "No published figure. The wing reads as two tall storeys plus crenellations (about 15 m); footprints.json uses 20 m for the whole Paco relation, which includes taller ranges. The fountain column with the statue of Saint Barbara is about 5 m."
+        "fact": "palace, arcade and fountain heights",
+        "reasoning": "No published figure. The tower block measures 12 to 13 m to the top of the merlons on the drone photo of 27 April 2019 (Joseolgon, CC BY-SA 4.0), scaled by its 8.3 m east front; the range beside it is about 2 m lower. The tiled ridge of the later wings reaches about 14 m. The four arches are about as high as their pier spacing. The fountain is scaled on a photo by the 2.7 m basin of OSM way 1408446166."
       }
     ],
     "confidence": "medium"
@@ -696,19 +702,20 @@
       "note": "OSM way 828265603 is the keep only, almost square."
     },
     "height_m": {
-      "total": 31.3,
-      "parapet": 30
+      "total": 26,
+      "parapet": 24.6,
+      "door_sill": 5.45
     },
     "elements": {
       "floors": 4,
       "corner_bartizans": 4,
       "merlons_per_side": 5,
-      "loopholes_per_side": 2
+      "masons_marks": 533
     },
-    "facade_faces": "W",
-    "facade_azimuth_deg": 252,
-    "facade_axis_rel": "bearing_deg + 90",
-    "facade_note": "Free-standing keep on the Terreiro do Castelo. The WSW edge (normal 252 deg) is 6 m from the Terreiro; the external stair and door side is not confirmed (photo shows a stair against one face).",
+    "facade_faces": "E",
+    "facade_azimuth_deg": 72,
+    "facade_axis_rel": "bearing_deg - 90",
+    "facade_note": "Free-standing keep on the Terreiro do Castelo. The door, the royal arms and the middle box of the crown are on the east face (survey elevations in Rocha 2023); the stair starts on the south face and turns the corner. The west wall has six merlons.",
     "sources": [
       {
         "paths": [
@@ -716,7 +723,7 @@
         ],
         "source": "estimate",
         "fact": "facade direction",
-        "reasoning": "OSM edge 4 normal 252 deg is 6 m from the Terreiro do Castelo; the door side is not confirmed, low confidence on this value only."
+        "reasoning": "Rocha 2023 puts the door in the east face; the normal of the matching OSM edge is 72 deg."
       },
       {
         "paths": [
@@ -729,23 +736,24 @@
       },
       {
         "paths": [
-          "height_m.total",
           "elements.floors"
         ],
         "url": "https://www.revistarua.pt/o-castelo-de-braga/",
-        "fact": "height and floors",
-        "value": "aproximadamente 31,3 metros de altura; quatro pavimentos, um em pedra e tres em madeira; merloes e mata-caes nos vertices"
+        "fact": "floors",
+        "value": "quatro pavimentos, um em pedra e tres em madeira; merloes e mata-caes nos vertices. The stone one is the solid base: Rocha 2023 counts three floors above it."
       },
       {
         "paths": [
+          "height_m.total",
           "height_m.parapet",
+          "height_m.door_sill",
           "elements.corner_bartizans",
           "elements.merlons_per_side",
-          "elements.loopholes_per_side"
+          "elements.masons_marks"
         ],
-        "source": "estimate",
-        "fact": "crown",
-        "reasoning": "Photo (torre-menagem.jpg): machicolated bartizans at the 4 corners, 5 merlons between them on each face, slit windows; parapet walk about 1.3 m below the merlon tops. OSM tag says 30 m."
+        "url": "https://repositorium.uminho.pt/server/api/core/bitstreams/914804f4-ec8a-44a6-8eee-2cbe3040be21/content",
+        "fact": "survey elevations and mark count",
+        "value": "Rocha 2023, photogrammetric elevations with scale bars, measured by us: about 26 m to the merlon tops, door 5.45 m above the ground, a box on each corner; 533 marcas nos quatro paramentos. The text of the thesis (p. 24) says about 30 m; that figure and the older 31.3 m do not fit its own elevations."
       }
     ],
     "confidence": "high"

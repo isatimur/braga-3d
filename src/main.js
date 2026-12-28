@@ -26,7 +26,7 @@ import { festiveGlow, isTree, nearMarket } from './festive-light.js';
 import { createGreetingBubble } from './greeting-bubble.js';
 import { createFunicularNotice } from './funicular-notice.js';
 import { createHourBell } from './hour-bell.js';
-import { createRomanMoments } from './roman-moments.js';
+import { createPlaceMoments } from './place-moments.js';
 import { buildWalls } from './walls.js';
 import { solidsOfFit, stripsOfFits } from './wall-cuts.js';
 import { basinRims } from './basins.js';
@@ -1236,7 +1236,7 @@ async function start() {
   const MIDNIGHT_STAND = { x: -55.9, z: -16.1, yaw: -0.3663 };
   let midnightLeft = null;
   const sayAnywhere = (line) => (walk?.active ? hud.say(line, { priority: 3, ms: 5000 }) : ui.toast(line, 5000));
-  const romanMoments = createRomanMoments({ items: marks.items, glow: PLACE_GLOW, getWalk: () => walk, say: (line) => (hud ? hud.say(line, { priority: 3, ms: 9000 }) : ui.toast(line, 9000)), t, reducedMotion });
+  const placeMoments = createPlaceMoments({ items: marks.items, glow: PLACE_GLOW, getWalk: () => walk, say: (line) => (hud ? hud.say(line, { priority: 3, ms: 9000 }) : ui.toast(line, 9000)), t, lite: LITE, reducedMotion });
   const loadMidnight = async (doc) => {
     const [{ createMidnight }, { countdown, sinceMidnight }, { text }] = await Promise.all([import('./midnight.js'), import('./midnight-core.js'), import('./locals-talk.js')]);
     const now = () => life?.live.now() ?? new Date();
@@ -3052,7 +3052,7 @@ async function start() {
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));
     // nature, tiles, life and seasons are null until deferLayers built them
     places?.update(camera.position, dt, !!(walk?.active || corrida?.onFoot));
-    romanMoments.update(camera.position, dt);
+    placeMoments.update(camera.position, dt);
     nature?.update(reducedMotion ? 0 : dt, camera, lightInfo); // no sway or ripples under reduced motion
     // tiles.js advances the fade clock the MS buildings read; while the ring
     // layer is off (no tiles), this loop does, or MS buildings never fade in

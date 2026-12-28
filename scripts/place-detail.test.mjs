@@ -21,7 +21,7 @@ function slotOf(items, open) {
     metresTo: (item, eye) => Math.abs(item.at - eye),
     open: open ?? (async (item) => {
       log.push(`open ${item.data.id}`);
-      return () => log.push(`close ${item.data.id}`);
+      return { close: () => log.push(`close ${item.data.id}`) };
     }),
   });
   return { slot, log };
@@ -58,7 +58,7 @@ test('a place that fails to open is left out and a place without a model waits',
       tries++;
       throw new Error('no file');
     }
-    return () => {};
+    return { close() {} };
   });
   const warn = console.warn;
   console.warn = () => {};
@@ -77,7 +77,7 @@ test('a place that failed gets a new try after the visitor has been away', async
   const { slot } = slotOf([place('a', 0)], async () => {
     tries++;
     if (tries === 1) throw new Error('offline');
-    return () => {};
+    return { close() {} };
   });
   const warn = console.warn;
   console.warn = () => {};
@@ -88,12 +88,39 @@ test('a place that failed gets a new try after the visitor has been away', async
   assert.equal(slot.shown, 'a');
 });
 
+test('a place that has gone stale is opened again before the old one closes, and a failure stops the tries', async () => {
+  const log = [];
+  let stale = false;
+  let offline = false;
+  const { slot } = slotOf([place('a', 0)], async () => {
+    log.push('open');
+    if (offline) throw new Error('offline');
+    const bornStale = stale;
+    return { close: () => log.push('close'), isStale: () => stale !== bornStale };
+  });
+  await slot.update(0);
+  await slot.update(0);
+  assert.deepEqual(log, ['open']);
+  stale = true;
+  await slot.update(0);
+  await slot.update(0);
+  assert.deepEqual(log, ['open', 'open', 'close']);
+  [stale, offline] = [false, true];
+  const warn = console.warn;
+  console.warn = () => {};
+  await slot.update(0);
+  await slot.update(0);
+  console.warn = warn;
+  assert.deepEqual(log, ['open', 'open', 'close', 'open']);
+  assert.equal(slot.shown, 'a');
+});
+
 test('a place still loading is not opened twice and closes when the visitor has left', async () => {
   const log = [];
   let loaded;
   const { slot } = slotOf([place('a', 0)], (item) => {
     log.push(`open ${item.data.id}`);
-    return new Promise((resolve) => { loaded = () => resolve(() => log.push('close')); });
+    return new Promise((resolve) => { loaded = () => resolve({ close: () => log.push('close') }); });
   });
   const opening = slot.update(0);
   slot.update(0);

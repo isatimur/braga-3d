@@ -629,7 +629,7 @@
           "from": { "text": "history", "items": "history, facts", "visit": "tip" },
           "sources": [
             "https://pt.wikipedia.org/wiki/Jardim_de_Santa_B%C3%A1rbara",
-            "https://en.wikipedia.org/wiki/Garden_of_Santa_Barbara_(Braga)",
+            "https://pt.wikipedia.org/wiki/Fonte_de_Santa_B%C3%A1rbara",
             "https://en.wikipedia.org/wiki/Episcopal_Palace,_Braga",
             "https://pt.wikipedia.org/wiki/Pa%C3%A7o_Arquiepiscopal_Bracarense"
           ],
@@ -643,7 +643,7 @@
             "en": [
               "The garden borders the palace’s oldest, eastern wing.",
               "Geometric beds, box hedges and clipped trees surround a 17th-century octagonal fountain brought from the Convent of Remédios.",
-              "Medieval arches line the flower beds."
+              "On the lower level stand four pointed medieval arches."
             ],
             "pt": [
               "O jardim confronta a ala oriental do paço, a mais antiga do conjunto.",
@@ -718,7 +718,8 @@
           "from": { "text": "history", "basis": "history", "visit": "tip" },
           "sources": [
             "https://pt.wikipedia.org/wiki/Castelo_de_Braga",
-            "https://visitbraga.travel/en/highlights/monumentos/torre-de-menagem/"
+            "https://visitbraga.travel/en/highlights/monumentos/torre-de-menagem/",
+            "https://repositorium.uminho.pt/server/api/core/bitstreams/914804f4-ec8a-44a6-8eee-2cbe3040be21/content"
           ],
           "text": {
             "ru": [
@@ -729,7 +730,7 @@
             ],
             "en": [
               "Around 1300, King Dinis ordered a castle at Braga’s northern approach.",
-              "The square tower rises about 30 metres over four floors.",
+              "The square tower is about 26 metres high: a solid base with three floors above it.",
               "The castle lost its military role in the 18th century and was demolished on 15 November 1905, an event celebrated with bands and a procession.",
               "The keep and neighbouring church tower survived."
             ],
