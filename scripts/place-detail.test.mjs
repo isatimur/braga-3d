@@ -173,6 +173,7 @@ function hillside() {
     index: 7,
     ready: true,
     meshes: [new THREE.Object3D()],
+    movers: [],
     fit: {
       frame: { toWorldM: (x, z) => [x, z], ex: { x: 1, z: 0 }, ez: { x: 0, z: 1 } },
       pivot: PIVOT,

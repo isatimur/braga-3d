@@ -251,9 +251,10 @@ export class Kit {
     const j = 1 + (this.rnd() - 0.5) * 2 * (o.jit ?? 0.03);
     const col = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      col[i * 3] = _c.r * j;
-      col[i * 3 + 1] = _c.g * j;
-      col[i * 3 + 2] = _c.b * j;
+      const shade = o.shades ? j * o.shades[i] : j;
+      col[i * 3] = _c.r * shade;
+      col[i * 3 + 1] = _c.g * shade;
+      col[i * 3 + 2] = _c.b * shade;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('aEmit', new THREE.BufferAttribute(new Float32Array(n).fill(o.emit ?? EMIT[color] ?? 0), 1));

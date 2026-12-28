@@ -2169,6 +2169,23 @@
         "2026-12-28: npm run verify OK, 1 check skipped (osm coverage, no cached data); three rounds of fresh review, the last one clean"
       ],
       "notes": "Heights come from photos, not a survey. Portuguese texts await a native reader. The bell was not heard by ear and a real phone was not tried."
+    },
+    {
+      "id": "roman-places-rebuilt",
+      "priority": 103,
+      "area": "landmarks",
+      "title": "Roman baths and Fonte do Ídolo after plan and photos, with rolling roofs and moving light",
+      "user_visible_behavior": "The roof of each place rolls back when the map camera comes near and shows the ruins or the carved rock below. On foot a visitor can enter both. A side light moves over the Latin inscriptions; a glow shows the path of the heat under the baths. Shadows start at the feet of people and buildings in the whole city.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/roman-places.test.mjs scripts/place-detail.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-28: headless Chrome pictures of both places from the air, inside on foot and on arrival at desktop and phone size, by day, at night and in winter viewed; shadows also viewed at the Sé, Bom Jesus and Praça da República",
+        "2026-12-28: npm run verify exits 0; four rounds of fresh code review and one of the texts, all findings fixed"
+      ],
+      "notes": "Heights come from photos, not a survey. Portuguese texts await a native reader. A real phone was not tried."
     }
   ]
 }

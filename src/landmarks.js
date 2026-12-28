@@ -134,6 +134,11 @@ const FOCUS = {
   uLm: { value: [] }, // per landmark: bounding sphere (x, y, z, r)
 };
 
+export const PLACE_GLOW = {
+  uGlowAt: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+  uGlowColor: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+};
+
 const BULB_DISC = '0.70';
 
 function stoneMaterial(count) {
@@ -152,7 +157,7 @@ function stoneMaterial(count) {
     sh.uniforms.tTone = { value: tTone };
     sh.uniforms.tNormal = { value: tNormal };
     sh.uniforms.tAzulejo = { value: tAzulejo };
-    Object.assign(sh.uniforms, FOCUS);
+    Object.assign(sh.uniforms, FOCUS, PLACE_GLOW);
     sh.uniforms.uNight = BUILDING_UNIFORMS.uNight;
     sh.vertexShader = sh.vertexShader
       .replace(
@@ -195,6 +200,8 @@ uniform float uActive;
 uniform vec3 uFocus;
 uniform float uFocusR;
 uniform float uFocusK;
+uniform vec4 uGlowAt[2];
+uniform vec3 uGlowColor[2];
 uniform vec4 uLm[${Math.max(1, count)}];
 vec3 brgPerturb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDir) {
   vec3 vSigmaX = normalize(dFdx(surf_pos));
@@ -318,10 +325,17 @@ if (brgM == 1 || brgM == 2) {
       )
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * brgBulbGlow;
 bool brgStone = vLid > -0.5 && (brgM == 1 || brgM == 3 || brgM == 4 || brgM == 8);
-if (brgStone && uNight > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.54) * uNight * mix(0.07, 0.3, brgWall);`);
+if (brgStone && uNight > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.54) * uNight * mix(0.07, 0.3, brgWall);
+for (int i = 0; i < 2; i++) {
+  if (uGlowAt[i].w <= 0.0) continue;
+  vec3 brgRay = (viewMatrix * vec4(uGlowAt[i].xyz, 1.0)).xyz + vViewPosition;
+  float brgFar = length(brgRay);
+  float brgFall = max(0.0, 1.0 - brgFar / uGlowAt[i].w);
+  totalEmissiveRadiance += diffuseColor.rgb * uGlowColor[i] * brgFall * brgFall * max(0.0, dot(normal, brgRay / max(brgFar, 1e-4)));
+}`);
   };
   // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; LAMP_EMIT is a street lamp, which passes it only at night; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v11';
+  mat.customProgramCacheKey = () => 'braga-stone-v12';
   return mat;
 }
 

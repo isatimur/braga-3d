@@ -189,6 +189,8 @@ export const messages = {
   'Джойстик': ['Joystick', 'Joystick'], 'направление и высота': ['direção e altitude', 'direction and altitude'],
   'Звонков: {rings}. Пассажиров: {people}, значит {litres} л воды в верхний вагон.': ['Toques do sino: {rings}. São {people} passageiros, ou seja, {litres} litros de água na cabina de cima.', 'Bell rings: {rings}. That means {people} passengers, so {litres} litres of water go into the upper car.'],
   'Собор бьёт час, ударов: {hours}. В карильоне башен 23 колокола.': ['A Sé dá as horas. Badaladas: {hours}. O carrilhão das torres tem 23 sinos.', 'The cathedral strikes the hour. Strokes: {hours}. The carillon in the towers has 23 bells.'],
+  'Смотрите, как боковой свет проявляет буквы. Имя слева начинается с ICVS: начало CEL отбито. Полностью подпись Целика есть у ниши.': ['Repare como a luz lateral faz surgir as letras. O nome à esquerda começa em ICVS: falta o início, CEL. A assinatura completa de Celicus está junto ao nicho.', 'Watch the side light bring out the letters. The name on the left starts with ICVS: its beginning, CEL, is broken off. The full signature of Celicus is beside the niche.'],
+  'Огонёк показывает путь тепла: от печи под полом, между кирпичными столбиками. Раздевалку тоже грели.': ['A luz mostra o caminho do calor: da fornalha, por baixo do chão, entre os pilares de tijolo. O vestiário também era aquecido.', 'The glow shows how the heat moved: from the furnace, under the floor, between the brick piers. The changing room was heated too.'],
   'Не удалось загрузить игру': ['Não foi possível carregar o jogo', 'Could not load the game'],
   // history route (quest.js); its own texts live in data/quest.json
   'Исторические маршруты': ['Rotas da história', 'History routes'],

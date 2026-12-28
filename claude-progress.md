@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### Roman baths and Fonte do Ídolo rebuilt, and shadows that touch the ground (2026-12-28, branch places-roman)
+- Third step of `docs/specs/places-wow-v1.md`. The baths follow the plan of the 2005 monograph (Martins): walls, brick piers, reused column shafts and two furnaces in a real pit, under the red steel hall with its portal and walkways. The theatre walls show outside. The fountain is now a carved rock in a stone pit inside the Corten building, with its inscriptions, the niche and the robed figure. A walker can go in from Rua do Raio.
+- Both roofs roll back when the map camera is within 240 m (`src/roof-shutter.js`). In walk mode they are shut.
+- `src/roman-moments.js`: a low side light moves over the inscriptions, and a glow shows how the heat moved from the furnaces under the floors. Both are two extra lamps in the shader of the landmarks.
+- The shadow camera is 6,000 units deep and its bias was a fixed share of that, 2.4 m: a visitor, a porch or a roof cast nothing on what stood closer. The bias now follows the size of a shadow texel (`shadowBias` in `src/scene.js`), and the loss at street level is about 0.2 m under a high sun. It grows when the sun is low (0.4 m on a large shadow map at 12 degrees, 1.4 m on the smallest) and never passes the old 2.4 m. The depth stays, because hills and a low sun need it. This changes every scene.
+- Texts corrected: the spring lay outside the Roman city, scholars disagree about which figure is the god, the building opened on 11 January 2006, the baths closed at the end of the 4th century. The main photo of the fountain showed a map panel; it now shows the rock.
+- Limits: the height of the hall, the depth of the pit and the street front of the fountain come from photos. The new Portuguese texts wait for a native reader. A real phone was not tried.
+
 ### Sé de Braga rebuilt after the plan and photos (2026-12-28, branch places-se)
 - Second step of `docs/specs/places-wow-v1.md`. The model is new: a Gothic porch with its iron screen, two towers with stone crowns, two square lanterns (the old model had a dome that does not exist), the Porta do Sol, the sacristy, the Manueline apse, the cloister and the chapels. The parts are in `src/models/se-*.js`.
 - Near the cathedral the page loads 143,000 triangles of carving (`src/models/se-carving.js`). The far model has 31,462.

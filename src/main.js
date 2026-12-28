@@ -17,7 +17,7 @@ import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
 import { buildNetwork } from './road-network.js';
-import { buildLandmarks } from './landmarks.js';
+import { PLACE_GLOW, buildLandmarks } from './landmarks.js';
 import { warmStoneTextures } from './textures.js';
 import { buildMonuments } from './monuments.js';
 import { createFountainCover } from './fountain-cover.js';
@@ -26,6 +26,7 @@ import { festiveGlow, isTree, nearMarket } from './festive-light.js';
 import { createGreetingBubble } from './greeting-bubble.js';
 import { createFunicularNotice } from './funicular-notice.js';
 import { createHourBell } from './hour-bell.js';
+import { createRomanMoments } from './roman-moments.js';
 import { buildWalls } from './walls.js';
 import { solidsOfFit, stripsOfFits } from './wall-cuts.js';
 import { basinRims } from './basins.js';
@@ -1235,6 +1236,7 @@ async function start() {
   const MIDNIGHT_STAND = { x: -55.9, z: -16.1, yaw: -0.3663 };
   let midnightLeft = null;
   const sayAnywhere = (line) => (walk?.active ? hud.say(line, { priority: 3, ms: 5000 }) : ui.toast(line, 5000));
+  const romanMoments = createRomanMoments({ items: marks.items, glow: PLACE_GLOW, getWalk: () => walk, say: (line) => (hud ? hud.say(line, { priority: 3, ms: 9000 }) : ui.toast(line, 9000)), t, reducedMotion });
   const loadMidnight = async (doc) => {
     const [{ createMidnight }, { countdown, sinceMidnight }, { text }] = await Promise.all([import('./midnight.js'), import('./midnight-core.js'), import('./locals-talk.js')]);
     const now = () => life?.live.now() ?? new Date();
@@ -1823,7 +1825,7 @@ async function start() {
   function frameActive() {
     const it = marks.items[active];
     if (!it) return;
-    rig.frame(it.box, { panelOpen: true, bearing: it.viewBearing, base: it.draped ? null : it.base, focus: calloutFocus(), orbit: (15 * Math.PI) / 180 });
+    rig.frame(it.box, { panelOpen: true, bearing: it.viewBearing, elevation: it.fit.rule?.elevation, base: it.draped ? null : it.base, focus: calloutFocus(), orbit: (15 * Math.PI) / 180 });
   }
 
   function close() {
@@ -3049,7 +3051,8 @@ async function start() {
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));
     // nature, tiles, life and seasons are null until deferLayers built them
-    places?.update(camera.position);
+    places?.update(camera.position, dt, !!(walk?.active || corrida?.onFoot));
+    romanMoments.update(camera.position, dt);
     nature?.update(reducedMotion ? 0 : dt, camera, lightInfo); // no sway or ripples under reduced motion
     // tiles.js advances the fade clock the MS buildings read; while the ring
     // layer is off (no tiles), this loop does, or MS buildings never fade in
@@ -3241,7 +3244,7 @@ async function start() {
     };
     await step('nature', buildNatureLayer);
     if (nature) import('./place-detail.js').then(({ createPlaceDetails }) => {
-      places = createPlaceDetails({ items: marks.items, material: marks.material, nature, heightAt, project, buildings: city.footprints, roads: roads.features, lite: LITE, debug });
+      places = createPlaceDetails({ items: marks.items, material: marks.material, nature, heightAt, project, buildings: city.footprints, roads: roads.features, lite: LITE, reducedMotion, debug });
     }).catch((e) => console.warn('[braga] close detail off', e));
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
