@@ -18,12 +18,16 @@ import { FOG_UNIFORMS, WEATHER_UNIFORMS, CLOUD_GLSL, SEASON_GLSL } from './scene
 import { createWater } from './water.js';
 import { setRingBounds } from './bounds.js';
 import { CITY } from './city.js';
+import { drawLeavesOnly, leafLayerGeometry, leafSprigTexture, shrinkCrownUnderLeaves } from './leaf-cards.js';
 
 // ------------------------------------------------------------ tuning
 const LAND_PX = 0.5; // land-cover mask: pixels per world unit (8 m per pixel)
 const TOWN_STREET = { primary: 1, secondary: 1, minor: 1 };
 const NEAR = 360; // world units (1.4 km): nearer clumps are meshes, farther billboards
 const REPART_MOVE = 18; // re-split after the camera moved this far
+const LEAF_MOVE = 2;
+const LEAFY_TREES = 260;
+const WOOD_KINDS =new Set(['forest', 'park', 'garden']);
 // relative tree density per square metre, by land-cover kind
 const DENSITY = { forest: 1, scrub: 0.45, park: 0.8, garden: 0.4, orchard: 0.8, grass: 0.03, farmland: 0.008 };
 // the wooded sanctuary hills get more of the budget: they are the views
@@ -147,6 +151,7 @@ function crown(geos, cx, cy, cz, rx, ry, seed, color) {
   // shrink and the per-crown autumn colour read them
   const ctr = new Float32Array(p.count * 4);
   const cr = r();
+  (geos.crowns ??= []).push({ cx, cy, cz, rx, ry, hue: cr });
   for (let i = 0; i < p.count; i++) ctr.set([cx, cy, cz, cr], i * 4);
   // jitter the shared corners consistently: key by rounded position
   const jit = new Map();
@@ -251,6 +256,7 @@ function flower(geos, cx, cy, cz, r, hex, seed) {
 // hillside the downhill trunks of a clump still meet the ground.
 const TRUNK_FOOT = 0.25;
 function trunk(geos, x, z, h, r, color) {
+  (geos.trunks ??= []).push({ x, z, height: h, radius: r });
   const g = new THREE.CylinderGeometry(r * 0.7, r, h + TRUNK_FOOT, 4, 1, true).toNonIndexed();
   g.translate(x, (h - TRUNK_FOOT) / 2, z);
   const count = g.attributes.position.count;
@@ -374,7 +380,10 @@ function clumpGeometry(species) {
     flower(geos, -0.12, 0.9, -0.06, 0.03, 0xeae7d0, r() * 1e6);
     flower(geos, 0.02, 0.78, 0.12, 0.028, 0xd98a9a, r() * 1e6);
   }
-  return merge(geos);
+  const { crowns = [], trunks = [] } = geos;
+  const clump = merge(geos);
+  clump.userData.leaves = crowns.length ? { crowns, trunks, bark, seed: 401 + species } : null;
+  return clump;
 }
 
 // Billboard atlas: four cells (one per species), grey shading with alpha;
@@ -611,10 +620,13 @@ export function buildNature(opts) {
   const group = new THREE.Group();
   group.name = 'nature';
   const stats = { areas: 0, trees: 0, near: 0, far: 0, water: 0, rejected: 0, landPx: '', stream: 0 };
+  const leafShare = opts.mobile ? 0.12 : 0.2;
+  const leafReach = { value: NEAR * leafShare };
   const uniforms = {
     uTime: { value: 0 },
     uSunView: { value: new THREE.Vector3(0, 1, 0) },
     uSunColor: { value: new THREE.Color(1, 1, 1) },
+    uLeafReach: leafReach,
   };
   if (!data || !Array.isArray(data.areas)) return { group, stats, landcover: null, update() {}, uniforms, setStreamTrees() {} };
   // The masks cover the core only, the area of nature.json: the terrain
@@ -627,6 +639,7 @@ export function buildNature(opts) {
   }
   // room for the streamed trees of the tiles around the core
   const STREAM = opts.streamCap ?? (opts.mobile ? 2500 : 8000);
+  const PLACE_TREES = opts.mobile ? 300 : 1200;
 
   // ---- project
   // OSM areas our data still holds as water that are not water on the
@@ -1111,7 +1124,7 @@ export function buildNature(opts) {
   for (const t of trees) bySpecies[t.s].push(t);
   const near = bySpecies.map((list, s) => {
     const geo = clumpGeometry(s);
-    const cap = Math.max(1, list.length + STREAM);
+    const cap = Math.max(1, list.length + STREAM + PLACE_TREES);
     const tintAttr = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     tintAttr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aTint', tintAttr);
@@ -1129,15 +1142,59 @@ export function buildNature(opts) {
     mesh.receiveShadow = true;
     mesh.name = `trees-${s}`;
     group.add(mesh);
-    return { mesh, list, stream: [], tintAttr };
+    return { mesh, list, stream: [], place: [], tintAttr };
   });
+
+  const leafMaps = { sprig: leafSprigTexture(), reach: leafReach };
+  const leafy = near.map(({ mesh }, s) => {
+    const recipe = mesh.geometry.userData.leaves;
+    if (!recipe) return null;
+    const geo = leafLayerGeometry(recipe);
+    const tintAttr = new THREE.InstancedBufferAttribute(new Float32Array(LEAFY_TREES * 3), 3);
+    tintAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aTint', tintAttr);
+    const leaves = new THREE.InstancedMesh(geo, treeMaterial(uniforms, s, leafMaps), LEAFY_TREES);
+    leaves.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    leaves.count = 0;
+    leaves.visible = false;
+    leaves.boundingSphere = new THREE.Sphere(new THREE.Vector3(), -1);
+    leaves.receiveShadow = true;
+    leaves.name = `tree-leaves-${s}`;
+    group.add(leaves);
+    return { mesh: leaves, tintAttr, trees: [] };
+  });
+  const lastLeafCam = new THREE.Vector3(Infinity, 0, 0);
+  function dressNearTrees(cam) {
+    lastLeafCam.copy(cam);
+    stats.leafy = 0;
+    leafy.forEach((L) => {
+      if (!L) return;
+      const away = (t) => Math.hypot(t.x - cam.x, t.y - cam.y, t.z - cam.z);
+      let k = 0;
+      let tallest = 0;
+      L.trees.sort((a, b) => away(a) - away(b));
+      for (const t of L.trees) {
+        if (k === LEAFY_TREES || away(t) > leafReach.value) break;
+        L.mesh.setMatrixAt(k, treeMatrix(t));
+        L.tintAttr.setXYZ(k, t.tint[0], t.tint[1], t.tint[2]);
+        tallest = Math.max(tallest, t.h * Math.max(t.wx || 1, t.wy || 1, t.wz || 1, 1));
+        k++;
+      }
+      L.mesh.count = k;
+      L.mesh.visible = k > 0;
+      if (k) setRingBounds(L.mesh, cam.x, cam.z, leafReach.value, cam.y, cam.y, tallest * 1.25);
+      L.mesh.instanceMatrix.needsUpdate = true;
+      L.tintAttr.needsUpdate = true;
+      stats.leafy += k;
+    });
+  }
 
   const bbGeo = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
   bbGeo.index = quad.index;
   bbGeo.setAttribute('position', quad.attributes.position);
   bbGeo.setAttribute('uv', quad.attributes.uv);
-  const bbCap = trees.length + STREAM + 1;
+  const bbCap = trees.length + STREAM + PLACE_TREES + 1;
   const bbInst = new THREE.InstancedBufferAttribute(new Float32Array(bbCap * 4), 4);
   const bbInfo = new THREE.InstancedBufferAttribute(new Float32Array(bbCap * 4), 4);
   const bbTint = new THREE.InstancedBufferAttribute(new Float32Array(bbCap * 3), 3);
@@ -1159,9 +1216,17 @@ export function buildNature(opts) {
   const _up = new THREE.Vector3(0, 1, 0);
   const lastCam = new THREE.Vector3(Infinity, 0, 0);
   let nearR = NEAR;
+  function treeMatrix(t) {
+    _p.set(t.x, t.y, t.z);
+    _q.setFromAxisAngle(_up, t.rot);
+    _s.set(t.h * (t.wx || 1), t.h * (t.wy || 1), t.h * (t.wz || 1));
+    return _m.compose(_p, _q, _s);
+  }
   function partition(cam) {
     lastCam.copy(cam);
+    lastLeafCam.set(Infinity, 0, 0);
     const r2 = nearR * nearR;
+    const dressR2 = (leafReach.value + REPART_MOVE) ** 2;
     let far = 0;
     let nearCount = 0;
     for (let s = 0; s < near.length; s++) {
@@ -1169,17 +1234,16 @@ export function buildNature(opts) {
       let k = 0;
       let smax = 0;
       const wr = SPECIES[s].w;
-      for (let ti = 0, nl = N.list.length, nt = nl + N.stream.length; ti < nt; ti++) {
-        const t = ti < nl ? N.list[ti] : N.stream[ti - nl];
+      if (leafy[s]) leafy[s].trees = [];
+      for (let ti = 0, nl = N.list.length, ns = nl + N.stream.length, nt = ns + N.place.length; ti < nt; ti++) {
+        const t = ti < nl ? N.list[ti] : ti < ns ? N.stream[ti - nl] : N.place[ti - ns];
         const dx = t.x - cam.x;
         const dy = t.y - cam.y;
         const dz = t.z - cam.z;
-        if (dx * dx + dy * dy + dz * dz < r2) {
-          _p.set(t.x, t.y, t.z);
-          _q.setFromAxisAngle(_up, t.rot);
-          _s.set(t.h * (t.wx || 1), t.h * (t.wy || 1), t.h * (t.wz || 1));
-          _m.compose(_p, _q, _s);
-          N.mesh.setMatrixAt(k, _m);
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (leafy[s] && d2 < dressR2) leafy[s].trees.push(t);
+        if (d2 < r2) {
+          N.mesh.setMatrixAt(k, treeMatrix(t));
           N.tintAttr.setXYZ(k, t.tint[0], t.tint[1], t.tint[2]);
           smax = Math.max(smax, t.h * Math.max(t.wx || 1, t.wy || 1, t.wz || 1, 1));
           k++;
@@ -1236,6 +1300,7 @@ export function buildNature(opts) {
       bbMat.uniforms.uAmbient.value.copy(light.ambient);
     }
     if (lastCam.distanceToSquared(camera.position) > REPART_MOVE * REPART_MOVE) partition(camera.position);
+    if (lastLeafCam.distanceToSquared(camera.position) > LEAF_MOVE * LEAF_MOVE) dressNearTrees(camera.position);
   }
 
   return {
@@ -1254,6 +1319,7 @@ export function buildNature(opts) {
     update,
     setNearRadius(r) {
       nearR = r;
+      leafReach.value = r * leafShare;
       lastCam.set(Infinity, 0, 0);
     },
     setShadows(on) {
@@ -1267,23 +1333,32 @@ export function buildNature(opts) {
     // and switch to billboards the same way.
     streamCap: STREAM,
     setStreamTrees(chunks) {
-      for (const N of near) N.stream = [];
-      let n = 0;
-      const c = new THREE.Color();
-      for (const arr of chunks) {
-        for (let i = 0; i + 8 < arr.length && n < STREAM; i += 9, n++) {
-          const s = arr[i + 4] | 0;
-          const sp = SPECIES[s];
-          if (!sp) continue;
-          c.set(sp.tint).multiplyScalar(0.8 + arr[i + 7] * 0.4);
-          c.offsetHSL((arr[i + 8] - 0.5) * 0.03, 0, 0);
-          near[s].stream.push({ x: arr[i], y: arr[i + 1], z: arr[i + 2], h: arr[i + 3], s, rot: arr[i + 5], phase: arr[i + 6], tint: [c.r, c.g, c.b] });
-        }
-      }
-      stats.stream = n;
-      lastCam.set(Infinity, 0, 0); // re-split at the next update
+      stats.stream = fillAddedTrees('stream', chunks, STREAM);
+    },
+    placeCap: PLACE_TREES,
+    woods: areas.filter((a) => WOOD_KINDS.has(a.k)).map((a) => a.rings),
+    setPlaceTrees(chunks) {
+      stats.place = fillAddedTrees('place', chunks, PLACE_TREES);
     },
   };
+
+  function fillAddedTrees(set, chunks, limit) {
+    for (const N of near) N[set] = [];
+    let n = 0;
+    const c = new THREE.Color();
+    for (const arr of chunks) {
+      for (let i = 0; i + 8 < arr.length && n < limit; i += 9, n++) {
+        const s = arr[i + 4] | 0;
+        const sp = SPECIES[s];
+        if (!sp) continue;
+        c.set(sp.tint).multiplyScalar(0.8 + arr[i + 7] * 0.4);
+        c.offsetHSL((arr[i + 8] - 0.5) * 0.03, 0, 0);
+        near[s][set].push({ x: arr[i], y: arr[i + 1], z: arr[i + 2], h: arr[i + 3], s, rot: arr[i + 5], phase: arr[i + 6], tint: [c.r, c.g, c.b] });
+      }
+    }
+    lastCam.set(Infinity, 0, 0);
+    return n;
+  }
 }
 
 // The field the falling leaves and petals read (src/leaves.js), one texel
@@ -1481,9 +1556,10 @@ float brgLeaf(vec3 p) {
 }
 `;
 
-function treeMaterial(uniforms, s) {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
-  mat.name = 'trees';
+function treeMaterial(uniforms, s, leaves = null) {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0, side: leaves ? THREE.DoubleSide : THREE.FrontSide });
+  mat.name = leaves ? 'tree-leaves' : 'trees';
+  mat.customProgramCacheKey = () => mat.name;
   const su = seasonUniforms(s);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms, su);
@@ -1508,6 +1584,8 @@ function treeMaterial(uniforms, s) {
   totalEmissiveRadiance += diffuseColor.rgb * uSunColor * back * 0.35 * vBack;
 }`,
       );
+    if (leaves) drawLeavesOnly(sh, leaves);
+    else shrinkCrownUnderLeaves(sh, uniforms.uLeafReach);
   };
   return mat;
 }

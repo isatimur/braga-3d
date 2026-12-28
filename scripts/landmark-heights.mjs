@@ -10,7 +10,7 @@
 import { CITY } from './city-lib.mjs';
 
 const BRAGA = {
-  'bom-jesus': { m: 34, source: 'estimate', note: 'Twin façade towers of the basilica. No published height; scaled from the 6 m façade columns (pt.wikipedia Basílica do Bom Jesus) and photos.' },
+  'bom-jesus': { m: 38.4, source: 'estimate', note: 'Twin façade towers of the basilica above the Adro paving. No published figure; measured on sheet 09 of the 2019 survey (https://bomjesus.pt/doc/4-Maps-en.pdf): 37.1 m above the door sill.' },
   sameiro: { m: 32, source: 'estimate', note: 'Dome of the sanctuary. No published height; sources put the dome top at "over 600 m" altitude and the terrace at 566-572 m, so 28-34 m.' },
   'se-braga': { m: 30, source: 'estimate', note: 'Twin bell towers. No published height (pt/en Wikipedia checked); estimated from photos and the scale of the nave.' },
   'arco-porta-nova': { m: 12, source: 'estimate', width_m: 8, depth_m: 3, note: 'OSM maps the gate as a node plus a 7 m barrier=wall line; the outline is a synthesized 8 x 3 m rectangle on that line. Height with attic from photos, no published figure.' },

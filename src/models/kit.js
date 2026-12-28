@@ -633,6 +633,16 @@ export class Kit {
     return this;
   }
 
+  figure(data) {
+    (this.figures ??= []).push({ ...data, matrix: this.top().clone() });
+    return this;
+  }
+
+  carving(kind, data) {
+    (this.carvings ??= []).push({ kind, data, matrix: this.top().clone() });
+    return this;
+  }
+
   column(h, r, color, x = 0, y = 0, z = 0, o = {}) {
     return this.lathe(PROFILES.column, o.seg ?? 8, color, x, y, z, { sr: r, sh: h, smooth: !!o.smooth, flat: !o.smooth });
   }
@@ -819,6 +829,8 @@ export class Kit {
       return { name: p.name, data: p.data, geometry: pg };
     });
     g.userData.markers = this.markers || [];
+    g.userData.figures = this.figures || [];
+    g.userData.carvings = this.carvings || [];
     // Designed ground under the model (for models that climb a slope):
     // landmarks.js drapes such models onto the real terrain.
     if (this.groundLine) {

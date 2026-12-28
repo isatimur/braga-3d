@@ -187,6 +187,7 @@ export const messages = {
   'Направление полёта': ['Direção do voo', 'Flight direction'],
   'Лететь вверх': ['Subir', 'Fly up'], 'Лететь вниз': ['Descer', 'Fly down'],
   'Джойстик': ['Joystick', 'Joystick'], 'направление и высота': ['direção e altitude', 'direction and altitude'],
+  'Звонков: {rings}. Пассажиров: {people}, значит {litres} л воды в верхний вагон.': ['Toques do sino: {rings}. São {people} passageiros, ou seja, {litres} litros de água na cabina de cima.', 'Bell rings: {rings}. That means {people} passengers, so {litres} litres of water go into the upper car.'],
   'Не удалось загрузить игру': ['Não foi possível carregar o jogo', 'Could not load the game'],
   // history route (quest.js); its own texts live in data/quest.json
   'Исторические маршруты': ['Rotas da história', 'History routes'],

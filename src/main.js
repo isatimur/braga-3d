@@ -24,7 +24,9 @@ import { createFountainCover } from './fountain-cover.js';
 import { createDressingOnMap } from './dressing-map.js';
 import { festiveGlow, isTree, nearMarket } from './festive-light.js';
 import { createGreetingBubble } from './greeting-bubble.js';
+import { createFunicularNotice } from './funicular-notice.js';
 import { buildWalls } from './walls.js';
+import { solidsOfFit, stripsOfFits } from './wall-cuts.js';
 import { basinRims } from './basins.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
@@ -565,7 +567,7 @@ async function start() {
   // the free-standing walls (data/walls.json): granite in the stone
   // material; the walker and the crowd keep out of them, as out of a house
   const rims = basinRims(loaded.nature?.areas, { project, heightAt, ids: CITY.basin_rims });
-  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material, pieceM: LITE ? 16 : 8, rims });
+  const walls = buildWalls(loaded.walls, { project, heightAt, material: marks.material, pieceM: LITE ? 16 : 8, rims, ownGround: stripsOfFits(fits, 1 / METRES_PER_UNIT) });
   scene.add(walls.group);
   debug.walls = walls;
   // the school grounds (data/schools.json): yards, pitches, covered yards,
@@ -715,6 +717,7 @@ async function start() {
   // life and the seasons on top: built after the first full frame, when the
   // browser is idle (deferLayers below). Until then they are null.
   let nature = null;
+  let places = null;
   let tiles = null;
   let life = null;
   let seasons = null;
@@ -748,7 +751,7 @@ async function start() {
       },
       // light mode: at most 2500 tree clumps in all, core and streamed tiles
       budget: LITE ? 1200 : 5000,
-      streamCap: LITE ? 1300 : undefined,
+      streamCap: LITE ? 1000 : undefined,
       mobile: LITE,
     });
     scene.add(nature.group);
@@ -2172,7 +2175,7 @@ async function start() {
         const WALK_OPEN = new Set(CITY.walk_open_landmarks || []);
         // ... but its fountain basin is (issue #2: walkers stood in the Praça's pool)
         // and the landmark's own buildings outside its outline (on an open one too: the palace beside the garden)
-        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? [...pools[i], ...partSolids[i]] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i], ...partSolids[i]]));
+        const walkPolys = landmarks.flatMap((l, i) => (!outlines[i] ? [] : WALK_OPEN.has(l.id) ? [...pools[i], ...partSolids[i], ...solidsOfFit(fits[i], 1 / METRES_PER_UNIT)] : GATES[l.id] ? gatePiers(outlines[i], GATES[l.id]) : [outlines[i], ...partSolids[i]]));
         walk = createWalk({
           camera,
           rig,
@@ -3043,6 +3046,7 @@ async function start() {
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));
     // nature, tiles, life and seasons are null until deferLayers built them
+    places?.update(camera.position);
     nature?.update(reducedMotion ? 0 : dt, camera, lightInfo); // no sway or ripples under reduced motion
     // tiles.js advances the fade clock the MS buildings read; while the ring
     // layer is off (no tiles), this loop does, or MS buildings never fade in
@@ -3233,9 +3237,12 @@ async function start() {
       }
     };
     await step('nature', buildNatureLayer);
+    if (nature) import('./place-detail.js').then(({ createPlaceDetails }) => {
+      places = createPlaceDetails({ items: marks.items, material: marks.material, nature, heightAt, project, buildings: city.footprints, roads: roads.features, lite: LITE, debug });
+    }).catch((e) => console.warn('[braga] close detail off', e));
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));

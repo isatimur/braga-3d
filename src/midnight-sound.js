@@ -1,6 +1,9 @@
 const BELL = [[0.5, 0.5, 5], [1, 1, 4.2], [1.19, 0.55, 3], [1.5, 0.4, 2.4], [2, 0.5, 2], [2.52, 0.22, 1.3], [3.01, 0.16, 0.9]];
 const BELL_HZ = 196;
 const BELL_GAIN = 0.2;
+const HAND_BELL = [[1, 1, 1.4], [2.02, 0.6, 0.9], [2.76, 0.4, 0.6], [5.4, 0.2, 0.25]];
+const HAND_BELL_HZ = 740;
+const HAND_BELL_GAIN = 0.12;
 const CRACKLES = 9;
 
 export function createMidnightSound(outlet) {
@@ -46,6 +49,7 @@ export function createMidnightSound(outlet) {
   };
   return {
     bell: () => play((kit, now) => BELL.forEach(([part, loud, long]) => tone(kit, BELL_HZ * part, BELL_HZ * part * 0.998, now, long, loud * BELL_GAIN))),
+    handBell: (loud) => play((kit, now) => HAND_BELL.forEach(([part, share, long]) => tone(kit, HAND_BELL_HZ * part, HAND_BELL_HZ * part * 0.999, now, long, Math.max(0.0002, share * loud * HAND_BELL_GAIN)))),
     tick: () => play((kit, now) => tone(kit, 880, 880, now, 0.09, 0.12, 'triangle')),
     eat: (perfect) => play((kit, now) => {
       hiss(kit, 1800, now, 0.07, 0.16, 'bandpass');
