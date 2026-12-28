@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { S } from '../src/geo.js';
 import { createRoofShutters, rolledRoofMatrix } from '../src/roof-shutter.js';
-import { createRomanMoments, furnaceLights, springLights } from '../src/roman-moments.js';
+import { createPlaceMoments, furnaceLights, springLights } from '../src/place-moments.js';
 import { createCollider } from '../src/walk-collide.js';
 import { solidsOfFit } from '../src/wall-cuts.js';
 import termasModels from '../src/models/termas.js';
@@ -67,13 +67,13 @@ test('items without a rolling roof and items still loading are left alone', () =
   assert.ok(loading.movers[0].matrix.equals(new THREE.Matrix4()));
 });
 
-function moments({ id = 'fonte-idolo', at: [along, across] = [10, 0], active = true, reducedMotion = false } = {}) {
+function moments({ id = 'fonte-idolo', at: [along, across] = [10, 0], active = true, lite = false, reducedMotion = false } = {}) {
   const { item } = placeAt(id);
   const eye = new THREE.Vector3(5 + (along * TURNED.ex.x + across * TURNED.ez.x) * S, 0, 7 + (along * TURNED.ex.z + across * TURNED.ez.z) * S);
   const glow = { uGlowAt: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uGlowColor: { value: [new THREE.Vector3(), new THREE.Vector3()] } };
   const said = [];
   const walk = { active, position: { x: eye.x, z: eye.z, yaw: 0 } };
-  const show = createRomanMoments({ items: [item], glow, getWalk: () => walk, say: (line) => said.push(line), t: (line) => line, reducedMotion });
+  const show = createPlaceMoments({ items: [item], glow, getWalk: () => walk, say: (line) => said.push(line), t: (line) => line, lite, reducedMotion });
   return { show, glow, said, walk, eye };
 }
 
@@ -98,6 +98,11 @@ test('the line is said once, on foot, inside the place', () => {
   const atTheBaths = moments({ id: 'termas-romanas', at: [0, 10] });
   atTheBaths.show.update(atTheBaths.eye, 1);
   assert.equal(messages[atTheBaths.said[0]]?.length, 2);
+  for (const [id, at] of [['santa-barbara', [4, -0.6]], ['santa-barbara', [18, 20]], ['torre-menagem', [0, -7]], ['torre-menagem', [-7, 0]]]) {
+    const arrived = moments({ id, at });
+    arrived.show.update(arrived.eye, 1);
+    assert.equal(arrived.said.length, 1, `${id} at ${at}`);
+  }
   const onTheMap = moments({ active: false });
   onTheMap.show.update(onTheMap.eye, 1);
   const inTheStreet = moments({ at: [10, 6] });
@@ -108,6 +113,18 @@ test('the line is said once, on foot, inside the place', () => {
     outside.show.update(outside.eye, 1);
     assert.equal(outside.said.length, 0, `outside the hall at ${at}`);
   }
+});
+
+test('the garden speaks of its seasons only where the season flowers are drawn', () => {
+  const lineOf = (lite) => {
+    const visitor = moments({ id: 'santa-barbara', lite });
+    visitor.show.update(visitor.eye, 1);
+    return visitor.said[0];
+  };
+  const [full, light] = [lineOf(false), lineOf(true)];
+  assert.ok(full.endsWith(` ${light}`));
+  assert.equal(messages[light]?.length, 2);
+  assert.equal(messages[full.slice(0, -light.length - 1)]?.length, 2);
 });
 
 test('with reduced motion both light shows stand still', () => {

@@ -165,10 +165,24 @@ in `scripts/` import them.
   `{ update(eye, dt, walking) }`: a piece built with `shutter: { from }` rolls
   back towards `from` (local x in metres) while the map camera is near, and is
   shut in walk mode.
-- `roman-moments.js` - `createRomanMoments({ items, glow, getWalk, say, t,
+- `place-moments.js` - `createPlaceMoments({ items, glow, getWalk, say, t, lite,
   reducedMotion })` returns `{ update(eye, dt) }`: moves the two lamps of
-  `PLACE_GLOW` (`landmarks.js`, uniforms of the stone material) in the Roman
-  baths and the Fonte do Ídolo, and says one line to a walker who arrives.
+  `PLACE_GLOW` (`landmarks.js`, uniforms of the stone material) at the nearest
+  of the Roman baths, the Fonte do Ídolo, the castle keep and the Santa Bárbara
+  garden, and says one line to a walker who arrives.
+- `place-bloom.js` - `bloomScale(seconds, wave)`, `createBloom({ meshes,
+  reducedMotion, awake })` returns `{ settled, started, update(metresToCentre, dt,
+  walking) }`: the flower meshes of a near place (`userData: { wave, base }`)
+  grow wave by wave. On the map they start at once. For a walker they close
+  when the walk begins and start within 30 m of the first wave (the fountain),
+  or from any distance when `awake` (the season changed on open flowers).
+  `place-detail.js` makes one mesh of each `k.piece` that a carver draws and
+  gives them to the bloom.
+- `places/<id>.js` - the lazy part of a place: `carvers`, and for some `grove`
+  or `look()`. When `look()` gives a new value (the season in the garden), the
+  detail is carved again. Light devices carve the figures and
+  what `k.carving(kind, { onPhones: true })` marks: the things a spoken line
+  asks for.
 - `polygon.js` (pure) - `pip(poly, x, z)`, `nearEdge(poly, x, z, reach)`,
   `withinReach(poly, x, z, reach)` for polygons of `{ x, z }` points.
 - `demand.js` (pure) - `WEEKDAY`, `WEEKEND`, `CROWD_CURVES`, `lerpHour`,

@@ -168,6 +168,10 @@ export function along(line, t) {
   return line[0];
 }
 
+export function facesUp([ax, az], [bx, bz], [cx, cz]) {
+  return (bz - az) * (cx - ax) > (bx - ax) * (cz - az);
+}
+
 export function polyLength(line) {
   let t = 0;
   for (let i = 1; i < line.length; i++) t += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);

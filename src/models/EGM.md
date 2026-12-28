@@ -44,7 +44,7 @@ every landmark module, calls the builder, and calls `k.build()`.
 - `TAU`, `bbox(pts)`, `area(pts)`, `centroid(pts)`, `inside(pts, x, z)`,
   `clean(pts, eps = 0.05)`, `edges(pts)`, `offset(pts, d)`,
   `rect(cx, cz, w, d, a = 0)`, `obb(pts, a = null)`, `mainAngle(pts)`,
-  `along(line, t)`, `polyLength(line)`.
+  `along(line, t)`, `facesUp(a, b, c)`, `polyLength(line)`.
 
 ### Facades on real plans (`metric.js`)
 
@@ -107,6 +107,17 @@ into `k`. Each builder function also carries `builder.metric = true` and
 | `ucp.js` | `ucp-braga` | yes |
 | `uminho.js` | `uminho-gualtar` | no |
 
+- `santabarbara.js` builds the garden and calls `paco.js` (`paco(k, { footprint })`,
+  the archbishops' palace; `PACO_FACES`, `holesOf(face)`) and `castelos.js`
+  (`largoDoPaco(k, { footprint })`, the Fonte dos Castelos). `garden-plan.js`
+  (pure) holds the plan: `BEDS`, `patchesOf(bed)`, `plantsOf(bed, spacing)`,
+  `PALETTES` by season, `gardenLevel(x, z)`. `garden-carving.js` exports the
+  near `carvers` of the garden and `seasonNow(weights)`.
+- `torre.js` reads `torre-plan.js` (faces, openings, `stonesOf(name)`).
+  `torre-marks.js` places the masons' marks (`marksOf(name)`), `torre-carving.js`
+  exports the near `carvers`.
+- `stonework.js` - masonry shared by the keep and the palace: `DETAIL`, `courseStones`,
+  `pushStone`, `addTriangles`, `strokeInto`, `merlon`, `leadPanes`, `SHIELD`.
 - `leonardo.js` also has a named export: `buildLeonardo(k, { footprint })`.
 - `footprint` fields the builders read: `outline`, `box` (`w`, `d`, `z1`),
   `ground(x, z)`, `rawGround`, `drawn(x, z)` (the drawn ground mesh, for
@@ -152,7 +163,8 @@ into `k`. Each builder function also carries `builder.metric = true` and
   `[index.guimaraes.js:header]` asks the same of new city builders.
 - Builders give a default for each `dims` value they read, for example
   `[santacruz.js:santaCruz]` towers 25 m, `[sameiro.js:sameiro]` total 42 m,
-  `[torre.js:torre]` total 31.3 m, `[theatro.js:theatro]` fly tower 28 m.
+  `[theatro.js:theatro]` fly tower 28 m. The keep and the garden read none:
+  their sizes stand in `torre-plan.js`, `garden-plan.js` and `paco.js`.
 - Builders skip a piece when its OSM part is absent, for example
   `[se.js:seBraga]` cloister and chapels, `[frutuoso.js:frutuoso]` church and
   convent, `[saomarcos.js:saoMarcos]` hospital and wings,
@@ -161,8 +173,12 @@ into `k`. Each builder function also carries `builder.metric = true` and
   `[saomarcos.js:saoMarcos]` `r17978905`, `r8340055`, `w146343003`,
   `[diogosousa.js:diogo]` `w108351556` and others. A change in the footprint
   data can drop these parts.
-- `[torre.js:torre.rule]` The keep model is about 14 % over the OSM plan. The
-  fit check fails at 15 %.
+- `[torre.js:torre]` The body of the keep is about 11 % over the OSM plan. The
+  fit check fails at 15 %. The crown and the stair stand outside the `'site'`
+  group, so they do not count.
+- `[garden-plan.js:gardenLevel]` The ground lies 0.56 m or more under the drawn
+  garden, because the city draws its mapped paths 0.5 m above the ground. With
+  a higher ground the paths cross the flower beds.
 - `[parque.js:parque]` Caps: 235 trees, 70 lamps, 60 benches.
 
 ## Side Effects
@@ -180,10 +196,12 @@ into `k`. Each builder function also carries `builder.metric = true` and
   `[uminho.js:uminho]`.
 - `k.marker('fountain', ...)` is called by `[parts.js:wallFountain]`,
   `[avenida.js:avenida]`, `[biscainhos.js:biscainhos]`,
-  `[bomjesus.js:stairFountain]`, `[praca.js:praca]`, `[se.js:seBraga]` and
+  `[bomjesus.js:stairFountain]`, `[castelos.js:largoDoPaco]`,
+  `[praca.js:praca]`, `[santabarbara.js:fountain]`, `[se.js:seBraga]` and
   `[tibaes.js:fountain]`. `../life.js` starts a fountain's spray at the
   nearest marker of its landmark within the marker's `r` + 1.5 m, raised by
-  `data.nozzle` metres (praca, santabarbara and tibaes set it).
+  `data.nozzle` metres (avenida, bomjesus, castelos, praca, santabarbara and
+  tibaes set it).
 - `[parque.js:parque]` Sets `k.treeCount`.
 - `[populo.js:populo]` Calls `console.warn` when garden details throw.
 - Each landmark module sets `.metric` and `.rule` on its builder function at

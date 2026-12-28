@@ -1,295 +1,290 @@
-// Jardim de Santa Bárbara and the old Paço Episcopal, metric builder.
-// Frame: front 77 deg (the garden faces east; the medieval wing on its
-// west side looks back east over it). snap is off: the garden has no clean
-// edge at 77 (its east side is ragged, the nearest long edge gives 84) and
-// its straight west edge faces exactly 257, so front 77 keeps the local
-// axes on that edge, on the ruin arcade and on the wing behind it.
-// Local +x runs roughly north, -z west.
-// From data/dimensions.json: garden 59 x 45.5 (OSM outline), wing 15 m,
-// fountain 5 m, eight straight paths meeting at the fountain, the arcade
-// ruin 18 m (OSM ruins line). The Paço ranges (OSM parts, not drawn by
-// buildings.json except a 7 m copy of the smaller part) are drawn as plain
-// granite ranges; the crenellated medieval wing and its tower face the
-// garden across the Largo where the ruined arches stand.
 import * as THREE from 'three';
-import { corniceProfile, MAT } from './kit.js';
-import { bbox, inside, offset } from './geom.js';
-import { polyCornice, polyWindows } from './metric.js';
+import { MAT } from './kit.js';
+import { TAU, facesUp, offset } from './geom.js';
+import { archCurve } from './se-parts.js';
+import { SHIELD, addTriangles } from './stonework.js';
+import { largoDoPaco } from './castelos.js';
+import { paco } from './paco.js';
+import { ARCADE, BEDS, BENCHES, COURT_BUSH, FOUNTAIN, LEVELLED, LOWER, NORTH_LAWN, PALETTES, ROSE_BAYS, ROUND, SOIL, STEPS, TOPIARY, UPPER, WALL_Z, WAVE_COUNT, gardenLevel, mixOf, patchesOf } from './garden-plan.js';
 
-const TAU = Math.PI * 2;
-const G = 'graniteWarm';
-// planting in the real, fairly bright colours of the beds, slightly muted
-const SALVIA = 0x9c3a31;
-const MARIGOLD = 0xb98a3a;
-const AGERATUM = 0x6a6390;
-const WHITE_BED = 0xd6d2c4;
-const SOIL = 0x5b4634;
+const EARTH = 0xc2a47a;
+const PAVING = 0xb5ac9d;
+const GRAVEL = 0xc4b79c;
+const MOSSY = 0x7a756a;
+const BOX = 0x46652f;
+const YEW = 0x35522c;
+const GOLDEN = 0xb5a736;
+const SMOOTH = { mat: MAT.smooth };
+const EVERGREEN = { mat: MAT.smooth };
+const ASHLAR = { mat: MAT.ashlar };
+const DEEP = -0.8;
 
-// Low clipped hedge ring (torus flattened), centre (x, z), radius r.
-function hedgeRing(k, x, z, r, arc = TAU, a0 = 0, h = 0.6) {
-  const g = new THREE.TorusGeometry(r, 0.4, 3, Math.max(8, Math.round((arc * r) / 1.1)), arc);
-  g.rotateX(Math.PI / 2);
-  k.add(g, 'hedge', { x, y: 0.3 + h * 0.4, z, ry: a0, sy: h / 0.8, flat: true });
+function hedge(k, points, y, { h = 0.36, t = 0.36, closed = true } = {}) {
+  const last = closed ? points.length : points.length - 1;
+  for (let i = 0; i < last; i++) k.wallLine(points[i], points[(i + 1) % points.length], h, t, BOX, y, { ext: t * 0.8, ...EVERGREEN });
 }
 
-// How far a ray from (x, z) along (dx, dz) stays inside the polygon.
-function reach(pts, x, z, dx, dz, max = 80) {
-  let t = 0;
-  while (t < max && inside(pts, x + dx * (t + 0.5), z + dz * (t + 0.5))) t += 0.5;
-  return t;
+function hedgeRing(k, x, y, z, r, { arc = TAU, from = 0 } = {}) {
+  const ring = new THREE.TorusGeometry(r, 0.19, 5, Math.max(8, Math.round(arc * r * 1.6)), arc);
+  ring.rotateX(Math.PI / 2);
+  k.add(ring, BOX, { x, y: y + 0.2, z, ry: from, ...EVERGREEN });
 }
 
-// Fonte (Chafariz) dos Castelos, 1723, Largo do Paço, on its OSM node.
-// pt.wikipedia "Chafariz dos Castelos" (SIPA text): a twelve-sided plinth
-// of three steps, a polylobed tank, putti holding a hexagonal bowl with six
-// spouts shaped as castles at its corners, joined by a wall; above it a
-// stepped, crenellated tower of three storeys, a crowned woman (the city),
-// an iron armillary sphere and a patriarchal cross. All sizes are
-// estimates (OSM has a point only). y0: the calçada of the Largo.
-function castelosFountain(k, x, y0, z) {
-  const ring = (r, n, lobe = 0) => Array.from({ length: n }, (_, i) => {
-    const a = (i / n) * TAU;
-    const rr = r + lobe * Math.abs(Math.cos(a * 4));
-    return [x + Math.cos(a) * rr, z + Math.sin(a) * rr];
+function patch(k, quads, y, color) {
+  const positions = [];
+  const triangle = (a, b, c) => {
+    const [p, q] = facesUp(a, b, c) ? [b, c] : [c, b];
+    for (const [x, z] of [a, p, q]) positions.push(x, y, z);
+  };
+  for (const [a, b, c, d] of quads) {
+    triangle(a, b, c);
+    triangle(a, c, d);
+  }
+  addTriangles(k, positions, color, EVERGREEN);
+}
+
+const PATCH_LIFT = 0.2;
+
+function flowerBed(k, bed) {
+  const { y } = bed;
+  const colors = mixOf(bed).map((name) => PALETTES.spring[name]);
+  const patches = patchesOf(bed);
+  if (bed.kind === 'round') {
+    const [x, z] = bed.at;
+    k.cyl(bed.r, bed.r, 0.12, 24, SOIL, x, y, z, SMOOTH);
+    patches.forEach(({ disc: [outer] }, i) => k.cyl(outer, outer, 0.1 + i * 0.03, 22, colors[i], x, y + 0.1, z, EVERGREEN));
+    hedgeRing(k, x, y, z, bed.r - 0.1);
+    lampPost(k, x, y, z);
+    return;
+  }
+  k.prism(offset(bed.points, -0.1), y, 0.12, SOIL, SMOOTH);
+  patches.forEach(({ quads }, i) => patch(k, quads, y + PATCH_LIFT, colors[i]));
+  hedge(k, offset(bed.points, -0.18), y);
+}
+
+function lampPost(k, x, y, z) {
+  k.cyl(0.05, 0.08, 3.5, 6, 'iron', x, y, z);
+  k.cyl(0.42, 0.3, 0.07, 14, 'graniteLight', x, y + 3.62, z, SMOOTH);
+  k.sphere(0.17, 0xf2d9a4, x, y + 3.55, z, { seg: 10, rings: 6, emit: 0.96 });
+}
+
+const TOPIARIES = {
+  stack(k, x, y, z) {
+    k.cyl(0.42, 0.46, 0.75, 12, YEW, x, y, z, EVERGREEN);
+    k.sphere(0.44, YEW, x, y + 1.05, z, { seg: 12, rings: 8, ...EVERGREEN });
+    k.sphere(0.27, GOLDEN, x, y + 1.6, z, { seg: 10, rings: 7, ...EVERGREEN });
+  },
+  ball(k, x, y, z) {
+    k.cyl(0.36, 0.4, 0.5, 12, YEW, x, y, z, EVERGREEN);
+    k.sphere(0.46, YEW, x, y + 0.85, z, { seg: 12, rings: 8, ...EVERGREEN });
+  },
+  drum(k, x, y, z) {
+    k.cyl(0.42, 0.5, 1.05, 12, YEW, x, y, z, EVERGREEN);
+    k.dome(0.42, YEW, x, y + 1.05, z, { seg: 12, rings: 4, sy: 0.4, ...EVERGREEN });
+  },
+};
+
+function parterre(k, outline) {
+  k.prism(outline, DEEP, UPPER - DEEP, EARTH, SMOOTH);
+  for (const bed of BEDS) flowerBed(k, bed);
+  for (const { at: [x, z], shape } of TOPIARY) TOPIARIES[shape](k, x, UPPER, z);
+  for (const { at: [x, z], along: [ax, az], cubes } of BENCHES) {
+    const ry = Math.atan2(-az, ax);
+    k.box(2.3, 0.12, 0.55, 'graniteLight', x, UPPER + 0.36, z, { ry, ...SMOOTH });
+    for (const end of [-0.8, 0.8]) k.box(0.22, 0.38, 0.42, 'granite', x + ax * end, UPPER, z + az * end, { ry });
+    for (const [cx, cz] of cubes) k.box(0.72, 0.74, 0.72, GOLDEN, cx, UPPER, cz, { ry, bevel: 0.08, ...EVERGREEN });
+  }
+}
+
+const BASIN = { r: 1.48, top: 0.86, rim: 1.5 };
+const SKIRT = 3.55;
+const RISERS = 4;
+
+function fountainSteps(k, x, z) {
+  const corner = (i, r) => {
+    const angle = ((i + 0.5) / 8) * TAU;
+    return [x + Math.cos(angle) * r, z + Math.sin(angle) * r];
+  };
+  const inner = 2;
+  for (let side = 0; side < 8; side++) {
+    if (side % 2) {
+      const [a, b, c, d] = [corner(side - 1, SKIRT), corner(side, SKIRT), corner(side, inner), corner(side - 1, inner)];
+      const [low, high] = [UPPER + 0.12, UPPER + BASIN.top];
+      const slope = [[a, low], [b, low], [c, high], [a, low], [c, high], [d, high]].flatMap(([[px, pz], y]) => [px, y, pz]);
+      const facingUp = facesUp(a, b, c) ? slope : [0, 2, 1, 3, 5, 4].flatMap((i) => slope.slice(i * 3, i * 3 + 3));
+      addTriangles(k, facingUp, 0x7c8c78, EVERGREEN);
+      k.carving('silverPlants', { corners: [[a, low], [b, low], [c, high], [d, high]].map(([[px, pz], y]) => [px, y, pz]) });
+      k.prism([a, b, c, d], UPPER - 0.1, 0.22, 'granite');
+      for (const [from, to] of [[d, a], [c, b]]) k.segment([from[0], high - 0.02, from[1]], [to[0], low + 0.02, to[1]], 0.24, 0.24, 'granite', { ext: 0.1 });
+      continue;
+    }
+    for (let step = 0; step < RISERS; step++) {
+      const outer = inner + ((SKIRT - inner) * (RISERS - step)) / RISERS;
+      k.prism([corner(side - 1, outer), corner(side, outer), corner(side, inner - 0.3), corner(side - 1, inner - 0.3)], UPPER - 0.05, (BASIN.top * (step + 1)) / RISERS + 0.05, 'granite');
+    }
+  }
+}
+
+const STILL_WATER = 0x4d5f55;
+const SAINT = 0xc4a873;
+
+function saintBarbara(k, x, y, z) {
+  k.statue(1.35, SAINT, x, y, z, { pose: 'hold', seg: 9 });
+  k.box(0.2, 0.34, 0.2, SAINT, x - 0.22, y + 0.72, z + 0.16, SMOOTH);
+  for (const [dx, dz] of [[-0.07, -0.07], [0.07, -0.07], [0.07, 0.07], [-0.07, 0.07]]) k.box(0.05, 0.07, 0.05, SAINT, x - 0.22 + dx, y + 1.06, z + 0.16 + dz, SMOOTH);
+  k.segment([x + 0.2, y + 0.5, z + 0.12], [x + 0.26, y + 1.15, z + 0.02], 0.05, 0.09, SAINT, SMOOTH);
+}
+
+function fountain(k) {
+  const [x, z] = FOUNTAIN;
+  const octagon = (r) => Array.from({ length: 8 }, (_, i) => [x + Math.cos(((i + 0.5) / 8) * TAU) * r, z + Math.sin(((i + 0.5) / 8) * TAU) * r]);
+  fountainSteps(k, x, z);
+  k.prism(octagon(2.02), UPPER, BASIN.top, 'granite');
+  k.prism(octagon(BASIN.r), UPPER + BASIN.top, BASIN.rim - BASIN.top, 'graniteDark', { holes: [octagon(BASIN.r - 0.18)] });
+  const water = UPPER + BASIN.rim - 0.16;
+  k.prism(octagon(BASIN.r - 0.18), water - 0.1, 0.1, STILL_WATER, { emit: 0.05, mat: MAT.water });
+  k.lathe([[0.42, 0], [0.42, 0.1], [0.3, 0.16], [0.27, 0.75], [0.33, 0.8], [0.4, 1], [0.72, 1.12], [0.8, 1.34], [0.72, 1.36], [0.68, 1.26], [0.2, 1.24], [0.19, 1.5], [0.24, 1.52], [0.24, 1.75], [0.17, 1.78], [0.17, 1.95], [0.25, 2.02], [0.25, 2.1], [0, 2.1]], 16, 'granite', x, water, z, SMOOTH);
+  k.cyl(0.7, 0.7, 0.05, 16, STILL_WATER, x, water + 1.24, z, { emit: 0.05, mat: MAT.water });
+  k.push({ x, y: water, z });
+  k.carving('fountainMasks', { y: 1.63, r: 0.25, spoutY: 1.22, spoutR: 0.8 });
+  k.pop();
+  k.marker('fountain', x, water, z, { kind: 'tiered', r: BASIN.r - 0.18, upper: water + 1.29, upperR: 0.7, nozzle: 1.32 });
+  saintBarbara(k, x, water + 2.1, z);
+}
+
+function retainingWall(k) {
+  const [from, to] = [-22.6, 22.6];
+  const face = WALL_Z - 0.22;
+  for (const [a, b] of [[from, STEPS.x0], [STEPS.x1, to]]) {
+    k.box(b - a, UPPER + 0.28 - DEEP, 0.45, 'graniteDark', (a + b) / 2, DEEP, face, ASHLAR);
+    k.box(b - a, 0.12, 0.58, 'granite', (a + b) / 2, UPPER + 0.28, face, SMOOTH);
+  }
+  k.box(STEPS.x1 - STEPS.x0, UPPER - DEEP, 0.5, 'granite', (STEPS.x0 + STEPS.x1) / 2, DEEP, WALL_Z + 0.2, SMOOTH);
+  k.push({ x: (STEPS.x0 + STEPS.x1) / 2, y: LOWER, z: WALL_Z - STEPS.run / 2, ry: Math.PI });
+  k.stairs(STEPS.x1 - STEPS.x0, STEPS.run, UPPER - LOWER, STEPS.count, 'granite', 0, 0, 0, { below: 0.5 });
+  k.pop();
+}
+
+const LAWN_EDGE = -36.4;
+const PATH_EDGE = -39.2;
+const COURT_EDGE = [[-22.5, PATH_EDGE], [22.5, PATH_EDGE], [22.5, -57], [15.2, -57.2], [7.3, -56.4], [7.5, -52.3], [2.1, -52], [0.1, -70], [-22.7, -68.4]];
+
+function lowerStrip(k) {
+  const across = (z0, z1) => [[-22.5, z0], [22.5, z0], [22.5, z1], [-22.5, z1]];
+  k.prism(across(LAWN_EDGE - 1.3, WALL_Z - 0.2), DEEP, LOWER - DEEP, 'grass');
+  k.prism(across(PATH_EDGE, LAWN_EDGE - 1.3), DEEP, LOWER + 0.02 - DEEP, GRAVEL, SMOOTH);
+  k.prism(COURT_EDGE, DEEP, LOWER - DEEP, PAVING, ASHLAR);
+  k.box(41.5, 0.14, 1.1, SOIL, -1, LOWER, LAWN_EDGE - 0.6, SMOOTH);
+  hedge(k, [[-21.8, LAWN_EDGE - 1.15], [19.8, LAWN_EDGE - 1.15]], LOWER, { closed: false });
+  for (const x of ROSE_BAYS.path) roseBay(k, x, LAWN_EDGE - 0.1, 0);
+  for (const x of ROSE_BAYS.wall) roseBay(k, x, WALL_Z - 0.6, Math.PI);
+  k.prism(offset(NORTH_LAWN, -0.2), LOWER, 0.07, 'grass');
+  hedge(k, NORTH_LAWN, LOWER);
+  hedge(k, offset(NORTH_LAWN, -1.3), LOWER, { h: 0.28, t: 0.28 });
+  TOPIARIES.stack(k, COURT_BUSH[0], LOWER, COURT_BUSH[1]);
+  k.sphere(0.95, YEW, COURT_BUSH[0], LOWER + 0.8, COURT_BUSH[1], { seg: 12, rings: 8, ...EVERGREEN });
+}
+
+function roseBay(k, x, z, turn) {
+  k.push({ x, y: LOWER, z, ry: turn });
+  k.cyl(ROSE_BAYS.r, ROSE_BAYS.r, 0.13, 12, SOIL, 0, 0, 0, { t0: -Math.PI / 2, tl: Math.PI, ...SMOOTH });
+  hedgeRing(k, 0, 0, 0, ROSE_BAYS.r, { arc: Math.PI, from: Math.PI });
+  k.carving('roses', { seed: Math.round(x * 10), r: ROSE_BAYS.r - 0.3 });
+  k.pop();
+}
+
+function pointedArch(k, from, to) {
+  const { pier, thick, spring, crown } = ARCADE;
+  const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
+  const pitch = Math.hypot(dx, dz);
+  const width = pitch - pier;
+  const pointed = 0.25 + ((crown - spring) / width) ** 2;
+  const inner = archCurve(0, spring, width, { pointed, steps: 12 });
+  const outer = archCurve(0, spring, width, { pointed, grow: 0.5, steps: 12 }).map(([x, y], i) => [x, y + 0.06 * Math.sin(i * 2.3 + pitch)]);
+  const ring = new THREE.Shape([...outer, ...[...inner].reverse()].map(([x, y]) => new THREE.Vector2(x, y)));
+  k.push({ x: (from[0] + to[0]) / 2, y: LOWER, z: (from[1] + to[1]) / 2, ry: Math.atan2(-dz, dx) });
+  k.extrude(ring, thick, MOSSY, 0, 0, 0, ASHLAR);
+  k.carving('moss', { inner, outer, thick, seed: Math.round(pitch * 100) });
+  k.pop();
+}
+
+function arcade(k, line) {
+  const { pier, thick, spring } = ARCADE;
+  line.forEach(([x, z], i) => {
+    k.box(pier, spring + 0.8, thick + 0.1, MOSSY, x, LOWER - 0.8, z, ASHLAR);
+    k.box(pier + 0.24, 0.2, thick + 0.34, 'granite', x, LOWER + spring - 0.2, z, SMOOTH);
+    k.box(pier * 0.8, 0.5 + 0.25 * Math.sin(i * 2.4), thick * 0.9, MOSSY, x, LOWER + spring, z, ASHLAR);
+    if (i) pointedArch(k, line[i - 1], [x, z]);
   });
-  // plinth: three twelve-sided steps
-  for (let i = 0; i < 3; i++) k.prism(ring(4.4 - i * 0.35, 12), y0 - 0.5, 0.5 + 0.18 * (i + 1), 'granite');
-  const P = y0 + 0.54;
-  // the polylobed tank (eight lobes), its water 0.15 m under the rim
-  const RT = P + 0.6;
-  const W = RT - 0.15;
-  k.prism(ring(3.3, 48, 0.3), P - 0.05, RT - P + 0.05, 'graniteLight', { holes: [ring(2.95, 48, 0.3)] });
-  k.prism(ring(2.95, 48, 0.3), P - 0.05, W - P + 0.05, 'water', { emit: 0.12, mat: MAT.water });
-  // the putti round a stem, holding the hexagonal bowl
-  k.cyl(0.35, 0.5, 1.5, 8, 'graniteGrey', x, W - 0.1, z, { mat: MAT.smooth });
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * TAU;
-    k.statue(0.8, 'graniteGrey', x + Math.cos(a) * 0.5, W, z + Math.sin(a) * 0.5, { ry: -a + Math.PI / 2, pose: 'raise', seg: 5 });
-  }
-  const yb = W + 1.4; // the bowl's floor
-  const hex = (r) => Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 6) * TAU) * r, z + Math.sin((i / 6) * TAU) * r]);
-  k.prism(hex(1.25), yb, 0.3, 'graniteGrey', { holes: [hex(1.05)] });
-  k.prism(hex(1.05), yb, 0.24, 'water', { emit: 0.12, mat: MAT.water });
-  // six castles at the corners, joined by a low wall; a stream from each
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU;
-    const cx = x + Math.cos(a) * 1.25;
-    const cz = z + Math.sin(a) * 1.25;
-    k.box(0.36, 0.5, 0.36, 'graniteGrey', cx, yb + 0.3, cz);
-    for (const [mx, mz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.box(0.1, 0.12, 0.1, 'graniteGrey', cx + mx * 0.13, yb + 0.8, cz + mz * 0.13);
-    const ox = x + Math.cos(a) * 1.45;
-    const oz = z + Math.sin(a) * 1.45;
-    const ex = x + Math.cos(a) * 2.2;
-    const ez = z + Math.sin(a) * 2.2;
-    // a falling arc: out level from the spout, then down into the tank
-    const at = (t) => [ox + (ex - ox) * t, yb + 0.55 - (yb + 0.55 - W) * t * t, oz + (ez - oz) * t];
-    for (let j = 0; j < 5; j++) k.segment(at(j / 5), at((j + 1) / 5), 0.035, 0.035, 0xe6f0f4, { emit: 0.5, mat: MAT.water });
-  }
-  k.prism(hex(1.25), yb + 0.3, 0.25, 'graniteGrey', { holes: [hex(1.13)] });
-  // the stepped crenellated tower, the crowned city, sphere and cross
-  let y = yb;
-  for (const [w, h] of [[0.9, 0.8], [0.68, 0.6], [0.48, 0.5]]) {
-    k.box(w, h, w, 'graniteGrey', x, y, z);
-    for (let i = 0; i < 4; i++) k.box(w / 5, 0.12, w / 5, 'graniteGrey', x + ((i % 2) * 2 - 1) * w * 0.4, y + h, z + ((i >> 1) * 2 - 1) * w * 0.4);
-    y += h;
-  }
-  k.statue(1.1, 'graniteGrey', x, y, z, { pose: 'hold', seg: 6 });
-  y += 1.15;
-  k.add(new THREE.TorusGeometry(0.22, 0.025, 4, 14), 'iron', { x, y: y + 0.25, z, rx: Math.PI / 2 + 0.4 });
-  k.add(new THREE.TorusGeometry(0.22, 0.025, 4, 14), 'iron', { x, y: y + 0.25, z, ry: 0.5 });
-  k.box(0.04, 0.75, 0.04, 'iron', x, y, z);
-  for (const [yy, w] of [[y + 0.55, 0.22], [y + 0.66, 0.15]]) k.box(w, 0.035, 0.035, 'iron', x, yy, z);
-  return { W, nozzle: yb + 0.24 - W };
+  const [x, z] = line.at(-1);
+  k.box(0.6, 1.9, 0.55, MOSSY, x - 2, LOWER, z + 0.3, ASHLAR);
 }
 
-function santaBarbara(k, { footprint, dims }) {
-  const rnd = k.rnd;
-  const O = footprint.outline;
-  const fp = footprint.part(/Fonte de Santa/);
-  const [fx, fz] = fp ? fp.pts.reduce((a, p) => [a[0] + p[0] / fp.pts.length, a[1] + p[1] / fp.pts.length], [0, 0]) : [0, 0];
-  const hWing = dims?.height_m?.palace_wing ?? 15;
-  const hFount = dims?.height_m?.fountain ?? 5;
+const LOOSE = [
+  [-15, 0.9, 0.5], [-13.4, 0.5, 0.35], [-11.6, 0.8, 0.8], [-9.4, 0.7, 0.4], [-7.6, 0.6, 0.9], [-5.8, 1, 0.45], [-4, 0.5, 0.6], [-2.2, 0.9, 0.35], [-0.6, 0.55, 0.7],
+  [5.4, 0.9, 0.5], [7, 0.6, 0.4], [8.6, 0.8, 0.65], [10.3, 1.1, 0.4], [12.4, 0.6, 0.55], [14.2, 0.9, 0.45], [16.1, 0.7, 0.6], [17.9, 1, 0.4],
+];
 
+function looseStones(k) {
+  LOOSE.forEach(([x, w, h], i) => {
+    k.box(w, h, 0.5, i % 3 ? MOSSY : 0x918b7d, x, LOWER, PATH_EDGE + 0.15, { ry: Math.sin(i * 5) * 0.3, ...SMOOTH });
+    k.push({ x, y: LOWER, z: PATH_EDGE + 0.42, ry: Math.sin(i * 5) * 0.3 });
+    k.carving('looseCarving', { w, h, kind: i % 4 });
+    k.pop();
+  });
+  const slab = { x: 3.2, z: PATH_EDGE + 0.1, w: 1.15, h: 1.7 };
+  k.box(slab.w, slab.h, 0.3, 0x9a9384, slab.x, LOWER, slab.z, SMOOTH);
+  k.extrude(SHIELD, 0.08, 0xa8a08f, slab.x, LOWER + 0.95, slab.z + 0.18, { sx: 0.85, sy: 1, ...SMOOTH });
+  k.push({ x: slab.x, y: LOWER, z: slab.z + 0.22 });
+  k.carving('bishopArms', { y: 0.95, w: 0.85 });
+  k.pop();
+}
+
+function sideHedges(k, outline) {
+  const [eastEnd, bend, westEnd] = [outline[4], outline[6], outline[7]];
+  for (const [from, to] of [[westEnd, bend], [bend, eastEnd]]) k.wallLine(from, to, 2.1, 0.9, YEW, UPPER, { ext: 0.3, ...EVERGREEN });
+  k.wallLine([22, -25.6], [20.9, 27.6], 0.7, 0.6, BOX, UPPER, EVERGREEN);
+  const street = outline.slice(0, 5);
+  street.slice(1).forEach((to, i) => k.wallLine(street[i], to, UPPER + 0.06 - DEEP, 0.34, 'granite', DEEP, { ext: 0.15, ...SMOOTH }));
+}
+
+const HEDGES_PER_JOB = 4;
+
+function santaBarbara(k, { footprint }) {
+  const { outline } = footprint;
   k.begin('mask');
-  // --- garden ground: lawn/soil base on the real outline, granite kerb
-  k.prism(O, -0.6, 0.9, 'grass');
-  k.prism(offset(O, 0.4), -0.6, 1.0, 'granite', { holes: [O] });
-  // --- the eight straight paths meeting at the fountain
-  const paths = [];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU + Math.PI / 8;
-    const dx = Math.cos(a);
-    const dz = Math.sin(a);
-    const L = reach(O, fx, fz, dx, dz);
-    paths.push({ a, dx, dz, L });
-    k.push({ x: fx + (dx * (L + 3)) / 2, z: fz + (dz * (L + 3)) / 2, ry: Math.atan2(-dz, dx) });
-    k.box(L - 3, 0.08, 2.2, 'sand', 0, 0.3, 0, { mat: MAT.smooth });
-    // box hedges along both sides
-    for (const s of [-1, 1]) k.box(L - 4.5, 0.55, 0.45, 'hedge', 0.6, 0.3, s * 1.35);
-    k.pop();
-  }
-  // paved round the fountain
-  k.cyl(4.2, 4.2, 0.1, 20, 'sand', fx, 0.3, fz, { smooth: true, mat: MAT.smooth });
-  // --- beds in the eight sectors: box ring, flowers, a topiary cone,
-  //     roses; colours per bed
-  const beds = [SALVIA, MARIGOLD, AGERATUM, SALVIA, WHITE_BED, MARIGOLD, AGERATUM, SALVIA];
-  paths.forEach((p, i) => {
-    const q = paths[(i + 1) % 8];
-    const a = (p.a + q.a + (i === 7 ? TAU : 0)) / 2;
-    const dx = Math.cos(a);
-    const dz = Math.sin(a);
-    const L = reach(O, fx, fz, dx, dz);
-    // inner round bed and an outer long bed along the sector
-    const r1 = Math.min(7.5, L * 0.35);
-    const bx = fx + dx * r1;
-    const bz = fz + dz * r1;
-    const R = Math.min(3.2, r1 * 0.5);
-    hedgeRing(k, bx, bz, R);
-    k.cyl(R - 0.3, R - 0.3, 0.35, 14, beds[i], bx, 0.3, bz, { jit: 0.08, mat: MAT.leaf });
-    k.tree(bx, 0.3, bz, 2.2, { kind: 'topiary', color: 'hedge' });
-    if (L > 14) {
-      const r2 = (r1 + R + L - 1.5) / 2;
-      const len = L - 1.5 - (r1 + R) - 1;
-      k.push({ x: fx + dx * r2, z: fz + dz * r2, ry: Math.atan2(-dz, dx) });
-      const wd = Math.min(7, r2 * 0.55);
-      k.box(len, 0.35, wd, SOIL, 0, 0.3, 0);
-      k.box(len - 0.8, 0.45, wd - 1, beds[(i + 3) % 8], 0, 0.3, 0, { jit: 0.1, mat: MAT.leaf });
-      for (const s of [-1, 1]) k.box(len, 0.6, 0.4, 'hedge', 0, 0.3, s * (wd / 2));
-      for (const s of [-1, 1]) k.box(0.4, 0.6, wd, 'hedge', s * (len / 2), 0.3, 0);
-      // clipped yew cones at the bed ends, rose bushes
-      k.tree(-len / 2 - 0.2, 0.3, 0, 2.6, { kind: 'topiary', color: 'hedge' });
-      k.tree(len / 2 + 0.2, 0.3, 0, 2.6, { kind: 'topiary', color: 'hedge' });
-      for (let j = 0; j < 3; j++) k.ico(0.55, 1, j % 2 ? 0x9a2f3a : 0xb86a6a, (j - 1) * len * 0.3, 1.1, (rnd() - 0.5) * 2, { jitter: 0.2, mat: MAT.leaf });
-      k.pop();
-    }
-  });
-  // --- the fountain: octagonal steps, basin, baluster column, the saint
-  k.cyl(3.2, 3.2, 0.3, 8, 'granite', fx, 0.3, fz, { ry: Math.PI / 8 });
-  k.cyl(2.7, 2.7, 0.3, 8, 'granite', fx, 0.6, fz, { ry: Math.PI / 8 });
-  k.cyl(2.1, 2.2, 0.75, 16, 'granite', fx, 0.9, fz, { smooth: true });
-  k.cyl(1.85, 1.85, 0.1, 16, 'water', fx, 1.5, fz, { smooth: true, emit: 0.3 });
-  k.lathe([[0, 0], [0.35, 0], [0.25, 0.6], [1.0, 0.8], [1.05, 1.05], [0.25, 1.1], [0.2, 1.9], [0.45, 2.0], [0.45, 2.2], [0, 2.2]], 12, 'granite', fx, 1.6, fz, { smooth: true });
-  k.cyl(0.9, 0.9, 0.06, 12, 'water', fx, 2.55, fz, { smooth: true, emit: 0.3 });
-  // nozzle: the spray rises from the upper bowl's top (2.7 m) round the
-  // column, not from the saint's head (4.9 m)
-  k.marker('fountain', fx, 1.6, fz, { kind: 'tiered', r: 1.85, upper: 2.61, upperR: 0.9, nozzle: 1.12 });
-  k.statue(hFount - 3.8, 'graniteLight', fx, 3.8, fz, { seg: 7 });
-  // --- twisted iron lamps where the paths meet the ring
-  for (let i = 0; i < 8; i += 2) {
-    const p = paths[i];
-    const x = fx + p.dx * 5.2 + p.dz * 1.6;
-    const z = fz + p.dz * 5.2 - p.dx * 1.6;
-    k.cyl(0.1, 0.13, 3.6, 6, 'iron', x, 0.3, z);
-    for (let j = 0; j < 6; j++) k.add(new THREE.TorusGeometry(0.15, 0.04, 3, 6), 'iron', { x, y: 0.6 + j * 0.5, z, rx: Math.PI / 2 });
-    k.lamp(1.4, x, 3.9, z, { color: 'iron' });
-  }
-  // lime trees along the east (street) edge
-  for (let i = 0; i < 7; i++) {
-    const x = -18 + i * 6;
-    const z = 22.5 + rnd() * 1.5;
-    if (inside(O, x, z)) k.tree(x, 0.3, z, 9 + rnd() * 3, { lobes: 1 });
-  }
-
-  // --- the ruined arcade on the OSM ruins line (five arches, west of the garden)
-  const ru = footprint.part('ruins');
-  if (ru) {
-    const a = ru.pts[0];
-    const b = ru.pts[ru.pts.length - 1];
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    k.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, ry: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) });
-    const n = 5;
-    const pitch = len / n;
-    for (let i = 0; i <= n; i++) {
-      const x = -len / 2 + i * pitch;
-      k.box(1.1, 3.6, 1.1, G, x, 0, 0);
-      k.box(1.3, 0.3, 1.3, 'granite', x, 3.6, 0);
-    }
-    for (let i = 0; i < n; i++) {
-      const x = -len / 2 + (i + 0.5) * pitch;
-      // pointed arch rib (the arches stand open, no wall above)
-      const s = new THREE.Shape();
-      const r = pitch / 2;
-      s.moveTo(-r - 0.3, 0);
-      s.quadraticCurveTo(-r - 0.1, 2.3, 0, 2.7);
-      s.quadraticCurveTo(r + 0.1, 2.3, r + 0.3, 0);
-      s.lineTo(r - 0.4, 0);
-      s.quadraticCurveTo(r - 0.5, 1.6, 0, 2.0);
-      s.quadraticCurveTo(-r + 0.5, 1.6, -r + 0.4, 0);
-      s.closePath();
-      k.extrude(s, 0.8, G, x, 3.9, 0, { curve: 6 });
-    }
-    for (let i = 0; i < 3; i++) k.box(0.8 + rnd() * 0.6, 0.5, 0.7, 'graniteLight', (rnd() - 0.5) * len, 0, 1.4 + rnd(), { ry: rnd() * 2 });
-    k.pop();
-  }
-
-  // --- the crenellated medieval wing and its tower (east face of the Paço
-  //     block behind the Largo, OSM part edge at z ~ -69, x -23 .. 0)
-  const W0 = -22.6;
-  const W1 = 0.6;
-  const zW = -68.9;
-  const dW = 8;
-  // wall to the parapet walk (13 m, above the 12 m roofs of the later
-  // ranges round it), pointed merlons to 14.5; face 0.9 m proud of the range
-  const hWall = hWing - 2;
-  k.box(W1 - W0, hWall + 1, dW, G, (W0 + W1) / 2, -1, zW - dW / 2 + 0.9);
-  k.crenels(W1 - W0, dW, G, (W0 + W1) / 2, hWall, zW - dW / 2 + 0.9, { mw: 0.9, mh: 1.5, t: 0.6, pointed: true });
-  // twin Gothic windows on the upper floor, a door, slits
-  k.push({ x: (W0 + W1) / 2, z: zW + 0.9 });
-  for (let i = 0; i < 5; i++) {
-    const x = -9.6 + i * 4.8;
-    for (const s of [-1, 1]) {
-      k.surround({ x: x + s * 0.55, y: 7.2, w: 0.8, h: 1.7, arch: 'round' }, 0.2, 0.2, 'granite', 0);
-      k.box(0.8, 1.5, 0.08, 'dark', x + s * 0.55, 7.2, 0.02);
-    }
-    k.box(0.3, 1.7, 0.25, 'granite', x, 7.2, 0.1);
-    k.box(0.25, 0.9, 0.08, 'dark', x, 3, 0.02);
-  }
-  k.surround({ x: 6.5, y: -0.5, w: 1.8, h: 3.2, arch: 'round' }, 0.3, 0.25, 'granite', 0);
-  k.box(1.8, 2.7, 0.08, 'dark', 6.5, -0.5, 0.02);
-  k.pop();
-  // the tower at the north end, proud of the wing
-  const tx = 5.8;
-  const tz = zW - 2.5;
-  const tw = 8.4;
-  const hTow = hWing + 1.2;
-  k.box(tw, hTow - 1.9, tw, G, tx, -1, tz);
-  k.crenels(tw, tw, G, tx, hTow - 2.9, tz, { mw: 0.9, mh: 1.9, t: 0.6, pointed: true });
-  k.push({ x: tx, z: tz + tw / 2 });
-  k.surround({ x: 0, y: 9.8, w: 1, h: 2, arch: 'round' }, 0.25, 0.2, 'granite', 0);
-  k.box(1, 1.8, 0.08, 0x7a2a2a, 0, 9.8, 0.02);
-  k.box(0.3, 1.2, 0.08, 'dark', 0, 5.5, 0.02);
-  k.pop();
+  parterre(k, outline);
+  fountain(k);
+  retainingWall(k);
+  lowerStrip(k);
+  arcade(k, footprint.part('ruins').pts);
+  looseStones(k);
+  sideHedges(k, outline);
+  for (let wave = 0; wave < WAVE_COUNT; wave++) k.carving('flowers', { wave });
+  for (let from = 0; from < BEDS.length; from += HEDGES_PER_JOB) k.carving('hedgeLeaves', { from, to: from + HEDGES_PER_JOB });
+  k.carving('topiaryLeaves', {});
+  paco(k, { footprint });
   k.end('mask');
-
-  // --- the Fonte dos Castelos in the Largo do Paço (OSM node 1724210420),
-  //     on the calçada (0.43 m over the DEM, as measured for the Pelicano)
-  const fc = footprint.part(/Castelos/);
-  if (fc) {
-    const [cx, cz] = fc.pts[0];
-    const c = castelosFountain(k, cx, footprint.drawn(cx, cz) + 0.43, cz);
-    k.marker('fountain', cx, c.W, cz, { kind: 'castles', name: 'Fonte dos Castelos', r: 2.95, nozzle: +c.nozzle.toFixed(2) });
-  }
-
-  // --- the Paço ranges on their OSM polygons: granite walls, cornice,
-  //     windows in two storeys, tiled roof surface
-  for (const part of footprint.partsOf(/Antigo Paço/)) {
-    const pts = offset(part.pts, 0.3); // encloses the 7 m copy in buildings.json
-    const h = 11;
-    k.prism(pts, -1.5, h + 1.5, 'granite');
-    k.prism(offset(pts, 0.15), -1.5, 2, 'graniteDark');
-    polyCornice(k, pts, h - 0.5, corniceProfile('eave', 0.5), 'graniteLight');
-    polyWindows(k, pts, { storeys: [1.6, 6.4], bay: 5.6, w: 1.2, h: 2.1, minLen: 6, margin: 2, win: { trim: 'graniteLight', pane: 'glass', bw: 0.22, depth: 0.2 } });
-    k.prism(offset(pts, 0.4), h, 0.25, 'terracotta', { mat: MAT.tile });
-    k.prism(offset(pts, -2.5), h + 0.25, 0.9, 'terracotta', { mat: MAT.tile });
-  }
-  void bbox;
+  largoDoPaco(k, { footprint });
 }
 santaBarbara.metric = true;
 santaBarbara.rule = {
   front: 77,
   snap: false,
+  view: -0.1,
+  elevation: 0.72,
+  frame: { x0: -21, x1: 21, z0: -40, z1: 27, y0: 0 },
   extent: [/Antigo Paço/, 'ruins'],
-  note: 'front 77 unsnapped (garden west edge faces 257); model = garden, ruin arcade, crenellated wing and tower, Paço ranges on their OSM parts',
+  pad: { box: LEVELLED, margin: 0, fall: 5, level: gardenLevel },
+  solidSides: [
+    { points: [[-22.6, WALL_Z - 0.22], [STEPS.x0, WALL_Z - 0.22]], widthM: 0.4 },
+    { points: [[-22.6, -29], [-20.2, 13], [-19.7, 24]], widthM: 0.8 },
+    ...[[2, -41], [-2.4, -40.6], [-7.2, -40.4], [-11.1, -40.1], [-15.8, -39.8]].map(([x, z]) => ({ points: [[x - 0.35, z], [x + 0.35, z]], widthM: 0.6 })),
+    { points: [[2.7, PATH_EDGE + 0.1], [3.7, PATH_EDGE + 0.1]], widthM: 0.3 },
+    { points: [[STEPS.x1 + 0.1, WALL_Z - STEPS.run], [STEPS.x1 + 0.1, WALL_Z - 0.22], [22.6, WALL_Z - 0.22]], widthM: 0.2 },
+    ...[...TOPIARY.map(({ at }) => at), COURT_BUSH].map(([x, z]) => ({ points: [[x - 0.25, z], [x + 0.25, z]], widthM: 0.5 })),
+  ],
+  note: `front 77 unsnapped (garden west edge faces 257); two levels ${UPPER} and ${LOWER} m over the base; beds after the drone photos of 27 April 2019 (Joseolgon, CC BY-SA 4.0); round beds ${ROUND.r} m; heights of the palace are photo estimates`,
 };
 
 export default { 'santa-barbara': santaBarbara };

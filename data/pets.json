@@ -456,18 +456,18 @@
    },
    "collar": false,
    "at": [
-    41.551467,
-    -8.42605
+    41.551412,
+    -8.42593
    ],
    "zone": "santa-barbara",
-   "home_m": 2,
-   "yaw_deg": 133,
+   "home_m": 1,
+   "yaw_deg": 153,
    "pose": "lie",
    "shy": false,
    "seed": {
     "anchor": "santa-barbara",
-    "dx": -12,
-    "dz": -10
+    "dx": -2.9,
+    "dz": -3.6
    }
   },
   {
@@ -664,18 +664,18 @@
    },
    "collar": true,
    "at": [
-    41.551268,
-    -8.42575
+    41.551331,
+    -8.425954
    ],
    "zone": "santa-barbara",
-   "home_m": 3,
-   "yaw_deg": 24,
+   "home_m": 1,
+   "yaw_deg": 126,
    "pose": "sit",
    "shy": false,
    "seed": {
     "anchor": "santa-barbara",
-    "dx": 12,
-    "dz": 12
+    "dx": -4.3,
+    "dz": 5
    }
   },
   {

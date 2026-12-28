@@ -4,12 +4,15 @@ import { Kit } from './models/kit.js';
 import { carvedFigure } from './models/carved-figure.js';
 import { CLUMP_FLOATS, createSiteMask, plantGrove } from './grove.js';
 import { createRoofShutters } from './roof-shutter.js';
+import { createBloom } from './place-bloom.js';
 
 const PLACES = {
   'bom-jesus': () => import('./places/bom-jesus.js'),
   'se-braga': () => import('./places/se-braga.js'),
   'termas-romanas': () => import('./places/termas-romanas.js'),
   'fonte-idolo': () => import('./places/fonte-idolo.js'),
+  'torre-menagem': () => import('./places/torre-menagem.js'),
+  'santa-barbara': () => import('./places/santa-barbara.js'),
 };
 const WOODED = new Set(['bom-jesus']);
 
@@ -45,9 +48,9 @@ export function createNearestSlot({ items, range, metresTo, open }) {
   async function enter(item) {
     opening = true;
     try {
-      const close = await open(item);
+      const { close, isStale } = await open(item);
       leave();
-      current = { item, close };
+      current = { item, close, isStale };
     } catch (error) {
       console.warn(`[braga] close detail of ${item.data.id} off`, error);
       failed.add(item);
@@ -73,7 +76,8 @@ export function createNearestSlot({ items, range, metresTo, open }) {
           nearest = item;
         }
       }
-      return nearest ? enter(nearest) : null;
+      if (nearest) return enter(nearest);
+      return current?.isStale?.() && !failed.has(current.item) ? enter(current.item) : null;
     },
   };
 }
@@ -156,7 +160,8 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
   const roofs = createRoofShutters({ items, reducedMotion });
   const state = (debug.places = { woods: null, trees: 0, carving: null, tris: 0 });
   const metresTo = (item, eye) => item.fit.box.distanceToPoint(eye) / S;
-  const hasDetail = ({ fit: { geometry: { userData } } }) => Boolean(userData.figures?.length || (!lite && userData.carvings?.length));
+  const carvingsOf = ({ fit: { geometry: { userData: { carvings = [] } } } }) => (lite ? carvings.filter(({ data }) => data.onPhones) : carvings);
+  const hasDetail = (item) => Boolean(item.fit.geometry.userData.figures?.length || carvingsOf(item).length);
 
   const woods = createNearestSlot({
     items: items.filter((item) => WOODED.has(item.data.id)),
@@ -167,34 +172,56 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
       const trees = growGrove({ item, grove, woods: nature.woods, buildings, roads, project, heightAt, cap: nature.placeCap });
       nature.setPlaceTrees([trees]);
       Object.assign(state, { woods: item.data.id, trees: trees.length / CLUMP_FLOATS });
-      return () => {
-        nature.setPlaceTrees([]);
-        Object.assign(state, { woods: null, trees: 0 });
+      return {
+        close() {
+          nature.setPlaceTrees([]);
+          Object.assign(state, { woods: null, trees: 0 });
+        },
       };
     },
   });
 
+  let flowering = null;
+  let latest = null;
   const carving = createNearestSlot({
     items: items.filter((item) => !item.ready || hasDetail(item)),
     range: CARVING_M,
     metresTo,
     async open(item) {
-      if (!hasDetail(item)) return () => {};
-      const { figures, carvings } = item.fit.geometry.userData;
-      const { carvers } = PLACES[item.data.id] ? await PLACES[item.data.id]() : {};
-      const carved = await carveDetail({ figures, carvings: lite ? [] : carvings }, { sides: lite ? 9 : 18, carvers });
-      const geometry = toWorldGeometry(carved, item.fit.frame);
-      const count = geometry.attributes.position.count;
-      geometry.setAttribute('aLid', new THREE.BufferAttribute(new Float32Array(count).fill(item.index), 1));
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.name = `carving-${item.data.id}`;
-      mesh.receiveShadow = true;
-      item.meshes[0].add(mesh);
-      Object.assign(state, { carving: item.data.id, tris: count / 3 });
-      return () => {
-        mesh.removeFromParent();
-        geometry.dispose();
-        Object.assign(state, { carving: null, tris: 0 });
+      if (!hasDetail(item)) return { close() {} };
+      const { figures } = item.fit.geometry.userData;
+      const { carvers, look } = PLACES[item.data.id] ? await PLACES[item.data.id]() : {};
+      const carvedLook = look?.();
+      const carved = await carveDetail({ figures, carvings: carvingsOf(item) }, { sides: lite ? 9 : 18, carvers });
+      const { pieces = [] } = carved.userData;
+      const [body, ...growing] = [{ name: 'carving', geometry: carved }, ...pieces].map(({ name, data, geometry }) => {
+        toWorldGeometry(geometry, item.fit.frame);
+        geometry.setAttribute('aLid', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count).fill(item.index), 1));
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.name = `${name}-${item.data.id}`;
+        mesh.receiveShadow = true;
+        Object.assign(mesh.userData, data);
+        return mesh;
+      });
+      const awake = flowering?.item === item && flowering.bloom.started;
+      const bloom = growing.length ? createBloom({ meshes: growing, reducedMotion, awake }) : null;
+      const shown = [body, ...growing];
+      item.meshes[0].add(...shown);
+      flowering = bloom && { item, bloom, centre: growing[0].geometry.boundingSphere.center.clone().add(item.meshes[0].position) };
+      Object.assign(state, { carving: item.data.id, tris: shown.reduce((sum, { geometry }) => sum + geometry.attributes.position.count / 3, 0) });
+      latest = shown;
+      return {
+        isStale: () => !lite && look?.() !== carvedLook,
+        close() {
+          for (const mesh of shown) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+          }
+          if (latest !== shown) return;
+          latest = null;
+          flowering = null;
+          Object.assign(state, { carving: null, tris: 0 });
+        },
       };
     },
   });
@@ -203,6 +230,7 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
     update(eye, dt, walking) {
       woods.update(eye);
       carving.update(eye);
+      flowering?.bloom.update(eye.distanceTo(flowering.centre) / S, dt, walking);
       roofs.update(eye, dt, walking);
     },
   };

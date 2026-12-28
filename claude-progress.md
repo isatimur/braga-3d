@@ -17,6 +17,16 @@ updates it automatically.
 
 ## Session Log
 
+### Santa Bárbara garden, the old palace and the castle keep rebuilt (2026-12-28, branch places-garden-tower)
+- Fourth step of `docs/specs/places-wow-v1.md`. The garden follows drone photos of 27 April 2019: two levels, eight paths, 23 beds with box hedges, clipped trees, the stepped fountain with the statue of 2023, the retaining wall with its steps, the four moved arches and the carved stones by the path. The palace has its medieval range, tower and tiled wings.
+- Near the garden the page loads about 210,000 triangles of flowers, leaves and stone (`src/models/garden-carving.js`). The flowers take the colours of the season. On the map they open at once; for a walker they wait, and open outwards from the fountain when the walker is within 30 m of it (`src/place-bloom.js`).
+- The keep follows the photogrammetric survey in Rocha 2023 (CC BY 4.0): 26 m to the merlons, the door, stair and royal arms on the east face, stone courses, and 533 masons' marks. The counts per face are the survey's; the places of the marks on the wall are ours. A walker can climb to the door.
+- When the season changes, `src/place-detail.js` carves the garden again, so a visitor who stays there sees the new flowers. Phones do not draw the near flowers; they draw the masons' marks, the vara and the Roman stones, because the spoken lines ask for them.
+- `src/roman-moments.js` is now `src/place-moments.js`, with the keep and the garden.
+- The ground under the garden and beside it is lower, so that the mapped city paths do not cross the beds. Two pets moved from flower beds to the paving round the fountain.
+- Texts corrected: the garden was laid out in the early 1950s (1955 is the year of its name), the arches were moved in the 1930s, the keep is about 26 m high with a solid base and three floors. The Story tab now says the same.
+- Limits: the heights of the palace, the arches and the fountain come from photos. The new Portuguese texts wait for a native reader. A real phone was not tried.
+
 ### Roman baths and Fonte do Ídolo rebuilt, and shadows that touch the ground (2026-12-28, branch places-roman)
 - Third step of `docs/specs/places-wow-v1.md`. The baths follow the plan of the 2005 monograph (Martins): walls, brick piers, reused column shafts and two furnaces in a real pit, under the red steel hall with its portal and walkways. The theatre walls show outside. The fountain is now a carved rock in a stone pit inside the Corten building, with its inscriptions, the niche and the robed figure. A walker can go in from Rua do Raio.
 - Both roofs roll back when the map camera is within 240 m (`src/roof-shutter.js`). In walk mode they are shut.

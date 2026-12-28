@@ -34,7 +34,29 @@ export function furnaceLights(seconds, still) {
   });
 }
 
+const SOUTH_WALL = [[-6.6, 2.6, 0.6], [-6.6, 2.6, -4.4]];
+const WEST_WALL = [[-4.2, 3.4, -6.6], [4.2, 3.4, -6.6]];
+
+export function markLights(seconds, still) {
+  const share = still ? 0.5 : 0.5 - 0.5 * Math.cos((seconds / SWEEP_SECONDS) * Math.PI * 2);
+  return [SOUTH_WALL, WEST_WALL].map((route) => ({ at: alongRoute(route, share), reach: 4.2, color: [1.9, 1.45, 0.85] }));
+}
+
+const FOUNTAIN_LIGHT = { at: [-0.6, 3.6, -0.6], reach: 7, color: [0.3, 0.25, 0.16] };
+const ARCADE_LIGHT = { at: [-7, 2, -38.6], reach: 11, color: [0.42, 0.33, 0.2] };
+
 const MOMENTS = {
+  'santa-barbara': {
+    lights: () => [FOUNTAIN_LIGHT, ARCADE_LIGHT],
+    room: { south: -21, north: 21, west: -29, east: 27 },
+    withFlowers: 'Весной и летом на этих клумбах разные цветы.',
+    line: 'Найдите три вещи: статую 2023 года на старом фонтане, гербы у дорожки и римские камни, выпуклые, как подушка, в стене дворца.',
+  },
+  'torre-menagem': {
+    lights: markLights,
+    room: { south: -16, north: 13, west: -13, east: 8 },
+    line: 'На этих стенах 533 знака каменщиков. Найдите арбалет, ключ и лилию. А на западной стене, на высоте пяти метров, вырезана вара: мерка торговцев длиной 110 сантиметров.',
+  },
   'fonte-idolo': {
     lights: springLights,
     room: { south: -16, north: 14.3, west: -3.3, east: 3.4 },
@@ -47,11 +69,22 @@ const MOMENTS = {
   },
 };
 
-export function createRomanMoments({ items, glow, getWalk, say, t, reducedMotion = false }) {
+export function createPlaceMoments({ items, glow, getWalk, say, t, lite = false, reducedMotion = false }) {
   const places = items.filter(({ data }) => MOMENTS[data.id]).map((item) => ({ item, moment: MOMENTS[item.data.id], told: false }));
   let seconds = 0;
 
   const metresTo = ({ item }, point) => item.fit.box.distanceToPoint(point) / S;
+
+  function nearest(eye) {
+    let found = null;
+    let reach = SEEN_FROM_M;
+    for (const place of places) {
+      if (!place.item.ready) continue;
+      const metres = metresTo(place, eye);
+      if (metres < reach) [found, reach] = [place, metres];
+    }
+    return found;
+  }
 
   function isInside({ item, moment: { room } }, { x, z }) {
     const { ex, ez } = item.fit.frame;
@@ -82,13 +115,14 @@ export function createRomanMoments({ items, glow, getWalk, say, t, reducedMotion
     const walk = getWalk();
     if (place.told || !walk?.active || !isInside(place, walk.position)) return;
     place.told = true;
-    say(t(place.moment.line));
+    const { withFlowers, line } = place.moment;
+    say([!lite && withFlowers, line].filter(Boolean).map((text) => t(text)).join(' '));
   }
 
   return {
     update(eye, dt) {
       seconds += dt;
-      const near = places.find((place) => place.item.ready && metresTo(place, eye) < SEEN_FROM_M);
+      const near = nearest(eye);
       if (!near) {
         putOut();
         return;
