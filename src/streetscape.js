@@ -4,8 +4,8 @@
 //     a procedural shader (calcadaMaterial) on the pedestrian streets and the
 //     sidewalks (roads.js uses it in its own meshes) and here on the
 //     pedestrian squares (<data_dir>/streetscape.json, OSM highway=pedestrian
-//     areas and place=square): waves on the main squares (Praça da
-//     República, Avenida Central, Largo do Paço), a diagonal net on the
+//     areas and place=square): waves on Largo do Paço, large plain slabs in
+//     a grid on Praça da República and Avenida Central, a diagonal net on the
 //     other largos, a border band along the streets. The single stones show
 //     only close up; farther away the pattern, then a flat tint. On a
 //     landmark that is a square with its own paving (Praça da República),
@@ -41,7 +41,7 @@ import { MAT } from './models/kit.js';
 import { FURNITURE_TYPES } from './street-kinds.js';
 import { createCellCuller } from './cell-runs.js';
 import { floorCell, edgeTriangles, uncoveredQuads, hemQuads } from './carpet-edge.js';
-import { CALCADA, besideSquares, calcadaPatternOf } from './calcada-pattern.js';
+import { CALCADA, besideSquares, calcadaPatternOf, gardenPaving } from './calcada-pattern.js';
 import { pip, withinReach } from './polygon.js';
 
 const FLOOR_CELLS = { cell: 40, maxRuns: 4, gapShare: 0.03 };
@@ -99,9 +99,32 @@ vec3 slabGrid(vec2 p, float px) {
 #endif
   return col;
 }
+vec3 plazaGrid(vec2 p, float px) {
+  vec2 q = vec2(dot(p, vec2(0.9986, -0.0523)), dot(p, vec2(0.0523, 0.9986)));
+  vec2 toBand = (0.5 - abs(fract(q / 6.0) - 0.5)) * 6.0;
+  vec2 soft = max(fwidth(q) * 0.75, vec2(1e-4));
+  vec2 bands = 1.0 - smoothstep(0.225 - soft, 0.225 + soft, toBand);
+  bands = mix(bands, vec2(0.075), smoothstep(0.8, 2.4, soft));
+  float band = max(bands.x, bands.y);
+  vec3 col = mix(vec3(0.50, 0.455, 0.405), vec3(0.315, 0.32, 0.325), band);
+  col *= mix(1.0, 0.88 + 0.22 * cNoise(p * 0.55), 1.0 - smoothstep(0.2, 0.9, px));
+#ifndef CALCADA_LITE
+  float close = 1.0 - smoothstep(0.05, 0.18, px);
+  if (close > 0.0) {
+    vec2 r = q / 0.6;
+    vec2 toJoint = (0.5 - abs(fract(r) - 0.5)) * 0.6;
+    vec2 joints = 1.0 - smoothstep(vec2(0.005), 0.012 + soft, toJoint);
+    float joint = max(joints.x, joints.y);
+    float slab = (0.91 + 0.18 * cHash(floor(r))) * (1.0 - 0.4 * joint);
+    col *= mix(1.0, slab, close);
+  }
+#endif
+  return col;
+}
 vec3 calcada(vec2 p, vec3 pat) {
   float px = max(length(fwidth(p)), 1e-4); // metres per pixel
   float k = pat.x;
+  if (k > 5.5) return plazaGrid(p, px);
   if (k > 4.5) return slabGrid(p, px);
   float m = 0.0;   // share of black basalt
   float avg = 0.0; // the pattern's mean, for the far view
@@ -166,7 +189,7 @@ vec3 calcada(vec2 p, vec3 pat) {
 const calNight = { value: 0 }; // 0 by day, 1 at night: set by the streetscape's update
 export function calcadaMaterial({ polygonOffsetUnits = -2, roughness = 0.9, lite = false } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits });
-  mat.customProgramCacheKey = () => `calcada-v2:${lite ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `calcada-v3:${lite ? 1 : 0}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCalNight = calNight;
     sh.vertexShader = sh.vertexShader
@@ -291,7 +314,7 @@ function carIndex(net, zones, CELL = 8) {
 // or stands in one (at() is NaN there). Where the model's basin stands
 // above the paving, the paving runs on under it, so its edge is the rim
 // and not the 2 m steps of the floor grid.
-function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights, near }) {
+export function landmarkFloors({ items, outlines, pools = [], terraces = [], heightAt, surfaceHeights, near }) {
   const floors = [];
   const solids = [];
   const STEP = 0.5; // world units (2 m)
@@ -372,11 +395,18 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
     const inside = new Uint8Array(nx * nz);
     // the floor's lawn (a garden's grass at the paving's level), not paving
     const lawn = new Uint8Array(nx * nz);
+    const shaded = new Uint8Array(nx * nz);
+    const terrace = terraces[it.index] ?? [];
     let valid = 0;
     for (let k = 0; k < xs.length; k++) {
       inside[at[k]] = 1;
       if (hitMat[k] === MAT.leaf) lawn[at[k]] = 1;
       const g = heightAt(xs[k], zs[k]);
+      if (roofed[k] && terrace.some((p) => pip(p, xs[k], zs[k]))) {
+        Y[at[k]] = g + RIBBON_LIFT - 0.024;
+        shaded[at[k]] = 1;
+        continue;
+      }
       if (inPool[k]) {
         // a basin that stands on the paving (its rim or water above the
         // walking surface): the paving runs on under it, hidden
@@ -420,7 +450,7 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
       }
       for (let q = 0; q < fill.length; q += 2) Y[fill[q]] = fill[q + 1];
     }
-    floors.push({ id: it.data.id, poly, x0, x1, z0, z1, nx, nz, STEP, Y, inside, lawn, valid, points: xs.length, pools: wet });
+    floors.push({ id: it.data.id, poly, x0, x1, z0, z1, nx, nz, STEP, Y, inside, lawn, shaded, valid, points: xs.length, pools: wet });
   }
   const solidIdx = polyIndex(solids);
   return {
@@ -436,6 +466,7 @@ function landmarkFloors({ items, outlines, pools = [], heightAt, surfaceHeights,
         const v = (z - f.z0) / f.STEP;
         const i = Math.min(f.nx - 2, Math.max(0, Math.floor(u)));
         const j = Math.min(f.nz - 2, Math.max(0, Math.floor(v)));
+        if (f.shaded[Math.round(v) * f.nx + Math.round(u)]) return NaN;
         const a = f.Y[j * f.nx + i];
         const b = f.Y[j * f.nx + i + 1];
         const c = f.Y[(j + 1) * f.nx + i];
@@ -672,7 +703,7 @@ function build(ctx, group, doc, pois, stats) {
   const inZone = (x, z) => zones.some((q) => (x - q.x) ** 2 + (z - q.z) ** 2 < q.r * q.r);
   const bIdx = polyIndex(footprints);
   const cars = carIndex(net, zones);
-  const marks = landmarkFloors({ items, outlines, pools, heightAt, surfaceHeights, near: (x, z) => nearC(x, z, R + 80) });
+  const marks = landmarkFloors({ items, outlines, pools, terraces: ctx.terraces, heightAt, surfaceHeights, near: (x, z) => nearC(x, z, R + 80) });
   // the walking surface: a landmark's paving, else the street level
   const groundAt = (x, z) => {
     const f = marks.at(x, z);
@@ -816,7 +847,7 @@ function build(ctx, group, doc, pois, stats) {
   }
 
   // ---- the squares: calçada, paths across, groups, lanterns, benches
-  const areas = [];
+  const mapped = [];
   for (const a of doc.areas || []) {
     if (!Array.isArray(a.r) || a.r.length < 3) continue;
     const poly = a.r.map((q) => project(q[0], q[1]));
@@ -829,8 +860,16 @@ function build(ctx, group, doc, pois, stats) {
     cx /= poly.length;
     cz /= poly.length;
     if (cx * cx + cz * cz > SIDEWALK_R * SIDEWALK_R) continue;
-    areas.push({ name: a.name || '', kind: a.k, poly, cx, cz, areaM: a.a || Math.abs(polyArea(poly)) / (S * S), pat: calcadaPatternOf(a.name, 'square') });
+    mapped.push({ osm: a.id, name: a.name || '', kind: a.k, poly, cx, cz, areaM: a.a || Math.abs(polyArea(poly)) / (S * S), pat: calcadaPatternOf(a.name, 'square') });
   }
+  const garden = gardenPaving(mapped, ctx.gardens ?? []);
+  ctx.roadGroup?.userData?.foldPedestrian?.(new Set(garden.replaced.map(({ osm }) => osm)));
+  const areas = [...garden.kept, ...garden.squares.map((square) => ({
+    ...square,
+    cx: square.poly.reduce((sum, p) => sum + p.x, 0) / square.poly.length,
+    cz: square.poly.reduce((sum, p) => sum + p.z, 0) / square.poly.length,
+    areaM: Math.abs(polyArea(square.poly)) / (S * S),
+  }))];
   // A pedestrian street that crosses a patterned square takes the square's
   // pattern. Its strip (roads.js) was paved by the street's own name, so it
   // cut a plain band with straight edges through the waves. The pattern is
@@ -884,7 +923,9 @@ function build(ctx, group, doc, pois, stats) {
   const clipFoot = ctx.roadGroup?.userData?.clipFoot;
   if (clipFoot) {
     const areaIdx = polyIndex(areas.map((a) => a.poly));
+    const paved = polyIndex(areas.filter((a) => a.toOutline).map((a) => a.poly));
     footCut = clipFoot((x, z) => {
+      if (paved.inside(x, z)) return true;
       if (!lite && net.drapeY(x, z) === net.drapeY(x, z)) return true;
       const f = marks.at(x, z);
       if (f === undefined) return areaIdx.inside(x, z);
@@ -910,22 +951,22 @@ function build(ctx, group, doc, pois, stats) {
   const MAXE = 2.5; // world units: longer triangle edges are split (drape)
   const FLOOR_SEAM = 0.3; // the same for a triangle that crosses the edge of a landmark floor
   const onAnyFloor = (x, z) => marks.floors.some((f) => x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && pip(f.poly, x, z));
-  function drapeTri(a, b, c, pat, depth = 0) {
+  function drapeTri(a, b, c, pat, toOutline = false, depth = 0) {
     const e = Math.max(Math.hypot(a.x - b.x, a.z - b.z), Math.hypot(b.x - c.x, b.z - c.z), Math.hypot(c.x - a.x, c.z - a.z));
-    const seam = e > FLOOR_SEAM && e <= MAXE && new Set([a, b, c].map((p) => onAnyFloor(p.x, p.z))).size > 1;
+    const seam = !toOutline && e > FLOOR_SEAM && e <= MAXE && new Set([a, b, c].map((p) => onAnyFloor(p.x, p.z))).size > 1;
     if ((e > MAXE && depth < 6) || seam) {
       const mid = (p, q) => ({ x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 });
       const ab = mid(a, b);
       const bc = mid(b, c);
       const ca = mid(c, a);
-      drapeTri(a, ab, ca, pat, depth + 1);
-      drapeTri(ab, b, bc, pat, depth + 1);
-      drapeTri(ca, bc, c, pat, depth + 1);
-      drapeTri(ab, bc, ca, pat, depth + 1);
+      drapeTri(a, ab, ca, pat, toOutline, depth + 1);
+      drapeTri(ab, b, bc, pat, toOutline, depth + 1);
+      drapeTri(ca, bc, c, pat, toOutline, depth + 1);
+      drapeTri(ab, bc, ca, pat, toOutline, depth + 1);
       return;
     }
     // a landmark's paving carries its own carpet (below)
-    if (onAnyFloor((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3)) return;
+    if (!toOutline && onAnyFloor((a.x + b.x + c.x) / 3, (a.z + b.z + c.z) / 3)) return;
     const y = (p) => ({ x: p.x, z: p.z, y: heightAt(p.x, p.z) + RIBBON_LIFT - 0.012 });
     tri(CT, y(a), y(b), y(c), pat);
   }
@@ -943,7 +984,7 @@ function build(ctx, group, doc, pois, stats) {
     }
     // on a landmark's paving: a carpet of 2 m cells on the open floor
     ar.floor = '';
-    for (const f of marks.floors) {
+    for (const f of ar.toOutline ? [] : marks.floors) {
       if (f.x1 < x0 || f.x0 > x1 || f.z1 < z0 || f.z0 > z1) continue;
       let any = false;
       for (let j = 0; j < f.nz - 1; j++) {
@@ -980,7 +1021,7 @@ function build(ctx, group, doc, pois, stats) {
     if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
     const faces = THREE.ShapeUtils.triangulateShape(contour, []);
     const v = (i) => ({ x: contour[i].x, z: contour[i].y });
-    for (const [i, j, k] of faces) drapeTri(v(i), v(j), v(k), ar.pat);
+    for (const [i, j, k] of faces) drapeTri(v(i), v(j), v(k), ar.pat, ar.toOutline);
     ar.tris = (CT.idx.length - tris0) / 3;
   }
   const areaIdx = polyIndex(areas.map((a) => a.poly));
@@ -1647,7 +1688,7 @@ function build(ctx, group, doc, pois, stats) {
     // the landmark squares bring their own terraces
     if (marks.at(f.x, f.z) !== undefined) continue;
     const k = nearestSample(f.x, f.z, yes ? 6 : 4.5, (t, kk) => t === LANE.pedestrian || t === LANE.square || t === LANE.carfree || (yes && t === LANE.sidewalk && lanes.H[kk] > 0.7 * S));
-    if (k < 0) continue;
+    if (k < 0 || marks.at(lanes.X[k], lanes.Z[k]) !== undefined) continue;
     const l = lanes.sampleLane[k];
     const wide = lanes.type[l] !== LANE.sidewalk;
     const k2 = Math.min(k + 1, laneStart[l] + laneN[l] - 1);

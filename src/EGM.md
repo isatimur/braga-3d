@@ -166,10 +166,22 @@ in `scripts/` import them.
   back towards `from` (local x in metres) while the map camera is near, and is
   shut in walk mode.
 - `place-moments.js` - `createPlaceMoments({ items, glow, getWalk, say, t, lite,
-  reducedMotion })` returns `{ update(eye, dt) }`: moves the two lamps of
+  reducedMotion })` returns `{ update(eye, dt, night, focus) }`: moves the two lamps of
   `PLACE_GLOW` (`landmarks.js`, uniforms of the stone material) at the nearest
-  of the Roman baths, the Fonte do Ídolo, the castle keep and the Santa Bárbara
-  garden, and says one line to a walker who arrives.
+  of the places with lights (the Roman baths, the Fonte do Ídolo, the castle
+  keep, the Santa Bárbara garden, the Arcada at night), and says one line to a
+  walker who arrives there or on Avenida Central. A walker up on the bandstand
+  starts the waltz.
+- `bandstand-waltz.js` - `WALTZ`, `createBandstandWaltz(outlet)` returns
+  `{ playing, update(onStage, metresAway) }`: plays two rounds, fades with the
+  distance, and needs a new visit to the stage to start again.
+- `subject-distance.js` - `metresToBox(item, eye)` says if a place is in range of
+  the camera. `metresToOutline(item, focus)` chooses between places in range: it
+  measures on the ground to the map outline, 0 inside. `focus` is the point the
+  map camera looks at, or the camera itself on foot. The boxes of neighbours
+  overlap (Praça, Avenida, castle keep); the outlines do not.
+- `full-geometry.js` (pure) - `fullGeometry(mesh)`: the full model of a mesh
+  while its light copy is on screen. Read floors and heights from it.
 - `place-bloom.js` - `bloomScale(seconds, wave)`, `createBloom({ meshes,
   reducedMotion, awake })` returns `{ settled, started, update(metresToCentre, dt,
   walking) }`: the flower meshes of a near place (`userData: { wave, base }`)

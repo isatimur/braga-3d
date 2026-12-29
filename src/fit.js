@@ -185,9 +185,9 @@ export function fitSite(l, ctx) {
 
   // --- base (metres rel. datum)
   let baseM;
-  if (rule.base && rule.base.part) {
-    const p = frame.parts.find((q) => matches(q, rule.base.part));
-    const s = samplePoly(p ? p.pts : frame.outline, rawM);
+  if (rule.base && (rule.base.part || rule.base.area)) {
+    const area = rule.base.area ?? frame.parts.find((q) => matches(q, rule.base.part))?.pts;
+    const s = samplePoly(area ?? frame.outline, rawM);
     baseM = rule.base.stat === 'mean' ? s.reduce((a, v) => a + v, 0) / s.length : Math.min(...s);
   } else {
     baseM = Math.min(...samplePoly(frame.outline, rawM));

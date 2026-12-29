@@ -32,6 +32,17 @@ export function stripsOfFits(fits, unitsPerMetre) {
   }));
 }
 
+const placed = (fit, polygons, unitsPerMetre) => polygons.map((polygon) => polygon.map((at) => {
+  const [x, z] = fit.frame.toWorldM(...at);
+  return { x: x * unitsPerMetre, z: z * unitsPerMetre };
+}));
+
+export function pavedGardens(fits, outlines, unitsPerMetre) {
+  return fits.flatMap((fit, i) => (!fit.rule?.paved || !outlines[i] ? [] : [{ outline: outlines[i], squares: placed(fit, fit.rule.paved, unitsPerMetre) }]));
+}
+
+export const terracesOfFits = (fits, unitsPerMetre) => fits.map((fit) => placed(fit, fit?.rule?.terraces ?? [], unitsPerMetre));
+
 export function solidsOfFit(fit, unitsPerMetre) {
   return stripsOfFits([{ rule: { ownGround: fit.rule?.solidSides }, frame: fit.frame }], unitsPerMetre).flatMap(({ line, half }) => line.slice(1).map((b, i) => {
     const a = line[i];

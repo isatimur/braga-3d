@@ -5,14 +5,17 @@ import { carvedFigure } from './models/carved-figure.js';
 import { CLUMP_FLOATS, createSiteMask, plantGrove } from './grove.js';
 import { createRoofShutters } from './roof-shutter.js';
 import { createBloom } from './place-bloom.js';
+import { metresToBox, metresToOutline } from './subject-distance.js';
 
-const PLACES = {
+export const PLACES = {
   'bom-jesus': () => import('./places/bom-jesus.js'),
   'se-braga': () => import('./places/se-braga.js'),
   'termas-romanas': () => import('./places/termas-romanas.js'),
   'fonte-idolo': () => import('./places/fonte-idolo.js'),
   'torre-menagem': () => import('./places/torre-menagem.js'),
   'santa-barbara': () => import('./places/santa-barbara.js'),
+  'avenida-central': () => import('./places/avenida-central.js'),
+  'praca-republica': () => import('./places/praca-republica.js'),
 };
 const WOODED = new Set(['bom-jesus']);
 
@@ -35,7 +38,7 @@ export function toWorldGeometry(geometry, { ex, ez }) {
   return geometry;
 }
 
-export function createNearestSlot({ items, range, metresTo, open }) {
+export function createNearestSlot({ items, range, metresTo, metresFrom = metresTo, open }) {
   const failed = new Set();
   let current = null;
   let opening = false;
@@ -61,17 +64,18 @@ export function createNearestSlot({ items, range, metresTo, open }) {
 
   return {
     get shown() { return current?.item.data.id ?? null; },
-    update(eye) {
+    update(eye, focus = eye) {
       if (opening) return null;
       if (current && metresTo(current.item, eye) > range.hide) leave();
       let nearest = null;
-      let best = current ? metresTo(current.item, eye) * SWITCH_SHARE : range.show;
+      let best = current ? metresFrom(current.item, focus) * SWITCH_SHARE : Infinity;
       for (const item of items) {
         if (!item.ready || item === current?.item) continue;
-        const metres = metresTo(item, eye);
-        if (metres > range.hide) failed.delete(item);
-        if (failed.has(item)) continue;
-        if (metres < Math.min(best, range.show)) {
+        const away = metresTo(item, eye);
+        if (away > range.hide) failed.delete(item);
+        if (failed.has(item) || away >= range.show) continue;
+        const metres = metresFrom(item, focus);
+        if (metres < best) {
           best = metres;
           nearest = item;
         }
@@ -159,14 +163,13 @@ export async function carveDetail({ figures = [], carvings = [] }, { sides, carv
 export function createPlaceDetails({ items, material, nature, heightAt, project, buildings, roads, lite, reducedMotion, debug }) {
   const roofs = createRoofShutters({ items, reducedMotion });
   const state = (debug.places = { woods: null, trees: 0, carving: null, tris: 0 });
-  const metresTo = (item, eye) => item.fit.box.distanceToPoint(eye) / S;
   const carvingsOf = ({ fit: { geometry: { userData: { carvings = [] } } } }) => (lite ? carvings.filter(({ data }) => data.onPhones) : carvings);
   const hasDetail = (item) => Boolean(item.fit.geometry.userData.figures?.length || carvingsOf(item).length);
 
   const woods = createNearestSlot({
     items: items.filter((item) => WOODED.has(item.data.id)),
     range: WOODS_M,
-    metresTo,
+    metresTo: metresToBox,
     async open(item) {
       const { grove } = await PLACES[item.data.id]();
       const trees = growGrove({ item, grove, woods: nature.woods, buildings, roads, project, heightAt, cap: nature.placeCap });
@@ -186,7 +189,8 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
   const carving = createNearestSlot({
     items: items.filter((item) => !item.ready || hasDetail(item)),
     range: CARVING_M,
-    metresTo,
+    metresTo: metresToBox,
+    metresFrom: metresToOutline,
     async open(item) {
       if (!hasDetail(item)) return { close() {} };
       const { figures } = item.fit.geometry.userData;
@@ -227,9 +231,9 @@ export function createPlaceDetails({ items, material, nature, heightAt, project,
   });
 
   return {
-    update(eye, dt, walking) {
+    update(eye, dt, walking, focus = eye) {
       woods.update(eye);
-      carving.update(eye);
+      carving.update(eye, focus);
       flowering?.bloom.update(eye.distanceTo(flowering.centre) / S, dt, walking);
       roofs.update(eye, dt, walking);
     },

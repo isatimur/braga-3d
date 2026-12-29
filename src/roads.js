@@ -638,6 +638,7 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     SIDEWALK_SLACK,
   );
   const footFree = []; // quad ranges of the foot ways that may be cut later
+  const pedestrian = [];
   let footCut = 0;
   for (const w of net.ways) {
     const T = surf[w.kind];
@@ -664,7 +665,9 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
       T.cur = w.hw === 'pedestrian' && !w.tunnel && X[m] * X[m] + Z[m] * Z[m] < SIDEWALK_R * SIDEWALK_R ? calcadaPatternOf(w.t.name, 'street') : 0;
       if (T.cur) calcadaWays++;
     }
+    const q0 = T.pos.length / 12;
     strip(T, net, w.start, w.start + w.n - 1, 0, h, RIBBON_LIFT, colOf(surfaceOf(w.f)));
+    if (w.hw === 'pedestrian') pedestrian.push({ osm: w.f.osm, kind: w.kind, q0, q1: T.pos.length / 12 });
   }
   let ribbonTris = 0;
   let footMesh = null;
@@ -697,6 +700,14 @@ export function buildRoads(roads, project, heightAt, { waterRibbon = true, lite 
     if (n) pos.needsUpdate = true;
     counts.footCutStreet = (counts.footCutStreet || 0) + n;
     return n;
+  };
+  group.userData.foldPedestrian = (osmIds) => {
+    for (const { osm, kind, q0, q1 } of pedestrian) {
+      if (!osmIds.has(osm)) continue;
+      const pos = group.getObjectByName(`street-${kind}`).geometry.attributes.position;
+      clipQuads(pos.array, q0, q1, () => true);
+      pos.needsUpdate = true;
+    }
   };
   if (waterRibbon && buckets.water.length) {
     // rivers without the nature layer: a flat blue ribbon

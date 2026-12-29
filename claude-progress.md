@@ -17,6 +17,16 @@ updates it automatically.
 
 ## Session Log
 
+### Praça da República and Avenida Central rebuilt (2026-12-29, branch places-squares)
+- Fifth step of `docs/specs/places-wow-v1.md`. The Praça has the Arcada with its 19 arches, stencilled tiles, balconies and iron rings, the Lapa church, its bell tower, the café terraces, and the fountain of 1994–1995 with the marble whale. The Avenida follows two drone photos of 2018, laid on the OSM plan: lawns, trees by kind, basins, café, playground, four monuments, and the bandstand of 1868.
+- A walker can climb the bandstand. Up there a waltz begins (`src/bandstand-waltz.js`). It is our own tune, made in the browser. At night the Arcada glows from inside.
+- The paving is a grid of large slabs (`CALCADA.plaza`). The model gives the outline of its paved squares, and `streetscape.js` lays them exactly to it. The old map copies of three squares and their outline ribbons fold away (`foldPedestrian` in `src/roads.js`).
+- Congregados stood 2.95 m under the avenue, because it took the lowest ground as its base. `src/fit.js` now accepts `base: { area }`; the church takes the mean of its forecourt.
+- Two older faults: `life.js` and `walk.js` read floors from the light copy of a model when that copy was on screen. Both now read the full one (`src/full-geometry.js`).
+- The close detail, the lamps and the arrival line go to the place at the point a visitor looks at, measured to its map outline (`metresToOutline` in `src/subject-distance.js`). By box alone the Praça took them from the castle keep.
+- Texts corrected in three languages: the arcade goes back to the 16th century and its building to 1885, only part of Avenida da Liberdade was rebuilt in 2023–2024, the tunnel was extended in 2009.
+- Limits: heights and plants come from photos. A fifth monument in the garden, the memorial of 16 November 2026, is not drawn: we have no exact position. The waltz was not heard by ear. The new Portuguese texts wait for a native reader. A real phone was not tried.
+
 ### Corrida dos Anéis, a ring run through the old town (2026-12-28, branch feat/rooftop-trials)
 - New walk-mode game in Jogos: eleven rings over 541 m from the Arcada along Rua do Souto, past the Sé, to the Arco da Porta Nova. Logic in `src/ring-run-core.js`, scene and HUD in `src/ring-run.js`, lazy-loaded from `src/main.js`.
 - The best run is kept in localStorage as a ghost with the route signature, so a moved route drops old ghosts. Each ring shows the gap to the ghost.

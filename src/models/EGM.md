@@ -116,6 +116,14 @@ into `k`. Each builder function also carries `builder.metric = true` and
 - `torre.js` reads `torre-plan.js` (faces, openings, `stonesOf(name)`).
   `torre-marks.js` places the masons' marks (`marksOf(name)`), `torre-carving.js`
   exports the near `carvers`.
+- `praca.js` builds the square and calls `arcada.js` (`arcada(k, outline)`, the
+  two wings, the Lapa church and its bell tower). `avenida.js` builds the garden
+  and calls `coreto.js` (the bandstand), `avenida-cafe.js` and `park-trees.js`
+  (`plantTree`, `plantShrub`, `crownShape`). Both use `square-lamp.js`.
+  `praca-plan.js` and `avenida-plan.js` (pure) hold the positions and sizes;
+  `praca-carving.js` and `avenida-carving.js` export the near `carvers`.
+- `cut-across.js` (pure) - `cutAcross(ring, line)`: the two parts of an outline
+  that a line crosses. It throws when the line does not cross.
 - `stonework.js` - masonry shared by the keep and the palace: `DETAIL`, `courseStones`,
   `pushStone`, `addTriangles`, `strokeInto`, `merlon`, `leadPanes`, `SHIELD`.
 - `leonardo.js` also has a named export: `buildLeonardo(k, { footprint })`.
@@ -136,7 +144,7 @@ into `k`. Each builder function also carries `builder.metric = true` and
   ground line. The front faces `+z`.
 - `[geom.js:header]` Plan points are `[x, z]` in metres. The origin is the
   centre of the outline box.
-- `[kit.js:MAT]` Surface ids 0 to 10 are read by the detail shader in
+- `[kit.js:MAT]` Surface ids 0 to 12 are read by the detail shader in
   `../landmarks.js`. Do not renumber them.
 - `[kit.js:mulberry32]` All jitter, tree choice and statue pose come from
   `Kit.rnd`. `[kit.js:Kit#add]` advances `rnd` once per opaque part, so call

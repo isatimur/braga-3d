@@ -460,10 +460,11 @@
       "note": "OSM relation 14626258 runs from the Arcada east along the head of the Avenida and overlaps avenida-central's garden (409 x 70 m). The square proper is the west part with the 18.7 m fountain."
     },
     "height_m": {
-      "total": 24,
-      "lapa_tower": 24,
-      "arcada": 16,
-      "fountain": 1.5
+      "total": 27.9,
+      "lapa_tower": 26.5,
+      "arcada_parapet": 11.2,
+      "arcada_attic": 16.6,
+      "fountain_rim": 0.75
     },
     "elements": {
       "arcada_arches": 19,
@@ -513,13 +514,14 @@
         "paths": [
           "height_m.total",
           "height_m.lapa_tower",
-          "height_m.arcada",
-          "height_m.fountain",
+          "height_m.arcada_parapet",
+          "height_m.arcada_attic",
+          "height_m.fountain_rim",
           "elements.arcada_storeys"
         ],
         "source": "estimate",
         "fact": "heights",
-        "reasoning": "No published figure. Photo (praca-republica-3.jpg): arcade + one full storey + set-back attic, about 16 m; the Lapa bell tower rises well above it, about 24 m. footprints.json gives the whole Arcada 22 m, too tall for the arcade block. Fountain basin rim about 1.5 m."
+        "reasoning": "No published figure. Scaled by the 2.9 m bay of the arcade on two photos (Commons: Praça da República (Braga) 42.jpg, March 2026; Arcada in Braga 02.jpg): above the paving of the square, the stone parapet of the wings is about 10.6 m, the ridge of the set-back south attic about 16 m, the stone top of the Lapa bell tower about 25.9 m and its iron cross about 27.3 m. The paving lies 0.6 m above the model base, so the values here are 0.6 m larger. footprints.json gives the whole Arcada 22 m, too tall for the arcade block. People sit on the fountain rim in the 2018 drone photo, so it is about 0.75 m."
       }
     ],
     "confidence": "medium"
@@ -1243,14 +1245,14 @@
       "total": 15,
       "trees": 15,
       "bandstand": 8,
-      "pyramids": 4,
-      "monuments": 4
+      "pyramids": 12.5,
+      "monuments": 6.8
     },
     "elements": {
       "pyramids": 3,
       "monuments": 4,
       "bandstand_diameter_m": 7.9,
-      "tree_rows": 2
+      "bandstand_steps": 9
     },
     "facade_faces": "none",
     "facade_azimuth_deg": 87,
@@ -1280,9 +1282,17 @@
         "paths": [
           "elements.pyramids"
         ],
-        "url": "https://www.cm-braga.pt/archive/doc/GUIA_VERDE_DE_BRAGA.pdf",
-        "fact": "pyramids and trees",
-        "value": "tres piramides que simbolizam os tres sacro-montes; frondosas tilias delimitam um extenso relvado"
+        "url": "https://visitbraga.travel/en/highlights/arte-urbana/monumento-evocativo-a-joao-paulo-ii/",
+        "fact": "pyramids",
+        "value": "three granite pyramids for Bom Jesus, Sameiro and Falperra"
+      },
+      {
+        "paths": [
+          "elements.bandstand_steps"
+        ],
+        "url": "https://www.waymarking.com/waymarks/WMKN7R_Coreto_da_Avenida_Central_Braga_Portugal",
+        "fact": "bandstand steps",
+        "value": "a straight flight of nine steps on the north side (SIPA text quoted there)"
       },
       {
         "paths": [
@@ -1290,12 +1300,11 @@
           "height_m.trees",
           "height_m.bandstand",
           "height_m.pyramids",
-          "height_m.monuments",
-          "elements.tree_rows"
+          "height_m.monuments"
         ],
         "source": "estimate",
         "fact": "heights",
-        "reasoning": "No published figures. Mature lime trees in two rows along the lawn, about 15 m; octagonal iron bandstand with cupola about 8 m; granite pyramids and statues about 4 m."
+        "reasoning": "No published figures. Read on photos (Commons: Avenida Central 2018 (1) and (2).jpg, Braga Avenida Central 383.jpg, Coreto da Avenida.JPG): the largest trees about 15 m; bandstand to the top of its lyre about 8 m on an 8 m roof; the tallest pyramid stands as high as the houses beside it, about 12.5 m; the column of the Great War memorial about 6.8 m."
       }
     ],
     "confidence": "medium"
