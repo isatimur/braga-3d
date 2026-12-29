@@ -92,18 +92,23 @@ export class Trail extends DurableObject {
     if (this.trail) return;
     this.heardAt = (await this.ctx.storage.get('heardAt')) ?? null;
     this.isStopped = (await this.ctx.storage.get('isStopped')) ?? false;
+    this.startedAt = (await this.ctx.storage.get('startedAt')) ?? 0;
     this.trail = createTrail({ saved: await this.ctx.storage.get('state') });
   }
 
   async take(message) {
     await this.load();
-    if (message.stop === true || message.start === true) {
-      this.isStopped = message.stop === true;
-      if (this.isStopped) await this.forget();
-      await this.ctx.storage.put({ isStopped: this.isStopped });
+    if (message.stop === true) {
+      this.isStopped = true;
+      await this.forget();
+      await this.ctx.storage.put({ isStopped: true });
+    } else if (message.start === true && this.isStopped) {
+      this.isStopped = false;
+      this.startedAt = Date.now() / 1000;
+      await this.ctx.storage.put({ isStopped: false, startedAt: this.startedAt });
     }
     if (this.isStopped) return { stopped: true, kept: 0, last: null };
-    const results = freshPoints(pointsFrom(message), Date.now() / 1000).map((point) => this.trail.accept(point));
+    const results = freshPoints(pointsFrom(message), Date.now() / 1000, this.startedAt).map((point) => this.trail.accept(point));
     const kept = results.filter((result) => result === 'kept').length;
     if (kept) this.heardAt = Date.now() / 1000;
     if (results.length) await this.ctx.storage.put({ state: this.trail.state, heardAt: this.heardAt });

@@ -243,6 +243,7 @@ test('freshPoints drops future, day-old and broken points and sorts the rest', (
   const points = [{ t: now - 5 }, { t: now + 60 }, { t: now + 61 }, { t: now - 86_400 }, { t: now - 86_399 }, null, { t: 'x' }, {}];
   assert.deepEqual(freshPoints(points, now).map(({ t }) => t), [now - 86_399, now - 5, now + 60]);
   assert.deepEqual(freshPoints([], now), []);
+  assert.deepEqual(freshPoints([{ t: now - 16 }, { t: now - 15 }, { t: now + 1 }], now + 2, now).map(({ t }) => t), [now - 15, now + 1]);
 });
 
 test('whereAt moves between points and holds at both ends', () => {

@@ -21,7 +21,7 @@ const post = async (message) => {
 
 const time = (at) => new Date(at * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
 const NOT_KEPT = { soon: 'Жду следующую точку.', vague: 'GPS пока неточный, точка не принята.', jump: 'Точка далеко от прошлой. Жду следующую.', old: 'Эта точка уже есть.', broken: 'Точка без координат.' };
-const STOPPED = 'Показ остановлен. Нажми «Проверить связь и GPS», чтобы начать снова.';
+const STOPPED = 'Показ остановлен. Нажми «Начать показ и проверить GPS», чтобы начать снова.';
 const describeFree = (result) => (result.stopped ? STOPPED : result.kept ? `Связь есть. Принято точек: ${result.kept}.` : `Связь есть. ${NOT_KEPT[result.last] ?? 'Точек пока нет.'}`);
 const describeRace = (result) => {
   if (result.over) return 'Эфир окончен.';
@@ -83,9 +83,18 @@ byId('test').addEventListener('click', () => {
   }, gpsTrouble, { enableHighAccuracy: true, timeout: 20000 });
 });
 
-byId('go').addEventListener('click', () => {
+byId('go').addEventListener('click', async () => {
   byId('go').hidden = true;
-  if (IS_FREE) post({ start: true }).catch(() => {});
+  waiting = [];
+  if (IS_FREE) {
+    try {
+      await post({ start: true });
+    } catch (error) {
+      byId('go').hidden = false;
+      say(`Показ не начат. ${error.message} Нажми ещё раз.`);
+      return;
+    }
+  }
   say('Ищу спутники.');
   keepAwake();
   watching = navigator.geolocation.watchPosition((position) => { waiting.push(toPoint(position)); }, gpsTrouble, { enableHighAccuracy: true, maximumAge: 0 });
@@ -120,5 +129,6 @@ if (IS_FREE) {
   document.title = 'Где я сейчас';
   document.querySelector('h1').textContent = 'Где я сейчас';
   byId('stop').textContent = 'Остановить и удалить след';
+  byId('test').textContent = 'Начать показ и проверить GPS';
 }
 if (!key) say('В ссылке нет ключа.');

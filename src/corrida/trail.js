@@ -4,6 +4,7 @@ const FASTEST = 45;
 const NEW_TRAIL_AFTER_S = 900;
 const SHORTEST_STEP_S = 5;
 const EARLY_BY_AT_MOST_S = 60;
+const BEFORE_START_BY_AT_MOST_S = 15;
 const OLDEST_S = 86_400;
 const QUIET_S = 90;
 const PACE_OVER_S = 60;
@@ -19,9 +20,9 @@ export function metresBetween([, latA, lonA], [, latB, lonB]) {
 
 const isReachable = (from, to) => metresBetween(from, to) <= FASTEST * (to[0] - from[0]) + WORST_ACCURACY_M;
 
-export function freshPoints(points, now) {
+export function freshPoints(points, now, startedAt = 0) {
   return points
-    .filter((point) => Number.isFinite(point?.t) && point.t <= now + EARLY_BY_AT_MOST_S && point.t > now - OLDEST_S)
+    .filter((point) => Number.isFinite(point?.t) && point.t <= now + EARLY_BY_AT_MOST_S && point.t > now - OLDEST_S && point.t >= startedAt - BEFORE_START_BY_AT_MOST_S)
     .sort((a, b) => a.t - b.t);
 }
 
