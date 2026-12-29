@@ -20,8 +20,9 @@ const post = async (message) => {
 };
 
 const time = (at) => new Date(at * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
-const NOT_KEPT = { vague: 'GPS пока неточный, точка не принята.', jump: 'Точка далеко от прошлой. Жду следующую.', old: 'Эта точка уже есть.', broken: 'Точка без координат.' };
-const describeFree = (result) => (result.kept ? `Связь есть. Принято точек: ${result.kept}.` : `Связь есть. ${NOT_KEPT[result.last] ?? 'Точек пока нет.'}`);
+const NOT_KEPT = { soon: 'Жду следующую точку.', vague: 'GPS пока неточный, точка не принята.', jump: 'Точка далеко от прошлой. Жду следующую.', old: 'Эта точка уже есть.', broken: 'Точка без координат.' };
+const STOPPED = 'Показ остановлен. Нажми «Проверить связь и GPS», чтобы начать снова.';
+const describeFree = (result) => (result.stopped ? STOPPED : result.kept ? `Связь есть. Принято точек: ${result.kept}.` : `Связь есть. ${NOT_KEPT[result.last] ?? 'Точек пока нет.'}`);
 const describeRace = (result) => {
   if (result.over) return 'Эфир окончен.';
   if (!result.open) return `Связь есть. Эфир откроется в ${time(result.opensAt)}.`;
@@ -74,7 +75,7 @@ byId('test').addEventListener('click', () => {
   say('Проверяю.');
   navigator.geolocation.getCurrentPosition(async (position) => {
     try {
-      const result = await post({ points: [toPoint(position)] });
+      const result = await post({ start: IS_FREE, points: [toPoint(position)] });
       say(`${describe(result)} Точность GPS ${Math.round(position.coords.accuracy)} м.`);
     } catch (error) {
       say(error.message);
@@ -84,6 +85,7 @@ byId('test').addEventListener('click', () => {
 
 byId('go').addEventListener('click', () => {
   byId('go').hidden = true;
+  if (IS_FREE) post({ start: true }).catch(() => {});
   say('Ищу спутники.');
   keepAwake();
   watching = navigator.geolocation.watchPosition((position) => { waiting.push(toPoint(position)); }, gpsTrouble, { enableHighAccuracy: true, maximumAge: 0 });
@@ -96,7 +98,8 @@ byId('stop').addEventListener('click', async () => {
     const result = await post({ stop: true });
     if (result.stopped) {
       halt();
-      say('Отправка остановлена. След удалён.');
+      waiting = [];
+      say('Показ остановлен, след удалён. OwnTracks может слать дальше: сервер не примет точки, пока ты не начнёшь снова.');
       return;
     }
     if (result.finished || result.over) halt();

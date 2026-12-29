@@ -164,8 +164,10 @@ test('the free trail keeps good points in order and refuses the rest', () => {
   assert.equal(trail.accept(fix(110, 10, 200)), 'vague');
   assert.equal(trail.accept({ t: 110, lat: Number.NaN, lon: -8.42 }), 'broken');
   assert.equal(trail.accept({ t: 110, lat: 141.55, lon: -8.42 }), 'broken');
+  assert.equal(trail.accept(fix(104, 4)), 'soon');
+  assert.equal(trail.accept(fix(105, 5)), 'kept');
   assert.equal(trail.accept(fix(110, 10)), 'kept');
-  assert.deepEqual(trail.state.points.map(([t]) => t), [100, 110]);
+  assert.deepEqual(trail.state.points.map(([t]) => t), [100, 105, 110]);
 });
 
 test('a point is a jump one metre past 80 m plus 45 m for each second', () => {
@@ -192,6 +194,16 @@ test('a false point that was kept blocks only one true point', () => {
   assert.equal(trail.accept(fix(10, 0)), 'jump');
   assert.equal(trail.accept(fix(20, 10)), 'kept');
   assert.deepEqual(trail.state.points.map(([t]) => t), [10, 20]);
+});
+
+test('a false point inside a long trail costs only itself', () => {
+  const trail = createTrail();
+  for (let i = 0; i < 60; i++) trail.accept(fix(i * 10, i * 15));
+  assert.equal(trail.accept(fix(650, 59 * 15 + 2000)), 'kept');
+  assert.equal(trail.accept(fix(655, 980)), 'jump');
+  assert.equal(trail.accept(fix(660, 990)), 'kept');
+  assert.equal(trail.state.points.length, 62);
+  assert.deepEqual(trail.state.points.slice(-3).map(([t]) => t), [590, 655, 660]);
 });
 
 test('a pause longer than 15 minutes starts a new trail', () => {

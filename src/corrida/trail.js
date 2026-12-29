@@ -2,6 +2,7 @@ const WORST_ACCURACY_M = 80;
 const MOST_KEPT = 720;
 const FASTEST = 45;
 const NEW_TRAIL_AFTER_S = 900;
+const SHORTEST_STEP_S = 5;
 const EARLY_BY_AT_MOST_S = 60;
 const OLDEST_S = 86_400;
 const QUIET_S = 90;
@@ -33,6 +34,7 @@ export function createTrail({ saved = null } = {}) {
     const point = [Math.round(t), round(lat), round(lon)];
     const last = state.points.at(-1);
     if (last && point[0] <= last[0]) return 'old';
+    if (last && point[0] - last[0] < SHORTEST_STEP_S) return 'soon';
     if (last && point[0] - last[0] > NEW_TRAIL_AFTER_S) state.points = [];
     else if (last && !isReachable(last, point)) {
       const confirmed = state.doubt && point[0] > state.doubt[0] && isReachable(state.doubt, point);
@@ -40,7 +42,8 @@ export function createTrail({ saved = null } = {}) {
         state.doubt = point;
         return 'jump';
       }
-      state.points = [state.doubt];
+      const before = state.points.at(-2);
+      state.points = before && isReachable(before, state.doubt) ? [...state.points.slice(0, -1), state.doubt] : [state.doubt];
     }
     state.doubt = null;
     state.points.push(point);
