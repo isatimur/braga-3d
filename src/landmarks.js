@@ -283,6 +283,10 @@ if (brgM == 1) {            // granite ashlar: two-tone blocks, thin joints
 } else if (brgM == 4) {     // azulejo (14 cm tiles)
   diffuseColor.rgb *= texture2D(tAzulejo, vDUv * 0.9).rgb;
   brgRough = 0.3;
+} else if (brgM == 12) {
+  float brgInk = 1.0 - texture2D(tAzulejo, vDUv * 0.9).r;
+  diffuseColor.rgb *= mix(1.22, 0.42, smoothstep(0.1, 0.9, brgInk));
+  brgRough = 0.38;
 } else if (brgM == 5 || brgM == 10) {     // foliage and grass; 10: a tree crown
   brgH = texture2D(tDetail, vDUv * 0.3).b;
   diffuseColor.rgb *= mix(0.62, 1.25, brgH);
@@ -324,7 +328,7 @@ if (brgM == 1 || brgM == 2) {
 }`,
       )
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += min(vColor.rgb * vEmit * 0.5, vec3(0.8)) * (1.0 + 2.2 * step(0.99, vEmit)) * mix(1.0, mix(0.4, 6.5, uNight), step(abs(vEmit - ${LAMP_EMIT.toFixed(3)}), 0.015)) * brgBulbGlow;
-bool brgStone = vLid > -0.5 && (brgM == 1 || brgM == 3 || brgM == 4 || brgM == 8);
+bool brgStone = vLid > -0.5 && (brgM == 1 || brgM == 3 || brgM == 4 || brgM == 8 || brgM == 12);
 if (brgStone && uNight > 0.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.8, 0.54) * uNight * mix(0.07, 0.3, brgWall);
 for (int i = 0; i < 2; i++) {
   if (uGlowAt[i].w <= 0.0) continue;
@@ -335,7 +339,7 @@ for (int i = 0; i < 2; i++) {
 }`);
   };
   // emit 1 is the dressing bulb (dressing-kit.js bulb, the star, the wire spheres): three times the clamp, so the bloom pass (threshold 1.5) takes it; LAMP_EMIT is a street lamp, which passes it only at night; every other emit stays under 0.8
-  mat.customProgramCacheKey = () => 'braga-stone-v12';
+  mat.customProgramCacheKey = () => 'braga-stone-v13';
   return mat;
 }
 

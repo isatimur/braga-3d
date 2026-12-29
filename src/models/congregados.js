@@ -296,10 +296,12 @@ function congregados(k, { footprint }) {
   k.end('mask');
 }
 congregados.metric = true;
+const FORECOURT = [[-6, 25], [17, 27], [17, 44], [-6, 44]];
 congregados.rule = {
   extent: [/Convento/],
   view: 0.5,
-  note: 'church on its outline (main; 32 m twin towers, gable, 18 m nave); the convent on its OSM part beside it, three floors round a court',
+  base: { area: FORECOURT, stat: 'mean' },
+  note: 'church on its outline (main; 32 m twin towers, gable, 18 m nave); the convent on its OSM part beside it, three floors round a court; base at the forecourt mean, so the doors open level with the garden and not at the lowest ground behind the convent',
 };
 
 export default { congregados };

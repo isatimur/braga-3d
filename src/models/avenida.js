@@ -1,171 +1,253 @@
-// Jardim da Avenida Central, metric builder.
-// Frame: the avenue's long axis (87 deg, no façade) is +z, running east from
-// the Praça da República; x across the lawns. The OSM outline is the lawn
-// strip itself (409 x 70 m with the cut-outs of the paved crossings).
-// From data/dimensions.json: two rows of lime trees ~15 m, the octagonal
-// iron bandstand (Coreto, OSM part) 7.9 m across x 8 m, three granite
-// pyramids 4 m (the three sacred mounts), four monuments 4 m on their OSM
-// points. The planting is restrained, as on the real avenue: lawns edged
-// with granite kerbs, box and shrub clumps, a few low beds in muted colours
-// (deep red begonia, white, soft lilac), globe lamps on square posts. The
-// fountain is the round pool of OSM w472584071 (3.3 m across) in the Largo
-// da Senhora-a-Branca east of the garden; its rim and jet are estimates.
 import * as THREE from 'three';
 import { LAMP_EMIT, MAT } from './kit.js';
-import { bbox, inside, offset, centroid } from './geom.js';
+import { bbox, centroid, inside, offset } from './geom.js';
+import { cutAcross } from './cut-across.js';
+import { cafe } from './avenida-cafe.js';
+import { coreto } from './coreto.js';
+import { SPECIES, plantShrub, plantTree } from './park-trees.js';
+import { squareLamp } from './square-lamp.js';
+import {
+  ARMS, armPaving, BANDSTAND, BASINS, BED, BENCHES, CAFE, SEAT_WALL, EAST_SQUARES, FLOWERBEDS, GARDEN_LAMPS, LAWN_Y, MEMORIAL_SLAB, PAPAL, PAVING_Y, PLAYGROUND, SHRUBS, TREES, WALK_LAMPS,
+} from './avenida-plan.js';
 
 const TAU = Math.PI * 2;
-const LAWN = 0x5f7a3c;
-const BEGONIA = 0x6a3134;
-const WHITE_BED = 0xcdc9bd;
-const LILAC = 0x8a809c;
-const SHRUB = 0x41603a;
-const SPRAY = 0xe6f0f4;
+const TURF = 0x5f7a3c;
+const PINK_GRANITE = 0xa08f82;
+const POOL = 0x6f9a98;
+const SMOOTH = { mat: MAT.smooth };
+const MASONRY = { mat: MAT.ashlar };
 
-// Lawn intervals [x0, x1] across the outline at z.
-function spans(pts, z, xa, xb, step = 0.5) {
-  const out = [];
-  let s = null;
-  for (let x = xa; x <= xb; x += step) {
-    const inn = inside(pts, x, z);
-    if (inn && s == null) s = x;
-    if (!inn && s != null) {
-      out.push([s, x - step]);
-      s = null;
-    }
-  }
-  if (s != null) out.push([s, xb]);
-  return out;
+const rectangle = ({ x0, x1, z0, z1 }) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const closed = (points) => [...points, points[0]];
+
+function kerb(k, points) {
+  k.prism(offset(points, 0.3), -0.4, 1.06, 'granite', { holes: [points] });
 }
 
-function avenida(k, { footprint, dims }) {
-  const rnd = k.rnd;
-  const O = footprint.outline;
-  const b = footprint.box;
-  const hTree = dims?.height_m?.trees ?? 15;
-  const hPyr = dims?.height_m?.pyramids ?? 4;
-  const hMon = dims?.height_m?.monuments ?? 4;
-  const hBand = dims?.height_m?.bandstand ?? 8;
+const liesIn = (ring, polygon) => inside(ring, ...centroid(polygon));
 
+function lawnsBetweenArms(outline) {
+  return ARMS.reduce((lawns, arm) => {
+    const crossed = lawns.find((ring) => liesIn(ring, armPaving(arm)));
+    const beyond = [arm.west, arm.east].map((side) => cutAcross(crossed, side).find((ring) => !liesIn(ring, armPaving(arm))));
+    return [...lawns.filter((ring) => ring !== crossed), ...beyond];
+  }, [outline]);
+}
+
+function lawns(k, outline) {
+  const cuts = [...EAST_SQUARES, ...Object.values(BASINS).map(rectangle)];
+  for (const lawn of lawnsBetweenArms(outline)) {
+    k.prism(lawn, -0.5, LAWN_Y + 0.5, TURF, { mat: MAT.leaf, holes: cuts.filter((cut) => liesIn(lawn, cut)) });
+    k.prism(offset(lawn, 0.35), -0.5, 1, 'granite', { holes: [lawn] });
+  }
+  EAST_SQUARES.forEach((cut) => kerb(k, cut));
+  k.prism(BED, -0.5, LAWN_Y + 0.62, TURF, { mat: MAT.leaf });
+  const { x, z0, z1, h } = SEAT_WALL;
+  k.box(0.45, h + PAVING_Y, z1 - z0, 'graniteLight', x, 0, (z0 + z1) / 2, SMOOTH);
+}
+
+function basin(k, area) {
+  const { x0, x1, z0, z1, walk } = area;
+  const ring = rectangle(area);
+  const inner = offset(ring, -0.45);
+  k.prism(ring, -0.4, PAVING_Y + 0.55, 'graniteGrey', { holes: [inner], ...SMOOTH });
+  k.prism(inner, -0.4, 0.62, POOL, { mat: MAT.water, emit: 0.1 });
+  const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const railX = walk === 'north' ? x1 - 0.2 : x0 + 0.2;
+  const [from, to] = [z0 + 0.3, z1 - 0.3];
+  const top = PAVING_Y + 0.15;
+  for (const y of [0.35, 0.95]) k.segment([railX, top + y, from], [railX, top + y, to], 0.05, 0.05, 'iron');
+  for (let i = 0; i <= 12; i++) k.box(0.05, 1, 0.05, 'iron', railX, top, from + ((to - from) * i) / 12);
+  const spokes = 6;
+  for (let i = 0; i < spokes; i++) {
+    const angle = (i / spokes) * TAU;
+    const tip = [cx + Math.cos(angle) * 2.9, 0.27, cz + Math.sin(angle) * 2.9];
+    k.segment([cx, 0.27, cz], tip, 0.12, 0.12, 'iron', { round: true, seg: 5 });
+    k.cyl(0.05, 0.09, 0.3, 6, 'iron', tip[0], 0.2, tip[2]);
+    k.marker('fountain', tip[0], 0.45, tip[2], { kind: 'jet', r: 0.4, own: true, h: 1.5 });
+  }
+  k.marker('fountain', cx, 0.45, cz, { kind: 'jet', r: 1.4, own: true, h: 2.6 });
+}
+
+function spike(k, { base, tip: [tx, tz], h }) {
+  const positions = [];
+  base.forEach(([ax, az], i) => {
+    const [bx, bz] = base[(i + 1) % base.length];
+    positions.push(ax, 0, az, bx, 0, bz, tx, h, tz);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  k.add(geometry, PINK_GRANITE, { flat: true, ...MASONRY });
+}
+
+function papalMonument(k) {
+  k.push({ x: PAPAL.at[0], y: LAWN_Y - 0.1, z: PAPAL.at[1] });
+  for (const one of PAPAL.spikes) spike(k, one);
+  k.cyl(0.32, 0.32, 6.2, 14, PINK_GRANITE, 0, 0, -0.45, SMOOTH);
+  k.pop();
+  PAPAL.wall.slice(1).forEach((to, i) => k.wallLine(PAPAL.wall[i], to, 1.35 - i * 0.25, 0.4, PINK_GRANITE, 0, { ext: 0.2, ...MASONRY }));
+  k.wallLine(...PAPAL.farWall, 0.95, 0.4, PINK_GRANITE, 0, MASONRY);
+  const [x, z] = PAPAL.disc;
+  k.cyl(0.62, 0.66, 0.62, 28, PINK_GRANITE, x, 0, z, SMOOTH);
+  k.push({ x, y: 0.62, z });
+  k.carving('papalDisc', { r: 0.62, onPhones: true });
+  k.pop();
+}
+
+function robyBrothers(k) {
+  k.box(3.2, 0.5, 1.6, 'graniteGrey', 0, 0, 0, SMOOTH);
+  k.box(1.9, 3.1, 0.55, 'graniteLight', 0, 0.5, -0.1, SMOOTH);
+  k.frustum(0.62, 0.12, 0.62, 0.12, 0.5, 'granite', 0, 2.6, 0.2, SMOOTH);
+  for (const x of [-0.45, 0.45]) k.cyl(0.32, 0.32, 0.07, 16, 'bronze', x, 1.66, 0.2, { rx: Math.PI / 2 });
+  k.box(1.3, 0.4, 0.05, 'bronze', 0, 0.95, 0.2);
+}
+
+function greatWar(k) {
+  k.box(3.6, 0.3, 3.6, 'granite', 0, 0, 0, SMOOTH);
+  k.box(2.4, 0.35, 2.4, 'graniteLight', 0, 0.3, 0, SMOOTH);
+  k.frustum(1.7, 1.7, 1.35, 1.35, 1.5, 'graniteLight', 0, 0.65, 0, SMOOTH);
+  k.box(1.6, 0.16, 1.6, 'granite', 0, 2.15, 0, SMOOTH);
+  k.lathe([[0.42, 0], [0.42, 0.15], [0.33, 0.3], [0.28, 2.9], [0.44, 3.1], [0.44, 3.25], [0, 3.25]], 14, 'graniteLight', 0, 2.3, 0, SMOOTH);
+  k.sphere(0.34, 'graniteLight', 0, 5.88, 0, { seg: 12, rings: 8, ...SMOOTH });
+  k.box(0.12, 0.7, 0.12, 'graniteLight', 0, 6.15, 0, SMOOTH);
+  k.box(0.5, 0.12, 0.12, 'graniteLight', 0, 6.45, 0, SMOOTH);
+  k.box(0.9, 0.6, 0.05, 'bronze', 0, 1.1, 0.83);
+}
+
+function writerBust(k) {
+  k.box(0.7, 1.35, 0.6, 'graniteLight', 0, 0, 0, SMOOTH);
+  k.lathe([[0.27, 0], [0.24, 0.16], [0.08, 0.27], [0.08, 0.36], [0.15, 0.45], [0.14, 0.62], [0, 0.7]], 10, 'bronze', 0, 1.35, 0);
+}
+
+const MONUMENTS = [
+  { name: /Roby/, draw: robyBrothers, turn: Math.PI },
+  { name: /Grande Guerra/, draw: greatWar, turn: Math.PI },
+  { name: /Ondina/, draw: writerBust, turn: 0 },
+];
+
+function memorialSlab(k) {
+  const { x0, x1, z0, z1, h } = MEMORIAL_SLAB;
+  k.box(x1 - x0, h, z1 - z0, 'graniteGrey', (x0 + x1) / 2, PAVING_Y, (z0 + z1) / 2, SMOOTH);
+  k.box(1.6, 0.03, 0.9, 'graniteLight', (x0 + x1) / 2, PAVING_Y + h, (z0 + z1) / 2, SMOOTH);
+}
+
+function playground(k) {
+  const top = LAWN_Y + 0.1;
+  k.prism(PLAYGROUND, 0, top, 0x8f4038, SMOOTH);
+  const patch = (cx, cz, r, color) => k.cyl(r, r, 0.05, 14, color, cx, top - 0.02, cz, { sz: 0.8, ...SMOOTH });
+  patch(-8.6, -77, 2.2, 0x6d9068);
+  patch(-14.6, -81, 3, 0xc98a3c);
+  patch(-8.4, -84.6, 2.6, 0x6d9068);
+  const corners = closed(PLAYGROUND);
+  corners.slice(1).forEach((to, i) => {
+    const from = corners[i];
+    for (const y of [0.45, 0.95]) k.segment([from[0], top + y, from[1]], [to[0], top + y, to[1]], 0.05, 0.05, 'white', SMOOTH);
+    for (let n = 0; n < 6; n++) k.box(0.07, 1, 0.07, 'white', from[0] + ((to[0] - from[0]) * n) / 6, top, from[1] + ((to[1] - from[1]) * n) / 6, SMOOTH);
+  });
+  for (const z of [-82.4, -79.6]) {
+    for (const lean of [-0.8, 0.8]) k.segment([-14.6 + lean, top, z], [-14.6, top + 2.3, z], 0.09, 0.09, 0xd9b23c, SMOOTH);
+  }
+  k.segment([-14.6, top + 2.3, -82.4], [-14.6, top + 2.3, -79.6], 0.09, 0.09, 0xd9b23c, SMOOTH);
+  for (const z of [-81.6, -80.4]) {
+    k.box(0.02, 1.8, 0.02, 'iron', -14.6, top + 0.5, z);
+    k.box(0.22, 0.05, 0.46, 'iron', -14.6, top + 0.48, z);
+  }
+}
+
+function bench(k, [x, z, side]) {
+  k.push({ x, y: PAVING_Y, z, ry: (side * Math.PI) / 2 });
+  for (const bx of [-0.75, 0.75]) k.box(0.07, 0.42, 0.42, 'iron', bx, 0, 0);
+  for (const bz of [-0.17, 0, 0.17]) k.box(1.9, 0.05, 0.13, 0x7a4a34, 0, 0.42, bz, SMOOTH);
+  for (const by of [0.6, 0.78]) k.box(1.9, 0.12, 0.05, 0x7a4a34, 0, by, -0.24, SMOOTH);
+  k.pop();
+}
+
+function globeLamp(k, [x, z]) {
+  k.box(0.5, 0.75, 0.5, 'graniteGrey', x, 0, z, SMOOTH);
+  for (const side of [-0.14, 0.14]) k.box(0.07, 3.6, 0.07, 'steel', x + side, 0.7, z);
+  k.sphere(0.26, 0xffcf85, x, 4.5, z, { seg: 10, rings: 7, emit: LAMP_EMIT });
+}
+
+function flowerbed(k, { at: [x, z], r, color }) {
+  k.cyl(r, r * 1.05, 0.26, 16, color, x, LAWN_Y - 0.1, z, { mat: MAT.smooth });
+}
+
+function eastPool(k, footprint) {
+  const water = footprint.part('water');
+  if (!water) return;
+  const [cx, cz] = centroid(water.pts);
+  const r = bbox(water.pts).w / 2;
+  const ring = (radius) => Array.from({ length: 24 }, (_, i) => [cx + Math.cos((i / 24) * TAU) * radius, cz + Math.sin((i / 24) * TAU) * radius]);
+  const grounds = ring(r + 0.4).map(([x, z]) => footprint.drawn(x, z));
+  const foot = Math.min(...grounds) - 0.6;
+  const rim = Math.max(...grounds) + 0.75;
+  k.prism(ring(r + 0.35), foot, rim - foot, 'granite', { holes: [ring(r)] });
+  k.prism(ring(r), foot, rim - 0.13 - foot, 'water', { emit: 0.3 });
+  k.cyl(0.1, 0.14, 0.22, 8, 'bronze', cx, rim - 0.15, cz);
+  k.marker('fountain', cx, rim - 0.05, cz, { kind: 'jet', r: +r.toFixed(2), nozzle: 0.02 });
+}
+
+function avenida(k, { footprint }) {
   k.begin('mask');
-  // --- lawns on the real outline, granite kerb round them
-  k.prism(O, -0.5, 0.9, LAWN, { mat: MAT.leaf });
-  k.prism(offset(O, 0.35), -0.5, 1.0, 'granite', { holes: [O] });
+  lawns(k, footprint.outline);
   k.end('mask');
-
-  // --- two rows of lime trees along the lawn edges, lamps between
-  let n = 0;
-  for (let z = b.z0 + 5; z < b.z1 - 3; z += 10.5) {
-    for (const [x0, x1] of spans(O, z, b.x0, b.x1)) {
-      if (x1 - x0 < 7) continue;
-      for (const x of [x0 + 2.6, x1 - 2.6]) {
-        const h = hTree * (1.02 + rnd() * 0.12);
-        k.tree(x + (rnd() - 0.5) * 0.8, 0.4, z + (rnd() - 0.5) * 1.5, h, { lobes: 1, spread: 0.27, color: rnd() > 0.5 ? 'foliage' : 'foliageDark' });
-      }
-      if (n++ % 2 === 0) {
-        for (const x of [x0 - 1.2, x1 + 1.2]) {
-          k.box(0.26, 5, 0.26, 'steel', x, 0, z + 4.2, { mat: MAT.metal });
-          k.sphere(0.3, 0xffcf85, x, 5.3, z + 4.2, { seg: 8, rings: 5, emit: LAMP_EMIT });
-        }
-      }
-      // shrub clumps and low box hedges inside the rows
-      if (x1 - x0 > 14 && rnd() > 0.35) {
-        k.ico(1.3 + rnd() * 0.6, 1, SHRUB, x0 + 5.5, 1.0, z + 3, { jitter: 0.2, sy: 0.7, mat: MAT.leaf });
-        k.ico(1.2 + rnd() * 0.6, 1, SHRUB, x1 - 5.5, 1.0, z - 2, { jitter: 0.2, sy: 0.7, mat: MAT.leaf });
-      }
-    }
+  Object.values(BASINS).forEach((area) => basin(k, area));
+  for (const tree of TREES) {
+    plantTree(k, tree, LAWN_Y);
+    if (SPECIES[tree.kind]) k.carving('crown', { tree, y: LAWN_Y });
   }
-
-  // --- a few low beds on the wide east lawn, box-edged, muted colours
-  const beds = [BEGONIA, WHITE_BED, LILAC, BEGONIA, WHITE_BED, LILAC];
-  let bi = 0;
-  for (let z = 20; z < 190 && bi < beds.length; z += 30) {
-    const sp = spans(O, z, b.x0, b.x1).find(([x0, x1]) => x1 - x0 > 16);
-    if (!sp) continue;
-    const cx = (sp[0] + sp[1]) / 2;
-    const w = Math.min(7, (sp[1] - sp[0]) * 0.3);
-    k.box(w + 0.8, 0.55, 11.5, 'hedge', cx, 0.4, z);
-    k.box(w, 0.62, 10.7, beds[bi++], cx, 0.4, z, { jit: 0.06, mat: MAT.leaf });
-    k.tree(cx, 0.4, z - 6.8, 2, { kind: 'topiary', color: 'hedge' });
-    k.tree(cx, 0.4, z + 6.8, 2, { kind: 'topiary', color: 'hedge' });
+  SHRUBS.forEach((shrub) => plantShrub(k, shrub, LAWN_Y - 0.15));
+  for (const bed of FLOWERBEDS) {
+    flowerbed(k, bed);
+    k.carving('lawnFlowers', { ...bed, y: LAWN_Y + 0.2 });
   }
-
-  // --- three granite pyramids on the lawn axis
-  let pi = 0;
-  for (const z of [48, 98, 150]) {
-    const sp = spans(O, z, b.x0, b.x1).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
-    if (!sp) continue;
-    const cx = (sp[0] + sp[1]) / 2;
-    k.box(3.4, 0.5, 3.4, 'granite', cx, 0.4, z);
-    k.cone(1.35, hPyr - 0.9, 4, 'graniteLight', cx, 0.9, z, { mat: MAT.ashlar });
-    pi++;
+  cafe(k);
+  WALK_LAMPS.forEach(([x, z]) => squareLamp(k, x, PAVING_Y - 0.1, z));
+  GARDEN_LAMPS.forEach((at) => globeLamp(k, at));
+  BENCHES.forEach((seat) => bench(k, seat));
+  papalMonument(k);
+  memorialSlab(k);
+  playground(k);
+  for (const { name, pts: [[x, z]] } of footprint.partsOf('monument')) {
+    const monument = MONUMENTS.find((one) => one.name.test(name ?? ''));
+    if (!monument) continue;
+    k.push({ x, y: LAWN_Y - 0.1, z, ry: monument.turn });
+    monument.draw(k);
+    k.pop();
   }
-  void pi;
-
-  // --- the four monuments on their OSM points
-  for (const m of footprint.partsOf('monument')) {
-    const [x, z] = m.pts[0];
-    k.box(1.8, 0.4, 1.8, 'granite', x, 0.4, z);
-    k.box(1.2, hMon * 0.45, 1.2, 'graniteLight', x, 0.8, z, { mat: MAT.smooth });
-    k.box(1.4, 0.25, 1.4, 'granite', x, 0.8 + hMon * 0.45, z);
-    k.statue(hMon * 0.48, 'bronze', x, 1.05 + hMon * 0.45, z, { seg: 6 });
-  }
-
-  // --- the Coreto (1868 iron bandstand) on its OSM octagon
-  const C = footprint.part(/Coreto/);
-  if (C) {
-    const [cx, cz] = centroid(C.pts);
-    const r = bbox(C.pts).w / 2;
-    const rot = Math.PI / 8;
-    k.cyl(r + 0.5, r + 0.6, 0.35, 8, 'granite', cx, 0, cz, { ry: rot });
-    k.cyl(r, r, 2.3, 8, 'white', cx, 0.35, cz, { ry: rot });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * TAU;
-      k.box(0.55, 2.4, 0.55, 'graniteLight', cx + Math.cos(a) * r * 0.96, 0.35, cz + Math.sin(a) * r * 0.96);
-      k.cyl(0.08, 0.1, 3.4, 5, 'steel', cx + Math.cos(a) * (r - 0.4), 2.75, cz + Math.sin(a) * (r - 0.4));
-    }
-    k.cyl(r + 0.1, r + 0.1, 0.25, 8, 'graniteLight', cx, 2.6, cz, { ry: rot });
-    // iron railing
-    for (let i = 0; i < 8; i++) {
-      const a0 = (i / 8) * TAU + rot;
-      const a1 = ((i + 1) / 8) * TAU + rot;
-      const R = r / Math.cos(Math.PI / 8);
-      k.segment([cx + Math.cos(a0) * R * 0.97, 3.75, cz + Math.sin(a0) * R * 0.97], [cx + Math.cos(a1) * R * 0.97, 3.75, cz + Math.sin(a1) * R * 0.97], 0.08, 0.9, 'steel', { mat: MAT.metal });
-    }
-    // roof: flat iron cone with the lace fringe, cupola, finial
-    k.cone(r + 1.2, 1.1, 8, 'steel', cx, 6.15, cz, { ry: rot, mat: MAT.metal });
-    k.cyl(r + 1.2, r + 1.2, 0.35, 8, 'steel', cx, 5.8, cz, { ry: rot, open: true, mat: MAT.metal });
-    k.dome(1.4, 'steel', cx, 7.1, cz, { seg: 8, rings: 3, smooth: true });
-    k.box(0.08, hBand - 7.9, 0.08, 'iron', cx, 7.9, cz);
-  }
-
-  // --- the round pool of the fountain (OSM w472584071, node 11280978633)
-  //     in the Largo da Senhora-a-Branca, 38 m past the garden's east end:
-  //     on the DEM there (the base is the Coreto's level), a granite rim
-  //     0.45 m high, one jet (the spray is life.js, from the nozzle)
-  const P = footprint.part('water');
-  if (P) {
-    const [fx, fz] = centroid(P.pts);
-    const r = bbox(P.pts).w / 2;
-    const ring = (rr) => Array.from({ length: 24 }, (_, i) => [fx + Math.cos((i / 24) * TAU) * rr, fz + Math.sin((i / 24) * TAU) * rr]);
-    // level on the highest ground under the rim; +0.3 m: the pad's blend,
-    // read on the ground mesh's vertices, lies up to ~0.35 m over drawn()
-    const gs = ring(r + 0.4).map(([x, z]) => footprint.drawn(x, z));
-    const g = Math.min(...gs);
-    const RT = Math.max(...gs) + 0.3 + 0.45; // rim top
-    k.prism(ring(r + 0.35), g - 0.6, RT + 0.6 - g, 'granite', { holes: [ring(r)] });
-    k.prism(ring(r), g - 0.6, RT - 0.13 - (g - 0.6), 'water', { emit: 0.3 });
-    k.cyl(0.1, 0.14, 0.22, 8, 'bronze', fx, RT - 0.15, fz);
-    k.marker('fountain', fx, RT - 0.05, fz, { kind: 'jet', r: +r.toFixed(2), nozzle: 0.02 });
-  }
-  void THREE;
-  void SPRAY;
+  const [cx, cz] = centroid(footprint.part(/Coreto/).pts);
+  k.push({ x: cx, z: cz });
+  coreto(k);
+  k.pop();
+  eastPool(k, footprint);
 }
 avenida.metric = true;
-// base at the bandstand: the west end meets the Praça's paving at the same
-// level (the lowest point, at the far east end, would sink it ~1 m)
-// pad: the garden only (margin 3.3 m: the old box of kerb and lamps), so
-// the pool 38 m east does not stretch the levelled ground over the Largo
-avenida.rule = { base: { part: 'garden', stat: 'mean' }, pad: { parts: ['garden'], margin: 3.3 }, note: 'linear garden, no front: +z along the 87 deg axis; lawns on the OSM outline; base at the Coreto so the west end meets the Praça' };
+
+const post = (x, z, widthM) => ({ points: [[x - widthM / 2, z], [x + widthM / 2, z]], widthM });
+const TREE_POST_M = { cedar: 5 };
+const ring = ([cx, cz], r, from = 0, to = TAU, steps = 12) => Array.from({ length: steps + 1 }, (_, i) => {
+  const angle = from + ((to - from) * i) / steps;
+  return [cx + Math.sin(angle) * r, cz + Math.cos(angle) * r];
+});
+
+avenida.rule = {
+  base: { part: 'garden', stat: 'mean' },
+  pad: { parts: ['garden'], margin: 3.3 },
+  paved: [...ARMS.map(armPaving), ...EAST_SQUARES],
+  solidSides: [
+    ...PAPAL.spikes.map(({ base }) => ({ points: closed(base).map(([x, z]) => [x + PAPAL.at[0], z + PAPAL.at[1]]), widthM: 0.2 })),
+    { points: PAPAL.wall, widthM: 0.4 },
+    { points: PAPAL.farWall, widthM: 0.4 },
+    { points: closed(CAFE.outline), widthM: 0.4 },
+    { points: [[SEAT_WALL.x, SEAT_WALL.z0], [SEAT_WALL.x, SEAT_WALL.z1]], widthM: 0.45 },
+    { points: ring(BANDSTAND.at, BANDSTAND.podium + 0.25, BANDSTAND.stairTurn + 0.32, BANDSTAND.stairTurn + TAU - 0.32), widthM: 0.3 },
+    ...Object.values(BASINS).map((area) => ({ points: closed(rectangle(area)), widthM: 0.4 })),
+    ...TREES.map(({ kind, x, z }) => post(x, z, TREE_POST_M[kind] ?? 0.5)),
+    ...SHRUBS.map(([x, z, r]) => post(x, z, r * 1.5)),
+    ...WALK_LAMPS.map(([x, z]) => post(x, z, 0.5)),
+    ...GARDEN_LAMPS.map(([x, z]) => post(x, z, 0.5)),
+  ],
+  note: 'linear garden, no front: +z along the 87 deg axis; lawns on the OSM outline; trees, lamps, benches and the 1987 monument read from two 2018 drone photos rectified on the OSM plan; base at the garden mean so the west end meets the Praça',
+};
 
 export default { 'avenida-central': avenida };

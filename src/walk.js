@@ -13,6 +13,7 @@
 // labels that follow "where the camera looks" keep working.
 import * as THREE from 'three';
 import { t } from './i18n.js';
+import { fullGeometry } from './full-geometry.js';
 import { loadPhoto } from './net-adapt.js';
 import { METRES_PER_UNIT } from './geo.js';
 import { createCollider, shapeHit } from './walk-collide.js';
@@ -184,14 +185,14 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     scene.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh || !WALKABLE.test(o.name) || !o.geometry?.attributes?.position) return;
       // a mesh far from the walker: not read at all
-      const g = o.geometry;
+      const g = fullGeometry(o);
       if (!g.boundingSphere) g.computeBoundingSphere();
       o.updateWorldMatrix(true, false);
       _sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
       if (Math.hypot(_sphere.center.x - x, _sphere.center.z - z) > SURF_R + _sphere.radius) return;
       meshes.push(o);
     });
-    const key = meshes.map((o) => o.geometry.uuid).join();
+    const key = meshes.map((o) => fullGeometry(o).uuid).join();
     const off = surf ? Math.hypot(x - surf.x, z - surf.z) : Infinity;
     if (surf && surf.key === key && off < SURF_R * 0.6) return;
     job = buildSurface(x, z, meshes, key);
@@ -227,7 +228,8 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
       const e = o.matrixWorld.elements;
       // the ground's whole grid: walk mode draws only a window of it, coarser
       // outward (scene.js setWalkWindow), and the walker may land anywhere
-      const p = o.geometry.attributes.position.array, ix = (o.geometry.userData.fullIndex ?? o.geometry.index)?.array;
+      const drawn = fullGeometry(o);
+      const p = drawn.attributes.position.array, ix = (drawn.userData.fullIndex ?? drawn.index)?.array;
       const n = ix ? ix.length : p.length / 3;
       const v = [0, 0, 0, 0, 0, 0, 0, 0, 0];
       for (let k = 0; k < n; k += 3) {
@@ -1389,6 +1391,9 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     // (forward is sin(yaw), -cos(yaw))
     get position() {
       return { x: pos.x, z: pos.z, yaw };
+    },
+    get feetY() {
+      return feetY;
     },
     // can a body stand at (x, z), world units
     free(x, z) {

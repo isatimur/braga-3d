@@ -7,7 +7,9 @@ const L_SHAPE = [[0, 0], [10, 0], [10, 4], [4, 4], [4, 10], [0, 10]].map(([x, z]
 
 test('the square of the cathedral has its own paving, the other squares keep theirs', () => {
   assert.equal(calcadaPatternOf('Rossio da Sé', 'square'), CALCADA.slabs);
-  assert.equal(calcadaPatternOf('Praça da República', 'square'), CALCADA.waves);
+  assert.equal(calcadaPatternOf('Largo do Paço', 'square'), CALCADA.waves);
+  for (const name of ['Praça da República', 'Avenida Central', 'Largo do Barão de São Martinho']) assert.equal(calcadaPatternOf(name, 'square'), CALCADA.plaza, name);
+  assert.notEqual(calcadaPatternOf('Rua Avenida Central Norte', 'street'), CALCADA.plaza);
   assert.equal(calcadaPatternOf('Largo de Santa Cruz'), CALCADA.net);
   assert.equal(calcadaPatternOf('Rua do Souto'), CALCADA.street);
   assert.equal(calcadaPatternOf(undefined, 'square'), CALCADA.net);

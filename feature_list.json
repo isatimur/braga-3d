@@ -2236,6 +2236,23 @@
         "2026-12-28: npm run verify exits 0; one round of fresh code review (correctness, tests, conventions), all findings fixed"
       ],
       "notes": "The scores worker accepts the game only after it is redeployed. Medal times wait for a real human run. Roof running is not possible yet: the walk surface holds paving only. The Portuguese texts wait for a native reader."
+    },
+    {
+      "id": "places-squares",
+      "priority": 106,
+      "area": "landmarks",
+      "title": "Praça da República and Avenida Central rebuilt from photos and the map",
+      "user_visible_behavior": "The Praça has the Arcada with 19 arches, tiles, balconies and iron rings, the Lapa church and its bell tower, café terraces and the fountain with the marble whale. The arcade glows at night. The Avenida has its lawns, trees by kind, water basins, café, playground, four monuments and the bandstand of 1868. A walker who climbs the bandstand hears a waltz. Both squares have their slab paving, and Congregados stands level with them.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/squares.test.mjs scripts/square-paving.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-29: headless Chrome pictures of both places from the air, on foot and on arrival at desktop and phone size, by day, at night, in winter and with the Christmas market viewed",
+        "2026-12-29: npm run verify exits 0; fresh reviews of code, texts and tests, all confirmed findings fixed"
+      ],
+      "notes": "Heights and plants come from photos. The memorial of 16 November 2026 is not drawn, because we have no exact position. The waltz was not heard by ear. Portuguese texts await a native reader. A real phone was not tried."
     }
   ]
 }

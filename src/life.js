@@ -30,6 +30,7 @@ let LIFE = null;
 export function setLifeData(doc) {
   LIFE = doc && typeof doc === 'object' ? doc : null;
 }
+import { fullGeometry } from './full-geometry.js';
 import { S } from './geo.js';
 import { t } from './i18n.js';
 import { createWeather, addScaled } from './weather.js';
@@ -39,6 +40,7 @@ import { buildNetwork, createFlow } from './road-network.js';
 import { CUT_ORDER } from './road-structures.js';
 import { createStreetscape } from './streetscape.js';
 import { sceneBufferSize } from './scene.js';
+import { NOZZLE_RINGS } from './models/praca-plan.js';
 import { loadVehicle } from './vehicle-models.js';
 import { netProfile } from './net-adapt.js';
 
@@ -66,10 +68,11 @@ function lcg(seed) {
 // that surface (models/kit.js MAT, vertex attribute aMat), -1 without one.
 export function surfaceHeights(mesh, xs, zs, lo, hi, mats = null) {
   const out = new Float32Array(xs.length).fill(NaN);
-  if (!mesh?.geometry?.attributes?.position) return out;
-  const P = mesh.geometry.attributes.position.array;
-  const M = mesh.geometry.attributes.aMat?.array;
-  const I = mesh.geometry.index?.array;
+  const geometry = fullGeometry(mesh);
+  if (!geometry?.attributes?.position) return out;
+  const P = geometry.attributes.position.array;
+  const M = geometry.attributes.aMat?.array;
+  const I = geometry.index?.array;
   const px = mesh.position.x;
   const py = mesh.position.y;
   const pz = mesh.position.z;
@@ -1073,7 +1076,9 @@ function buildFountains({ project, heightAt, items, mobile }) {
       if (!/^fountain-/.test(o.name)) continue;
       o.updateWorldMatrix(true, false);
       at.setFromMatrixPosition(o.matrixWorld);
-      marks.push({ site: o.userData.landmark, x: at.x, y: at.y, z: at.z, r: (o.userData.r ?? 1) * S, nozzle: (o.userData.nozzle ?? 0) * S });
+      const { landmark: site, r = 1, nozzle = 0, own, h } = o.userData;
+      marks.push({ site, x: at.x, y: at.y, z: at.z, r: r * S, nozzle: nozzle * S });
+      if (own) emitters.push({ id: o.name, site, x: at.x, y: at.y + nozzle * S, z: at.z, h, r, spout: false, src: 'marker' });
     }
   }
   // the nearest point of the fountain's own landmark within its basin
@@ -1114,10 +1119,10 @@ function buildFountains({ project, heightAt, items, mobile }) {
     const top = Number.isFinite(hit) ? hit : g + 0.15;
     emitters.push({ ...f, site, x: qx, z: qz, y: top + (spout ? 0.9 * S : 0.05), spout, h: f.h ?? 1.6, r: f.r ?? 1.1, src: 'surface' });
   }
-  // particles per emitter (Braga's fountains: Praça 4.5 m, Evangelistas
-  // 2.4 m, the Avenida's small pool 1.8 m, the Santa Bárbara ones 1.5 m; the
+  // particles per emitter (Braga's fountains: two rings of jets up to 2.5 m
+  // on the Praça, Evangelistas 2.4 m, the Santa Bárbara ones 1.5 m; the
   // thresholds follow the Guimarães wave 7 counts)
-  const counts = emitters.map((e) => (e.spout ? 40 : e.id === 'praca-republica' ? 520 : e.h >= 2.4 ? 360 : e.h >= 1.7 ? 260 : 140));
+  const counts = emitters.map((e) => (e.spout ? 40 : e.id === 'praca-republica' ? 1400 : e.h >= 2.4 ? 360 : e.h >= 1.7 ? 260 : 140));
   const scale = mobile ? 0.5 : 1;
   const total = counts.reduce((s, n) => s + Math.round(n * scale), 0);
   const O = new Float32Array(total * 3);
@@ -1161,19 +1166,21 @@ function buildFountains({ project, heightAt, items, mobile }) {
         vz = (Math.sin(a) * rr) / 0.75;
         vy = (0.05 + 0.08 * rnd()) * S;
       } else {
-        // the central jet; the other fountains also throw side arcs, and on
-        // the Praça a ring of jets leans inward
-        const ring = e.id === 'praca-republica' && i % 3 === 0;
-        const arc = !ring && e.id !== 'praca-republica' && i % 2 === 0;
-        const h = (ring ? 1.6 : arc ? e.h * 0.5 : e.h) * S * (0.75 + 0.25 * rnd());
+        // on the Praça two rings of jets lean inward; the other fountains
+        // throw a central jet and side arcs
+        const ring = e.id === 'praca-republica';
+        const arc = !ring && i % 2 === 0;
+        const outer = i % 3 > 0;
+        const nozzles = NOZZLE_RINGS[outer ? 0 : 1];
+        const h = (ring ? (outer ? 1.9 : 2.5) : arc ? e.h * 0.5 : e.h) * S * (0.75 + 0.25 * rnd());
         const v0 = Math.sqrt(2 * GRAVITY * h);
         const flight = (2 * v0) / GRAVITY;
-        const ang = arc ? i * 2.399963 : rnd() * Math.PI * 2;
+        const ang = arc ? i * 2.399963 : ring ? (Math.floor(rnd() * nozzles.n) / nozzles.n) * Math.PI * 2 : rnd() * Math.PI * 2;
         if (ring) {
-          const rr = e.r * 0.62 * S;
+          const rr = nozzles.r * S;
           ox += Math.cos(ang) * rr;
           oz += Math.sin(ang) * rr;
-          const inward = (rr * 0.7) / flight;
+          const inward = (rr * 0.42) / flight;
           vx = -Math.cos(ang) * inward;
           vz = -Math.sin(ang) * inward;
         } else if (arc) {
@@ -1329,7 +1336,7 @@ export function createLife(ctx) {
   let street = null;
   function makeStreet() {
     street = safe('streetscape', () =>
-      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt, crowdAt: ctx.crowdAt, hero: ctx.hero, showGreeting: ctx.showGreeting, clearStreet: ctx.clearStreet }),
+      createStreetscape({ camera, roads, project, heightAt, items, outlines: ctx.outlines, pools: ctx.pools, gardens: ctx.gardens, terraces: ctx.terraces, footprints: ctx.footprints, lite, mobile, debug, model, fx, surfaceHeights, roadGroup: ctx.roadGroup, openAt: nature?.openAt, crowdAt: ctx.crowdAt, hero: ctx.hero, showGreeting: ctx.showGreeting, clearStreet: ctx.clearStreet }),
     );
     if (street) {
       group.add(street.object);

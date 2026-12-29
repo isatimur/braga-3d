@@ -28,7 +28,7 @@ import { createFunicularNotice } from './funicular-notice.js';
 import { createHourBell } from './hour-bell.js';
 import { createPlaceMoments } from './place-moments.js';
 import { buildWalls } from './walls.js';
-import { solidsOfFit, stripsOfFits } from './wall-cuts.js';
+import { pavedGardens, solidsOfFit, stripsOfFits, terracesOfFits } from './wall-cuts.js';
 import { basinRims } from './basins.js';
 import { compactGeometry, releaseOnUpload, released as releasedArrays } from './cpu-release.js';
 import { buildStructures } from './structures.js';
@@ -3071,8 +3071,11 @@ async function start() {
     lightInfo.ambient.copy(atmosphere.state.mid).multiplyScalar(0.35 * atmosphere.state.env);
     lightInfo.ambient.add(_amb.copy(atmosphere.hemi.color).multiplyScalar(atmosphere.hemi.intensity * 0.5));
     // nature, tiles, life and seasons are null until deferLayers built them
-    places?.update(camera.position, dt, !!(walk?.active || corrida?.onFoot));
-    placeMoments.update(camera.position, dt);
+    const onFoot = !!(walk?.active || corrida?.onFoot);
+    const seesAsRunner = corrida?.onFoot && rig.touring;
+    const placeFocus = walk?.active || seesAsRunner ? camera.position : rig.controls.target;
+    places?.update(camera.position, dt, onFoot, placeFocus);
+    placeMoments.update(camera.position, dt, night, placeFocus);
     nature?.update(reducedMotion ? 0 : dt, camera, lightInfo); // no sway or ripples under reduced motion
     // tiles.js advances the fade clock the MS buildings read; while the ring
     // layer is off (no tiles), this loop does, or MS buildings never fade in
@@ -3268,7 +3271,7 @@ async function start() {
     }).catch((e) => console.warn('[braga] close detail off', e));
     await step('life', () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, gardens: pavedGardens(fits, outlines, 1 / METRES_PER_UNIT), terraces: terracesOfFits(fits, 1 / METRES_PER_UNIT), roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       const cathedral = debug.landmarks.find((mark) => mark.id === 'se-braga');
       if (cathedral) hourBell = createHourBell({ tower: cathedral, metre: 1 / METRES_PER_UNIT, getWalk: () => walk, hourNow: () => sceneClock()?.hour ?? null, quiet: () => { const show = midnight?.state; return !!(show?.eve || show?.round); }, say: sayAnywhere, t });
       // the status pill follows the first load of the two life layers

@@ -1,4 +1,8 @@
+import { createBandstandWaltz } from './bandstand-waltz.js';
 import { S } from './geo.js';
+import { BANDSTAND } from './models/avenida-plan.js';
+import { ARCADA, STREET } from './models/praca-plan.js';
+import { metresToBox, metresToOutline } from './subject-distance.js';
 
 const SEEN_FROM_M = 160;
 const SWEEP_SECONDS = 18;
@@ -45,7 +49,24 @@ export function markLights(seconds, still) {
 const FOUNTAIN_LIGHT = { at: [-0.6, 3.6, -0.6], reach: 7, color: [0.3, 0.25, 0.16] };
 const ARCADE_LIGHT = { at: [-7, 2, -38.6], reach: 11, color: [0.42, 0.33, 0.2] };
 
+const ARCADE_LAMPS = Object.values(ARCADA.centres).map((x) => [x, STREET + 3.4, ARCADA.front - ARCADA.gallery * 0.4]);
+const LAMP_ORANGE = [2.6, 1.15, 0.3];
+
+function arcadeLights(seconds, still, night) {
+  return ARCADE_LAMPS.map((at) => ({ at, reach: 17, color: scaled(LAMP_ORANGE, night) }));
+}
+
 const MOMENTS = {
+  'praca-republica': {
+    lights: arcadeLights,
+    room: { south: -8, north: 82, west: -90, east: -36 },
+    line: 'Найдите три вещи: мраморного кита в фонтане, железные кольца на парапете Аркады и колокольню, которая стоит на башне старого замка.',
+  },
+  'avenida-central': {
+    room: { south: -34, north: 34, west: -165, east: 190 },
+    line: 'Найдите три вещи: лиру на крыше эстрады, три каменных холма Браги и диск в память о визите папы. А если подняться на эстраду, заиграет вальс.',
+    stage: { at: BANDSTAND.at, radius: 3.4, above: 2.4 },
+  },
   'santa-barbara': {
     lights: () => [FOUNTAIN_LIGHT, ARCADE_LIGHT],
     room: { south: -21, north: 21, west: -29, east: 27 },
@@ -73,32 +94,56 @@ export function createPlaceMoments({ items, glow, getWalk, say, t, lite = false,
   const places = items.filter(({ data }) => MOMENTS[data.id]).map((item) => ({ item, moment: MOMENTS[item.data.id], told: false }));
   let seconds = 0;
 
-  const metresTo = ({ item }, point) => item.fit.box.distanceToPoint(point) / S;
+  const waltz = createBandstandWaltz(() => {
+    const audio = getWalk()?.audio;
+    return { context: audio?.context, out: audio?.out, muted: audio?.sfxMuted };
+  });
 
-  function nearest(eye) {
+  const lit = places.filter(({ moment }) => moment.lights);
+
+  function nearest(among, eye, focus) {
     let found = null;
-    let reach = SEEN_FROM_M;
-    for (const place of places) {
-      if (!place.item.ready) continue;
-      const metres = metresTo(place, eye);
+    let reach = Infinity;
+    for (const place of among) {
+      if (!place.item.ready || metresToBox(place.item, eye) >= SEEN_FROM_M) continue;
+      const metres = metresToOutline(place.item, focus);
       if (metres < reach) [found, reach] = [place, metres];
     }
     return found;
   }
 
-  function isInside({ item, moment: { room } }, { x, z }) {
+  function placeOf(item, { x, z }) {
     const { ex, ez } = item.fit.frame;
     const pivot = item.meshes[0].position;
     const [dx, dz] = [(x - pivot.x) / S, (z - pivot.z) / S];
-    const along = dx * ex.x + dz * ex.z;
-    const across = dx * ez.x + dz * ez.z;
+    return { along: dx * ex.x + dz * ex.z, across: dx * ez.x + dz * ez.z };
+  }
+
+  function isInside({ item, moment: { room } }, position) {
+    const { along, across } = placeOf(item, position);
     return along > room.south && along < room.north && across > room.west && across < room.east;
   }
 
-  function shine({ item, moment }) {
+  function playOnStage() {
+    const walk = getWalk();
+    const band = places.find(({ item, moment }) => moment.stage && item.ready);
+    if (!band || !walk) return;
+    if (!walk.active) {
+      waltz.update(false, Infinity);
+      return;
+    }
+    const { stage } = band.moment;
+    const { along, across } = placeOf(band.item, walk.position);
+    const metres = Math.hypot(along - stage.at[0], across - stage.at[1]);
+    const above = (walk.feetY - band.item.meshes[0].position.y) / S;
+    waltz.update(metres < stage.radius && above > stage.above, metres);
+  }
+
+  function shine({ item, moment }, night) {
     const { ex, ez } = item.fit.frame;
     const { x: ox, y: oy, z: oz } = item.meshes[0].position;
-    moment.lights(seconds, reducedMotion).forEach(({ at: [x, y, z], reach, color }, i) => {
+    putOut();
+    moment.lights(seconds, reducedMotion, night).forEach(({ at: [x, y, z], reach, color }, i) => {
       glow.uGlowAt.value[i].set(ox + (x * ex.x + z * ez.x) * S, oy + y * S, oz + (x * ex.z + z * ez.z) * S, reach * S);
       glow.uGlowColor.value[i].set(...color);
     });
@@ -120,15 +165,14 @@ export function createPlaceMoments({ items, glow, getWalk, say, t, lite = false,
   }
 
   return {
-    update(eye, dt) {
+    update(eye, dt, night = 0, focus = eye) {
       seconds += dt;
-      const near = nearest(eye);
-      if (!near) {
-        putOut();
-        return;
-      }
-      shine(near);
-      tell(near);
+      playOnStage();
+      const glowing = nearest(lit, eye, focus);
+      if (glowing) shine(glowing, night);
+      else putOut();
+      const near = nearest(places, eye, focus);
+      if (near) tell(near);
     },
   };
 }
