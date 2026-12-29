@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createTracker, placeAt } from '../src/corrida/tracker.js';
+import { createTrail, walked, whereAt } from '../src/corrida/trail.js';
 import { CUES, BREATHS, WORDS, distanceAt, finishTime, splitsFor, timeAt } from '../src/corrida/plan.js';
 
 const route = JSON.parse(readFileSync(new URL('../src/corrida/route.json', import.meta.url)));
@@ -149,4 +150,60 @@ test('cues run in order and every text has three languages', () => {
   });
   assert.ok(BREATHS.every(full));
   assert.ok(Object.values(WORDS).every(full));
+});
+
+test('the free trail keeps good points in order and refuses the rest', () => {
+  const trail = createTrail();
+  assert.equal(trail.accept({ t: 100, lat: 41.55, lon: -8.42, acc: 10 }), 'kept');
+  assert.equal(trail.accept({ t: 100, lat: 41.55, lon: -8.42, acc: 10 }), 'old');
+  assert.equal(trail.accept({ t: 90, lat: 41.55, lon: -8.42, acc: 10 }), 'old');
+  assert.equal(trail.accept({ t: 110, lat: 41.5501, lon: -8.42, acc: 200 }), 'vague');
+  assert.equal(trail.accept({ t: 110, lat: Number.NaN, lon: -8.42 }), 'broken');
+  assert.equal(trail.accept({ t: 110, lat: 141.55, lon: -8.42 }), 'broken');
+  assert.equal(trail.accept({ t: 110, lat: 41.65, lon: -8.42, acc: 10 }), 'jump');
+  assert.equal(trail.accept({ t: 110, lat: 41.5501, lon: -8.42, acc: 10 }), 'kept');
+  assert.deepEqual(trail.state.points, [[100, 41.55, -8.42], [110, 41.5501, -8.42]]);
+});
+
+test('the free trail recovers after one false point when time passes', () => {
+  const trail = createTrail();
+  trail.accept({ t: 0, lat: 41.65, lon: -8.42, acc: 10 });
+  assert.equal(trail.accept({ t: 10, lat: 41.55, lon: -8.42, acc: 10 }), 'jump');
+  assert.equal(trail.accept({ t: 600, lat: 41.55, lon: -8.42, acc: 10 }), 'kept');
+});
+
+test('the free trail keeps only the newest 720 points', () => {
+  const trail = createTrail();
+  for (let i = 0; i < 800; i++) trail.accept({ t: i * 5, lat: 41.55 + i * 1e-5, lon: -8.42, acc: 5 });
+  assert.equal(trail.state.points.length, 720);
+  assert.equal(trail.state.points.at(-1)[0], 799 * 5);
+  assert.equal(trail.state.points[0][0], 80 * 5);
+});
+
+test('a saved free trail goes on where it stopped', () => {
+  const first = createTrail();
+  first.accept({ t: 100, lat: 41.55, lon: -8.42, acc: 10 });
+  const second = createTrail({ saved: JSON.parse(JSON.stringify(first.state)) });
+  assert.equal(second.accept({ t: 100, lat: 41.55, lon: -8.42, acc: 10 }), 'old');
+  assert.equal(second.accept({ t: 105, lat: 41.55001, lon: -8.42, acc: 10 }), 'kept');
+});
+
+test('whereAt moves between points and holds at both ends', () => {
+  const points = [[100, 41.55, -8.42], [110, 41.551, -8.421]];
+  assert.equal(whereAt([], 100), null);
+  assert.deepEqual(whereAt(points, 50), { lat: 41.55, lon: -8.42 });
+  assert.deepEqual(whereAt(points, 500), { lat: 41.551, lon: -8.421 });
+  const middle = whereAt(points, 105);
+  assert.ok(Math.abs(middle.lat - 41.5505) < 1e-9);
+  assert.ok(Math.abs(middle.lon + 8.4205) < 1e-9);
+});
+
+test('walked adds the metres along the trail', () => {
+  const metres = walked([[0, 41.55, -8.42], [10, 41.551, -8.42], [20, 41.552, -8.42]]);
+  assert.ok(Math.abs(metres - 222.39) < 0.5, String(metres));
+  assert.equal(walked([]), 0);
+});
+
+test('every free-mode line exists in three languages', () => {
+  for (const name of ['follow', 'freeMoving', 'freeQuiet', 'freeOutside']) for (const language of ['pt', 'en', 'ru']) assert.ok(WORDS[name][language], `${name} ${language}`);
 });

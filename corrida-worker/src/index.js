@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import route from '../../src/corrida/route.json';
 import { createTracker } from '../../src/corrida/tracker.js';
+import { createTrail } from '../../src/corrida/trail.js';
 
 const MOST_CHARACTERS = 64_000;
 const MOST_POINTS = 400;
@@ -86,6 +87,37 @@ export class Run extends DurableObject {
   }
 }
 
+export class Trail extends DurableObject {
+  async load() {
+    if (this.trail) return;
+    this.heardAt = (await this.ctx.storage.get('heardAt')) ?? null;
+    this.trail = createTrail({ saved: await this.ctx.storage.get('state') });
+  }
+
+  async take(message) {
+    await this.load();
+    const now = Date.now() / 1000;
+    const points = pointsFrom(message).filter((point) => point?.t <= now + 60 && point?.t > now - KEPT_FOR_MS / 1000).sort((a, b) => a.t - b.t);
+    const results = points.map((point) => this.trail.accept(point));
+    if (!results.includes('kept')) return { last: results.at(-1) ?? null };
+    this.heardAt = now;
+    await this.ctx.storage.put({ state: this.trail.state, heardAt: this.heardAt });
+    await this.ctx.storage.setAlarm(Date.now() + KEPT_FOR_MS);
+    return { last: results.at(-1) };
+  }
+
+  async show(after) {
+    await this.load();
+    return { now: Date.now() / 1000, runner: this.env.RUNNER, heardAt: this.heardAt, points: this.trail.state.points.filter(([t]) => t > after) };
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
+    this.trail = null;
+    this.heardAt = null;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const headers = headersFor(request, env);
@@ -105,12 +137,16 @@ export default {
         return answer(400, { error: 'json' });
       }
       if (!message || typeof message !== 'object') return answer(400, { error: 'json' });
-      const result = await run.take(message);
-      return answer(200, message._type ? [] : result);
+      const [result, free] = await Promise.all([run.take(message), env.TRAIL.get(env.TRAIL.idFromName('free')).take(message)]);
+      return answer(200, message._type ? [] : { ...result, free: free.last });
     }
     if (request.method === 'GET' && pathname.startsWith('/run/')) {
       if (!(await sameSecret(pathname.slice(5), env.VIEW_ID))) return answer(404, { error: 'run' });
       return answer(200, await run.show(Number(searchParams.get('after')) || 0));
+    }
+    if (request.method === 'GET' && pathname.startsWith('/trail/')) {
+      if (!(await sameSecret(pathname.slice(7), env.TRAIL_ID))) return answer(404, { error: 'trail' });
+      return answer(200, await env.TRAIL.get(env.TRAIL.idFromName('free')).show(Number(searchParams.get('after')) || 0));
     }
     return answer(404, { error: 'path' });
   },

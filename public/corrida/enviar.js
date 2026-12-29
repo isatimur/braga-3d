@@ -17,10 +17,9 @@ const post = async (message) => {
   return reply.json();
 };
 
-const time = (at) => new Date(at * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
+const FREE_REPLIES = { kept: 'Точка принята.', old: 'Точка принята.', vague: 'GPS пока неточный, точка не принята.', jump: 'Точка слишком далеко от прошлой, не принята.' };
 const describe = (result) => {
-  if (result.over) return 'Эфир окончен.';
-  if (!result.open) return `Связь есть. Эфир откроется в ${time(result.opensAt)}.`;
+  if (!result.open) return `Связь есть. Свободный режим. ${FREE_REPLIES[result.free] ?? 'Точек пока нет.'}`;
   if (result.finished) return 'Эфир окончен.';
   if (result.last === 'away') return 'Связь есть, но ты далеко от трассы.';
   return `Связь есть. На трассе: ${(result.d / 1000).toFixed(2)} км.`;
@@ -36,7 +35,7 @@ const flush = async () => {
   try {
     const result = await post({ points: batch });
     say(describe(result));
-    if (result.finished || result.over) halt();
+    if (result.open && result.finished) halt();
   } catch (error) {
     waiting = [...batch, ...waiting].slice(-MOST_WAITING);
     say(`${error.message} Точек в очереди: ${waiting.length}.`);
@@ -61,7 +60,7 @@ const halt = () => {
   byId('go').hidden = false;
 };
 
-const gpsTrouble = (error) => say(error.code === 1 ? 'Разреши странице доступ к геопозиции.' : 'GPS пока не видит спутники.');
+const gpsTrouble = (error) => say(error.code === 1 ? 'Доступ к геопозиции закрыт. iPhone: Настройки → Конфиденциальность → Службы геолокации → Сайты Safari → «При использовании». Android: Настройки → Приложения → Chrome → Разрешения → Местоположение. Потом обнови страницу.' : 'GPS пока не видит спутники.');
 
 byId('test').addEventListener('click', () => {
   say('Проверяю.');
@@ -84,11 +83,11 @@ byId('go').addEventListener('click', () => {
 });
 
 byId('stop').addEventListener('click', async () => {
-  if (!confirm('Остановить эфир? Начать его снова не получится.')) return;
+  if (!confirm('Остановить? Во время забега начать эфир снова не получится.')) return;
   try {
     const result = await post({ stop: true });
-    if (result.finished || result.over) halt();
-    say(result.open && !result.finished ? 'Забег ещё не начался, эфир не тронут.' : describe(result));
+    if (result.finished || !result.open) halt();
+    say(!result.open ? 'Отправка остановлена.' : !result.finished ? 'Забег ещё не начался, эфир не тронут.' : describe(result));
   } catch (error) {
     say(`Эфир не остановлен. ${error.message} Нажми ещё раз.`);
   }
@@ -98,7 +97,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && wa
 
 const settings = {
   _type: 'configuration', mode: 3, url: `${SERVER}/send`, auth: true, usePassword: true, username: 'run', password: key,
-  tid: 'TI', deviceId: 'phone', monitoring: 2, locatorInterval: 10, locatorDisplacement: 20, cmd: false, ranging: false,
+  tid: 'TI', deviceId: 'phone', monitoring: 2, locatorInterval: 10, locatorDisplacement: 10, cmd: false, ranging: false,
 };
 byId('app').href = `owntracks:///config?inline=${encodeURIComponent(btoa(JSON.stringify(settings)))}`;
 if (!key) say('В ссылке нет ключа.');

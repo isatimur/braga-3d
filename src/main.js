@@ -3277,6 +3277,11 @@ async function start() {
     await nextFrame();
     mark('ready');
     debug.ready = true;
+    if (params.has('live')) {
+      const [{ createFree }, { areaOf }] = await Promise.all([import('./corrida/free.js'), import('./locate-core.js')]);
+      debug.free = createFree({ scene, camera, rig, project, heightAt, metre: M, bbox: areaOf(CITY), id: params.get('live') });
+      return;
+    }
     if (params.has('corrida')) {
       const { createCorrida } = await import('./corrida/corrida.js');
       corrida = debug.corrida = createCorrida({ scene, camera, rig, project, heightAt, atmosphere, walkProfile, metre: M, liveId: params.get('r') });
