@@ -3,15 +3,14 @@ import './corrida.css';
 import { sign } from './course.js';
 import { serverUrl } from './live.js';
 import { WORDS, clock } from './plan.js';
-import { walked, whereAt } from './trail.js';
+import { secondsPerKm, statusOf, walked, whereAt } from './trail.js';
 import { isInside } from '../locate-core.js';
 import { language, locale } from '../i18n.js';
 
 const ASK_EVERY_MS = 5000;
 const DELAY_S = 12;
-const QUIET_S = 90;
-const PACE_OVER_S = 60;
-const SLOWEST_PACED = 0.5;
+const MOST_LAG_S = 120;
+const PAINT_EVERY_S = 0.5;
 const UP_M = 95;
 const BACK_M = 150;
 const TALL_SCREEN_FURTHER = 1.7;
@@ -71,12 +70,16 @@ export function createFree({ scene, camera, rig, project, heightAt, metre, bbox,
   let following = false;
   let hasFollowed = false;
   let shown = '';
+  let metres = 0;
+  let sincePaint = PAINT_EVERY_S;
   let yaw = 0;
   let turnedAt = null;
   const here = new THREE.Vector3();
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
   const now = () => Date.now() / 1000 + shift;
+  const lag = () => (points.length && info?.heardAt ? THREE.MathUtils.clamp(info.heardAt - points.at(-1)[0], 0, MOST_LAG_S) : 0);
+  const shownAt = () => now() - DELAY_S - lag();
 
   async function ask() {
     try {
@@ -86,12 +89,12 @@ export function createFree({ scene, camera, rig, project, heightAt, metre, bbox,
       const news = await reply.json();
       shift = news.now - Date.now() / 1000;
       const newest = points.at(-1)?.[0] ?? 0;
-      const fresh = news.points.filter(([t]) => t > newest);
-      points = points.concat(fresh).slice(-MOST_DRAWN);
+      const still = news.from === null ? [] : points.filter(([t]) => t >= news.from);
+      points = still.concat(news.points.filter(([t]) => t > newest)).slice(-MOST_DRAWN);
       if (!info?.runner && news.runner) name(news.runner);
       info = news;
       failed = false;
-      if (fresh.length) draw();
+      draw();
     } catch {
       failed = true;
     }
@@ -117,38 +120,32 @@ export function createFree({ scene, camera, rig, project, heightAt, metre, bbox,
       positions.setXYZ(i, p.x, p.y + LINE_UP_M * metre, p.z);
     });
     positions.needsUpdate = true;
+    metres = walked(points);
   }
 
   function status() {
-    if (!info) return missing ? 'missing' : failed ? 'offline' : 'loading';
-    if (!points.length) return 'waiting';
-    const { lat, lon } = whereAt(points, now() - DELAY_S);
-    if (!isInside(lat, lon, bbox)) return 'freeOutside';
-    return now() - info.heardAt > QUIET_S ? 'freeQuiet' : 'freeMoving';
-  }
-
-  function pace() {
-    const t = now() - DELAY_S;
-    const recent = points.filter(([at]) => at > t - PACE_OVER_S && at <= t);
-    if (recent.length < 2) return '–';
-    const speed = walked(recent) / (recent.at(-1)[0] - recent[0][0]);
-    return speed < SLOWEST_PACED ? '–' : clock(1000 / speed);
+    const spot = points.length ? whereAt(points, shownAt()) : null;
+    return statusOf({ hasReply: !!info, isMissing: missing, hasFailed: failed, hasPoints: !!spot, isInside: !!spot && isInside(spot.lat, spot.lon, bbox), heardAgo: now() - (info?.heardAt ?? now()) });
   }
 
   function paint() {
-    const state = status();
-    const words = say(state, { time: clock(Math.max(0, now() - (info?.heardAt ?? now()))), name: info?.runner ?? '' });
+    const words = say(status(), { time: clock(Math.max(0, now() - (info?.heardAt ?? now()))), name: info?.runner ?? '' });
     if (words !== shown) {
       shown = words;
       $('[data-status]').textContent = words;
     }
-    $('[data-at="km"]').textContent = decimal.format(walked(points) / 1000);
-    $('[data-at="pace"]').textContent = pace();
+    const pace = secondsPerKm(points, shownAt());
+    $('[data-at="km"]').textContent = decimal.format(metres / 1000);
+    $('[data-at="pace"]').textContent = pace ? clock(pace) : '–';
   }
 
   function advance(dt) {
-    paint();
-    const spot = points.length ? whereAt(points, now() - DELAY_S) : null;
+    sincePaint += dt;
+    if (sincePaint >= PAINT_EVERY_S) {
+      sincePaint = 0;
+      paint();
+    }
+    const spot = points.length ? whereAt(points, shownAt()) : null;
     const visible = !!spot && isInside(spot.lat, spot.lon, bbox);
     group.visible = visible;
     if (!visible) return;
@@ -156,7 +153,7 @@ export function createFree({ scene, camera, rig, project, heightAt, metre, bbox,
     here.set(p.x, p.y, p.z);
     dot.position.set(p.x, p.y + DOT_M * metre, p.z);
     board?.position.set(p.x, p.y + BOARD_UP_M * metre, p.z);
-    line.geometry.setDrawRange(0, Math.max(0, points.findLastIndex(([at]) => at <= now() - DELAY_S) + 1));
+    line.geometry.setDrawRange(0, Math.max(0, points.findLastIndex(([at]) => at <= shownAt()) + 1));
     if (!turnedAt) turnedAt = here.clone();
     const moved = Math.hypot(here.x - turnedAt.x, here.z - turnedAt.z);
     if (moved > TURNS_AFTER_M * metre) {

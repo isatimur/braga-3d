@@ -56,7 +56,7 @@ updates it automatically.
 - With `?r=<view id>` the page follows a real runner. `corrida-worker/` takes GPS points from the phone, turns them into distance on the course and throws the coordinates away. It is open from 18:50 to 21:15 on the day.
 - Two secrets live only in Cloudflare: `RUN_KEY` (send) and `VIEW_ID` (watch). The Worker is deployed by hand: `npx wrangler deploy` in `corrida-worker/`.
 - `/corrida/enviar.html#<key>` is the runner's own page: it sets up OwnTracks and can send from the browser.
-- `/?live=<trail id>` shows the same person anywhere on the map, outside the race: a marker, a trail and a camera that follows. The Worker keeps the last 720 raw points in a second object (`Trail`) for one day after the last point. Third secret: `TRAIL_ID` (watch). Every `/send` feeds the trail; the race object still takes points only in its window.
+- `/?live=<trail id>` shows the same person anywhere on the map, outside the race: a marker, a trail and a camera that follows. The Worker keeps the last 720 raw points in a second object (`Trail`) for one day after the last point. Third secret: `TRAIL_ID` (watch). The phone sends to `/free` with the same `RUN_KEY`; `/send` stays for the race and stores no coordinates. A pause over 15 minutes starts a new trail. `{stop:true}` to `/free` deletes the trail. The sender page is `/corrida/enviar.html?free#<key>`.
 - Not checked: a real phone and OwnTracks on it, the voices by ear. The start, the finish and the last turn are approximate.
 
 ### Midnight in the square (2026-12-27, branch new-year)

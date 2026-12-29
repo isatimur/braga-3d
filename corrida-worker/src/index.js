@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import route from '../../src/corrida/route.json';
 import { createTracker } from '../../src/corrida/tracker.js';
-import { createTrail } from '../../src/corrida/trail.js';
+import { createTrail, freshPoints } from '../../src/corrida/trail.js';
 
 const MOST_CHARACTERS = 64_000;
 const MOST_POINTS = 400;
@@ -96,24 +96,30 @@ export class Trail extends DurableObject {
 
   async take(message) {
     await this.load();
-    const now = Date.now() / 1000;
-    const points = pointsFrom(message).filter((point) => point?.t <= now + 60 && point?.t > now - KEPT_FOR_MS / 1000).sort((a, b) => a.t - b.t);
-    const results = points.map((point) => this.trail.accept(point));
-    if (!results.includes('kept')) return { last: results.at(-1) ?? null };
-    this.heardAt = now;
-    await this.ctx.storage.put({ state: this.trail.state, heardAt: this.heardAt });
-    await this.ctx.storage.setAlarm(Date.now() + KEPT_FOR_MS);
-    return { last: results.at(-1) };
+    if (message.stop === true) {
+      await this.alarm();
+      return { stopped: true, kept: 0, last: null };
+    }
+    const results = freshPoints(pointsFrom(message), Date.now() / 1000).map((point) => this.trail.accept(point));
+    const kept = results.filter((result) => result === 'kept').length;
+    if (kept) {
+      this.heardAt = Date.now() / 1000;
+      await this.ctx.storage.put({ state: this.trail.state, heardAt: this.heardAt });
+      await this.ctx.storage.setAlarm(Date.now() + KEPT_FOR_MS);
+    }
+    return { stopped: false, kept, last: results.at(-1) ?? null };
   }
 
   async show(after) {
     await this.load();
-    return { now: Date.now() / 1000, runner: this.env.RUNNER, heardAt: this.heardAt, points: this.trail.state.points.filter(([t]) => t > after) };
+    const { points } = this.trail.state;
+    return { now: Date.now() / 1000, runner: this.env.RUNNER, heardAt: this.heardAt, from: points[0]?.[0] ?? null, points: points.filter(([t]) => t > after) };
   }
 
   async alarm() {
     await this.ctx.storage.deleteAll();
-    this.trail = null;
+    await this.ctx.storage.deleteAlarm();
+    this.trail = createTrail();
     this.heardAt = null;
   }
 }
@@ -125,8 +131,9 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const { pathname, searchParams } = new URL(request.url);
     const run = env.RUN.get(env.RUN.idFromName(env.STARTS_AT));
+    const trail = env.TRAIL.get(env.TRAIL.idFromName('free'));
 
-    if (request.method === 'POST' && pathname === '/send') {
+    if (request.method === 'POST' && ['/send', '/free'].includes(pathname)) {
       if (!(await sameSecret(keyFrom(request), env.RUN_KEY))) return answer(401, { error: 'key' });
       const body = await request.text();
       if (body.length > MOST_CHARACTERS) return answer(413, { error: 'size' });
@@ -137,8 +144,8 @@ export default {
         return answer(400, { error: 'json' });
       }
       if (!message || typeof message !== 'object') return answer(400, { error: 'json' });
-      const [result, free] = await Promise.all([run.take(message), env.TRAIL.get(env.TRAIL.idFromName('free')).take(message)]);
-      return answer(200, message._type ? [] : { ...result, free: free.last });
+      const result = await (pathname === '/free' ? trail : run).take(message);
+      return answer(200, message._type ? [] : result);
     }
     if (request.method === 'GET' && pathname.startsWith('/run/')) {
       if (!(await sameSecret(pathname.slice(5), env.VIEW_ID))) return answer(404, { error: 'run' });
@@ -146,7 +153,7 @@ export default {
     }
     if (request.method === 'GET' && pathname.startsWith('/trail/')) {
       if (!(await sameSecret(pathname.slice(7), env.TRAIL_ID))) return answer(404, { error: 'trail' });
-      return answer(200, await env.TRAIL.get(env.TRAIL.idFromName('free')).show(Number(searchParams.get('after')) || 0));
+      return answer(200, await trail.show(Number(searchParams.get('after')) || 0));
     }
     return answer(404, { error: 'path' });
   },
