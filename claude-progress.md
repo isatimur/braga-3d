@@ -23,7 +23,7 @@ updates it automatically.
 - The paving is a grid of large slabs (`CALCADA.plaza`). The model gives the outline of its paved squares, and `streetscape.js` lays them exactly to it. The old map copies of three squares and their outline ribbons fold away (`foldPedestrian` in `src/roads.js`).
 - Congregados stood 2.95 m under the avenue, because it took the lowest ground as its base. `src/fit.js` now accepts `base: { area }`; the church takes the mean of its forecourt.
 - Two older faults: `life.js` and `walk.js` read floors from the light copy of a model when that copy was on screen. Both now read the full one (`src/full-geometry.js`).
-- The close detail, the lamps and the arrival line go to the place at the point a visitor looks at, measured to its map outline (`metresToOutline` in `src/subject-distance.js`). By box alone the Praça took them from the castle keep.
+- The close detail, the lamps and the arrival line go to the place at the point a visitor looks at, measured to its map outline (`metresToOutline` in `src/subject-distance.js`). By box alone the Praça took them from the castle keep. The bandstand stands inside the outline of the Praça, so the Avenida names that spot in `rule.enclave` and wins within 25 m of it.
 - Texts corrected in three languages: the arcade goes back to the 16th century and its building to 1885, only part of Avenida da Liberdade was rebuilt in 2023–2024, the tunnel was extended in 2009.
 - Limits: heights and plants come from photos. A fifth monument in the garden, the memorial of 16 November 2026, is not drawn: we have no exact position. The waltz was not heard by ear. The new Portuguese texts wait for a native reader. A real phone was not tried.
 

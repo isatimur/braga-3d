@@ -234,6 +234,7 @@ avenida.rule = {
   base: { part: 'garden', stat: 'mean' },
   pad: { parts: ['garden'], margin: 3.3 },
   paved: [...ARMS.map(armPaving), ...EAST_SQUARES],
+  enclave: ring(BANDSTAND.at, 25),
   solidSides: [
     ...PAPAL.spikes.map(({ base }) => ({ points: closed(base).map(([x, z]) => [x + PAPAL.at[0], z + PAPAL.at[1]]), widthM: 0.2 })),
     { points: PAPAL.wall, widthM: 0.4 },
