@@ -179,7 +179,9 @@ in `scripts/` import them.
   the camera. `metresToOutline(item, focus)` chooses between places in range: it
   measures on the ground to the map outline, 0 inside. `focus` is the point the
   map camera looks at, or the camera itself on foot. The boxes of neighbours
-  overlap (Praça, Avenida, castle keep); the outlines do not.
+  overlap (Praça, Avenida, castle keep); the outlines do not. A model that stands
+  inside the outline of a neighbour names that spot in `rule.enclave` (a local
+  ring in metres) and wins there: the bandstand of the Avenida on the Praça.
 - `full-geometry.js` (pure) - `fullGeometry(mesh)`: the full model of a mesh
   while its light copy is on screen. Read floors and heights from it.
 - `place-bloom.js` - `bloomScale(seconds, wave)`, `createBloom({ meshes,

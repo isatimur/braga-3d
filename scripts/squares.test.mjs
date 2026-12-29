@@ -365,6 +365,30 @@ test('the close detail goes to the keep when a visitor over the square looks at 
   assert.equal(await opened(eye), 'praca-republica');
 });
 
+test('every carved detail belongs to the place that is chosen when a visitor looks at it', () => {
+  for (const item of detailed) {
+    for (const { kind, matrix } of item.fit.geometry.userData.carvings ?? []) {
+      const [wx, wz] = item.fit.frame.toWorldM(matrix.elements[12], matrix.elements[14]);
+      const at = { x: wx * S, z: wz * S };
+      for (const other of detailed) if (other !== item) assert.ok(metresToOutline(item, at) < metresToOutline(other, at), `${kind} of ${item.data.id} goes to ${other.data.id}`);
+    }
+  }
+});
+
+test('the bandstand takes the close detail back from the square around it', async () => {
+  const [square, avenueItem] = ['praca-republica', 'avenida-central'].map((id) => detailed.find(({ data }) => data.id === id));
+  const slot = createNearestSlot({ items: [square, avenueItem], range: { show: 140, hide: 200 }, metresTo: metresToBox, metresFrom: metresToOutline, open: async () => ({ close() {} }) });
+  const worldAt = (item, x, z) => {
+    const [wx, wz] = item.fit.frame.toWorldM(x, z);
+    return new THREE.Vector3(wx * S, item.fit.pivot.y, wz * S);
+  };
+  const stops = [[worldAt(square, ...WHALE.at), 'praca-republica'], [worldAt(avenueItem, ...BANDSTAND.at), 'avenida-central'], [worldAt(square, ...WHALE.at), 'praca-republica']];
+  for (const [at, id] of stops) {
+    await slot.update(at);
+    assert.equal(slot.shown, id);
+  }
+});
+
 test('a walker beside the castle keep is at the keep, not on the square', () => {
   const keep = detailed.find(({ data }) => data.id === 'torre-menagem');
   for (const [x, z] of keep.fit.frame.outline) {
