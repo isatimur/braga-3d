@@ -17,6 +17,14 @@ updates it automatically.
 
 ## Session Log
 
+### Corrida dos Anéis, a ring run through the old town (2026-12-28, branch feat/rooftop-trials)
+- New walk-mode game in Jogos: eleven rings over 541 m from the Arcada along Rua do Souto, past the Sé, to the Arco da Porta Nova. Logic in `src/ring-run-core.js`, scene and HUD in `src/ring-run.js`, lazy-loaded from `src/main.js`.
+- The best run is kept in localStorage as a ghost with the route signature, so a moved route drops old ghosts. Each ring shows the gap to the ghost.
+- Rings that fall in blocked space snap to the nearest free spot when they become the next target, because far collider areas read as blocked until they stream in. Leaving the route is measured to the leg between rings.
+- League entry `aneis` (lower time wins, 60 to 3600 s). The scores worker must be redeployed before the city board accepts it.
+- Rooftop running was the first idea; the walk surface holds paving only, so it waits for roofs in the walk surface.
+- Limits: medal times come from a scripted run, not a person. The Portuguese texts wait for a native reader. A real phone was not tried.
+
 ### Santa Bárbara garden, the old palace and the castle keep rebuilt (2026-12-28, branch places-garden-tower)
 - Fourth step of `docs/specs/places-wow-v1.md`. The garden follows drone photos of 27 April 2019: two levels, eight paths, 23 beds with box hedges, clipped trees, the stepped fountain with the statue of 2023, the retaining wall with its steps, the four moved arches and the carved stones by the path. The palace has its medieval range, tower and tiled wings.
 - Near the garden the page loads about 210,000 triangles of flowers, leaves and stone (`src/models/garden-carving.js`). The flowers take the colours of the season. On the map they open at once; for a walker they wait, and open outwards from the fountain when the walker is within 30 m of it (`src/place-bloom.js`).

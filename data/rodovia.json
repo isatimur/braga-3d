@@ -11,6 +11,7 @@
     "greet": { "pt": "Seis pessoas do centro, cada uma com um jogo", "en": "Six people of the old town, each with a game", "ru": "Шесть жителей центра, у каждого своя игра", "reviewed": false },
     "away": { "pt": "Os vizinhos não apareceram. Tenta mais tarde.", "en": "The neighbours did not come. Try again later.", "ru": "Соседи не вышли. Попробуй позже.", "reviewed": false },
     "chestnuts": {"pt": "Leva cinco cartuchos aos vizinhos antes que arrefeçam", "en": "Ride five paper cones to the neighbours before they go cold", "ru": "Развези соседям пять кульков, пока каштаны не остыли", "reviewed": false},
+    "rings": {"pt": "Corre da Arcada ao Arco da Porta Nova, pela Rua do Souto e pela Sé", "en": "Sprint from the Arcada to the Arco da Porta Nova, along Rua do Souto and past the Sé", "ru": "Пробеги от Аркады до арки Порта-Нова по Руа-ду-Соуту мимо Собора", "reviewed": false},
     "cafe": { "pt": "Um café onde podes entrar", "en": "A café you can walk into", "ru": "Кофейня, куда можно войти", "reviewed": false },
     "history": { "pt": "Percursos com uma tarefa em cada paragem", "en": "Walks with a task at every stop", "ru": "Прогулки с заданием на каждой остановке", "reviewed": false },
     "closed": { "pt": "O parque não abriu. Tenta outra vez.", "en": "The park did not open. Try again.", "ru": "Парк не открылся. Попробуй ещё раз.", "reviewed": false },
@@ -74,6 +75,7 @@
       "claps": { "pt": "Marta: palmas", "en": "Marta: claps", "ru": "Марта: хлопки", "reviewed": false },
       "passas": {"pt": "Doze passas", "en": "Twelve raisins", "ru": "Двенадцать изюминок", "reviewed": false},
       "castanhas": {"pt": "Castanhas a correr", "en": "Hot chestnut run", "ru": "Горячая доставка", "reviewed": false},
+      "aneis": {"pt": "Corrida dos Anéis", "en": "Ring run", "ru": "Забег через кольца", "reviewed": false},
       "keepups": { "pt": "Dinis: toques na bola", "en": "Dinis: keep-ups", "ru": "Динис: чеканка", "reviewed": false }
     }
   },
@@ -138,6 +140,22 @@
     "first": { "pt": "Ganhaste a corrida!", "en": "You won the race!", "ru": "Ты победил в гонке!", "reviewed": false },
     "place": { "pt": "Lugar {n} de {total}", "en": "Place {n} of {total}", "ru": "Место {n} из {total}", "reviewed": false },
     "lost": { "pt": "Sem ligação aos outros. A tua subida continua.", "en": "No link to the others. Your climb goes on.", "ru": "Нет связи с другими. Твой подъём продолжается.", "reviewed": false }
+  },
+  "aneis": {
+    "ready": { "pt": "Passa o primeiro anel para partir", "en": "Run through the first ring to start", "ru": "Пробеги первое кольцо, и время пойдёт", "reviewed": false },
+    "goal": { "pt": "Onze anéis até ao Arco da Porta Nova. Shift para correr.", "en": "Eleven rings to the Arco da Porta Nova. Hold Shift to sprint.", "ru": "Одиннадцать колец до арки Порта-Нова. Shift: бег.", "reviewed": false },
+    "help": { "pt": "Passa pelos anéis, por ordem", "en": "Run through the rings in order", "ru": "Пробеги кольца по порядку", "reviewed": false },
+    "go": { "pt": "Vai!", "en": "Go!", "ru": "Вперёд!", "reviewed": false },
+    "status": { "pt": "⏱ {time} s · anel {n} de {total}", "en": "⏱ {time} s · ring {n} of {total}", "ru": "⏱ {time} с · кольцо {n} из {total}", "reviewed": false },
+    "gap": { "pt": "{gap} s", "en": "{gap} s", "ru": "{gap} с", "reviewed": false },
+    "ghost": { "pt": "O teu fantasma corre contigo: {time} s", "en": "Your ghost runs with you: {time} s", "ru": "Твой призрак бежит рядом: {time} с", "reviewed": false },
+    "done": { "pt": "Chegaste ao Arco!", "en": "You reached the Arco!", "ru": "Ты у арки!", "reviewed": false },
+    "time": { "pt": "{time} s", "en": "{time} s", "ru": "{time} с", "reviewed": false },
+    "record": { "pt": "Novo recorde: {time} s", "en": "New record: {time} s", "ru": "Новый рекорд: {time} с", "reviewed": false },
+    "lost": { "pt": "Saíste do percurso", "en": "You left the route", "ru": "Ты сошёл с маршрута", "reviewed": false },
+    "again": { "pt": "Tenta outra vez no menu Jogos", "en": "Try again from the Games menu", "ru": "Попробуй ещё раз в меню «Игры»", "reviewed": false },
+    "fact": { "pt": "Este arco nunca teve portas. Daí a pergunta a quem deixa a porta aberta: «És de Braga?»", "en": "This arch never had doors. So people ask someone who leaves a door open: \"Are you from Braga?\"", "ru": "У этой арки никогда не было дверей. Поэтому тому, кто не закрыл дверь, говорят: «Ты что, из Браги?»", "reviewed": false },
+    "off": { "pt": "A corrida não pôde começar aqui", "en": "The run could not start here", "ru": "Забег здесь не запустился", "reviewed": false }
   },
   "games": {
     "climb": {

@@ -68,7 +68,7 @@ test('every player gets an own name, also when two ask for the same', () => {
 
 test('impossible results do not enter and leave no player behind', () => {
   const { league, sql } = open();
-  for (const run of [{ game: 'skate', n: -1 }, { game: 'skate', n: '900' }, { game: 'skate', n: 1.5 }, { game: 'penalty', n: 6 }, { game: 'crux-easy', n: 4000 }, { game: 'chess', n: 1 }, { game: 'toString', n: 1 }, {}]) assert.ok(league.score('a', run).refused, JSON.stringify(run));
+  for (const run of [{ game: 'skate', n: -1 }, { game: 'skate', n: '900' }, { game: 'skate', n: 1.5 }, { game: 'penalty', n: 6 }, { game: 'crux-easy', n: 4000 }, { game: 'aneis', n: 30 }, { game: 'aneis', n: 3601 }, { game: 'chess', n: 1 }, { game: 'toString', n: 1 }, {}]) assert.ok(league.score('a', run).refused, JSON.stringify(run));
   assert.equal(sql('SELECT COUNT(*) AS n FROM players')[0].n, 0);
 });
 
