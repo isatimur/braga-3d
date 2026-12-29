@@ -97,5 +97,9 @@ export const WORDS = {
   over: text('O direto terminou.', 'The live run is over.', 'Эфир окончен.'),
   loading: text('A ligar ao direto.', 'Connecting to the live run.', 'Подключаемся к эфиру.'),
   missing: text('Esta ligação não abre nenhum direto. Pede-a outra vez.', 'This link opens no live run. Ask for it again.', 'По этой ссылке эфира нет. Попроси прислать её ещё раз.'),
+  follow: text('Seguir', 'Follow', 'Следить'),
+  freeMoving: text('Último sinal há {time}. A imagem tem um atraso de 12 segundos.', 'Last signal {time} ago. The picture is 12 seconds late.', 'Последний сигнал {time} назад. Картинка отстаёт на 12 секунд.'),
+  freeQuiet: text('Sem sinal há {time}. A marca fica no último lugar conhecido.', 'No signal for {time}. The marker stays at the last known place.', 'Нет сигнала {time}. Метка стоит на последнем известном месте.'),
+  freeOutside: text('{name} está agora fora do mapa de Braga.', '{name} is outside the Braga map now.', '{name} сейчас за пределами карты Браги.'),
   offline: text('Sem ligação ao direto. Vamos tentar outra vez.', 'No connection to the live run. We will try again.', 'Нет связи с эфиром. Пробуем ещё раз.'),
 };

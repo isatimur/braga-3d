@@ -6,8 +6,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
-  "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }],
+  "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }, { "name": "TRAIL", "class_name": "Trail" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }, { "tag": "v2", "new_sqlite_classes": ["Trail"] }],
   "vars": {
     "ALLOWED_ORIGINS": "https://braga-3d.com",
     "RUNNER": "Timur",

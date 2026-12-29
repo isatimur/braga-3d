@@ -31,6 +31,27 @@ function unwrap(angles) {
   return out;
 }
 
+export function sign(text, colour = '#ff5a1f') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = colour;
+  pen.beginPath();
+  pen.roundRect(4, 4, 248, 120, 28);
+  pen.fill();
+  pen.fillStyle = '#14192b';
+  pen.font = '700 72px system-ui, sans-serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(text, 128, 68, 220);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: true, depthTest: false, fog: false }));
+  sprite.renderOrder = 6;
+  return sprite;
+}
+
 export function createCourse({ project, heightAt, metre, startSign, finishSign, km: unit }) {
   const raw = route.points.map(([lat, lon]) => project(lat, lon));
   const xs = smoothed(raw.map((p) => p.x), SMOOTH_POINTS);
@@ -74,27 +95,6 @@ export function createCourse({ project, heightAt, metre, startSign, finishSign, 
     mesh.frustumCulled = false;
     mesh.renderOrder = 5;
     return mesh;
-  }
-
-  function sign(text, colour = '#ff5a1f') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 128;
-    const pen = canvas.getContext('2d');
-    pen.fillStyle = colour;
-    pen.beginPath();
-    pen.roundRect(4, 4, 248, 120, 28);
-    pen.fill();
-    pen.fillStyle = '#14192b';
-    pen.font = '700 72px system-ui, sans-serif';
-    pen.textAlign = 'center';
-    pen.textBaseline = 'middle';
-    pen.fillText(text, 128, 68, 220);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: true, depthTest: false, fog: false }));
-    sprite.renderOrder = 6;
-    return sprite;
   }
 
   const group = new THREE.Group();

@@ -2138,6 +2138,22 @@
       "notes": "Not tried with a real phone or OwnTracks. The voices were not heard by ear."
     },
     {
+      "id": "corrida-free",
+      "priority": 101,
+      "area": "walk",
+      "title": "A live position anywhere on the map",
+      "user_visible_behavior": "A private link /?live=<id> shows where a person is now: a marker with the name, the trail walked, distance and pace. The camera follows; a drag frees it and Follow returns.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/corrida.test.mjs"
+      ],
+      "evidence": [
+        "2026-12-29: a local Worker took 47 simulated points, one of them in the OwnTracks format; headless Chrome at desktop and phone size in ru and pt showed the marker, the trail, 0.46 km and a pace; pictures viewed"
+      ],
+      "notes": "Not tried with a real phone or OwnTracks."
+    },
+    {
       "id": "bom-jesus-rebuilt",
       "priority": 101,
       "area": "landmarks",

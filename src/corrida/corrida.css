@@ -10,6 +10,7 @@ body.corrida > :not(#app):not(.cr):not(script) { display: none !important; }
 .cr .cr-main { background: #e8480f; font-weight: 700; }
 .cr .cr-main:hover { background: #ff5a1f; }
 .cr.is-on { pointer-events: auto; }
+.cr.cr-loose { pointer-events: none; }
 .cr-top, .cr-cue, .cr-bottom { visibility: hidden; }
 .cr.is-on :is(.cr-top, .cr-cue, .cr-bottom) { visibility: visible; }
 .cr-top { position: absolute; top: 20px; left: 20px; display: flex; gap: 24px; padding: 12px 20px; border-radius: 16px; background: rgb(12 16 32 / .78); }
@@ -47,5 +48,6 @@ body.corrida > :not(#app):not(.cr):not(script) { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .cr-breath i { animation: none; } }
 .cr-status { color: #ffc7ae; }
 .cr[data-live="true"] :is([data-play], [data-speeds], [data-plans], [data-voice]) { display: none; }
+.cr-free { inset: auto auto 20px 20px; }
 .cr[data-live="true"] .cr-profile { cursor: default; }
 .cr[data-live="true"] .cr-cue { border-left: 0; box-shadow: inset 0 3px #ff5a1f; }

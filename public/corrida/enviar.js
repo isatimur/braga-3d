@@ -3,6 +3,8 @@ const SERVER = LOCAL_HOSTS.includes(location.hostname) ? 'http://127.0.0.1:8877'
 const SEND_EVERY_MS = 8000;
 const MOST_WAITING = 400;
 const key = location.hash.slice(1);
+const IS_FREE = new URLSearchParams(location.search).has('free');
+const PATH = IS_FREE ? '/free' : '/send';
 const byId = (id) => document.getElementById(id);
 const say = (line) => { byId('state').textContent = line; };
 let waiting = [];
@@ -11,20 +13,25 @@ let lock = null;
 let isSending = false;
 
 const post = async (message) => {
-  const reply = await fetch(`${SERVER}/send`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify(message) });
+  const reply = await fetch(`${SERVER}${PATH}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify(message) });
   if (reply.status === 401) throw new Error('Ключ не подошёл. Открой ссылку целиком.');
   if (!reply.ok) throw new Error('Сервер не ответил.');
   return reply.json();
 };
 
 const time = (at) => new Date(at * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' });
-const describe = (result) => {
+const NOT_KEPT = { soon: 'Жду следующую точку.', vague: 'GPS пока неточный, точка не принята.', jump: 'Точка далеко от прошлой. Жду следующую.', old: 'Эта точка уже есть.', broken: 'Точка без координат.' };
+const STOPPED = 'Показ остановлен. Нажми «Начать показ и проверить GPS», чтобы начать снова.';
+const describeFree = (result) => (result.stopped ? STOPPED : result.kept ? `Связь есть. Принято точек: ${result.kept}.` : `Связь есть. ${NOT_KEPT[result.last] ?? 'Точек пока нет.'}`);
+const describeRace = (result) => {
   if (result.over) return 'Эфир окончен.';
   if (!result.open) return `Связь есть. Эфир откроется в ${time(result.opensAt)}.`;
   if (result.finished) return 'Эфир окончен.';
   if (result.last === 'away') return 'Связь есть, но ты далеко от трассы.';
   return `Связь есть. На трассе: ${(result.d / 1000).toFixed(2)} км.`;
 };
+
+const describe = IS_FREE ? describeFree : describeRace;
 
 const toPoint = ({ coords, timestamp }) => ({ t: timestamp / 1000, lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy });
 
@@ -61,13 +68,14 @@ const halt = () => {
   byId('go').hidden = false;
 };
 
-const gpsTrouble = (error) => say(error.code === 1 ? 'Разреши странице доступ к геопозиции.' : 'GPS пока не видит спутники.');
+const HOW_TO_ALLOW = 'Доступ к геопозиции закрыт. iPhone: Настройки → Конфиденциальность → Службы геолокации → Сайты Safari → «При использовании». Android: Настройки → Приложения → Chrome → Разрешения → Местоположение. Потом обнови страницу.';
+const gpsTrouble = (error) => say(error.code === 1 ? HOW_TO_ALLOW : 'GPS пока не видит спутники.');
 
 byId('test').addEventListener('click', () => {
   say('Проверяю.');
   navigator.geolocation.getCurrentPosition(async (position) => {
     try {
-      const result = await post({ points: [toPoint(position)] });
+      const result = await post({ start: IS_FREE, points: [toPoint(position)] });
       say(`${describe(result)} Точность GPS ${Math.round(position.coords.accuracy)} м.`);
     } catch (error) {
       say(error.message);
@@ -75,8 +83,18 @@ byId('test').addEventListener('click', () => {
   }, gpsTrouble, { enableHighAccuracy: true, timeout: 20000 });
 });
 
-byId('go').addEventListener('click', () => {
+byId('go').addEventListener('click', async () => {
   byId('go').hidden = true;
+  waiting = [];
+  if (IS_FREE) {
+    try {
+      await post({ start: true });
+    } catch (error) {
+      byId('go').hidden = false;
+      say(`Показ не начат. ${error.message} Нажми ещё раз.`);
+      return;
+    }
+  }
   say('Ищу спутники.');
   keepAwake();
   watching = navigator.geolocation.watchPosition((position) => { waiting.push(toPoint(position)); }, gpsTrouble, { enableHighAccuracy: true, maximumAge: 0 });
@@ -84,9 +102,15 @@ byId('go').addEventListener('click', () => {
 });
 
 byId('stop').addEventListener('click', async () => {
-  if (!confirm('Остановить эфир? Начать его снова не получится.')) return;
+  if (!confirm(IS_FREE ? 'Остановить и удалить след?' : 'Остановить эфир? Начать его снова не получится.')) return;
   try {
     const result = await post({ stop: true });
+    if (result.stopped) {
+      halt();
+      waiting = [];
+      say('Показ остановлен, след удалён. OwnTracks может слать дальше: сервер не примет точки, пока ты не начнёшь снова.');
+      return;
+    }
     if (result.finished || result.over) halt();
     say(result.open && !result.finished ? 'Забег ещё не начался, эфир не тронут.' : describe(result));
   } catch (error) {
@@ -97,8 +121,14 @@ byId('stop').addEventListener('click', async () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && watching !== null) keepAwake(); });
 
 const settings = {
-  _type: 'configuration', mode: 3, url: `${SERVER}/send`, auth: true, usePassword: true, username: 'run', password: key,
-  tid: 'TI', deviceId: 'phone', monitoring: 2, locatorInterval: 10, locatorDisplacement: 20, cmd: false, ranging: false,
+  _type: 'configuration', mode: 3, url: `${SERVER}${PATH}`, auth: true, usePassword: true, username: 'run', password: key,
+  tid: 'TI', deviceId: 'phone', monitoring: 2, locatorInterval: 10, locatorDisplacement: 10, cmd: false, ranging: false,
 };
 byId('app').href = `owntracks:///config?inline=${encodeURIComponent(btoa(JSON.stringify(settings)))}`;
+if (IS_FREE) {
+  document.title = 'Где я сейчас';
+  document.querySelector('h1').textContent = 'Где я сейчас';
+  byId('stop').textContent = 'Остановить и удалить след';
+  byId('test').textContent = 'Начать показ и проверить GPS';
+}
 if (!key) say('В ссылке нет ключа.');
