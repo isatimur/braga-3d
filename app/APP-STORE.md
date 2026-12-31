@@ -38,7 +38,7 @@ A PLACE EVERY DAY
 Each day the app shows you one place and takes you there on foot. The Today tab lists events in the city.
 
 PLAY IN THE CITY
-Carry hot chestnuts through the old town, skate, climb, take penalties and train at the bars in the Parque da Rodovia. Hunt for azulejo tiles. Visit the Maria Luísa café. Choose your character and collect finds in your backpack. Your results stay on your phone, unless you send a friend a challenge link.
+Carry hot chestnuts through the old town, run through the rings against the clock, skate, climb, take penalties and train at the bars in the Parque da Rodovia. Hunt for azulejo tiles. Visit the Maria Luísa café. Choose your character and collect finds in your backpack. Your results stay on your phone, unless you send a friend a challenge link.
 
 MEET THE NEIGHBOURS
 Talk to six characters in the old town: a street musician, a chestnut seller, a student and more. A coder at a tower window answers what you type. All of them are fictional. Every answer is written ahead of time: no AI and no person writes to you. The voices are recordings made with AI.
@@ -69,42 +69,45 @@ Map data © OpenStreetMap contributors. Terrain: Copernicus DEM.
 ## Review notes
 
 GUIDELINE 2.5.19 (rejection of build 1)
-You were right. Build 1 contained the code of a voice and text chat between nearby users. It is a trial on our website, and the app had no button for it. Build 2 does not contain that code. It has no microphone permission. Users cannot talk or write to each other in the app. The only thing they publish there is drawn ornaments, with an optional name, on a Christmas tree.
-We also removed other website features that the app did not offer: the AI guide, the map report form, the online score table, live climbing races, the route editor, the kiosk mode, live aircraft and news headlines.
+You were right. Build 1 contained the code of a voice and text chat between nearby users, a trial on our website. The app had no button for it. Build 3 does not contain that code and has no microphone permission. Users cannot talk or write to each other in the app. They can publish only drawn ornaments, with an optional name, on a Christmas tree.
+We also removed other website features: the AI guide, the map report form, the online score table, live climbing races, live runs, the route editor, the kiosk mode, live aircraft and news headlines.
 
 ABOUT THE APP
-A 3D model of the city of Braga, Portugal. The city centre and the walk mode are inside the app and work with no network. No sign-in. Please hold the phone upright.
+A 3D model of Braga, Portugal. The city centre and walk mode work with no network. No sign-in. Please hold the phone upright.
 
-ON THE MAP (first screen)
-- Tap a place for its story, photos and videos. "Search" finds places.
+FIRST SCREEN
+A picture of Braga; drag the sun to change the time of day. Play: games. Walk: the cathedral street. Map: the city from above. Learn: five phrases. Today's event is below. After a tap the 3D city grows around the visitor.
+
+ON THE MAP
+- Tap a place for its story, photos and videos, or use "Search".
 - "B", top left: History (later "Story", 2,000 years of Braga), Routes, Game (find azulejo tile pieces), Stamp book, Backpack, Legend, Map layers (wider city, extra houses, street details, timetable buses), Share, Postcard, Effects (on or off), language (English, Portuguese, Russian).
-- Top right: time, season and weather. Below it: Games, Cinema (a film of the city), your position, layers, compass.
+- Top right: time, season and weather. Below it: Games, Cinema (a city film), your position, layers, compass.
 - Card above the tabs: the place of the day, with "Walk here".
-- Tabs: Map; Walk; Today (events); Learn (stamp book with traditions and the Portuguese words you find, read aloud by "Listen"); Offline (extra packs; "Saved" after a download).
+- Tabs: Map; Walk; Today (events); Learn (stamp book with traditions and the words you find, read aloud by "Listen"); Offline (extra packs; "Saved" after a download).
 
 IN WALK MODE
 - Drag the round pad to move, the view to look around.
-- "Radio", top left: live Portuguese stations, after a tap.
+- "Radio", top left: Portuguese stations.
 - "...", top right: Character, and Transport (bicycles, skateboard, e-scooter).
 - "Stroke": near cats and dogs.
-- "Talk" appears near six fictional neighbours (see Games) and near the coder's window. A tap on that window on the map opens the same panel. The coder takes typed text. All answers are scripted in the app: no server, AI or person. No text leaves the phone. The characters' voices are recordings made with AI.
-- To find the coder: on the map, search for "Holiday Inn". The tower is about 170 m west of it. Put its west side in the middle of the map, then tap "Walk".
+- "Talk" appears near six fictional neighbours (see Games) and near the coder's window. The coder takes typed text. All answers are scripted in the app: no server, AI or person. No text leaves the phone. The voices are recordings made with AI.
+- To find the coder: on the map, search for "Holiday Inn". Put the west side of the tower about 170 m west of it in the middle of the map, then tap "Walk".
 
 GAMES (controller button)
-Christmas tree, Carousel, Ferris wheel (listed until 6 January); climbs, pull-ups, push-ups, leg raises, skate line, penalties; Neighbours (takes you to them); hot chestnut run; Maria Luísa café; Azulejo; history routes. "Challenge a friend" in a result table makes a link with the result, the day and a random name. That link and "Share" links open our website, not the app.
+Christmas tree, Carousel, Ferris wheel (listed until 6 January); climbs, pull-ups, push-ups, leg raises, skate line, penalties; Neighbours (takes you to them); hot chestnut run; ring run; Maria Luísa café; Azulejo; history routes. In the Christmas season also "Twelve raisins": eat one on each chime, then fireworks. On New Year's Eve this show starts by itself. "Challenge a friend" in a result table makes a link with the result, the day and a random name. These links open our website.
 
 CONTENT FROM USERS: CHRISTMAS ORNAMENTS
-Games, "Christmas tree" opens the drawing pad. So does "Ornament" near the tree in walk mode. After 7 January the tree takes no new ornaments, and "Ornament" opens only the report list. The tree leaves the app after 10 January. Ornaments come from One Tree (xmas-tree.online), our own service.
+Games, "Christmas tree" opens the drawing pad. So does "Ornament" near the tree in walk mode. After 7 January "Ornament" opens only the report list. The tree leaves the app after 10 January. Ornaments come from One Tree (xmas-tree.online), our own service.
 - OpenAI's moderation service checks each drawing and name first. The pad says so above "Hang it on the tree" and asks the user to agree by tapping it. Then drawing, name and country are public.
-- To report one: "Report an ornament" at the bottom of the pad, pick it, "Send report". It disappears at once for that user, and for everyone after three reports, when the developer gets an alert.
-- With no accounts, profiles or messages, there is no user to block. We can remove any ornament and pause new ones.
+- To report one: "Report an ornament" at the bottom of the pad, pick it, "Send report". It disappears at once for that user, and for all after three reports; then we get an alert.
+- There are no accounts or messages, so no user to block. We can remove any ornament and pause new ones.
 - Deletion or other requests: https://braga-3d.com/privacy#support.
 
 ONLINE SERVICES
-Wider map and photos: braga-3d.com. Weather: Open-Meteo. Fonts: Google Fonts. Videos and their still images: YouTube. Radio: the stations. Ornaments: One Tree. Some links open other websites: maps, event pages, sources and licences.
+Wider map and photos: braga-3d.com. Weather: Open-Meteo. Fonts: Google Fonts. Videos: YouTube. Radio: the stations. Ornaments: One Tree. Some links open other websites.
 
 PERMISSIONS
-- Location: only after a tap on the position button. The position stays on the phone.
+- Location: after a tap on the position button. It stays on the phone.
 - Add to photos: only when the user saves a postcard with "Save Image".
 
 ## Internal: do not paste into App Store Connect
@@ -113,6 +116,7 @@ The promotional text holds until 6 January 2027. Then the market, the carousel, 
 The App Privacy answers must cover what One Tree keeps: the drawing, the optional name, the country, and a coded form of
 the IP address with each ornament and each report.
 
+App Store Connect takes at most 4,000 characters of review notes.
 When you add a feature, describe it here and in App Store Connect before the build goes to review.
 `node scripts/check-app-build.mjs` runs in `app/build-web.sh` and stops a build that holds a website-only feature
 (`TRIAL_MODULES` in `scripts/app-trials.mjs`). Add each new website-only module to that list.

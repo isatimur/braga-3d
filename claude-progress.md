@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### iPhone app, build 3 (2026-12-31, branch app-build-3)
+- The app gets the light home screen, the faster start, the rebuilt landmarks, the ring run and the New Year show.
+- The live-run pages (`src/corrida/`, `public/corrida/`) stay out of the app. They have no button, and Apple rejected build 1 for hidden features (guideline 2.5.19). `TRIAL_MODULES` and `check-app-build.mjs` now cover them.
+- The review notes in `app/APP-STORE.md` describe the new first screen and fit the 4,000 characters of App Store Connect.
+- Checked in the iPhone 17 Pro Max simulator: the map, a walk and climbing open from the home screen, and the workers build the landmarks. A real iPhone was not tried.
+
 ### The city starts where the visitor is (2026-12-31, branch start-fast)
 - Steps 2 to 4 of `docs/specs/home-first-v1.md`. Map, Walk and the games with their own place build that place first. The far city follows, and a park game does not load it until the visitor opens the map or a panel, or walks 400 m away.
 - Web workers build the landmark models. Schools, trees, the street and the far houses are built in short slices.
