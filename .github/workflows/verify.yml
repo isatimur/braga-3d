@@ -78,6 +78,10 @@ jobs:
         env:
           PLAYWRIGHT_CORE: ${{ github.workspace }}/node_modules/playwright-core/index.mjs
         run: node scripts/check-walk.mjs --base "http://localhost:$PORT/" --budget only
+      - name: home screen on a phone
+        env:
+          PLAYWRIGHT_CORE: ${{ github.workspace }}/node_modules/playwright-core/index.mjs
+        run: node scripts/check-home.mjs --base "http://localhost:$PORT/"
       - if: failure()
         run: cat preview.log || true
 

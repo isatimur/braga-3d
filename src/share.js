@@ -163,7 +163,7 @@ export const publicUrl = () => (IN_APP ? new URL(`${location.search}${location.h
 
 function appUrl() {
   const u = publicUrl();
-  for (const k of ['embed', 'ui', 'intro', 'fx', ...CAMPAIGN_KEYS]) u.searchParams.delete(k);
+  for (const k of ['embed', 'ui', 'intro', 'fx', 'view', ...CAMPAIGN_KEYS]) u.searchParams.delete(k);
   const h = hashParams().toString();
   u.hash = h ? `#${h}` : '';
   return u.href.replace(/\?(?=#|$)/, '');

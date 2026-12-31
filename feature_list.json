@@ -2253,6 +2253,25 @@
         "2026-12-29: npm run verify exits 0; fresh reviews of code, texts and tests, all confirmed findings fixed"
       ],
       "notes": "Heights and plants come from photos. The memorial of 16 November 2026 is not drawn, because we have no exact position. The waltz was not heard by ear. Portuguese texts await a native reader. A real phone was not tried."
+    },
+    {
+      "id": "home-first",
+      "priority": 107,
+      "area": "start",
+      "title": "A light home screen on phones, without 3D",
+      "user_visible_behavior": "A phone at the plain address opens a picture of Braga at the present time of day. The visitor drags the sun and the city goes from morning to night. Play, Walk, Map, Learn and today's event are one tap away. Learn and Today never load the city; Play, Walk and Map load it behind the picture. The picture turns into the real city from the same camera. Back and the menu return home, and the last choice can be continued. Shared links and desktop go straight to the 3D city.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/home.test.mjs",
+        "node scripts/check-home.mjs",
+        "node scripts/check-a11y.mjs --pages \"home,home play,home learn\""
+      ],
+      "evidence": [
+        "2026-12-31: emulated Pixel 7, CPU four times slower, 10 Mbit/s: home screen in 1.1 s with 0.5 MB; Learn and the list of games 0.2 s after a tap",
+        "2026-12-31: headless Chrome drove home to the map, a walk and four games and back again; three languages, a 320 px phone, reduced motion, offline and no WebGL tried; screenshots viewed"
+      ],
+      "notes": "The map still takes 15.8 s and a walk 21.3 s after the tap on that slow phone; steps 2 and 3 of docs/specs/home-first-v1.md are for this. A real phone was not tried. The Portuguese texts wait for a native reader."
     }
   ]
 }

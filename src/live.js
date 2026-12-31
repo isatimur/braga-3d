@@ -17,6 +17,7 @@
 import { t, locale } from './i18n.js';
 import { mountTool } from './ui.js';
 import { CITY, cityT } from './city.js';
+import { handoff } from './home/handoff.js';
 
 // The weather point and the zone come from cities/<id>.json (weather,
 // timezone); read lazily, the config loads before start().
@@ -483,7 +484,7 @@ export function createLive({ atmosphere, weather, reducedMotion = false, onPersi
   const startWeather = hWeather || sWeather;
   if (startWeather && startWeather !== 'clear') weather.set(startWeather, { instant: true });
   ui?.setWeather(weather.name, false);
-  const wantLive = hash.get('live') === '1' || hash.get('time') === 'live' || (hash.get('live') !== '0' && !hash.get('time') && !hash.get('weather') && (read('braga-live') === '1' || (CITY.default_live === true && read('braga-live') === null && !sWeather)));
+  const wantLive = hash.get('live') === '1' || hash.get('time') === 'live' || (hash.get('live') !== '0' && !hash.get('time') && !handoff.start?.chosenSky && !hash.get('weather') && (read('braga-live') === '1' || (CITY.default_live === true && read('braga-live') === null && !sWeather)));
   if (wantLive) {
     // instant on load: no blend from the default sunset
     live = true;
