@@ -1,20 +1,9 @@
 import { language, t } from './i18n.js';
 import { CRUX_ROUTES } from './rodovia-play-core.js';
 import { starsFor, WORKOUTS } from './workout-core.js';
+import { GAME_ICONS as ICONS, GAMES_SVG, PARK_GAMES } from './game-list.js';
 import './games-menu.css';
 
-const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" /></svg>`;
-export const GAMES_SVG = svg('M7.5 7h9a5 5 0 0 1 4.9 4l1 4.6a2.6 2.6 0 0 1-4.6 2.1L15.6 15H8.4l-2.2 2.7a2.6 2.6 0 0 1-4.6-2.1l1-4.6a5 5 0 0 1 4.9-4zM8 9.4v3.4M6.3 11.1h3.4M15.4 12.2h.01M17.6 10h.01');
-const ICONS = {
-  climb: svg('M9 21 7 9l3-6h5l2 5-1 13M11 8h.01M14 11h.01M10.5 14h.01M14 17h.01'),
-  crux: svg('M4 20 10 9l3 4 3-6 5 13zM10 9V3l5 2-5 2'),
-  workout: svg('M4 21V4M20 21V4M4 5h16M9.5 5v4M14.5 5v4M9.5 9l1 3v5M14.5 9l-1 3v5M12 8.2a1.3 1.3 0 1 0 .01 0M10.5 12h3'),
-  skate: svg('M3 9c1.5 2 2.5 2.5 4.5 2.5h9c2 0 3-.5 4.5-2.5M8 15.5a1.5 1.5 0 1 0 .01 0M16 15.5a1.5 1.5 0 1 0 .01 0M8 11.5v3M16 11.5v3'),
-  tree: svg('M12 2.5 7.5 9h2L6 14h2.5L5 18.5h14L15.5 14H18l-3.5-5h2zM12 18.5v3'),
-  carousel: svg('M3 9c2-3.5 5.5-5 9-6 3.5 1 7 2.5 9 6zM12 9v12M6.5 9v8M17.5 9v8M4 21h16M5 14.5h3M16 13h3'),
-  wheel: svg('M12 3.5a8 8 0 1 0 .01 0M12 3.5v16M4 11.5h16M6.3 5.8l11.4 11.4M17.7 5.8 6.3 17.2M12 11.5 8 21.5M12 11.5l4 10'),
-  penalty: svg('M12 3a9 9 0 1 0 .01 0M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 8.2V3.2M15.6 10.8l4.9-1.5M14.2 15l3 4.2M9.8 15l-3 4.2M8.4 10.8 3.5 9.3'),
-};
 const text = (line) => line[language] ?? line.en;
 const el = (tag, cls, content) => {
   const n = document.createElement(tag);
@@ -100,7 +89,7 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
       crux: CRUX_ROUTES.map((route, level) => ({ route, won: save.crux[level]?.stars ?? 0 })),
       workout: WORKOUTS.map((route, level) => ({ route, won: starsFor(save.workout[level] ?? 0) })),
     };
-    for (const id of ['climb', 'crux', 'workout', 'skate', 'penalty']) {
+    for (const id of PARK_GAMES) {
       const lines = doc.games[id];
       if (!lines) continue;
       const item = el('li');
@@ -205,5 +194,13 @@ export function installGamesMenu({ hud, mountTool, doc, mark, readSave, visit, n
   window.addEventListener('resize', placeButton);
   hud.onLayout(placeButton);
   matchMedia('(any-pointer: coarse)').addEventListener('change', placeButton);
-  return { open, challenge };
+  async function start(id) {
+    const other = others.find((game) => game.id === id);
+    if (other) return other.press();
+    const first = { crux: `crux-${CRUX_ROUTES[0]}`, workout: `workout-${WORKOUTS[0]}` }[id] ?? id;
+    const came = await visit(first, () => true);
+    if (came === false) hud.say(text(doc.ui.closed), { priority: 2, ms: 4000 });
+    return came;
+  }
+  return { open, challenge, start };
 }

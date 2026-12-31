@@ -81,6 +81,9 @@ import { installPois } from './pois.js';
 import { createLayers } from './layers.js';
 import { createLayersUI } from './layers-ui.js';
 import { PLAY3_PARTS, playFlags } from './play-flags.js';
+import { GAME_ICONS } from './game-list.js';
+import { handoff } from './home/handoff.js';
+import { CATHEDRAL_STREET, OPENING, opensHome, PHONE } from './home/home-core.js';
 
 initLanguage();
 
@@ -123,13 +126,8 @@ const PLAY = /^\/play\/?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
 const RODOVIA_LOAD_M = 700;
 const VISIT_STAY_M = 25;
-const AZULEJO_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11z" /><path d="M5.2 6.3h1.4M5.2 9.4h3.6M11.6 5.4v3.4" /></svg>';
-const NEIGHBOURS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3a2.2 2.2 0 1 0 .01 0M1.8 13c.2-2.8 1.500-4.200 3.700-4.200S9 10.200 9.200 13M8.800 2.500h5.400v3.800h-2.700L9.800 7.800V6.300h-1" /></svg>';
-const RAISINS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l3 2M12 3v1.500M21 12h-1.500M12 21v-1.500M3 12h1.500" /></svg>';
-const RINGS_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.500 3.500a2.300 4.500 0 1 0 .01 0M11.500 3.500a2.300 4.500 0 1 0 .01 0M1 8h1.500M7 8h2.500M14 8h1" /></svg>';
-const CHESTNUT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.200c1.300 2 5.300 3.200 5.300 6.600A5.200 4.800 0 0 1 8 13.600a5.200 4.800 0 0 1-5.300-4.800C2.700 5.400 6.700 4.200 8 2.200zM3.100 10.300c2.900 1.300 6.900 1.300 9.800 0" /></svg>';
+const { azulejo: AZULEJO_SVG, neighbours: NEIGHBOURS_SVG, passas: RAISINS_SVG, aneis: RINGS_SVG, castanhas: CHESTNUT_SVG, history: QUEST_SVG } = GAME_ICONS;
 const CAFE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 6h8.500v3.500a3.500 3.500 0 0 1-3.500 3.500H6a3.500 3.500 0 0 1-3.500-3.500zM11 6.800h1a1.700 1.700 0 0 1 0 3.400h-1M5.200 2.300v1.700M8.200 2.300v1.700" /></svg>';
-const QUEST_SVG ='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.6 3.5 3.8.4-2.8 2.6.8 3.8L8 10.2 4.6 12.1l.8-3.8-2.8-2.6 3.8-.4z" /></svg>';
 initCampaign(window, setCampaign); // utm_* from a printed QR ride on the product events, then leave the address bar
 if (PLAY && !/(^|[#&])walk(=|&|$)/.test(location.hash.slice(1))) history.replaceState(null, '', `${location.pathname}${location.search}#walk`);
 
@@ -350,8 +348,10 @@ async function start() {
     return { id: l.id, x: c.x, z: c.z };
   });
   const home = homeFrom(bootPts);
-  camera.position.copy(home.position);
-  camera.lookAt(home.target);
+  const fromHome = { map: OPENING, walk: CATHEDRAL_STREET }[handoff.start?.kind];
+  const opening = fromHome ? { position: new THREE.Vector3(...fromHome.eye), target: new THREE.Vector3(...fromHome.look) } : home;
+  camera.position.copy(opening.position);
+  camera.lookAt(opening.target);
   const boot = createBootView(bootPts);
   intro = makeIntro();
   boot.start();
@@ -934,6 +934,7 @@ async function start() {
   // or under reduced motion. ?intro=1 forces it, ?intro=0 skips it. It
   // starts with the boot view, before the city is built.
   function makeIntro() {
+    if (handoff.start) return null;
     const param = new URLSearchParams(location.search).get('intro');
     const deep = PLAY || /(^|[#&])((place|route|quest)=|(cinema|story|quest)(&|$))/.test(location.hash);
     let seen = false;
@@ -1524,7 +1525,7 @@ async function start() {
       finishTour();
     },
   });
-  rig.controls.target.copy(home.target);
+  rig.controls.target.copy(opening.target);
   rig.controls.update();
   debug.rig = rig; // scripted views for screenshots: __braga.rig.flyTo(pos, target, s)
   // "Fix the map" (src/report.js): null unless the URL has ?report=1
@@ -1665,7 +1666,7 @@ async function start() {
     const held = quest?.heldLight;
     // a calendar visit keeps the visitor's own time mode in the link
     const time = held ? held.time : visit ? visit.time : atmosphere.time === 'night' && timeBeforeConcert ? timeBeforeConcert : atmosphere.time;
-    if (time !== DEFAULT_TIME) parts.push(`time=${time}`);
+    if (time !== DEFAULT_TIME || time === handoff.start?.chosenSky) parts.push(`time=${time}`);
     // until life and the seasons exist (deferLayers), keep what the link said
     const was = life && seasons ? null : new URLSearchParams(location.hash.replace(/^#/, ''));
     if (life) {
@@ -1727,12 +1728,12 @@ async function start() {
   // morning, day, sunset (default: golden hour), night. Saved in
   // localStorage and, when not the default, in the hash as time=.
   const timeButtons = [...document.querySelectorAll('#time-switch [data-time]')];
-  function setTime(name, { animate = !reducedMotion, writeHash = true } = {}) {
+  function setTime(name, { animate = !reducedMotion, writeHash = true, keep = true } = {}) {
     if (!TIMES.includes(name)) name = DEFAULT_TIME;
     for (const b of timeButtons) b.setAttribute('aria-pressed', String(b.dataset.time === name));
     atmosphere.setTime(name, { animate });
     try {
-      localStorage.setItem('braga-time', name);
+      if (keep) localStorage.setItem('braga-time', name);
     } catch {
       // storage may be blocked; the hash still carries the choice
     }
@@ -1748,13 +1749,13 @@ async function start() {
       saved = null;
     }
     const fromHash = new URLSearchParams(location.hash.replace(/^#/, '')).get('time');
-    const initial = TIMES.includes(fromHash || saved) ? fromHash || saved : DEFAULT_TIME;
+    const initial = handoff.start?.sky ?? (TIMES.includes(fromHash || saved) ? fromHash || saved : DEFAULT_TIME);
     if (quest?.heldLight) {
       // an early history route already shows daylight: the visitor's own
       // light waits behind it and comes back on exit
       for (const b of timeButtons) b.setAttribute('aria-pressed', String(b.dataset.time === initial));
       quest.holdTime(initial);
-    } else setTime(initial, { animate: false, writeHash: false });
+    } else setTime(initial, { animate: false, writeHash: false, keep: !handoff.start || !!handoff.start.chosenSky });
   }
   debug.setTime = setTime;
 
@@ -2293,6 +2294,15 @@ async function start() {
       });
     }
     return walkLoad;
+  }
+  if (opensHome({ pathname: '/', search: '', hash: '', phone: window.matchMedia(PHONE).matches, embedded, city: CITY.id })) {
+    const homeBtn = document.createElement('button');
+    homeBtn.type = 'button';
+    homeBtn.className = 'tool mode-btn';
+    homeBtn.id = 'home-door';
+    homeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.500 7.600 8 2.800l5.500 4.800M4 6.600v6.600h3v-3.600h2v3.600h3V6.600" /></svg><span class="mode-label">${t('Главный экран')}</span>`;
+    homeBtn.addEventListener('click', () => location.assign(`/?lang=${language}`));
+    mountTool(homeBtn, 'modes', { closes: true });
   }
   const walkBtn = document.createElement('button');
   walkBtn.type = 'button';
@@ -3143,6 +3153,7 @@ async function start() {
       first = false;
       mark('interactive');
       debug.interactive = true;
+      if (handoff.start) arriveFromHome(handoff.start);
       emit('city_opened', { city: CITY.id, lang: language });
     }
     perf.frame(now, rawDt * 1000);
@@ -3252,6 +3263,29 @@ async function start() {
   // Nature, the streamed tiles, life and the seasons: after the full loop
   // runs, when the browser is idle (each one is a long task on a phone, so
   // they wait for the intro to land, 6 s at most). __braga.ready after them.
+  const until = async (test) => {
+    while (!test()) await nextFrame();
+  };
+  const begun = async (name, isActive) => {
+    await until(() => handoff.over || isActive() || (modeRequest > 0 && modeLoading !== name));
+    return !handoff.over && !!isActive();
+  };
+  async function arriveFromHome({ kind, game: wanted }) {
+    try {
+      if (kind === 'walk') {
+        if (await begun('walk', () => walk?.active)) walk.turn(CATHEDRAL_STREET.yaw, CATHEDRAL_STREET.pitch);
+      } else if (wanted === 'history') await begun('quest', () => quest?.active);
+      else if (wanted === 'azulejo') await begun('game', () => game?.active);
+      else if (kind === 'play' && await begun('walk', () => walk?.active)) {
+        await until(() => debug.ready || handoff.over);
+        await rodoviaTextLoad;
+        if (!handoff.over) await rodoviaText?.menu.start(wanted);
+      }
+    } catch (e) {
+      console.warn(`[braga] ${wanted ?? kind} did not start from home`, e);
+    }
+    handoff.arrived();
+  }
   async function deferLayers() {
     const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 60)));
     const t0 = performance.now();
@@ -3287,7 +3321,7 @@ async function start() {
     // reads the scene clock and "Go there" never waits for the city
     if (life && seasons) calendarLoad.then((entries) => {
       if (entries.length) cal = mountCalendar({ entries, now: () => life.live.now(), onGo: goThere, onOpen: closeOthers, toast: ui.toast, hud, getMode: () => hud?.mode ?? 'map' });
-      if (entries.length) import('./event-nudge.js').then(({ initEventNudge }) => {
+      if (entries.length && !handoff.start) import('./event-nudge.js').then(({ initEventNudge }) => {
         debug.eventNudge = initEventNudge({ entries, now: () => life.live.now(), onGo: goThere, kiosk: !!kioskCfg, play: PLAY, isBusy: () => !debug.ready || !!(debug.firstRun?.active || intro?.active || walk?.active || game?.active) });
       }).catch(() => {});
     });
@@ -3311,7 +3345,7 @@ async function start() {
       return;
     }
     // first visit only: a short skippable guide, never before the scene is ready
-    import('./first-run.js').then(({ initFirstRun }) => {
+    if (!handoff.start) import('./first-run.js').then(({ initFirstRun }) => {
       debug.firstRun = initFirstRun({ kiosk: !!kioskCfg, play: PLAY, isReady: () => !intro?.active });
     }).catch(() => {});
     if (new URLSearchParams(location.search).get('edit') === 'route') {
@@ -3544,6 +3578,7 @@ loadCity()
   .catch((err) => {
     console.error('[braga] start failed', err);
     stopBoot?.();
+    handoff.arrived();
     const msg = t('Не удалось запустить карту. Нужен браузер с поддержкой WebGL.');
     const text = document.getElementById('loader-text');
     const loaderEl = document.getElementById('loader');

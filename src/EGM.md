@@ -364,6 +364,18 @@ in `scripts/` import them.
   through `buildModel()` and `mochilaModel`, and writes no save. `main.js` loads
   it after `data/mochila.json` passes `loadFestasDoc`; `__braga.play3.mochila`
   is its handle, or null.
+- `entry.js` - the page's first script. On a phone at the plain address it loads
+  `home/home.js`; everywhere else it loads `main.js`. The rule is `opensHome` in
+  `home/home-core.js`.
+- `home/home.js` - `openHome({ loadCity })`: the home screen. It must import no
+  3D code (`scripts/home.test.mjs` checks this). A choice sets `handoff.start`
+  (`home/handoff.js`) and loads `main.js`, which calls `handoff.arrived()` when
+  the map, the walk or the game is ready. `home/home-core.js` holds the pure
+  rules, `home/words.js` the five phrases, `home/pictures/` the four skies from
+  `scripts/make-home-pictures.mjs`. When the camera `OPENING` or the look of the
+  old town changes, make the pictures again.
+- `game-list.js` - names, lines and icons of the games, shared by the home screen
+  and `games-menu.js`.
 - `games-menu.js` (lazy chunk, with the park texts) - `installGamesMenu`: the HUD
   sheet `games`, its menu item (key J), the walk button `.hud-games` (slot `br`,
   or `tl` on a desktop with a mouse) and the tools button `#games-toggle`. A tap

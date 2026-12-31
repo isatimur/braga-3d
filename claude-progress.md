@@ -17,6 +17,12 @@ updates it automatically.
 
 ## Session Log
 
+### A home screen before the 3D city (2026-12-31, branch home-first)
+- First step of `docs/specs/home-first-v1.md`. A phone at the plain address opens a light home screen: a picture of Braga at the present time of day, a sun to drag from morning to night, and four doors: Play, Walk, Map, Learn.
+- `src/entry.js` is the new first script. It loads `src/home/` or `src/main.js`. A choice loads the city behind the picture, and the picture leaves when the real place is ready. The map opens from the same camera, a walk opens on the street before the cathedral.
+- Emulated slow phone: home in 1.1 s with 0.5 MB, against 14.6 s before the city could be used. The map (15.8 s) and a walk (21.3 s) are not faster yet: steps 2 and 3.
+- Limits: no real phone was tried. The new Portuguese texts wait for a native reader. The installed iPhone app gets this only with a new build.
+
 ### Praça da República and Avenida Central rebuilt (2026-12-29, branch places-squares)
 - Fifth step of `docs/specs/places-wow-v1.md`. The Praça has the Arcada with its 19 arches, stencilled tiles, balconies and iron rings, the Lapa church, its bell tower, the café terraces, and the fountain of 1994–1995 with the marble whale. The Avenida follows two drone photos of 2018, laid on the OSM plan: lawns, trees by kind, basins, café, playground, four monuments, and the bandstand of 1868.
 - A walker can climb the bandstand. Up there a waltz begins (`src/bandstand-waltz.js`). It is our own tune, made in the browser. At night the Arcada glows from inside.

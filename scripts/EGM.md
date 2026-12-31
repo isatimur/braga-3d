@@ -134,6 +134,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 ### Generators and data edits
 
 - `make-og.mjs [--pages] [--icons] [--og] [--only=id,id]`: no mode flag runs all modes. Env: `CITY_URL`, `BRAGA_URL`, `CITY_HERO_FROM`, `BRAGA_HERO`, `PLAYWRIGHT_CORE`, `CHROME_PATH`.
+- `make-home-pictures.mjs [base] [skies]`: the four pictures of the phone home screen, from a running server into `src/home/pictures/`. Env: `PLAYWRIGHT_CORE`.
 - `layers-manifest.mjs [--check] [--city <id>] [--dist <dir>]` (`npm run layers`): env `CITY`.
 - `pack-buildings.mjs [--city <id>] [--check]`: only the space-separated `--city` form is parsed.
 - `stash-pending.mjs [--restore] [--city <id>] <id> ...`: `--restore` with no ids restores all pending landmarks.
@@ -158,6 +159,7 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `pack-buildings.mjs --check` | see above | 77 skip, 1 fail, 0 pass |
 | `check-layers.mjs` | `--url <url> [--out <dir>] [--size WxH]`, env `PLAYWRIGHT_CORE` | 1 on a FAIL or a page error |
 | `check-walk.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
+| `check-home.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-heroes.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-rides.mjs` | `[--base URL] [--out DIR]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |
 | `check-voices.mjs` | `[--base URL] [--out DIR] [--only desktop,phone,missions]`, env `PLAYWRIGHT_CORE` | 77 skip, 1 fail, 0 pass |

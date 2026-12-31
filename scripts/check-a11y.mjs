@@ -36,6 +36,9 @@ const STATIC = process.argv.includes('--static');
 const ONLY = STATIC ? ['about', 'privacy', 'accessibility'] : arg('pages', '').split(',').filter(Boolean);
 const ALL_PAGES = [
   { name: 'map', path: '?lang=en&intro=0', scene: true },
+  { name: 'home', path: '?lang=en', ready: '#home.is-ready .hm-event:not([hidden])', size: 'phone' },
+  { name: 'home play', path: '?lang=en', ready: '#home.is-ready', open: '.hm-door-play', wait: '.hm-game', size: 'phone' },
+  { name: 'home learn', path: '?lang=en', ready: '#home.is-ready', open: '.hm-door-learn', wait: '.hm-card', size: 'phone' },
   { name: 'about', path: 'about/' },
   { name: 'privacy', path: 'privacy.html' },
   { name: 'accessibility', path: 'accessibility/' },
@@ -67,7 +70,7 @@ const rows = [];
 let total = 0;
 for (const [sizeName, opts] of Object.entries(SIZES)) {
   const ctx = await browser.newContext(opts);
-  for (const pg of PAGES) {
+  for (const pg of PAGES.filter((p) => !p.size || p.size === sizeName)) {
     const page = await ctx.newPage();
     await page.goto(BASE + pg.path, { waitUntil: pg.scene ? 'domcontentloaded' : 'load', timeout: 180000 });
     if (pg.scene) {
@@ -75,6 +78,12 @@ for (const [sizeName, opts] of Object.entries(SIZES)) {
       // wait until the opening flight is over (it hides the panels) and the city is counted
       await page.waitForFunction(() => !document.body.classList.contains('is-intro') && document.querySelector('#count')?.textContent, null, { timeout: 120000 }).catch(() => {});
       await page.waitForTimeout(2500);
+    }
+    if (pg.ready) await page.waitForSelector(pg.ready, { timeout: 30000 });
+    if (pg.open) {
+      await page.click(pg.open);
+      await page.waitForSelector(pg.wait, { timeout: 30000 });
+      await page.waitForTimeout(600);
     }
     await page.evaluate(axeSource);
     const res = await page.evaluate((tags) => window.axe.run(document, { runOnly: { type: 'tag', values: tags } }), TAGS);
