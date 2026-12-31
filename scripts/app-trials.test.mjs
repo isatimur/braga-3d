@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import { TRIAL_MODULES, trialGameTexts, withoutTrialGameTexts, withoutTrialStyles } from './app-trials.mjs';
+import { dropTrialData, TRIAL_MODULES, trialGameTexts, withoutTrialGameTexts, withoutTrialStyles } from './app-trials.mjs';
 import { createScoresLive } from '../src/scores-live.js';
 import * as off from '../src/trials-off.js';
 
@@ -13,9 +14,21 @@ test('every trial module exists and the app stub has each of its exports', () =>
   for (const name of TRIAL_MODULES) {
     assert.ok(existsSync(join(ROOT, 'src', name)), name);
   }
-  for (const name of ['installSocial', 'installReport', 'installRouteEditor', 'installKiosk', 'createGuide', 'createLiveClimb', 'createLiveAir', 'createScoresLive', 'liveUrl', 'KEY_NAME', 'trialMessages']) {
+  for (const name of ['installSocial', 'installReport', 'installRouteEditor', 'installKiosk', 'createGuide', 'createLiveClimb', 'createLiveAir', 'createCorrida', 'createFree', 'createScoresLive', 'liveUrl', 'KEY_NAME', 'trialMessages']) {
     assert.ok(name in off, name);
   }
+});
+
+test('the live run stays out of the app: its code and its pages', () => {
+  for (const name of ['corrida/corrida.js', 'corrida/free.js']) assert.ok(TRIAL_MODULES.includes(name), name);
+  const build = mkdtempSync(join(tmpdir(), 'app-build-'));
+  for (const name of ['corrida', 'cities']) mkdirSync(join(build, name));
+  writeFileSync(join(build, 'corrida/enviar.js'), '');
+  writeFileSync(join(build, 'cities/braga.json'), '{"id":"braga","social":{}}');
+  dropTrialData(build);
+  assert.ok(!existsSync(join(build, 'corrida')));
+  assert.deepEqual(JSON.parse(readFileSync(join(build, 'cities/braga.json'), 'utf8')), { id: 'braga' });
+  rmSync(build, { recursive: true });
 });
 
 test('the score table of the app answers like the live one before it connects', () => {

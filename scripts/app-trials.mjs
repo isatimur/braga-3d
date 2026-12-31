@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -7,7 +7,7 @@ const STYLES = /[^{}]*(?:\.social-|is-kiosk|\.kiosk-)[^{}]*\{[^{}]*\}/g;
 const KIOSK_PULSE = /@keyframes kiosk-pulse \{[^{}]*\{[^{}]*\}[^{}]*\}/g;
 const CITY_TABLE = ['city', 'live', 'city_empty', 'join', 'join_how', 'joined', 'full', 'known_as', 'leave', 'left', 'city_place', 'passed'];
 
-export const TRIAL_MODULES = ['social.js', 'report.js', 'guide.js', 'route-editor.js', 'kiosk.js', 'rodovia-live.js', 'scores-live.js', 'locales/ui-trial.js'];
+export const TRIAL_MODULES = ['social.js', 'report.js', 'guide.js', 'route-editor.js', 'kiosk.js', 'rodovia-live.js', 'scores-live.js', 'corrida/corrida.js', 'corrida/free.js', 'locales/ui-trial.js'];
 
 export const WEBSITE_ONLY_IMPORTS = { 'liveair.js': 'life.js' };
 
@@ -29,6 +29,7 @@ function rewrite(file, change) {
 }
 
 export function dropTrialData(outDir) {
+  rmSync(resolve(outDir, 'corrida'), { recursive: true, force: true });
   const cities = resolve(outDir, 'cities');
   for (const name of readdirSync(cities)) rewrite(resolve(cities, name), ({ social, ...city }) => city);
   const games = resolve(outDir, 'data/rodovia.json');

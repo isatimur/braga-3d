@@ -8,6 +8,8 @@ export {
   nothing as createGuide,
   nothing as createLiveClimb,
   nothing as createLiveAir,
+  nothing as createCorrida,
+  nothing as createFree,
   nothing as liveUrl,
 };
 export const trialMessages = {};
