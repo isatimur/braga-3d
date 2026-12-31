@@ -141,6 +141,17 @@ in `scripts/` import them.
   (`id`, `key`, `url`, `lod`, `extras`). Messages out: `ready` (`ms`), `tile`
   (`id`, `key`, `lod`, `mesh`, `extras`, `stats`) and `error`
   (`id`, `key`, `lod`, `error`).
+- `slices.js` - `inSlices(steps)` runs a generator in short slices and returns
+  its result. `buildNature`, `buildSchools`, `buildBuildingsSteps` and the
+  street of `streetscape.js` are such generators; `buildBuildings` runs the
+  same steps at once.
+- `zero-area.js` - `dropZeroAreaTriangles(g)`. A triangle without area has no
+  normal; the stone shader goes NaN there and bloom spreads it into black
+  squares while the camera orbits.
+- `fit-pool.js` - `createFitPool({ setUp, size, start })` builds landmark models
+  in `fit-worker.js`; `fit-codec.js` packs a model for the way back
+  (`packBuilt`, `completeFit`). A new geometry class or a new field of a fit
+  must be added there; `scripts/fit-pool.test.mjs` compares every landmark.
 - `nature.js` - `TREE_TABLES`, `buildNature(opts)`, `LEAF_GLSL`.
 - `water.js` - `setWaterLite`, `setWaterLiteLive`, `waterUniforms`,
   `seekWater(t)`, `resumeWater()`, `getWaterTime()`, `createWaterMaterial`,
@@ -371,7 +382,12 @@ in `scripts/` import them.
   3D code (`scripts/home.test.mjs` checks this). A choice sets `handoff.start`
   (`home/handoff.js`) and loads `main.js`, which calls `handoff.arrived()` when
   the map, the walk or the game is ready. `home/home-core.js` holds the pure
-  rules, `home/words.js` the five phrases, `home/pictures/` the four skies from
+  rules; its `STARTS` says what each start builds first. `main.js` waits with
+  the far city until `wantWholeCity()`. A walk in the old town builds the
+  street before the trees: outside light mode `buildLand` (`nature.js`) then
+  gives the street the green and wet ground it must not pave, and `life.landmarksReady()` sets the
+  funicular and the fountains again when the far models exist.
+  `home/words.js` holds the five phrases, `home/pictures/` the four skies from
   `scripts/make-home-pictures.mjs`. When the camera `OPENING` or the look of the
   old town changes, make the pictures again.
 - `game-list.js` - names, lines and icons of the games, shared by the home screen

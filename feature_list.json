@@ -2271,7 +2271,26 @@
         "2026-12-31: emulated Pixel 7, CPU four times slower, 10 Mbit/s: home screen in 1.1 s with 0.5 MB; Learn and the list of games 0.2 s after a tap",
         "2026-12-31: headless Chrome drove home to the map, a walk and four games and back again; three languages, a 320 px phone, reduced motion, offline and no WebGL tried; screenshots viewed"
       ],
-      "notes": "The map still takes 15.8 s and a walk 21.3 s after the tap on that slow phone; steps 2 and 3 of docs/specs/home-first-v1.md are for this. A real phone was not tried. The Portuguese texts wait for a native reader."
+      "notes": "A real phone was not tried. The Portuguese texts wait for a native reader."
+    },
+    {
+      "id": "start-fast",
+      "priority": 108,
+      "area": "start",
+      "title": "The city starts where the visitor is",
+      "user_visible_behavior": "After a tap on the phone home screen, the map, a walk or a game opens as soon as its own place is built. The rest of the city grows around the visitor. A game in the park does not load the rest until the visitor opens the map or a panel, or walks 400 m away.",
+      "status": "passing",
+      "verification": [
+        "npm run verify",
+        "node --test scripts/fit-pool.test.mjs scripts/slices.test.mjs scripts/home.test.mjs",
+        "node scripts/check-home.mjs"
+      ],
+      "evidence": [
+        "2026-12-31: emulated Pixel 7, CPU four times slower, 10 Mbit/s, old build against new: map 14.2 to 6.2 s, walk 18.5 to 11.8 s, climbing 26.3 to 11.9 s, chestnuts 25.1 to 13.4 s; arrival screenshots viewed",
+        "2026-12-31: node scripts/check-home.mjs passed; map 2041 KB, walk 5297 KB, park 7288 KB until arrival; the tile hunt and the history routes open with the whole city",
+        "2026-12-31: npm run verify passed on the final code"
+      ],
+      "notes": "Chrome cannot slow down workers, so a real phone gains less. A real phone was not tried. Walk and the games still miss the 5 s target."
     }
   ]
 }

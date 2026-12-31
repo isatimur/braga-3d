@@ -1,5 +1,14 @@
 {
   "_doc": "Count budgets for Braga. walk: the walk frame at the /play start, checked by scripts/check-walk.mjs (docs/specs/walk-budget.md). A map section (profiles, for a perf-bench) may join it later; it would use the same rule: measured value plus 20 %.",
+  "start": {
+    "_doc": "Limits for scripts/check-home.mjs lightStart(): from the tap on the phone home screen until its picture leaves. maxKB: the measured download plus 20 %; minKB: half of it, a floor that catches a start that loads nothing. maxMs: a wide cap for a shared CI machine, not a promise for a phone. notYet: work that must still wait at arrival. holds: the far city waits until the visitor leaves the game. workerMaxKB: the landmark worker's own file, plus 20 %. Raise a limit only with a phone measurement.",
+    "workerMaxKB": 590,
+    "limits": {
+      "map": { "minKB": 1240, "maxKB": 2990, "maxMs": 30000, "notYet": ["wholeCity", "lateFits", "farDone", "nature", "life"] },
+      "walk": { "minKB": 4240, "maxKB": 10200, "maxMs": 30000, "notYet": ["wholeCity", "lateFits", "farDone", "nature", "life"] },
+      "park": { "game": "climb", "minKB": 3860, "maxKB": 9280, "maxMs": 30000, "notYet": ["wholeCity", "lateFits", "farDone", "nature", "life"], "holds": true }
+    }
+  },
   "walk": {
     "_doc": "Limits for scripts/check-walk.mjs walkBudget(). Counts are whole-frame totals while standing at the /play start (not the map's worst-path mean). calls and tris: the highest p95 of five baseline runs plus 20 %, the rule of this file. minCalls and minTris: half the lowest p50 of the same runs, a floor that catches a scene that draws nothing. A miss FAILs. check-walk --record prints these numbers; a person pastes them here. Raise a limit only with a phone measurement (docs/specs/walk-budget.md §6).",
     "probe": { "path": "play", "date": "2026-05-13T12:00:00+01:00", "hash": "#walk&time=day&weather=clear&live=0", "frames": 240, "runs": 5, "quietMs": 3000, "timeoutMs": 90000, "start": { "x": -194.735, "z": 1.659, "yaw": 1.5708 } },

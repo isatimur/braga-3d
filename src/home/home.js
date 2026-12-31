@@ -280,7 +280,7 @@ export function openHome({ loadCity, now = () => new Date() }) {
     root.classList.add('is-gone');
     setTimeout(() => root.remove(), reduced ? 0 : FADE_MS);
   }
-  function watchCity(kind) {
+  function watchCity(start) {
     const began = performance.now();
     const watch = setInterval(() => {
       if (handoff.over) return clearInterval(watch);
@@ -291,7 +291,7 @@ export function openHome({ loadCity, now = () => new Date() }) {
         clearInterval(watch);
         return finish();
       }
-      bar.style.transform = `scaleX(${progressOf(timing, kind)})`;
+      bar.style.transform = `scaleX(${progressOf(timing, start)})`;
       return null;
     }, 200);
     return () => clearInterval(watch);
@@ -311,7 +311,7 @@ export function openHome({ loadCity, now = () => new Date() }) {
     history.pushState(null, '', startAddress({ kind, game, sky: chosenSky, search: location.search }));
     handoff.start = { kind, game, sky: skyName(sky), chosenSky };
     handoff.arrived = finish;
-    const unwatch = watchCity(kind);
+    const unwatch = watchCity({ kind, game });
     loadCity().catch((e) => {
       console.error('[braga] the city did not load', e);
       unwatch();

@@ -12,7 +12,7 @@ import { createProjection, METRES_PER_UNIT } from './geo.js';
 import { installAtmosphereFog, createRenderer, createAtmosphere, createGround, FOG_UNIFORMS, TIMES, DEFAULT_TIME, DPR, deviceDpr } from './scene.js';
 import { setWaterLite, setWaterLiteLive, seekWater, resumeWater } from './water.js';
 import { initPerf, showNotice } from './perf.js';
-import { netProfile, loadPhoto } from './net-adapt.js';
+import { netProfile, loadPhoto, PROFILES } from './net-adapt.js';
 import { setAnisotropyCap } from './aniso.js';
 import { CLASSES, MAX_PRESSURE, knobsFor, modeToClass } from './perf-classes.js';
 import { buildRoads } from './roads.js';
@@ -34,10 +34,11 @@ import { compactGeometry, releaseOnUpload, released as releasedArrays } from './
 import { buildStructures } from './structures.js';
 import { buildSchools } from './schools.js';
 import { buildWayside } from './wayside.js';
-import { buildBuildings, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
+import { buildBuildings, buildBuildingsSteps, BUILDING_UNIFORMS, setBuildingsLite } from './buildings.js';
+import { inSlices } from './slices.js';
 import { createCellCuller } from './cell-runs.js';
 import { WALK_LOD, WALK_FAR_U, WALK_GROUND, walkTiersU, walkCasts } from './walk-lod.js';
-import { buildNature } from './nature.js';
+import { buildLand, buildNature } from './nature.js';
 import { createEffects } from './effects.js';
 import { createIntro } from './intro.js';
 import { createInstruments } from './ui.js';
@@ -76,6 +77,7 @@ import { createMsBuildings } from './buildings-ms.js';
 import { CITY, loadCity, applyCityShell } from './city.js';
 import { loadCityModels } from './models.js';
 import { setLifeData } from './life.js';
+import { streetReach } from './streetscape.js';
 import { setTrafficAxes } from './traffic-model.js';
 import { installPois } from './pois.js';
 import { createLayers } from './layers.js';
@@ -83,7 +85,9 @@ import { createLayersUI } from './layers-ui.js';
 import { PLAY3_PARTS, playFlags } from './play-flags.js';
 import { GAME_ICONS } from './game-list.js';
 import { handoff } from './home/handoff.js';
-import { CATHEDRAL_STREET, OPENING, opensHome, PHONE } from './home/home-core.js';
+import { CATHEDRAL_STREET, needsWholeCity, OPENING, opensHome, PHONE, startOf, STARTS } from './home/home-core.js';
+import { completeFit } from './fit-codec.js';
+import { createFitPool, poolSize, workerCity } from './fit-pool.js';
 
 initLanguage();
 
@@ -316,15 +320,27 @@ async function start() {
   // __braga.ready still means "fully built and interactive".
   loader.set(0.45, t('Строим рельеф'));
   const tb = terrain.bounds;
-  // where the walker starts, and how far "near" reaches (see nearFirst below)
-  const NEAR_M = 300;
+  const STREET_HOUSES_M = 1450;
+  const STREET_LAND_MARGIN = 100;
+  const WALK_NEAR_M = 300;
+  const ROAD_DETAIL_M = 300;
+  const BEHIND_PICTURE_MS = 60000;
+  const wantsWalk = /(^|[#&])walk(=|&|$)/.test(location.hash);
+  const homeStart = handoff.start && startOf(handoff.start);
+  const phoneMap = perf.caps.mobile && !wantsWalk;
+  if (wantsWalk) import('./walk.js').catch(() => {});
+  if (homeStart?.park) Promise.all([import('./rodovia.js'), import('./rodovia-play.js')]).catch(() => {});
   const startD = PLAY ? CITY.walk_districts?.[0] : null;
   const backAtDoor = !!cafe && new URLSearchParams(location.hash.slice(1)).get('walk') === CAFE_ID;
-  const linked = walkPlace(new URLSearchParams(location.hash.slice(1)).get('walk'), CITY.core_bbox);
-  const startAt = backAtDoor ? project(cafe.lat, cafe.lon) : linked ? project(linked.lat, linked.lon) : startD?.start ? project(startD.start[0], startD.start[1]) : { x: 0, z: 0 };
-  // a phone walk start: the ground AO is done within 1 km of the start now
-  // and the rest after the first full frame (refineAo, below)
-  const aoLate = perf.caps.mobile && PLAY && /(^|[#&])walk(=|&|$)/.test(location.hash);
+  const showsWholeCity = /(^|[#&])(route|story|cinema|game|quest)(=|&|$)/.test(location.hash);
+  const linkedLandmark = phoneMap && landmarks.find(({ id }) => id === new URLSearchParams(location.hash.slice(1)).get('place'));
+  const linked = linkedLandmark || walkPlace(new URLSearchParams(location.hash.slice(1)).get('walk'), CITY.core_bbox);
+  const startAt = backAtDoor ? project(cafe.lat, cafe.lon) : linked ? project(linked.lat, linked.lon) : startD?.start ? project(startD.start[0], startD.start[1]) : phoneMap ? { x: OPENING.look[0], z: OPENING.look[2] } : handoff.start?.kind === 'walk' ? { x: CATHEDRAL_STREET.look[0], z: CATHEDRAL_STREET.look[2] } : { x: 0, z: 0 };
+  const pavedCentre = Array.isArray(CITY.ms_centre) ? project(...CITY.ms_centre) : { x: 0, z: 0 };
+  const streetFirst = wantsWalk && Math.hypot(startAt.x - pavedCentre.x, startAt.z - pavedCentre.z) < streetReach(LITE);
+  const nearAt = streetFirst ? pavedCentre : startAt;
+  const nearM = streetFirst ? STREET_HOUSES_M : homeStart?.nearM ?? (wantsWalk ? WALK_NEAR_M : phoneMap && !showsWholeCity ? STARTS.map.nearM : Infinity);
+  const aoLate = perf.caps.mobile;
   const ground = createGround(terrain, aoLate ? { aoNear: { x: startAt.x, z: startAt.z, r: 1000 * proj.S }, coarse: { x: startAt.x, z: startAt.z, r: 2500 * proj.S } } : {});
   scene.add(ground);
   // light mode: only the landmarks cast shadows; the hill-shadow proxy goes
@@ -364,15 +380,19 @@ async function start() {
   // Fit every landmark to its footprint: the fits level the ground under
   // them (terrain pads), and everything after reads that ground. Yield
   // every ~60 ms, so the boot view keeps drawing.
-  //
-  // Walk start with a matching precomputed file (data/landmark-fits.json,
-  // fit-pre.js): the pads come from the file at once, only the landmarks near
-  // the start are built now, the rest after the first full frame (nearFirst).
   const fits = [];
   const fitCtx = { project, rawAt: terrain.rawAt, heightAt: terrain.heightAt, footprints };
   const preFits = usablePre(loaded.fits, typeof __FITS_V__ === 'string' ? __FITS_V__ : '');
-  const wantsWalk = /(^|[#&])walk(=|&|$)/.test(location.hash);
-  const nearFirst = !!preFits && wantsWalk && landmarks.every((l) => preFits[l.id]);
+  const nearFirst = !!preFits && landmarks.every((l) => preFits[l.id]);
+  const openFitPool = () => createFitPool({
+    size: poolSize(perf.caps.cores),
+    setUp: workerCity({ city: CITY, dims: loaded.dims, terrain: terrainData, footprints, landmarks }),
+  });
+  let fitPool = nearFirst ? openFitPool() : null;
+  const closeFitPool = () => {
+    fitPool?.close();
+    fitPool = null;
+  };
   debug.nearFirst = nearFirst;
   debug.startAt = startAt;
   debug.fitMs = {}; // per landmark: where the boot time goes (?perf=1, checks)
@@ -401,24 +421,32 @@ async function start() {
   ground.userData.applyPads();
   mark('pads');
 
-  // nearFirst: where the walker starts (main.js startMode 'walk'), and the
-  // radius within which houses and models are built before the first full
-  // frame. A landmark whose box reaches into the circle is built now (it
-  // masks houses there); the others are built, nearest first, after it.
-  const nearU = NEAR_M * proj.S;
-  const boxDist = (b) => Math.hypot(Math.max(b.min.x - startAt.x, 0, startAt.x - b.max.x), Math.max(b.min.z - startAt.z, 0, startAt.z - b.max.z));
+  const nearU = nearM * proj.S;
+  const boxDist = (b) => Math.hypot(Math.max(b.min.x - nearAt.x, 0, nearAt.x - b.max.x), Math.max(b.min.z - nearAt.z, 0, nearAt.z - b.max.z));
   const lateFits = []; // landmark indices still lite, nearest first
+  const nearFits = [];
+  const LONGEST_FIT_MS = 20000;
+  const buildFit = async (i) => {
+    const t0 = performance.now();
+    let slow;
+    try {
+      const late = new Promise((_, reject) => { slow = setTimeout(reject, LONGEST_FIT_MS, new Error('a landmark worker is too slow')); });
+      fits[i] = completeFit(fits[i], await Promise.race([fitPool.build(i), late]));
+    } catch (e) {
+      console.info(`[braga] ${landmarks[i].id} is built on the page: ${e.message}`);
+      fits[i] = fitLandmark(landmarks[i], fitCtx);
+    } finally {
+      clearTimeout(slow);
+    }
+    debug.fitMs[landmarks[i].id] = +(performance.now() - t0).toFixed(1);
+  };
   if (nearFirst) {
-    fits.forEach((f, i) => {
-      if (boxDist(f.box) > nearU) lateFits.push(i);
-      else {
-        const t0 = performance.now();
-        fits[i] = fitLandmark(landmarks[i], fitCtx);
-        debug.fitMs[landmarks[i].id] = +(performance.now() - t0).toFixed(1);
-      }
-    });
-    lateFits.sort((a, b) => boxDist(fits[a].box) - boxDist(fits[b].box));
-    mark('nearFits');
+    const byDistance = fits.map((f, i) => ({ i, away: boxDist(f.box) })).sort((a, b) => a.away - b.away);
+    for (const { i, away } of byDistance) {
+      const late = away > nearU;
+      (late ? lateFits : nearFits).push(i);
+      if (!late || !homeStart?.park) fitPool.build(i);
+    }
   }
   const planOf = (f) => ({
     ...f.plan,
@@ -448,10 +476,8 @@ async function start() {
   roads.netPre = usableNetPre(loaded.netPre, typeof __NET_V__ === 'string' ? __NET_V__ : '');
   buildNetwork(roads, project, heightAt); // memoized: buildRoads reads the same network
   mark('network');
-  // a phone walk start: markings, sidewalks and islands beyond 300 m of the
-  // start come after the first full frame (roadLayer.finishDetail, finishCity)
   const detailLate = nearFirst && perf.caps.mobile;
-  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE, detailNear: detailLate ? { x: startAt.x, z: startAt.z, r: nearU } : null });
+  const roadLayer = buildRoads(roads, project, heightAt, { waterRibbon: !loaded.nature, lite: LITE, detailNear: detailLate ? { x: startAt.x, z: startAt.z, r: Math.min(nearM, ROAD_DETAIL_M) * proj.S } : null });
   scene.add(roadLayer.group);
   if (perf.caps.mobile) compactGeometry(roadLayer.group); // phones: smaller vertex formats
   // The glowing road lines and the gold outlines of the places belong to
@@ -547,12 +573,15 @@ async function start() {
   // the model does not stand over is drawn (plan.cover, model-cover.js).
   // (nearFirst: only the models built so far have a cover; a landmark still
   // lite has no box in the near circle, so no house there is masked by it)
+  for (const i of nearFits) await buildFit(i);
+  if (homeStart?.park) closeFitPool();
+  mark('nearFits');
   const buildingPlans = fits.filter(planned).map(planOf);
   debug.buildingPlans = buildingPlans; // checks: which house a model box masks, and why
   const city = buildBuildings(buildings, project, heightAt, {
     outlines: keepClear,
     plans: buildingPlans,
-  }, loaded.passages, nearFirst ? { region: { x: startAt.x, z: startAt.z, r0: 0, r1: nearU } } : {});
+  }, loaded.passages, nearFirst && nearU < Infinity ? { region: { x: nearAt.x, z: nearAt.z, r0: 0, r1: nearU } } : {});
   scene.add(city.group);
   debug.buildings = city.stats;
   debug.footprints = city.footprints; // outlines in world units (checks measure how a house meets the ground)
@@ -579,19 +608,19 @@ async function start() {
   // (nearFirst: after the first full frame, once every house exists: the
   // yards keep off them)
   let schools = null;
-  const makeSchools = () => {
-    schools = buildSchools(loaded.schools, {
+  const makeSchools = async () => {
+    schools = await inSlices(buildSchools(loaded.schools, {
       project,
       heightAt,
       material: marks.material,
       nature: loaded.nature,
       holes: [...city.footprints, ...keepClear],
       lite: !!perf.caps.mobile,
-    });
+    }));
     scene.add(schools.group);
     debug.schools = schools;
   };
-  if (!nearFirst) makeSchools();
+  if (!nearFirst) await makeSchools();
   // phones: the CPU copy of the geometry nothing reads again goes after upload
   // (the walker reads the roads, the ground and the landmark models: those stay)
   const lightenForPhone = () => {
@@ -633,32 +662,38 @@ async function start() {
 
   mark('landmarks');
 
-  // nearFirst: the rest of the city, built after the first full frame, one
-  // piece per idle slot: the far models (nearest first), the houses ring by
-  // ring, the schools. Nature and life wait for it (deferLayers): they read
-  // the footprints. The walker gets the new solids as they come (walk.addSolids).
+  let wantWholeCity;
+  const wholeCityWanted = new Promise((resolve) => { wantWholeCity = resolve; });
+  let streetIsLaid;
+  const streetLaid = new Promise((resolve) => { streetIsLaid = resolve; });
+  if (!handoff.start) (streetFirst ? streetLaid : Promise.resolve()).then(wantWholeCity);
+  else if (needsWholeCity(handoff.start)) wantWholeCity();
   const finishCity = async () => {
     // one task per piece: the browser draws a frame between two pieces (an
     // idle callback waited too long: ready came 1.5 s later on a desktop)
     const idle = () => new Promise((r) => setTimeout(r, 0));
     try {
+      await wholeCityWanted;
+      mark('wholeCity');
+      if (lateFits.length) fitPool ??= openFitPool();
+      for (const i of lateFits) fitPool.build(i);
       for (const i of lateFits) {
         await idle();
-        const t0 = performance.now();
-        fits[i] = fitLandmark(landmarks[i], fitCtx);
+        await buildFit(i);
         marks.upgrade(i, fits[i]);
         lightenForPhone(); // before the first frame that draws it: a buffer uploaded already keeps its CPU copy
-        debug.fitMs[landmarks[i].id] = +(performance.now() - t0).toFixed(1);
       }
+      closeFitPool();
       mark('lateFits');
       const plans = fits.filter(planned).map(planOf);
-      debug.buildingPlans = plans;
+      buildingPlans.splice(0, buildingPlans.length, ...plans);
       let r0 = nearU;
       // two rings: every ring splits the 1 km tiles it crosses into one more mesh (draw call)
       for (const m of [900, Infinity]) {
+        if (m * proj.S <= r0) continue;
         await idle();
         const before = city.solids.length;
-        buildBuildings(buildings, project, heightAt, { outlines: keepClear, plans }, loaded.passages, { region: { x: startAt.x, z: startAt.z, r0, r1: m * proj.S }, into: city });
+        await inSlices(buildBuildingsSteps(buildings, project, heightAt, { outlines: keepClear, plans }, loaded.passages, { region: { x: nearAt.x, z: nearAt.z, r0, r1: m * proj.S }, into: city }));
         lightenForPhone();
         const added = city.solids.slice(before);
         for (const p of added) solidPolys.push(p);
@@ -672,10 +707,11 @@ async function start() {
         mark('lateRoadDetail');
       }
       await idle();
-      makeSchools();
+      await makeSchools();
       lightenForPhone();
       mark('farDone');
     } catch (e) {
+      closeFitPool();
       console.error('[braga] the far city failed', e);
     }
   };
@@ -737,14 +773,20 @@ async function start() {
   let cal = null;
   let guide = null;
   Object.defineProperty(debug.calendar, 'visit', { get: () => (visit ? { ...visit } : null) });
-  function buildNatureLayer() {
+  const coreRect = { x0: tb.x0, zN: tb.zN, x1: tb.x1, zS: tb.zS };
+  let streetLand = null;
+  async function buildStreetLand() {
+    const around = { ...pavedCentre, r: streetReach(LITE) + STREET_LAND_MARGIN };
+    if (loaded.nature?.areas) streetLand = await inSlices(buildLand({ data: loaded.nature, project, rect: coreRect, around }));
+  }
+  async function buildNatureLayer() {
     // Trees keep off streets, buildings, water and every landmark
     // (outline, fitted plan and model box).
-    nature = buildNature({
+    nature = await inSlices(buildNature({
       data: loaded.nature,
       project,
       heightAt,
-      rect: { x0: tb.x0, zN: tb.zN, x1: tb.x1, zS: tb.zS },
+      rect: coreRect,
       roads,
       buildings: city.footprints,
       avoid: {
@@ -756,7 +798,7 @@ async function start() {
       budget: LITE ? 1200 : 5000,
       streamCap: LITE ? 1000 : undefined,
       mobile: LITE,
-    });
+    }));
     scene.add(nature.group);
     if (nature.landcover) ground.userData.setLandcover(nature.landcover, nature.landRect);
     debug.nature = nature.stats;
@@ -1080,7 +1122,8 @@ async function start() {
   perf.marks = () => debug.timing; // the ?perf=1 overlay reads the first-frame mark from here
   // scripted cameras (intro, tour, cinema, story) and the game cause frame
   // spikes that are not load: the governor holds while they run
-  perf.paused = () => !!(intro?.active || tour || cinema?.active || story?.active || game?.active || quest?.active);
+  const cityIsGrowing = () => !!debug.timing.wholeCity && !debug.ready;
+  perf.paused = () => !!(cityIsGrowing() || intro?.active || tour || cinema?.active || story?.active || game?.active || quest?.active);
   applyKnobs(perf.knobs); // the class's own baseline, before the first full frame
 
   // The menu: Auto / Ultra / High / Medium / Low / Potato. A choice inside the
@@ -1237,11 +1280,13 @@ async function start() {
   });
   const MIDNIGHT_STAND = { x: -55.9, z: -16.1, yaw: -0.3663 };
   let midnightLeft = null;
+  let newYearIsNear = null;
   const sayAnywhere = (line) => (walk?.active ? hud.say(line, { priority: 3, ms: 5000 }) : ui.toast(line, 5000));
   const placeMoments = createPlaceMoments({ items: marks.items, glow: PLACE_GLOW, getWalk: () => walk, say: (line) => (hud ? hud.say(line, { priority: 3, ms: 9000 }) : ui.toast(line, 9000)), t, lite: LITE, reducedMotion });
   const loadMidnight = async (doc) => {
-    const [{ createMidnight }, { countdown, sinceMidnight }, { text }] = await Promise.all([import('./midnight.js'), import('./midnight-core.js'), import('./locals-talk.js')]);
+    const [{ createMidnight }, { countdown, EVE_OPENS_S, sinceMidnight }, { text }] = await Promise.all([import('./midnight.js'), import('./midnight-core.js'), import('./locals-talk.js')]);
     const now = () => life?.live.now() ?? new Date();
+    newYearIsNear = () => Math.abs(sinceMidnight(now().getTime())) < 2 * EVE_OPENS_S;
     midnightLeft = () => {
       const { days, clock } = countdown(-sinceMidnight(now().getTime()));
       return sinceMidnight(now().getTime()) < 0 ? text(doc.midnight.menu, { days, time: clock }) : '';
@@ -2444,15 +2489,15 @@ async function start() {
         if (request !== modeRequest) return false; // a newer mode request: no toast
         // A start with no chosen place (a cold #walk link) snaps to the nearest
         // street lane; the lanes come with the street level, built lazily after
-        // boot. Without them the walker stood on bare grass at the origin. Wait
-        // for the street level, 8 s at most, then start.
+        // boot. Without them the walker stood on bare grass at the origin.
         // Only the origin start: a walk district start (the /play page) is an
         // authored point and stays where it is.
         const originStart = !arg?.at && !(PLAY && CITY.walk_districts?.[0]?.start);
         if (originStart && layers.on('street')) {
-          const until = (p) => Promise.race([p, new Promise((r) => setTimeout(r, 8000))]);
+          const longest = handoff.start && !handoff.over ? BEHIND_PICTURE_MS : 8000;
+          const until = (p) => Promise.race([p, new Promise((r) => setTimeout(r, longest))]);
           const t0 = performance.now();
-          while (!life && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
+          while (!life && performance.now() - t0 < longest) await new Promise((r) => setTimeout(r, 100));
           if (life?.street?.ready) await until(life.street.ready).catch(() => {});
           if (request !== modeRequest) return false;
         }
@@ -2879,7 +2924,7 @@ async function start() {
           img.decoding = 'async';
           img.loading = 'lazy';
           th.append(img);
-          loadPhoto(img, assetUrl(o.it.data.image), { host: th, quiet: true });
+          loadPhoto(img, assetUrl(o.it.data.image), { host: th, quiet: true, prof: PROFILES.slow });
         }
       }
       el.classList.toggle('has-thumb', want);
@@ -3270,49 +3315,98 @@ async function start() {
     await until(() => handoff.over || isActive() || (modeRequest > 0 && modeLoading !== name));
     return !handoff.over && !!isActive();
   };
+  const wholeCity = () => until(() => debug.ready || handoff.over);
+  const dressed = () => {
+    const from = performance.now();
+    return until(() => walk.hero || handoff.over || performance.now() - from > DRESS_WAIT_MS);
+  };
   async function arriveFromHome({ kind, game: wanted }) {
     try {
       if (kind === 'walk') {
-        if (await begun('walk', () => walk?.active)) walk.turn(CATHEDRAL_STREET.yaw, CATHEDRAL_STREET.pitch);
-      } else if (wanted === 'history') await begun('quest', () => quest?.active);
-      else if (wanted === 'azulejo') await begun('game', () => game?.active);
-      else if (kind === 'play' && await begun('walk', () => walk?.active)) {
-        await until(() => debug.ready || handoff.over);
-        await rodoviaTextLoad;
+        if (await begun('walk', () => walk?.active)) {
+          walk.turn(CATHEDRAL_STREET.yaw, CATHEDRAL_STREET.pitch);
+          await dressed();
+        }
+      } else if (wanted === 'history') {
+        if (await begun('quest', () => quest?.active)) await wholeCity();
+      } else if (wanted === 'azulejo') {
+        if (await begun('game', () => game?.active)) await wholeCity();
+      } else if (kind === 'play' && await begun('walk', () => walk?.active)) {
+        if (needsWholeCity({ kind, game: wanted })) await wholeCity();
+        if (streetFirst) await streetLaid;
+        await Promise.race([rodoviaTextLoad, until(() => handoff.over)]);
         if (!handoff.over) await rodoviaText?.menu.start(wanted);
+        await dressed();
       }
     } catch (e) {
       console.warn(`[braga] ${wanted ?? kind} did not start from home`, e);
     }
     handoff.arrived();
+    if (homeStart?.park && walk?.active) {
+      startGovernor();
+      await until(leavesThePark);
+    } else await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    wantWholeCity();
   }
+  const SETTLE_MS = 700;
+  const DRESS_WAIT_MS = 5000;
+  const GOVERNOR_WARM_UP_MS = 2500;
+  const LONGEST_STREET_MS = 20000;
+  const leavesThePark = () => !walk?.active || !!hud?.openId || Math.hypot(walk.position.x - startAt.x, walk.position.z - startAt.z) > nearU * 0.8 || !!newYearIsNear?.();
+  let governed = false;
+  const startGovernor = () => {
+    if (governed) {
+      perf.holdGovernor(GOVERNOR_WARM_UP_MS);
+      return;
+    }
+    governed = true;
+    perf.marks = () => debug.timing;
+    perf.scene = () => ({ tris: debug.triangles, calls: debug.calls });
+    perf.start(applyKnobs);
+    perf.warmUntil = performance.now() + GOVERNOR_WARM_UP_MS;
+  };
   async function deferLayers() {
     const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 300 }) : setTimeout(r, 60)));
     const t0 = performance.now();
     while (intro?.active && performance.now() - t0 < 6000) await nextFrame();
-    await farDone; // the houses and models the layers below read
     const step = async (name, fn) => {
       await idle();
       try {
-        fn();
+        await fn();
       } catch (e) {
         console.error(`[braga] ${name} failed`, e);
       }
     };
-    await step('nature', buildNatureLayer);
-    if (nature) import('./place-detail.js').then(({ createPlaceDetails }) => {
+    const buildPlants = () => step('nature', buildNatureLayer);
+    const buildPlaceDetails = () => nature && import('./place-detail.js').then(({ createPlaceDetails }) => {
       places = createPlaceDetails({ items: marks.items, material: marks.material, nature, heightAt, project, buildings: city.footprints, roads: roads.features, lite: LITE, reducedMotion, debug });
     }).catch((e) => console.warn('[braga] close detail off', e));
-    await step('life', () => {
+    const buildLife = () => step('life', async () => {
       // footprints, outlines: where the people of streetscape.js may not walk
-      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, gardens: pavedGardens(fits, outlines, 1 / METRES_PER_UNIT), terraces: terracesOfFits(fits, 1 / METRES_PER_UNIT), roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
+      life = createLife({ renderer, scene, camera, atmosphere, project, heightAt, roads, items: marks.items, nature: nature ?? { data: loaded.nature, openAt: (x, z) => (nature ?? streetLand)?.openAt(x, z) ?? false }, fx, reducedMotion, mobile: LITE, lite: LITE, debug, setHash: () => setHash(currentHash()), footprints: solidPolys, outlines, pools, gardens: pavedGardens(fits, outlines, 1 / METRES_PER_UNIT), terraces: terracesOfFits(fits, 1 / METRES_PER_UNIT), roadGroup: roadLayer.group, crowdAt: (ymd, hour) => calendarCrowdAt(ymd, hour) ?? (marketIsOn ? 'market-evening' : null), hero: () => (walk?.active ? walk.position : null), showGreeting: createGreetingBubble(camera), onFunicularRing: createFunicularNotice({ metre: 1 / METRES_PER_UNIT, getWalk: () => walk, say: sayAnywhere, t }), clearStreet: rodoviaZone ? (street) => rodoviaCore.clearStreetscape(street, rodoviaZone, project) : null, layers: { street: layers.on('street'), live: layers.on('live') } });
       const cathedral = debug.landmarks.find((mark) => mark.id === 'se-braga');
       if (cathedral) hourBell = createHourBell({ tower: cathedral, metre: 1 / METRES_PER_UNIT, getWalk: () => walk, hourNow: () => sceneClock()?.hour ?? null, quiet: () => { const show = midnight?.state; return !!(show?.eve || show?.round); }, say: sayAnywhere, t });
       // the status pill follows the first load of the two life layers
       if (layers.on('street')) track('street', life.setStreet(true));
       if (layers.on('live')) track('live', life.setLive(true));
       quest?.lifeReady();
+      if (streetFirst) await Promise.race([life.street?.ready, new Promise((resolve) => setTimeout(resolve, LONGEST_STREET_MS))]);
     });
+    if (streetFirst && nearFirst) {
+      if (!LITE && layers.on('street')) await step('street land', buildStreetLand);
+      await buildLife();
+      mark('street');
+      streetIsLaid();
+      await farDone;
+      life?.landmarksReady();
+      await buildPlants();
+    } else {
+      await farDone;
+      await buildPlants();
+      await buildLife();
+      streetIsLaid();
+    }
+    buildPlaceDetails();
     await step('seasons', () => {
       seasons = createSeasons({ renderer, scene, camera, atmosphere, nature, fx, weather: life?.weather, terrain, ui, reducedMotion, mobile: LITE, lite: LITE, debug });
     });
@@ -3432,10 +3526,7 @@ async function start() {
     perf.net.probeIfUnknown(`${import.meta.env.BASE_URL}manifest.webmanifest`);
     // from here the governor judges frames (after a 2.5 s warm-up for the
     // shader compiles and the first tile batches)
-    perf.marks = () => debug.timing;
-    perf.scene = () => ({ tris: debug.triangles, calls: debug.calls });
-    perf.start(applyKnobs);
-    perf.warmUntil = performance.now() + 2500;
+    startGovernor();
     // The road layer's cell order (cell-runs.js), one object per idle slot,
     // inside the governor's warm-up: it would hold the first full frame and
     // `ready` back (porto-3d measured 60 ms on a desktop, 350 ms at 6x CPU).
@@ -3545,7 +3636,7 @@ async function start() {
   if (aoLate) {
     // the far ground AO, in 20 ms slices between frames
     const refine = () => (ground.userData.refineAo(20) ? setTimeout(refine, 0) : mark('groundAo'));
-    setTimeout(refine, 0);
+    wholeCityWanted.then(refine);
   }
   deferLayers();
 

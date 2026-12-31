@@ -427,7 +427,16 @@ export function attrsOf(b, pts, reversed) {
 
 // masks: { outlines: [[{x,z}]], plans: [{cx,cz,ux,uz,hu,hv}] } in world units
 // passages: data/passages.json (src/passages.js), or null
-export function buildBuildings(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null, opts = {}) {
+export function buildBuildings(...args) {
+  const steps = buildBuildingsSteps(...args);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+const HOUSES_PER_STEP = 64;
+
+export function* buildBuildingsSteps(data, project, heightAt, masks = { outlines: [], plans: [] }, passages = null, opts = {}) {
   // Passes (the boot, main.js): `region` { x, z, r0, r1 } (world units) builds
   // only the houses whose centre lies at r0 <= distance < r1; the later calls
   // pass the first call's result as `into` and add to its group, stats and
@@ -477,6 +486,7 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     return bi + gi;
   };
   for (let bi = 0; bi < list.length; bi++) {
+    if (bi % HOUSES_PER_STEP === 0) yield;
     const seed = seedOf(bi);
     const b = list.at(bi);
     if (!Array.isArray(b.p) || b.p.length < 3 || !(b.h > 0)) {
@@ -593,10 +603,12 @@ export function buildBuildings(data, project, heightAt, masks = { outlines: [], 
     extrudeBuilding(T, it.pts, it.h, it.k, it.areaM2, it.seed, heightAt, false, it.attrs);
     extrudeBuilding(T.roofs, it.pts, it.h, it.k, it.areaM2, it.seed, heightAt, true, it.attrs);
     stats.built++;
+    if (stats.built % HOUSES_PER_STEP === 0) yield;
   }
 
   const material = into?.material ?? createBuildingMaterial();
   for (const T of tiles.values()) {
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(T.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(T.nor, 3));

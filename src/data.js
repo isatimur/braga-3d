@@ -310,7 +310,7 @@ export function startData(onStep = () => {}) {
   for (const l of landmarks) cleanRich(l);
   const tr = locRes.status === 'fulfilled' ? locRes.value : null;
   const localized = landmarks.map((l) => localizeLandmark(l, tr?.landmarks?.[l.id]));
-  return { landmarks: localized, plain: landmarks, tr, status, fits: await fitsLoad, ...geo };
+  return { landmarks: localized, plain: landmarks, tr, status, dims: dims.value || {}, fits: await fitsLoad, ...geo };
   })();
 
   const all = (async () => {
