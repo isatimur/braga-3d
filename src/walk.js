@@ -36,6 +36,7 @@ const SPEED = 1.4 * M; // walk, units per second
 const RUN = 4.2 * M;
 const BODY = 0.3 * M; // body radius: a slim person fits between a bollard and a table
 const FOV = 62; // the orbit camera's 38 degrees is a telephoto at eye level
+const SOUND_AFTER_MS = 1200;
 const LOOK_MOUSE = 0.0024;
 const LOOK_TOUCH = 0.0032;
 const LOOK_EASE = 20;
@@ -903,7 +904,7 @@ export function createWalk({ camera, scene, rig, heightAt, dom, polys, open = nu
     hop.y = hop.v = 0;
     stepGap = 0;
     audio.start();
-    if (navigator.userActivation?.hasBeenActive) audio.unlock();
+    if (navigator.userActivation?.hasBeenActive) setTimeout(() => { if (active) audio.unlock(); }, SOUND_AFTER_MS);
     vel.x = vel.z = 0;
     walked = 0;
     held.clear();

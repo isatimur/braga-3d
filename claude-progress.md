@@ -17,6 +17,15 @@ updates it automatically.
 
 ## Session Log
 
+### The city starts where the visitor is (2026-12-31, branch start-fast)
+- Steps 2 to 4 of `docs/specs/home-first-v1.md`. Map, Walk and the games with their own place build that place first. The far city follows, and a park game does not load it until the visitor opens the map or a panel, or walks 400 m away.
+- Web workers build the landmark models. Schools, trees, the street and the far houses are built in short slices.
+- Emulated slow phone, old build against new: map 14.2 to 6.2 s, walk 18.5 to 11.8 s, climbing 26.3 to 11.9 s, chestnuts 25.1 to 13.4 s. The workers were not slowed, so a real phone gains less.
+- `scripts/check-home.mjs` now fails when a start downloads too much, takes too long or builds the far city too early.
+- The finished city was compared with the old build, layer by layer: the same houses, landmarks, trees, fountains and funicular. Only some paving 1.5 to 2.5 km from the centre now runs a little way under the houses.
+- The sound starts 1.2 s after a walk begins, because opening the audio device blocked the page for most of a second.
+- Limits: no real phone was tried. The road detail is still one block of about 0.8 s after arrival on that slow phone.
+
 ### A home screen before the 3D city (2026-12-31, branch home-first)
 - First step of `docs/specs/home-first-v1.md`. A phone at the plain address opens a light home screen: a picture of Braga at the present time of day, a sun to drag from morning to night, and four doors: Play, Walk, Map, Learn.
 - `src/entry.js` is the new first script. It loads `src/home/` or `src/main.js`. A choice loads the city behind the picture, and the picture leaves when the real place is ready. The map opens from the same camera, a walk opens on the street before the cathedral.

@@ -43,6 +43,7 @@ import { createCellCuller } from './cell-runs.js';
 import { floorCell, edgeTriangles, uncoveredQuads, hemQuads } from './carpet-edge.js';
 import { CALCADA, besideSquares, calcadaPatternOf, gardenPaving } from './calcada-pattern.js';
 import { pip, withinReach } from './polygon.js';
+import { inSlices } from './slices.js';
 
 const FLOOR_CELLS = { cell: 40, maxRuns: 4, gapShare: 0.03 };
 const SLAB_REACH = 7 * S;
@@ -624,6 +625,8 @@ function furnitureMaterial(uniforms, key) {
   return mat;
 }
 
+export const streetReach = (lite) => (lite ? 250 : 330);
+
 // ------------------------------------------------------------ data
 async function fetchStreet() {
   const res = await fetch(versioned(`${import.meta.env.BASE_URL}${dataPath('streetscape.json')}`));
@@ -651,9 +654,9 @@ export function createStreetscape(ctx) {
   // resolves true once built, false when the data or the build failed (the
   // status pill of layers-ui.js shows it)
   const ready = Promise.all([fetchStreet(), loadPois()])
-    .then(([doc, pois]) => {
+    .then(async ([doc, pois]) => {
       try {
-        built = build(ctx, group, ctx.clearStreet ? ctx.clearStreet(doc) : doc, pois, stats);
+        built = await inSlices(build(ctx, group, ctx.clearStreet ? ctx.clearStreet(doc) : doc, pois, stats));
         stats.status = 'ready';
         stats.buildMs = Math.round(performance.now() - t0);
         return true;
@@ -684,7 +687,7 @@ export function createStreetscape(ctx) {
   };
 }
 
-function build(ctx, group, doc, pois, stats) {
+function* build(ctx, group, doc, pois, stats) {
   const { camera, roads, project, heightAt, items = [], outlines = [], pools = [], footprints = [], lite = false, model, fx, surfaceHeights } = ctx;
   const tb = performance.now();
   const rnd = lcg(20260623);
@@ -693,7 +696,7 @@ function build(ctx, group, doc, pois, stats) {
   const ms = CITY.ms_centre;
   const centre = Array.isArray(ms) ? project(ms[0], ms[1]) : { x: 0, z: 0 };
   // walk lanes and furniture within R of the centre (1.3 km; light mode 1 km)
-  const R = lite ? 250 : 330;
+  const R = streetReach(lite);
   const nearC = (x, z, r = R) => (x - centre.x) ** 2 + (z - centre.z) ** 2 < r * r;
   const STEP = 0.5; // world units (2 m) between lane samples
   const LIFT = RIBBON_LIFT + 0.015;
@@ -823,6 +826,7 @@ function build(ctx, group, doc, pois, stats) {
   }
   let wayLanes = 0;
   for (const w of net.ways) {
+    yield;
     if (w.tunnel || w.n < 2) continue;
     const m = w.start + (w.n >> 1);
     if (!nearC(X[m], Z[m])) continue;
@@ -971,6 +975,7 @@ function build(ctx, group, doc, pois, stats) {
     tri(CT, y(a), y(b), y(c), pat);
   }
   for (const ar of areas) {
+    yield;
     const tris0 = CT.idx.length;
     let x0 = Infinity;
     let x1 = -Infinity;
@@ -1029,6 +1034,7 @@ function build(ctx, group, doc, pois, stats) {
   const HEM_LIFT = RIBBON_LIFT - 0.03;
   const hemIsHidden = (p) => onAnyFloor(p.x, p.z) || areaIdx.inside(p.x, p.z) || bIdx.inside(p.x, p.z) || cars.near(p.x, p.z, 0);
   for (const ar of areas) {
+    yield;
     for (const quad of hemQuads(ar.poly, HEM, 3 * S)) {
       const centre = { x: (quad[0].x + quad[2].x) / 2, z: (quad[0].z + quad[2].z) / 2 };
       if ([...quad, centre].every(hemIsHidden) || cars.near(centre.x, centre.z, 0)) continue;
@@ -1049,6 +1055,7 @@ function build(ctx, group, doc, pois, stats) {
     const STEPF = 0.5 * S;
     const inArea = areaIdx.inside;
     for (const w of net.ways) {
+      yield;
       if (w.tunnel || w.bridge || w.n < 2) continue;
       const m = w.start + (w.n >> 1);
       if (X[m] * X[m] + Z[m] * Z[m] > SIDEWALK_R * SIDEWALK_R || !nearC(X[m], Z[m])) continue;
@@ -1153,6 +1160,7 @@ function build(ctx, group, doc, pois, stats) {
       const PY = new Float32Array(nx * nz).fill(NaN);
       const open = ctx.openAt || (() => false);
       for (let j = 0; j < nz; j++) {
+        yield;
         for (let i = 0; i < nx; i++) {
           const x = (gx0 + i) * CELLP, z = (gz0 + j) * CELLP;
           const cx = Math.floor(x / RP), cz = Math.floor(z / RP);
@@ -1199,6 +1207,7 @@ function build(ctx, group, doc, pois, stats) {
         return vid[k];
       };
       for (let j = 0; j < nz - 1; j++) {
+        yield;
         for (let i = 0; i < nx - 1; i++) {
           const k = j * nx + i;
           if (Number.isNaN(PY[k] + PY[k + 1] + PY[k + nx] + PY[k + nx + 1])) continue;
@@ -1338,6 +1347,7 @@ function build(ctx, group, doc, pois, stats) {
   }
   // a pair or a few now and then on the pedestrian streets
   for (let l = 0; l < laneStart.length; l++) {
+    yield;
     if (laneType[l] !== LANE.pedestrian && laneType[l] !== LANE.carfree) continue;
     for (let k = 4; k < laneN[l] - 4; k += 14 + Math.floor(rnd() * 16)) {
       const g = laneStart[l] + k;
@@ -1438,6 +1448,7 @@ function build(ctx, group, doc, pois, stats) {
   const NP_CELL = 6;
   const npGrid = new Map();
   for (const w of net.ways) {
+    yield;
     if (w.kind === 'rail' || w.tunnel) continue;
     for (let i = w.start; i < w.start + w.n; i++) {
       const key = Math.floor(X[i] / NP_CELL) * 65536 + Math.floor(Z[i] / NP_CELL);
@@ -1471,6 +1482,7 @@ function build(ctx, group, doc, pois, stats) {
   const sites = lampSites(net);
   const tallXZ = [];
   for (let i = 0; i < sites.length; i += 3) {
+    yield;
     const x = sites[i];
     const z = sites[i + 2];
     if (!nearC(x, z) || solidAt(x, z)) continue;
@@ -1680,6 +1692,7 @@ function build(ctx, group, doc, pois, stats) {
   };
   let tablesN = 0;
   for (const poi of pois) {
+    yield;
     if (!TERRACE_KINDS.has(poi.kind) || poi.outdoor_seating === 'no') continue;
     const p = project(poi.lat, poi.lon);
     if (!nearC(p.x, p.z)) continue;

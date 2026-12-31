@@ -845,8 +845,8 @@ export function createMsBuildings({ scene, camera, terrain, heightAt, proj, foot
     // src/tiles.js advances it; main.js while the ring layer is off
     clock = BUILDING_UNIFORMS.uClock.value;
     if (!started) {
-      // after the first full frames (main.js sets interactive before ready)
-      if (!((debug.interactive || debug.ready) && frames > 20)) return;
+      const everyHouseStands = debug.timing?.farDone || debug.ready;
+      if (!(everyHouseStands && frames > 20)) return;
       started = true;
       const ax = groundAxes(terrain);
       ground = makeGround(heightAt, ax.xs, ax.zs);

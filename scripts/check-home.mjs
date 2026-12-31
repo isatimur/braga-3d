@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const arg = (key, fallback) => {
@@ -20,6 +20,11 @@ const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isM
 const DESKTOP = { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' };
 const CITY_CODE = /\/static\/main-[^/]*\.js$/;
 const ARRIVE_MS = 100000;
+const HOLD_MS = 4000;
+const MAP_BUTTON = '.walk-exit';
+const FULL_PHOTO = /\/assets\/img\/[^/]+\.jpg$/;
+const WORKER_CODE = /\/static\/fit-worker-[^/]*\.js$/;
+const { limits: START_LIMITS, workerMaxKB: WORKER_MAX_KB } = JSON.parse(readFileSync(new URL('../perf/budgets.json', import.meta.url), 'utf8')).start;
 const failures = [];
 const report = (good, text) => {
   console.log(`${good ? 'ok  ' : 'FAIL'} ${text}`);
@@ -113,6 +118,66 @@ async function walkAtCathedral() {
   await context.close();
 }
 
+async function lightStart(id) {
+  const limit = START_LIMITS[id];
+  const { page, context, errors, asked, home } = await open();
+  const slowWay = [];
+  page.on('console', (m) => { if (/is built on the page/.test(m.text())) slowWay.push(m.text()); });
+  const network = await context.newCDPSession(page);
+  await network.send('Network.enable');
+  let bytes = 0;
+  network.on('Network.loadingFinished', (e) => { bytes += e.encodedDataLength; });
+  await home();
+  if (limit.game) await page.click('.hm-door-play');
+  const door = limit.game ? `[data-game="${limit.game}"]` : `.hm-door-${id}`;
+  await page.waitForSelector(door);
+  await page.evaluate(() => {
+    const picture = document.getElementById('home');
+    const leaving = new MutationObserver(() => {
+      if (!picture.classList.contains('is-gone')) return;
+      leaving.disconnect();
+      window.__arrival = { at: performance.now(), marks: Object.keys(window.__braga.timing) };
+    });
+    leaving.observe(picture, { attributes: true, attributeFilter: ['class'] });
+  });
+  bytes = 0;
+  const from = await page.evaluate(() => performance.now());
+  await page.click(door);
+  const arrival = await page.waitForFunction(() => window.__arrival, null, { timeout: ARRIVE_MS }).then((found) => found.jsonValue());
+  const kb = Math.round(bytes / 1000);
+  const ms = Math.round(arrival.at - from);
+  const early = limit.notYet.filter((mark) => arrival.marks.includes(mark));
+  report(kb > limit.minKB && kb <= limit.maxKB, `${id}: ${kb} KB until arrival, at most ${limit.maxKB}`);
+  report(ms <= limit.maxMs, `${id}: ${ms} ms until arrival, at most ${limit.maxMs}`);
+  report(early.length === 0, `${id}: arrives before the rest of the city is built ${early}`);
+  const fullPhotos = asked.filter((path) => FULL_PHOTO.test(path));
+  report(fullPhotos.length === 0, `${id}: no full-size photo is asked for before arrival ${fullPhotos[0] ?? ''}`);
+  if (limit.holds) {
+    await page.waitForTimeout(HOLD_MS);
+    report(!(await page.evaluate(() => window.__braga.timing.wholeCity)), `${id}: the far city waits while the visitor plays`);
+    await page.click(MAP_BUTTON);
+  }
+  const whole = await page.waitForFunction(() => window.__braga.ready && window.__braga.timing.farDone, null, { timeout: ARRIVE_MS }).then(() => true, () => false);
+  report(whole, `${id}: the whole city comes ${limit.holds ? 'when the visitor opens the map' : 'after arrival'}`);
+  report(slowWay.length === 0, `${id}: workers build the landmarks ${slowWay[0] ?? ''}`);
+  const worker = asked.find((path) => WORKER_CODE.test(path));
+  const workerKB = worker ? Math.round((await (await fetch(new URL(worker, BASE))).arrayBuffer()).byteLength / 1000) : Infinity;
+  report(workerKB <= WORKER_MAX_KB, `${id}: the worker code is ${workerKB} KB, at most ${WORKER_MAX_KB}`);
+  report(errors.length === 0, `${id}: no page errors ${errors[0] ?? ''}`);
+  await context.close();
+}
+
+async function wholeCityGame(game) {
+  const { page, context, errors, home } = await open();
+  await home();
+  await page.click('.hm-door-play');
+  await page.click(`[data-game="${game}"]`);
+  report(await arrived(page), `${game}: the home screen leaves`);
+  report(await page.evaluate(() => !!window.__braga.timing.farDone && window.__braga.ready === true), `${game}: the whole city stands at arrival`);
+  report(errors.length === 0, `${game}: no page errors ${errors[0] ?? ''}`);
+  await context.close();
+}
+
 async function brokenLoads() {
   const { page, context, home } = await open();
   await home();
@@ -170,6 +235,8 @@ await attempt('home', lightScreen);
 await attempt('map', mapAndBack);
 await attempt('play', playGame);
 await attempt('walk', walkAtCathedral);
+for (const game of ['azulejo', 'history']) await attempt(`${game} start`, () => wholeCityGame(game));
+for (const id of Object.keys(START_LIMITS)) await attempt(`${id} limits`, () => lightStart(id));
 await attempt('broken loads', brokenLoads);
 await attempt('straight to the city', straightToCity);
 await attempt('shared link', sharedLinkStays);

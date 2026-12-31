@@ -218,7 +218,7 @@ function fence(k, line, h, ground, lite = false) {
 // doc: schools.json; nature: nature.json (optional); holes: world polygons
 // [{x, z}] the yard leaves out (buildings, landmark outlines).
 // lite (phones): yard and pitch cells twice as wide, lighter fences
-export function buildSchools(doc, { project, heightAt, material, nature = null, holes = [], lite = false }) {
+export function* buildSchools(doc, { project, heightAt, material, nature = null, holes = [], lite = false }) {
   const group = new THREE.Group();
   group.name = 'schools';
   const stats = { sites: 0, yards: 0, pitches: 0, play: 0, roofs: 0, fences: 0, triangles: 0 };
@@ -249,17 +249,19 @@ export function buildSchools(doc, { project, heightAt, material, nature = null, 
   const holeBoxes = holeList.map((h) => ({ h, b: bbox(h) }));
   const drawn = sites.map((s) => !s.lm && s.a !== 'university');
 
-  sites.forEach((s, i) => {
-    if (!drawn[i]) return;
+  for (const [i, s] of sites.entries()) {
+    yield;
+    if (!drawn[i]) continue;
     stats.sites++;
-    if (s.area > YARD_MAX_M2) return;
+    if (s.area > YARD_MAX_M2) continue;
     const near = holeBoxes.filter((h) => overlaps(h.b, s.box)).map((h) => h.h);
     // finer cells where a green area cuts the yard (its edge steps less)
     const green = near.some((h) => h.green);
     drapePoly(k, s.pts, ground, YARD_LIFT, YARD, { cell: (green ? 4 : 8) * (lite ? 2 : 1), holes: near, mat: MAT.smooth, jit: 0.06 });
     stats.yards++;
-  });
+  }
   for (const p of pitchPts) {
+    yield;
     if (!drawn[p.s] || p.pts.length < 3) continue;
     drapePoly(k, p.pts, ground, PITCH_LIFT, pitchColor(p), { cell: lite ? 16 : 8, mat: p.k === 'playground' ? MAT.smooth : MAT.flat, jit: 0.02 });
     if (p.k === 'pitch') {
@@ -289,6 +291,7 @@ export function buildSchools(doc, { project, heightAt, material, nature = null, 
     stats.roofs++;
   }
   for (const f of doc.fences || []) {
+    yield;
     if (!drawn[f.s]) continue;
     fence(k, f.l.map(([la, lo]) => M(la, lo)), f.h, ground, lite);
     stats.fences++;

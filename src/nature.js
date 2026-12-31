@@ -615,35 +615,22 @@ function waterDist(index, x, z, reach) {
 // trees with the same heights, mixes and densities).
 export const TREE_TABLES = { heights: SPECIES.map((s) => s.h), mix: MIX, density: DENSITY };
 
-export function buildNature(opts) {
-  const { data, project, heightAt } = opts;
-  const group = new THREE.Group();
-  group.name = 'nature';
-  const stats = { areas: 0, trees: 0, near: 0, far: 0, water: 0, rejected: 0, landPx: '', stream: 0 };
-  const leafShare = opts.mobile ? 0.12 : 0.2;
-  const leafReach = { value: NEAR * leafShare };
-  const uniforms = {
-    uTime: { value: 0 },
-    uSunView: { value: new THREE.Vector3(0, 1, 0) },
-    uSunColor: { value: new THREE.Color(1, 1, 1) },
-    uLeafReach: leafReach,
-  };
-  if (!data || !Array.isArray(data.areas)) return { group, stats, landcover: null, update() {}, uniforms, setStreamTrees() {} };
-  // The masks cover the core only, the area of nature.json: the terrain
-  // rectangle may reach far past it (the streamed tiles bring their own).
-  let rect = opts.rect;
+const snapDown = (value, from) => from + Math.floor((value - from) * LAND_PX) / LAND_PX;
+const cutTo = (rect, { x, z, r }) => ({
+  x0: Math.max(rect.x0, snapDown(x - r, rect.x0)),
+  x1: Math.min(rect.x1, x + r),
+  zN: Math.max(rect.zN, snapDown(z - r, rect.zN)),
+  zS: Math.min(rect.zS, z + r),
+});
+
+export function* buildLand({ data, project, rect: whole, around = null }) {
+  let rect = whole;
   if (data.bbox) {
     const sw = project(data.bbox.s, data.bbox.w);
     const ne = project(data.bbox.n, data.bbox.e);
     rect = { x0: Math.max(rect.x0, sw.x), x1: Math.min(rect.x1, ne.x), zN: Math.max(rect.zN, ne.z), zS: Math.min(rect.zS, sw.z) };
   }
-  // room for the streamed trees of the tiles around the core
-  const STREAM = opts.streamCap ?? (opts.mobile ? 2500 : 8000);
-  const PLACE_TREES = opts.mobile ? 300 : 1200;
-
-  // ---- project
-  // OSM areas our data still holds as water that are not water on the
-  // ground (cities/<id>.json not_water): no pond, no water ring for the walker
+  if (around) rect = cutTo(rect, around);
   const notWater = new Set(CITY.not_water || []);
   const areas = [];
   for (const a of data.areas) {
@@ -654,15 +641,8 @@ export function buildNature(opts) {
     const area = Math.max(0, ringArea(rings[0]) - rings.slice(1).reduce((s, r) => s + ringArea(r), 0));
     areas.push({ k: a.k, id: a.id, rings, area });
   }
-  stats.areas = areas.length;
-
-  const W = rect.x1 - rect.x0;
-  const D = rect.zS - rect.zN;
-
-  // ---- land-cover mask (R forest, G green, B fields, A built-up)
-  const lw = Math.ceil(W * LAND_PX);
-  const lh = Math.ceil(D * LAND_PX);
-  stats.landPx = `${lw}x${lh}`;
+  const lw = Math.ceil((rect.x1 - rect.x0) * LAND_PX);
+  const lh = Math.ceil((rect.zS - rect.zN) * LAND_PX);
   const layer = () => {
     const cv = document.createElement('canvas');
     cv.width = lw;
@@ -687,66 +667,16 @@ export function buildNature(opts) {
       ctx.fill('evenodd');
     }
   };
+  const pixels = (L) => L.ctx.getImageData(0, 0, lw, lh).data;
   const Lf = layer();
   fillKinds(Lf.ctx, { scrub: 150, forest: 255 });
+  yield;
   const Lg = layer();
   fillKinds(Lg.ctx, { grass: 200, park: 225, garden: 235 });
+  yield;
   const Lb = layer();
   fillKinds(Lb.ctx, { orchard: 85, vineyard: 170, farmland: 255 });
-  const Lu = layer();
-  if (opts.buildings?.length) {
-    Lu.ctx.fillStyle = '#fff';
-    Lu.ctx.strokeStyle = '#fff';
-    Lu.ctx.lineWidth = 3 / LAND_PX;
-    for (const poly of opts.buildings) {
-      path(Lu.ctx, [poly]);
-      Lu.ctx.fill();
-      Lu.ctx.stroke();
-    }
-  }
-  const px = lw * lh;
-  const mask = new Uint8Array(px * 4);
-  const rd = (L) => L.ctx.getImageData(0, 0, lw, lh).data;
-  const f = rd(Lf);
-  const g = rd(Lg);
-  const b = rd(Lb);
-  const built = rd(Lu);
-  const u = blur(built, lw, lh, 3);
-  // The town's open ground: a square, a yard or a gap between two streets is
-  // paved or bare, not meadow. Houses and streets, closed over gaps up to
-  // about 50 m, and only where the houses stand dense (a village road in the
-  // fields keeps its grass verge).
-  if (opts.roads?.features?.length) {
-    Lu.ctx.lineCap = 'round';
-    Lu.ctx.lineJoin = 'round';
-    Lu.ctx.lineWidth = 3 / LAND_PX;
-    for (const feat of opts.roads.features) {
-      if (!TOWN_STREET[feat.kind] || !Array.isArray(feat.pts) || feat.pts.length < 2) continue;
-      Lu.ctx.beginPath();
-      feat.pts.forEach((q, i) => {
-        const p = project(q[0], q[1]);
-        if (i) Lu.ctx.lineTo(p.x, p.z);
-        else Lu.ctx.moveTo(p.x, p.z);
-      });
-      Lu.ctx.stroke();
-    }
-  }
-  const fabric = rd(Lu);
-  const grown = blur(fabric, lw, lh, 3);
-  for (let i = 0; i < px; i++) grown[i] = grown[i] > 10 ? 255 : 0;
-  const closed = blur(grown, lw, lh, 3, 1);
-  for (let i = 0; i < px; i++) closed[i] = closed[i] > 250 ? 255 : 0;
-  const soft = blur(closed, lw, lh, 1, 1);
-  const dense = blur(built, lw, lh, 12);
-  for (let i = 0; i < px; i++) {
-    mask[i * 4] = f[i * 4];
-    mask[i * 4 + 1] = g[i * 4];
-    mask[i * 4 + 2] = b[i * 4];
-    const town = soft[i] * Math.min(1, Math.max(0, (dense[i] - 30) / 30));
-    mask[i * 4 + 3] = Math.min(255, Math.max(u[i] * 1.6, town));
-  }
-  // open ground: wood, green, field or water, with a rim of one pixel
-  // (streetscape.js lays no town paving there)
+  yield;
   const Lw = layer();
   fillKinds(Lw.ctx, { water: 255 });
   Lw.ctx.strokeStyle = '#fff';
@@ -762,9 +692,18 @@ export function buildNature(opts) {
     });
     Lw.ctx.stroke();
   }
-  const wtr = rd(Lw);
-  const open = new Uint8Array(px);
-  for (let i = 0; i < px; i++) open[i] = f[i * 4] > 40 || g[i * 4] > 40 || b[i * 4] > 40 || wtr[i * 4] > 40 ? 255 : 0;
+  yield;
+  const f = pixels(Lf);
+  yield;
+  const g = pixels(Lg);
+  yield;
+  const b = pixels(Lb);
+  yield;
+  const wtr = pixels(Lw);
+  yield;
+  const open = new Uint8Array(lw * lh);
+  for (let i = 0; i < open.length; i++) open[i] = f[i * 4] > 40 || g[i * 4] > 40 || b[i * 4] > 40 || wtr[i * 4] > 40 ? 255 : 0;
+  yield;
   const openSoft = blur(open, lw, lh, 1, 1);
   const openAt = (x, z) => {
     const c = Math.floor((x - rect.x0) * LAND_PX);
@@ -772,6 +711,91 @@ export function buildNature(opts) {
     if (c < 0 || r < 0 || c >= lw || r >= lh) return true;
     return openSoft[r * lw + c] > 20;
   };
+  return { rect, areas, lw, lh, layer, path, pixels, f, g, b, openAt };
+}
+
+export function* buildNature(opts) {
+  const { data, project, heightAt } = opts;
+  const group = new THREE.Group();
+  group.name = 'nature';
+  const stats = { areas: 0, trees: 0, near: 0, far: 0, water: 0, rejected: 0, landPx: '', stream: 0 };
+  const leafShare = opts.mobile ? 0.12 : 0.2;
+  const leafReach = { value: NEAR * leafShare };
+  const uniforms = {
+    uTime: { value: 0 },
+    uSunView: { value: new THREE.Vector3(0, 1, 0) },
+    uSunColor: { value: new THREE.Color(1, 1, 1) },
+    uLeafReach: leafReach,
+  };
+  if (!data || !Array.isArray(data.areas)) return { group, stats, landcover: null, update() {}, uniforms, setStreamTrees() {} };
+  const { rect, areas, lw, lh, layer, path, pixels: rd, f, g, b, openAt } = yield* buildLand(opts);
+  stats.areas = areas.length;
+  // room for the streamed trees of the tiles around the core
+  const STREAM = opts.streamCap ?? (opts.mobile ? 2500 : 8000);
+  const PLACE_TREES = opts.mobile ? 300 : 1200;
+
+  const W = rect.x1 - rect.x0;
+  const D = rect.zS - rect.zN;
+
+  // ---- land-cover mask (R forest, G green, B fields, A built-up)
+  stats.landPx = `${lw}x${lh}`;
+  const Lu = layer();
+  if (opts.buildings?.length) {
+    Lu.ctx.fillStyle = '#fff';
+    Lu.ctx.strokeStyle = '#fff';
+    Lu.ctx.lineWidth = 3 / LAND_PX;
+    for (const poly of opts.buildings) {
+      yield;
+      path(Lu.ctx, [poly]);
+      Lu.ctx.fill();
+      Lu.ctx.stroke();
+    }
+  }
+  const px = lw * lh;
+  const mask = new Uint8Array(px * 4);
+  const built = rd(Lu);
+  yield;
+  const u = blur(built, lw, lh, 3);
+  yield;
+  // The town's open ground: a square, a yard or a gap between two streets is
+  // paved or bare, not meadow. Houses and streets, closed over gaps up to
+  // about 50 m, and only where the houses stand dense (a village road in the
+  // fields keeps its grass verge).
+  if (opts.roads?.features?.length) {
+    Lu.ctx.lineCap = 'round';
+    Lu.ctx.lineJoin = 'round';
+    Lu.ctx.lineWidth = 3 / LAND_PX;
+    for (const feat of opts.roads.features) {
+      yield;
+      if (!TOWN_STREET[feat.kind] || !Array.isArray(feat.pts) || feat.pts.length < 2) continue;
+      Lu.ctx.beginPath();
+      feat.pts.forEach((q, i) => {
+        const p = project(q[0], q[1]);
+        if (i) Lu.ctx.lineTo(p.x, p.z);
+        else Lu.ctx.moveTo(p.x, p.z);
+      });
+      Lu.ctx.stroke();
+    }
+  }
+  const fabric = rd(Lu);
+  yield;
+  const grown = blur(fabric, lw, lh, 3);
+  for (let i = 0; i < px; i++) grown[i] = grown[i] > 10 ? 255 : 0;
+  yield;
+  const closed = blur(grown, lw, lh, 3, 1);
+  for (let i = 0; i < px; i++) closed[i] = closed[i] > 250 ? 255 : 0;
+  yield;
+  const soft = blur(closed, lw, lh, 1, 1);
+  yield;
+  const dense = blur(built, lw, lh, 12);
+  yield;
+  for (let i = 0; i < px; i++) {
+    mask[i * 4] = f[i * 4];
+    mask[i * 4 + 1] = g[i * 4];
+    mask[i * 4 + 2] = b[i * 4];
+    const town = soft[i] * Math.min(1, Math.max(0, (dense[i] - 30) / 30));
+    mask[i * 4 + 3] = Math.min(255, Math.max(u[i] * 1.6, town));
+  }
   // canvas rows run north to south, as do world z; no flip needed
   const landcover = new THREE.DataTexture(mask, lw, lh, THREE.RGBAFormat);
   landcover.flipY = false;
@@ -800,6 +824,7 @@ export function buildNature(opts) {
   // streets at their real width plus a verge
   const ROAD_M = { primary: 8 + 8, secondary: 5 + 6, minor: 3 + 5, rail: 3 + 6, water: 10 };
   for (const feat of opts.roads?.features || []) {
+    yield;
     const wM = ROAD_M[feat.kind];
     if (!wM || !Array.isArray(feat.pts) || feat.pts.length < 2) continue;
     oc.lineWidth = wM * S;
@@ -813,6 +838,7 @@ export function buildNature(opts) {
   }
   oc.lineWidth = 2;
   for (const poly of opts.buildings || []) {
+    yield;
     path(oc, [poly]);
     oc.fill();
     oc.stroke();
@@ -910,6 +936,7 @@ export function buildNature(opts) {
     });
   };
   for (const a of cands) {
+    yield;
     const want = (budget * a.weight) / weightSum;
     let n = Math.floor(want) + (rnd() < want % 1 ? 1 : 0);
     if (!n) continue;
@@ -1278,6 +1305,7 @@ export function buildNature(opts) {
   // OSM ids) is not drawn again: the flat pond floated over the Praça
   // fountain's rim as a white slab (issue #2)
   const modelWater = new Set(CITY.model_water || []);
+  yield;
   const water = createWater({ data, areas: areas.filter((a) => !modelWater.has(a.id)), project, heightAt });
   if (water) {
     group.add(water.mesh);
@@ -1285,6 +1313,7 @@ export function buildNature(opts) {
   }
 
   // ---- leaf field for the falling leaves and petals (src/leaves.js)
+  yield;
   const leafField = buildLeafField(trees, rect, heightAt);
 
   const _sv = new THREE.Vector3();

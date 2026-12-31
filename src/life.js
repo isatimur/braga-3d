@@ -1320,11 +1320,22 @@ export function createLife(ctx) {
     createTrafficModel({ max: carMax, getNow: live.now, isLive: () => live.live, getPreset: () => atmosphere.time, project, mobile }),
   );
 
-  const funicular = safe('funicular', () => buildFunicular({ project, heightAt, items, onRing: ctx.onFunicularRing }));
+  let funicular = null;
+  let fountains = null;
+  const landmarkLife = () => {
+    for (const old of [funicular, fountains]) {
+      if (!old) continue;
+      group.remove(old.object);
+      old.object.traverse(({ geometry, material }) => { geometry?.dispose(); material?.dispose(); });
+    }
+    funicular = safe('funicular', () => buildFunicular({ project, heightAt, items, onRing: ctx.onFunicularRing }));
+    fountains = safe('fountains', () => buildFountains({ project, heightAt, items, mobile }));
+    for (const part of [funicular, fountains]) if (part) group.add(part.object);
+  };
+  landmarkLife();
   const traffic = safe('traffic', () => buildTraffic({ roads, project, heightAt, mobile, model, N: carMax }));
   const birds = safe('birds', () => buildBirds({ items, heightAt, project, nature, mobile, lite }));
-  const fountains = safe('fountains', () => buildFountains({ project, heightAt, items, mobile }));
-  for (const p of [funicular, traffic, birds, fountains]) if (p) group.add(p.object);
+  for (const p of [traffic, birds]) if (p) group.add(p.object);
   // Two optional layers (layer-defs.js, the Layers panel; from lisboa-3d):
   // the street level and the live aircraft and buses. Off: their data and
   // code are never fetched. setStreet / setLive switch them later without a
@@ -1461,10 +1472,19 @@ export function createLife(ctx) {
     update,
     weather,
     live,
-    funicular,
+    get funicular() {
+      return funicular;
+    },
     traffic,
     birds,
-    fountains,
+    get fountains() {
+      return fountains;
+    },
+    landmarksReady() {
+      landmarkLife();
+      stats.funicular = funicular?.stats ?? null;
+      stats.fountains = fountains?.stats ?? null;
+    },
     get street() {
       return street;
     },

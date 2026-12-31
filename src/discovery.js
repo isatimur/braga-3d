@@ -1,5 +1,6 @@
 import { language, locale, t } from './i18n.js';
-import { loadPhoto } from './net-adapt.js';
+import { loadPhoto, PROFILES } from './net-adapt.js';
+import { PHONE } from './home/home-core.js';
 import { CITY } from './city.js';
 import { apiFetch } from './api-origin.js';
 import { IN_APP } from './app-build.js';
@@ -87,7 +88,7 @@ export function createDiscovery({ landmarks, pois, onPlace, onPoi, onWalk, toast
   if (daily.image) {
     const img = el('img', 'discover-photo'); img.alt = ''; img.loading = 'lazy';
     img.addEventListener('error', () => { img.hidden = true; }); hero.append(img);
-    loadPhoto(img, assetUrl(daily.image), { host: hero, label: t('Загрузить фото'), fullLabel: t('Полное фото') });
+    loadPhoto(img, assetUrl(daily.image), { host: hero, label: t('Загрузить фото'), fullLabel: t('Полное фото'), prof: matchMedia(PHONE).matches ? PROFILES.slow : null });
   }
   const heroBody = el('div', 'discover-hero-body');
   heroBody.append(el('p', 'discover-eyebrow', c.daily), el('h2', 'discover-title', daily.name), el('p', 'discover-description', daily.short));

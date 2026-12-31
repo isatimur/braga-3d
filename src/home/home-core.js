@@ -6,8 +6,21 @@ export const PHONE = '(max-width: 600px)';
 export const LAST_KEY = 'braga-home-last';
 export const OPENING = { eye: [-238, 24, 22], look: [-160, 4, 5] };
 export const CATHEDRAL_STREET = { eye: [-208.9, 20, 32.8], look: [-168.9, 0, 16.8], yaw: 1.19, pitch: 0.24 };
+const PARK_START = { walk: '41.55187,-8.40510,0', nearM: 500, park: true };
+const NEIGHBOURS_START = { walk: '41.55060,-8.42610,0', street: true };
+export const STARTS = {
+  walk: { street: true },
+  map: { nearM: 900 },
+  ...Object.fromEntries(PARK_GAMES.map((id) => [id, PARK_START])),
+  castanhas: NEIGHBOURS_START,
+  neighbours: NEIGHBOURS_START,
+  aneis: { walk: '41.55094,-8.42325,0', street: true },
+};
+export const startOf = ({ kind, game }) => STARTS[kind === 'play' ? game : kind] ?? null;
+export const needsWholeCity = ({ kind, game }) => kind === 'play' && !STARTS[game];
 export const NEW_WORDS = 5;
 export const MARKS = ['data', 'firstFrame', 'fits', 'pads', 'network', 'roads', 'buildings', 'landmarks', 'interactive'];
+export const STREET_MARKS = [...MARKS, 'street'];
 export const FULL_MARKS = [...MARKS, 'nature', 'life', 'ready'];
 
 const QUIET_PARAM = /^(utm_[a-z]+|lang)$/;
@@ -64,7 +77,8 @@ export function greeting(hour) {
 export function startAddress({ kind, game = null, sky = null, search = '' }) {
   const campaign = campaignQuery(readCampaign(search));
   const own = { history: 'quest', azulejo: 'game' }[game];
-  const hash = kind === 'map' ? '' : own ?? 'walk';
+  const place = startOf({ kind, game })?.walk;
+  const hash = kind === 'map' ? '' : own ?? (place ? `walk=${place}` : 'walk');
   const parts = [hash, sky ? `time=${sky}` : ''].filter(Boolean);
   return `?view=city${campaign ? `&${campaign}` : ''}${parts.length ? `#${parts.join('&')}` : ''}`;
 }
@@ -94,7 +108,7 @@ export function wordRound({ due, known, all, addedToday = 0, max = 20 }) {
   return [...due.slice(0, max).map((key) => ({ key, fresh: false })), ...fresh.map((key) => ({ key, fresh: true }))];
 }
 
-export function progressOf(timing, kind) {
-  const marks = kind === 'play' ? FULL_MARKS : MARKS;
+export function progressOf(timing, start) {
+  const marks = needsWholeCity(start) ? FULL_MARKS : startOf(start)?.street ? STREET_MARKS : MARKS;
   return marks.filter((name) => timing?.[name] !== undefined).length / marks.length;
 }

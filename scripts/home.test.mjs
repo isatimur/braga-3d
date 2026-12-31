@@ -2,11 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  FULL_MARKS, greeting, lisbonHour, MARKS, NEW_WORDS, opensHome, progressOf, readLast, saveLast, skyAt, skyLayers, skyName, SKIES, startAddress, sunHours, wordRound,
+  FULL_MARKS, greeting, lisbonHour, MARKS, needsWholeCity, NEW_WORDS, opensHome, progressOf, readLast, saveLast, skyAt, skyLayers, skyName, SKIES, startAddress, STARTS, STREET_MARKS, sunHours, wordRound,
 } from '../src/home/home-core.js';
 import { CITY_GAMES, describeGames, FESTIVE_GAME, GAME_ICONS, PARK_GAMES } from '../src/game-list.js';
+import { createProjection, S } from '../src/geo.js';
+import { RING_ROUTE } from '../src/ring-run-core.js';
+import { createZone } from '../src/rodovia-core.js';
+import { ARRIVAL } from '../src/rodovia-play-core.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const city = JSON.parse(read('cities/braga.json'));
 const phoneAt = (over = {}) => opensHome({ pathname: '/', search: '', hash: '', phone: true, embedded: false, ...over });
 const box = (entries = {}) => {
   const kept = { ...entries };
@@ -111,11 +116,44 @@ test('a word round takes the due words first and then five new ones', () => {
 });
 
 test('the bar grows with the start of the city and ends full', () => {
-  assert.equal(progressOf(undefined, 'map'), 0);
-  assert.equal(progressOf({ data: 1 }, 'map'), 1 / MARKS.length);
-  assert.equal(progressOf(Object.fromEntries(FULL_MARKS.map((name) => [name, 1])), 'play'), 1);
+  const all = (names) => Object.fromEntries(names.map((name) => [name, 1]));
+  assert.equal(progressOf(undefined, { kind: 'map' }), 0);
+  assert.equal(progressOf({ data: 1 }, { kind: 'map' }), 1 / MARKS.length);
+  assert.equal(progressOf(all(MARKS), { kind: 'map' }), 1);
+  assert.equal(progressOf(all(MARKS), { kind: 'play', game: 'climb' }), 1);
+  assert.ok(progressOf(all(MARKS), { kind: 'walk' }) < 1);
+  assert.equal(progressOf(all(STREET_MARKS), { kind: 'walk' }), 1);
+  assert.ok(progressOf(all(MARKS), { kind: 'play', game: 'history' }) < 1);
+  assert.equal(progressOf(all(FULL_MARKS), { kind: 'play', game: 'history' }), 1);
   const main = read('src/main.js');
-  for (const name of FULL_MARKS) assert.ok(main.includes(`mark('${name}')`) || main.includes(`timing.${name} =`), name);
+  for (const name of new Set([...FULL_MARKS, ...STREET_MARKS])) assert.ok(main.includes(`mark('${name}')`) || main.includes(`timing.${name} =`), name);
+});
+
+const LAT_M = 111320;
+const apartM = ([lat, lon], [toLat, toLon]) => Math.hypot((lat - toLat) * LAT_M, (lon - toLon) * LAT_M * Math.cos((lat * Math.PI) / 180));
+const placeOf = (game) => STARTS[game].walk.split(',').map(Number);
+
+test('every game that starts at its own place starts where the game is', () => {
+  const { origin, bbox } = JSON.parse(read('data/roads.json'));
+  const { project } = createProjection(origin, bbox);
+  const arrival = createZone(project, S).toWorld(...ARRIVAL);
+  for (const game of PARK_GAMES) {
+    const [lat, lon] = placeOf(game);
+    const at = project(lat, lon);
+    assert.ok(Math.hypot(at.x - arrival.x, at.z - arrival.z) < 15 * S, game);
+  }
+  assert.ok(apartM(placeOf('aneis'), RING_ROUTE[0]) < 60);
+  const { centre } = city.locals;
+  for (const game of ['castanhas', 'neighbours']) assert.ok(apartM(placeOf(game), centre) < 60, game);
+  for (const game of [...CITY_GAMES, FESTIVE_GAME]) assert.equal(needsWholeCity({ kind: 'play', game }), !STARTS[game], game);
+});
+
+test('only the starts in the old town wait for the paved street', () => {
+  const reach = read('src/streetscape.js').match(/streetReach = \(lite\) => \(lite \? (\d+) : (\d+)\)/).map(Number);
+  const waits = Object.keys(STARTS).filter((id) => STARTS[id].street).sort();
+  assert.deepEqual(waits, ['aneis', 'castanhas', 'neighbours', 'walk']);
+  for (const id of waits.filter((name) => STARTS[name].walk)) assert.ok(apartM(placeOf(id), city.ms_centre) * S < reach[1], id);
+  for (const id of PARK_GAMES) assert.ok(apartM(placeOf(id), city.ms_centre) * S > reach[2], id);
 });
 
 test('every game on the home screen has a name, a line and an icon', () => {
