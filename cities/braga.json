@@ -93,6 +93,7 @@
       "lat": 41.55102,
       "lon": -8.422642,
       "osm": "n1446982097",
+      "host": { "lat": 41.55099, "lon": -8.42258 },
       "sources": [
         { "fact": "the place: the Loja Interativa Turismo de Braga, the corner of Praça da República and Avenida da Liberdade (the model stands on the NW corner of OSM building 7788 of data/buildings.json)", "url": "https://www.openstreetmap.org/node/1446982097" },
         { "fact": "form, materials and heights (estimates from the owner's photos of 2026-12-02): white art-deco corner with a round bay, a clock tower and flagpole, the word on a curved frame, a curved canopy, a granite ground floor with blue-framed shop windows, a darker brown neighbour", "url": "https://www.openstreetmap.org/node/1446982097" }

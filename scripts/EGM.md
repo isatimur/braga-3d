@@ -111,6 +111,8 @@ In this file, `<data>` is the city data dir (`data/` for Braga, `data/<id>/` for
 | `fetch-buildings.mjs` | `[--city <id>] [--dry-run] [--from-land]` | `<data>/buildings.json` |
 | `fetch-ms-buildings.mjs` | `[--city <id>] [--fetch \| --build] [--dry-run] [--roof off\|shadow\|on] [--roof-model <f>] [--roof-cache <dir>] [--roof-report <f>] [--roof-cells <f>]` | `<data>/buildings-ms.json`, `<data>/tiles-ms/` |
 | `fetch-ms-ortho.mjs` | `(--cells <f> \| --ids <f>) [--limit N] [--cache <dir>] [--dry-run]` | DGT orthophoto cells in the gitignored `<cache>/ms-ortho/` (or `MS_ORTHO_CACHE`) |
+| `measure-lidar-heights.py` | `<cities/id.json> <folder with DGT MDS/MDT 50 cm tiles> [--check]` (Python: rasterio, pyproj, scipy; `--check` only prints how well the street level replaces a missing MDT; tests in `measure_lidar_heights_test.py`, run by hand) | `<data>/overrides/lidar-heights.json` |
+| `apply-lidar-heights.mjs` | `[--city <id>]`; order: `fetch-buildings`, `fetch-ms-buildings`, this, `fetch-roofs`, `pack-buildings`. A Microsoft house without its own height takes the mean of its OSM neighbours, so `fetch-ms-buildings --build` on a `buildings.json` with measured heights moves some estimates | `h` in `<data>/buildings.json`, `<data>/buildings-ms.json` |
 | `ms-roof-fit.mjs` | `--features [--sample --labels --cache --out]` or `--fit [--features --model --out]` | `docs/evidence/ms-gates-v2/roof-features.json`, `roof-fit.json`, `scripts/ms-roof-model.json` |
 | `ms-roof-replay.mjs` | `[--holdout] [--features] [--model] [--fit-report] [--out]` | `docs/evidence/ms-gates-v2/roof-replay.json` |
 | `ms-overlay-score.mjs` | `--merge \| --score [--tag <name>]` | `docs/evidence/osm-buildings/overlay-score[-tag].json`, `overlay-labels[-tag].json` |
