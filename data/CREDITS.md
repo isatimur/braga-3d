@@ -285,15 +285,19 @@ At build time the DGT Ortofotos 2021 (Direção-Geral do Território, CC BY 4.0,
 
 Roof colours (`roofs` and `roofPalette` in `data/buildings.json` and `data/buildings-ms.json`): measured on the Ortofotos 2025 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://geo.dgterritorio.gov.pt/wms/ortos2025 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish one colour per building, not the imagery. Tool: `scripts/fetch-roofs.mjs`.
 
-The `avenida-*.json` and `centre-*.json` files in `data/traced/` and their part of `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image. Tool: `scripts/trace-buildings.mjs`.
+The `avenida-*.json` and `centre-*.json` files in `data/traced/` and their part of `data/buildings-traced.json` (merged into `data/buildings-ms.json` with `k: "dgt"`): 64 building outlines in the city centre that no open footprint source has. We traced them by hand over the Ortofotos 2021 (25 cm) of the Direção-Geral do Território, licence CC BY 4.0, open WMS https://cartografia.dgterritorio.gov.pt/wms/ortos2021 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We publish only the outlines, not the imagery. The heights are our estimates from the floors and shadows in the image, except where the LiDAR survey below gives one. Tool: `scripts/trace-buildings.mjs`.
 
-`data/traced/street-rows.json` (also merged with `k: "dgt"`): rows of houses cut out of the "Mapa de Construções LiDAR 2024" of the Direção-Geral do Território, licence CC BY 4.0 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". The survey merges neighbours; we cut each row into single houses along its street, so the walls between houses and all heights are estimates. Tool: `scripts/street-rows.mjs`.
+`data/traced/street-rows.json` (also merged with `k: "dgt"`): rows of houses cut out of the "Mapa de Construções LiDAR 2024" of the Direção-Geral do Território, licence CC BY 4.0 (no login). Credit: "Informação geográfica cedida pela Direção-Geral do Território". The survey merges neighbours; we cut each row into single houses along its street, so the walls between houses are estimates, and so are the heights outside the LiDAR tiles below. Tool: `scripts/street-rows.mjs`.
+
+## Building heights measured by LiDAR
+
+`data/overrides/lidar-heights.json` and the heights it gives to `data/buildings.json` and `data/buildings-ms.json`: measured on the surface and terrain models (MDS and MDT, 50 cm) of the LiDAR survey 2024-2025 of the Direção-Geral do Território, licence CC BY 4.0, https://cdd.dgterritorio.gov.pt (free, with an account). Credit: "Informação geográfica cedida pela Direção-Geral do Território". We changed the data: each house gets one wall height, rounded to half a metre; the models themselves are not in the site. Four tiles of 1 km² are used: 174508, 175509, 175510 and 176509. Where the terrain model is missing (174508 and 176509) the street level comes from the surface model between the houses. A measured height replaces an OpenStreetMap tag too (about 1,500 houses). All other heights are still OpenStreetMap tags or our estimates. Tools: `scripts/measure-lidar-heights.py`, then `scripts/apply-lidar-heights.mjs`.
 
 ## Sources used only to check coverage
 
 `scripts/check-coverage.mjs` compares the drawn buildings with other open sources. It reads them from a cache or from `/tmp`; none of their data is in the site: Overture Maps buildings 2026-11-18.0 (ODbL for the OSM and Microsoft parts; it holds no building here that those two do not) and the GHSL built-up surface GHS-BUILT-S R2023A, 10 m, epoch 2018 (European Commission JRC, CC BY 4.0).
 
-Checked and not used: the DGT LiDAR 2024-25 point clouds and height models (CC BY 4.0, but the download needs an account), OrtoSat 2023 (view only), INE BGE (not open), Google Maps, Google 3D tiles and Apple data (forbidden).
+Checked and not used: OrtoSat 2023 (view only), INE BGE (not open), Google Maps, Google 3D tiles and Apple data (forbidden).
 
 ## Street mission characters
 

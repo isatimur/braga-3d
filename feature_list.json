@@ -2291,6 +2291,24 @@
         "2026-12-31: npm run verify passed on the final code"
       ],
       "notes": "Chrome cannot slow down workers, so a real phone gains less. A real phone was not tried. Walk and the games still miss the 5 s target."
+    },
+    {
+      "id": "lidar-heights",
+      "priority": 109,
+      "area": "buildings",
+      "title": "Houses as tall as the LiDAR survey saw them",
+      "user_visible_behavior": "In the historic centre, the south-west and the east side of the centre, 4,447 houses have a measured height instead of an estimate or an OpenStreetMap tag. Tall blocks that were drawn 7 to 12 m high stand 26 to 44 m high.",
+      "status": "passing",
+      "verification": [
+        "node --test scripts/lidar-heights.test.mjs",
+        "npm run verify"
+      ],
+      "evidence": [
+        "2027-01-01: street level without a terrain model tested on 2,716 houses with a known terrain: 83 % within 1 m, 1.5 % off by more than 3 m",
+        "2027-01-01: two rounds of fresh reviewers; 40 houses, the 25 largest changes among them, checked against the tiles, none off by more than 3 m",
+        "2027-01-01: npm run verify passed (1,683 unit tests), scripts/check-home.mjs passed; eight pairs of screenshots before and after viewed"
+      ],
+      "notes": "Tiles 174508, 175509, 175510 and 176509. The other tiles of the centre are not downloaded yet."
     }
   ]
 }

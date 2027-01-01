@@ -5,7 +5,7 @@
 //   node scripts/city.mjs --city guimaraes
 //
 // Steps, in order (each is `node scripts/<step>.mjs --city <id>`):
-//   terrain, schools, churches, buildings, ms-buildings, roads, nature, tiles, traffic-axes, gtfs
+//   terrain, schools, churches, buildings, ms-buildings, lidar-heights, roads, nature, tiles, traffic-axes, gtfs
 //
 // Resume: a step whose main output already exists is skipped.
 //   --force        run every selected step again (and allow the Braga run)
@@ -42,6 +42,7 @@ const STEPS = [
   { name: 'churches', script: 'fetch-churches.mjs', out: 'churches.json' },
   { name: 'buildings', script: 'fetch-buildings.mjs', out: 'buildings.json' },
   { name: 'ms-buildings', script: 'fetch-ms-buildings.mjs', out: 'buildings-ms.json' },
+  { name: 'lidar-heights', script: 'apply-lidar-heights.mjs', out: 'overrides/lidar-heights.json', again: true, skip: () => (existsSync(dataPath('overrides', 'lidar-heights.json')) ? null : 'no measured heights for this city') },
   { name: 'roads', script: 'fetch-roads.mjs', out: 'roads.json' },
   // the passages through houses and the raised buildings (src/passages.js)
   { name: 'passages', script: 'fetch-passages.mjs', out: 'passages.json' },
@@ -51,7 +52,7 @@ const STEPS = [
   { name: 'tiles', script: 'fetch-tiles.mjs', out: 'tiles/index.json' },
   { name: 'traffic-axes', script: 'fetch-traffic-axes.mjs', out: 'traffic-axes.json' },
   { name: 'gtfs', script: 'fetch-gtfs.mjs', out: 'gtfs/schedule.json', skip: () => (CITY.transit?.gtfs_url ? null : 'no GTFS feed configured') },
-].map((s) => ({ ...s, cmd: `node scripts/${s.script} --city ${CITY.id}`, done: existsSync(dataPath(...s.out.split('/'))) }));
+].map((s) => ({ ...s, cmd: `node scripts/${s.script} --city ${CITY.id}`, done: !s.again && existsSync(dataPath(...s.out.split('/'))) }));
 
 const from = stepName(valueOf('from'));
 const only = stepName(valueOf('only'));

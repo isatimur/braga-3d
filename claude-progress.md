@@ -17,6 +17,16 @@ updates it automatically.
 
 ## Session Log
 
+### Measured house heights from the DGT LiDAR survey (2027-01-01, branch lidar-heights)
+- 4,447 houses in four tiles of 1 km² (174508, 175509, 175510, 176509) now stand as tall as the survey of 2024-2025 saw them; 4,308 of them changed. Blocks drawn 7 to 12 m high are 26 to 44 m. Outlines, order, colours and the bell towers are untouched.
+- A measured height wins over an OSM tag: about 1,500 of the changed houses had one (nearly all a number of floors, 13 a height). The `height` tags mostly agree with the survey within 2 m. One house tagged with 16 floors has a roof at 17 m.
+- The hosts of São Vicente's front and of the Turismo corner keep their height, because those models were made for it (`monuments` in `cities/braga.json`, `host`). The survey shows the Turismo house at about 16 m, 3 m more than we draw.
+- `scripts/measure-lidar-heights.py cities/braga.json <folder with tiles>` writes `data/overrides/lidar-heights.json` (height by a hash of the outline). `scripts/apply-lidar-heights.mjs` puts them into both building files. Run it, then `pack-buildings`, after every `fetch-buildings` or `fetch-ms-buildings`; a unit test fails when they are missing.
+- The height is the wall height: the median of a band 1 to 2.5 m inside the outline, less the slope of the roof. It stays within 2 m of the typical roof (3 m for a church); where the roof stands more than 3 m over that band (a tower on a podium, sheds at the edge), the roof counts. A roof on two levels gets the larger one. Houses the scan shows as mostly empty ground keep their estimate.
+- Tiles 174508 and 176509 came without a terrain model. Their street level comes from the surface between the mapped houses. Tested on the 2,716 houses of the two centre tiles, where the terrain is known: 83 % within 1 m, 1.5 % off by more than 3 m (`--check` prints this).
+- Limits: a tree over a small shed can raise it (about 24 houses in the centre tiles stand mostly under leaves); an open canopy is measured only when 70 % of it lies on one level. One house has one height, so a hall with a tower in one outline shows only one of them. The DGT point clouds were used to check, not to measure.
+- Next: the missing MDT tiles 174508 and 176509, and the other tiles of the centre (174 to 177, 508 to 511), then landmark heights and trees.
+
 ### iPhone app, build 3 (2026-12-31, branch app-build-3)
 - The app gets the light home screen, the faster start, the rebuilt landmarks, the ring run and the New Year show.
 - The live-run pages (`src/corrida/`, `public/corrida/`) stay out of the app. They have no button, and Apple rejected build 1 for hidden features (guideline 2.5.19). `TRIAL_MODULES` and `check-app-build.mjs` now cover them.
