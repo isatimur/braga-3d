@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+from collections import namedtuple
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
@@ -35,7 +36,24 @@ MAX_CHURCH_ROOF_OVER_WALL_M = 3.0
 LEVEL_M = 4.0
 LEVEL_BELOW_M = 1.5
 MIN_LEVEL_SHARE = 0.35
+EVEN_ROOF_M = 1.5
+MIN_LEVEL_GAP_M = 2.0
+MAX_SHARE_BETWEEN_LEVELS = 0.25
 MIN_CANOPY_SHARE = 0.7
+MAX_CANOPY_M = 12.0
+MAX_TERRAIN_OVER_STREET_M = 3.0
+BLUR_REACH_CELLS = 20
+MIN_SHARP_STEP_M = 2.0
+MAX_ROOF_BEND_M = 0.3
+MAX_LEVEL_ROOF_BEND_M = 0.6
+MIN_ROUGH_ROOF_SHARE = 0.85
+SMALL_HOUSE_CELLS = 400
+MIN_SMALL_HOUSE_SHARE = 0.6
+MIN_SMALL_LEVEL_SHARE = 0.45
+MIN_ANNEX_SHARE = 0.35
+BESIDE_CELLS = 16
+MIN_TERRACE_SHARE = 0.25
+MAX_TERRACE_BEND_M = 0.5
 MIN_HEIGHT_M = 2.5
 MAX_HEIGHT_M = 60.0
 COARSE = 4
@@ -47,6 +65,7 @@ MIN_FILL_WEIGHT = 0.01
 KEY_LENGTH = 12
 
 to_grid = Transformer.from_crs(4326, 3763, always_xy=True)
+Ground = namedtuple("Ground", "level open built_up")
 
 
 def read_tiles(folder, corners_of_city):
@@ -102,6 +121,44 @@ def street_level(surface, built_up):
     return np.repeat(np.repeat(level, COARSE, axis=0), COARSE, axis=1)
 
 
+def ground_of(terrain, street, built_up):
+    level = np.where(np.isfinite(terrain), terrain, street)
+    fine = np.repeat(np.repeat(built_up, COARSE, axis=0), COARSE, axis=1)
+    return Ground(level, street_level(terrain, built_up), fine)
+
+
+def level_under(ground, window, mask):
+    row0, col0, row1, col1 = window
+    under, open_ground = ground.level[row0:row1, col0:col1][mask], ground.open[row0:row1, col0:col1][mask]
+    raised = under - open_ground > MAX_TERRAIN_OVER_STREET_M
+    if not raised.any() or stands_on_terrace(ground, window, float(np.median(under[raised]))):
+        return float(np.median(under))
+    return float(np.median(np.where(raised, open_ground, under)))
+
+
+def stands_on_terrace(ground, window, level):
+    row0, col0, row1, col1 = window
+    beside = (
+        slice(max(row0 - BESIDE_CELLS, 0), row1 + BESIDE_CELLS),
+        slice(max(col0 - BESIDE_CELLS, 0), col1 + BESIDE_CELLS),
+    )
+    around, bare = ground.level[beside], ~ground.built_up[beside]
+    high = bare & (around > level - STREET_TOLERANCE_M)
+    if not high.any() or high.sum() / bare.sum() < MIN_TERRACE_SHARE:
+        return False
+    bends = np.abs(np.diff(around, 2, axis=1))[high[:, 1:-1]]
+    return bends.size > 0 and float(np.nanpercentile(bends, 90)) <= MAX_TERRACE_BEND_M
+
+
+def is_blurred(surface, window):
+    row0, col0, row1, col1 = window
+    around = surface[
+        max(row0 - BLUR_REACH_CELLS, 0) : row1 + BLUR_REACH_CELLS,
+        max(col0 - BLUR_REACH_CELLS, 0) : col1 + BLUR_REACH_CELLS,
+    ]
+    return max(np.nanmax(np.abs(np.diff(around, axis=axis))) for axis in (0, 1)) < MIN_SHARP_STEP_M
+
+
 def cells_of(ring, mosaic):
     lat, lon = np.array(ring).T
     x, y = to_grid.transform(lon, lat)
@@ -121,15 +178,31 @@ def mask_of(rings, window):
     return rasterize([(shape, 1)], out_shape=(row1 - row0, col1 - col0), transform=upright).astype(bool)
 
 
+def on_level(rise, height):
+    return (rise >= height - LEVEL_BELOW_M) & (rise <= height + LEVEL_M)
+
+
 def share_on_level(rise, height):
-    return float(((rise >= height - LEVEL_BELOW_M) & (rise <= height + LEVEL_M)).mean())
+    return float(on_level(rise, height).mean())
 
 
-def widest_level(roof):
+def widest_level(roof, reach=LEVEL_M):
     ordered = np.sort(roof)
-    ends = np.searchsorted(ordered, ordered + LEVEL_M, side="right")
+    ends = np.searchsorted(ordered, ordered + reach, side="right")
     start = int(np.argmax(ends - np.arange(ordered.size)))
     return float(np.median(ordered[start : ends[start]]))
+
+
+def share_within(roof, height, reach):
+    return float((np.abs(roof - height) <= reach).mean())
+
+
+def off_the_step_between_levels(roof, height):
+    higher = roof[roof > height + MIN_LEVEL_GAP_M]
+    if not higher.size or share_within(roof, height, 1.0) >= MAX_SHARE_BETWEEN_LEVELS:
+        return height
+    upper_level = widest_level(higher, EVEN_ROOF_M)
+    return upper_level if share_within(roof, upper_level, 1.0) >= MIN_LEVEL_SHARE else height
 
 
 def wall_height(rise, mask, is_church):
@@ -138,7 +211,9 @@ def wall_height(rise, mask, is_church):
     if roof.size < MIN_CELLS / 2:
         return float(np.median(rise[mask]))
     height = eave_height(rise, mask, depth, float(np.median(roof)), is_church)
-    return height if share_on_level(roof, height) >= MIN_LEVEL_SHARE else widest_level(roof)
+    if share_on_level(roof, height) < MIN_LEVEL_SHARE:
+        return widest_level(roof)
+    return height if is_church else off_the_step_between_levels(roof, height)
 
 
 def eave_height(rise, mask, depth, typical_roof, is_church):
@@ -157,6 +232,20 @@ def eave_height(rise, mask, depth, typical_roof, is_church):
     return max(near_edge - min(max(slope, 0.0), MAX_ROOF_SLOPE) * half, lowest)
 
 
+def annex_height(rise, height):
+    if rise.size >= SMALL_HOUSE_CELLS or share_on_level(rise, height) >= MIN_SMALL_HOUSE_SHARE:
+        return height
+    lower = rise[(rise > BUILT_M) & (rise < height - LEVEL_BELOW_M)]
+    return float(np.median(lower)) if lower.size >= MIN_ANNEX_SHARE * rise.size else height
+
+
+def typical_bend(rise, mask):
+    roof = np.where(mask, rise, np.nan)
+    bends = np.concatenate([np.abs(np.diff(roof, 2, axis=axis)).ravel() for axis in (0, 1)])
+    bends = bends[np.isfinite(bends)]
+    return float(np.median(bends)) if bends.size else 0.0
+
+
 def measure(building, surface, ground):
     rings = [cells_of(ring, surface) for ring in [building["p"], *building.get("in", [])]]
     height, width = surface.grid.shape
@@ -165,13 +254,21 @@ def measure(building, surface, ground):
     window = window_of(rings[0])
     row0, col0, row1, col1 = window
     mask = mask_of(rings, window)
-    top, level = surface.grid[row0:row1, col0:col1], ground[row0:row1, col0:col1]
+    top, level = surface.grid[row0:row1, col0:col1], ground.level[row0:row1, col0:col1]
     if mask.sum() < MIN_CELLS or not (np.isfinite(top[mask]) & np.isfinite(level[mask])).all():
         return None
-    rise = top - float(np.median(level[mask]))
+    if is_blurred(surface.grid, window):
+        return None
+    rise = top - level_under(ground, window, mask)
     built = float((rise[mask] > BUILT_M).mean())
-    height = wall_height(rise, mask, building["k"] == "church")
-    return {"height": height, "built": built, "level": share_on_level(rise[mask], height)}
+    height = annex_height(rise[mask], wall_height(rise, mask, building["k"] == "church"))
+    return {
+        "height": height,
+        "built": built,
+        "cells": int(mask.sum()),
+        "level": share_on_level(rise[mask], height),
+        "bend": typical_bend(rise, mask & on_level(rise, height)),
+    }
 
 
 def outline_key(ring):
@@ -193,7 +290,22 @@ def contains(ring, place):
 
 
 def stands(result):
-    return bool(result) and result["built"] >= MIN_BUILT_SHARE and result["height"] >= BUILT_M
+    return (
+        bool(result)
+        and result["built"] >= MIN_BUILT_SHARE
+        and result["height"] >= BUILT_M
+        and (result["level"] >= MIN_SMALL_LEVEL_SHARE or result["cells"] >= SMALL_HOUSE_CELLS)
+        and is_smooth(result)
+    )
+
+
+def is_smooth(result):
+    limit = MAX_LEVEL_ROOF_BEND_M if result["level"] >= MIN_ROUGH_ROOF_SHARE else MAX_ROOF_BEND_M
+    return result["bend"] <= limit
+
+
+def is_canopy(result):
+    return result["level"] >= MIN_CANOPY_SHARE and result["height"] <= MAX_CANOPY_M
 
 
 def heights_of(buildings, monuments, surface, ground):
@@ -202,7 +314,7 @@ def heights_of(buildings, monuments, surface, ground):
         if building["k"] == "tower" or any(contains(building["p"], monument.get("host", monument)) for monument in monuments):
             continue
         result = measure(building, surface, ground)
-        if not stands(result) or (building["k"] == "roof" and result["level"] < MIN_CANOPY_SHARE):
+        if not stands(result) or (building["k"] == "roof" and not is_canopy(result)):
             continue
         key, height = outline_key(building["p"]), rounded(result["height"])
         if heights.get(key, height) != height:
@@ -235,11 +347,13 @@ def main(city_config, tile_folder, check_only):
     surveyed = {corner: tile for corner, tile in tiles["MDT"].items() if corner in tiles["MDS"]}
     surface, terrain = Mosaic(tiles["MDS"], corners), Mosaic(surveyed, corners)
     buildings = [building for document in documents.values() for building in document["buildings"]]
-    street = street_level(surface.grid, footprints(buildings, surface))
+    built_up = footprints(buildings, surface)
+    street = street_level(surface.grid, built_up)
     if check_only:
-        report_street_level(buildings, surface, terrain.grid, street)
+        unknown = np.full_like(street, np.nan)
+        report_street_level(buildings, surface, ground_of(terrain.grid, unknown, built_up), Ground(street, street, built_up))
         return
-    ground = np.where(np.isfinite(terrain.grid), terrain.grid, street)
+    ground = ground_of(terrain.grid, street, built_up)
     heights = {}
     for name, document in documents.items():
         heights[name] = heights_of(document["buildings"], config.get("monuments", []), surface, ground)
