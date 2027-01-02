@@ -17,6 +17,20 @@ updates it automatically.
 
 ## Session Log
 
+### Measured heights for the whole centre (2027-01-02, branch lidar-centre)
+- All 16 tiles from 174 to 177 by 508 to 511 are in, surface and terrain. 11,972 houses are measured (4,447 before) and 11,537 differ from the old tag or estimate; 4,542 of those by more than 3 m. About 3,500 replaced a number of floors in OSM.
+- The DGT terrain model still holds some roofs: under a few blocks it climbs 20 to 35 m, and the house comes out far too low. Where the terrain inside an outline stands more than 3 m over the open terrain around it, the open terrain counts (`level_under`), unless a quarter of the bare ground beside the house is as high and smooth: then it is a terrace over a retaining wall, and real. Without the correction building 6097 comes out at 10 m; with it at 41 m, and OSM says 13 floors.
+- Left at their old height: a "roof" that is rough like a tree or a crane (`is_smooth`; one crane made a small house 29.5 m high), houses where the survey is blurred (the cavalry barracks, tile 175511 and the edge of 175510), canopies higher than 12 m, and outlines under 100 m² where less than 45 % lies on one level.
+- An outline under 100 m² that lies half under the next tower gets the height of its own lower part (`annex_height`), when that part is at least 35 % of it. Only the cells on the chosen level decide whether a roof is smooth.
+- Against a second estimate by a reviewer, written without our code (11,703 houses): the old heights were off by 2.5 m in the median and 43 % by more than 3 m; now 0.55 m and 4 %. 81 houses are more than 3 m further from it than #79 had them, mostly small outlines on two levels.
+- A roof on two levels could get a height between them, on neither. About 65 houses did, many of them in one estate where each outline holds a garage of 3 m and a house of 8 m. Now such a house gets the upper level when that is at least 35 % of the roof (`off_the_step_between_levels`).
+- 114 houses that #79 had changed move again by more than 3 m. Many of them lost their measurement to the stricter rules and went back to the old height; two of the four old tiles also have a real terrain model now.
+- A house across a step in the ground (street in front, higher yard behind) is measured from the ground under most of it, unless `level_under` takes that ground for a roof. A reviewer found a few houses on real slopes where it does, so they stand 3 to 5 m too tall (7892 and 7872 in `data/buildings.json`).
+- Two houses of that estate (9615, 9655) still stand as low as their garage.
+- `--check`: 11,996 houses, mean difference 0.52 m, 86 % within 1 m, 0.9 % off by more than 3 m. It compares two ways to find the ground; where the survey holds a roof, both use the open ground, so it cannot show an error there.
+- To repeat: put the 32 files in one folder, restore the heights of 2a83fb1 in `data/buildings.json` and `data/buildings-ms.json`, then measure, apply, pack and `npm run prebuild`. Houses that lost their measurement would otherwise keep the last one.
+- Next: landmark heights and trees from the same tiles.
+
 ### Measured house heights from the DGT LiDAR survey (2027-01-01, branch lidar-heights)
 - 4,447 houses in four tiles of 1 km² (174508, 175509, 175510, 176509) now stand as tall as the survey of 2024-2025 saw them; 4,308 of them changed. Blocks drawn 7 to 12 m high are 26 to 44 m. Outlines, order, colours and the bell towers are untouched.
 - A measured height wins over an OSM tag: about 1,500 of the changed houses had one (nearly all a number of floors, 13 a height). The `height` tags mostly agree with the survey within 2 m. One house tagged with 16 floors has a roof at 17 m.
@@ -25,7 +39,6 @@ updates it automatically.
 - The height is the wall height: the median of a band 1 to 2.5 m inside the outline, less the slope of the roof. It stays within 2 m of the typical roof (3 m for a church); where the roof stands more than 3 m over that band (a tower on a podium, sheds at the edge), the roof counts. A roof on two levels gets the larger one. Houses the scan shows as mostly empty ground keep their estimate.
 - Tiles 174508 and 176509 came without a terrain model. Their street level comes from the surface between the mapped houses. Tested on the 2,716 houses of the two centre tiles, where the terrain is known: 83 % within 1 m, 1.5 % off by more than 3 m (`--check` prints this).
 - Limits: a tree over a small shed can raise it (about 24 houses in the centre tiles stand mostly under leaves); an open canopy is measured only when 70 % of it lies on one level. One house has one height, so a hall with a tower in one outline shows only one of them. The DGT point clouds were used to check, not to measure.
-- Next: the missing MDT tiles 174508 and 176509, and the other tiles of the centre (174 to 177, 508 to 511), then landmark heights and trees.
 
 ### iPhone app, build 3 (2026-12-31, branch app-build-3)
 - The app gets the light home screen, the faster start, the rebuilt landmarks, the ring run and the New Year show.
